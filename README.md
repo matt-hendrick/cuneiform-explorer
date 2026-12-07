@@ -1,0 +1,165 @@
+# Cuneiform Explorer
+
+A static website over a Cuneiform Explorer release folder (`release.json`, the tables, `signgrams/`, `schema.json`):
+sign-by-sign readings of photographed tablets with the chance that each sign is right, the release's measured
+error rates, and a search over the readings and the edited texts by sign sequence, word, number and catalogue.
+
+## Build and run
+
+Node 22 or later.
+
+```sh
+npm ci
+cp .env.example .env        # then set the two values
+npm run dev                 # http://localhost:4321
+npm run build               # dist/, validated against the release; links checked
+npm run preview             # serves dist/
+```
+
+`.env`:
+
+- `CUNEIFORM_RELEASE`: absolute path of a release folder. Required: the build stops if it is unset or the folder has
+  no `release.json`.
+- `SITE_URL`: the site's origin, for canonical URLs, citation metadata and the sitemap. Required.
+
+Checks (`npm run check` runs them in order):
+
+| Command | What it checks |
+| --- | --- |
+| `npm run lint` | ESLint, type-aware, no warnings allowed |
+| `npm run typecheck` | `astro check`: strictest TypeScript over `.ts` and `.astro` |
+| `npm test` | vitest: release validation, shard parsing, query parsing, search, the photo check (a synthetic release written by `tests/fixture.ts`) |
+| `npm run build` | reads and validates the release; fails on any broken internal link |
+| `npm run check:budget` | page weight (gzip, HTML + CSS + JS + fonts) of the heaviest tablet page, search, home and release pages, and the search data the first query fetches |
+| `npm run test:e2e` | Playwright with axe (WCAG 2.2 A/AA) on the main pages of the built site, plus the tablet view, the photo check and search |
+
+The release data is not in the repository. Tests use the synthetic fixture.
+
+## Architecture
+
+```
+src/lib/release/   read.ts        reads a release folder; every check that can stop the build
+                   validate.ts    JSON Schema (Ajv, 2020-12) and the schema comparison
+                   invariants.ts  cross-table checks: counts, coverage, spans, edition links
+                   shards.ts      the signgrams shard format (parse, encode, shard of a gram)
+                   model.ts       the site model: tablets, lines as word groups, groups, similar texts
+                   similar.ts     the similar-edited-texts ranking
+src/lib/search/    query.ts       parsing sign, word and number queries
+                   engine.ts      the search, shared by the browser and the tests
+                   build.ts       the search files written at build time
+src/client/        browser code: tablet view, photo and overlay, search page
+src/pages/         pages and the static data endpoints (JSON, shards, downloads)
+contracts/         the release schema the site's types were written for
+```
+
+### Reading the release
+
+The build reads the folder once (`readRelease`) and stops with a message naming the file and field on any of:
+
+- an unknown `format` in `release.json`, `schema.json` or the signgrams;
+- a `schema.json` that differs from `contracts/release-1.schema.json` (titles and descriptions aside);
+- a `release.json` or a table row that fails the schema, a row count or SHA-256 that differs from `release.json`, a
+  listed file that is missing;
+- a shard whose head, sizes or postings disagree with `release.json`;
+- tables that disagree with each other: coverage counts per period, line and sign counts, word and fact spans
+  outside their line, edited-text ids.
+
+Nothing is filled in: a missing value stays missing on the page, and the row that would show it is left out.
+
+Parquet is read with [hyparquet](https://github.com/hyparam/hyparquet) and hyparquet-compressors (the tables are
+ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
+
+### Pages
+
+- `/`: the release in one table, proveniences and collections.
+- `/release/`: per period, coverage with its denominators, the measured sign error rate with its 95% CI and the
+  wrong-tablet control, precision at the line threshold and per fact kind, the model, run, word model, calibration
+  and its bins; edited-text scope, source snapshots, withheld tablets, files with SHA-256.
+- `/periods/<period>/`, `/proveniences/<slug>/`, `/collections/<slug>/`, `/browse/`: tablet lists.
+- `/tablets/<id>/`: the reading in the HTML (signs and words, signs, or words); the edition first when the tablet
+  has one; the confidence legend; the photo; Ur III year, month and commodity facts; similar edited texts; Highwire
+  `citation_*` and Dublin Core meta tags, COinS and JSON-LD.
+- `/search/`: the search page.
+
+### Tablet view
+
+Each word is a focusable group (one tab stop; arrow keys, Home and End move between words). Focusing or hovering a
+word outlines its signs and lights their positions on the photo, and the line's trace; hovering a dot lights its
+word. Sign colours: four classes of calibrated chance right (95% or more, 90–95%, 80–90%, under 80%); a word is
+underlined in the colour of its least likely sign.
+
+### Photo
+
+The photo is never copied: the browser loads it from `photo_url` when the visitor asks, or by itself when it is
+under 2.5 MB and scrolls into view. Before loading, the panel shows the source and `photo_bytes`. On arrival
+`src/lib/photo-check.ts` compares it with the photo the model read: the SHA-256 when the source allows CORS reads,
+otherwise the size (the read size, scaled to `photo_max_side` when that is set, within one pixel). A mismatch shows
+"Photo changed at the source" and draws nothing. Otherwise an SVG overlay scaled from the read size to the received
+size draws sign positions, line traces and face boxes; each layer has a checkbox, and the choice is kept in
+`localStorage` for the next tablet.
+
+### Similar edited texts
+
+At build time each tablet's included lines are cut into sign triples; edited texts are ranked by the sum over
+shared triples of log(N / df), N the number of edited texts and df the number holding the triple. The top five are
+listed with the number of shared triples and the score. It is a ranking of candidates.
+
+### Search
+
+The search runs in the browser over static files; nothing runs on a server.
+
+- `data/signgrams/<n>/<hh>.bin`: the release's shards, served as they are: for each sign pair (n = 2) and triple
+  (n = 3), postings `(text, line, position)`. A gram's shard is the first byte of the SHA-1 of its sign names.
+- `data/search/catalog.json`: one row per text, columnar, catalogue facets dictionary-encoded (about 150 kB gzip).
+- `data/search/drafts/<k>.json`: the read tablets' lines with per-sign chance, in chunks of 64 tablets.
+- `data/search/edited-lines/<k>.json`: edited lines' sign counts, for checking wildcards at a line's edge.
+- `data/search/words/<x>.json`: 16 shards of word readings with their spans.
+- `data/search/facts.json`, `signs.json`: fact values and the sign names the query box accepts.
+
+Sign queries: sign names in a row (`MU USZ SA`; `š` is typed `sz`; case does not matter), `*` for any one sign,
+commas between sequences that must share a line or a text. Each sequence needs two named signs in a row, because
+the index holds pairs and triples; a lone sign between wildcards is checked on the read tablets only, and the page
+says so. Candidates come from the shards; read tablets are then checked sign by sign against the query and the
+"lowest chance right" floor, edited texts by the alignment of their postings. Word queries match consecutive word
+readings on one line of a read tablet; number queries match P-numbers, museum numbers and eBL numbers. Results mix
+both kinds, read tablets first; an edited text links to its CDLI or eBL page.
+
+A future `signkeys` table (readings to sign names) drops in through `SignKeys` in `src/lib/search/query.ts`, whose
+constructor already takes extra keys; the query parser resolves through it.
+
+## Decisions
+
+- **Astro, static output.** Every page is HTML at build time, so the reading is in the page for search engines,
+  citation managers and readers without JavaScript; the browser code is small islands. Astro 7 builds with Vite 8
+  ([Astro 7](https://astro.build/blog/astro-7)) and deploys as static files, e.g. to GitHub Pages
+  ([guide](https://docs.astro.build/en/guides/deploy/github/), [action](https://github.com/withastro/action)).
+- **No DuckDB-WASM.** DuckDB-Wasm can query Parquet in the browser
+  ([DuckDB-Wasm](https://duckdb.org/2021/10/29/duckdb-wasm.html)), and parquet-wasm can read it
+  ([parquet-wasm](https://unpkg.com/parquet-wasm/README.md)), but both ship megabytes of WebAssembly before the first
+  result. The release's shards already are an index; a query here fetches a few shards and data chunks, and the
+  whole search page with its code weighs about 60 kB gzip.
+- **The contract is pinned.** The site's types are written for one schema; a release with another stops the build
+  instead of rendering wrong pages.
+- **Link check in the build** rather than a separate crawler such as
+  [lychee](https://github.com/lycheeverse/lychee-action): internal links are known at build time, and a broken one
+  fails the build ([OpenTelemetry's approach](https://opentelemetry.io/blog/2025/link-checking/)).
+- **Design.** Plain ruled tables, one sans-serif (Public Sans) and one monospace (IBM Plex Mono) for sign names,
+  white ground, one link colour. Colour is kept for data: the four confidence classes, blue for likely right through
+  grey and amber to red. No cards, badges, gradients, icons or animation. Copy is checked against two lists of
+  machine-written tells: interface ([LLM UI smells](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb))
+  and prose ([Clark, Martin and Mahowald 2026](https://arxiv.org/html/2610.29162v1)).
+- **Accessibility.** WCAG 2.2 AA by axe on every main page; the text view and the photo layers work by keyboard.
+
+## Page weight
+
+From `npm run check:budget` on a 300-tablet release (gzip, first visit):
+
+| Page | Weight | Budget |
+| --- | --- | --- |
+| tablet (heaviest) | 60 kB | 80 kB |
+| search | 61 kB | 80 kB |
+| home | 50 kB | 80 kB |
+| release | 51 kB | 80 kB |
+| search data, first query | 151 kB | 200 kB |
+
+Tablet positions (`data/tablets/<id>.json`) load with the photo.
