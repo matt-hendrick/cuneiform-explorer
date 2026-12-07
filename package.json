@@ -1,0 +1,46 @@
+{
+  "name": "cuneiform-explorer",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "typecheck": "astro check",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check:links": "node scripts/check-links.mjs dist",
+    "check:budget": "node scripts/check-budget.mjs dist",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:budget && npm run test:e2e"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.7",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/public-sans": "5.3.1",
+    "@tailwindcss/vite": "4.3.5",
+    "ajv": "8.20.0",
+    "astro": "7.4.14",
+    "hyparquet": "1.34.2",
+    "hyparquet-compressors": "1.1.4",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "eslint": "10.16.0",
+    "eslint-plugin-astro": "3.2.3",
+    "happy-dom": "21.0.4",
+    "hyparquet-writer": "0.18.4",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,29 @@
+// @ts-check
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { defineConfig } from "astro/config";
+import { loadEnv } from "vite";
+import tailwindcss from "@tailwindcss/vite";
+import sitemap from "@astrojs/sitemap";
+import { linkCheck } from "./scripts/check-links.mjs";
+
+// The two settings the site cannot guess, from the environment or .env (see .env.example). A missing one stops the
+// build here, before any page is made.
+const env = { ...loadEnv(process.env.NODE_ENV ?? "production", process.cwd(), ""), ...process.env };
+const release = env.CUNEIFORM_RELEASE;
+if (!release) throw new Error("CUNEIFORM_RELEASE is not set: point it at a release folder (see README, .env.example)");
+if (!existsSync(join(release, "release.json"))) throw new Error(`CUNEIFORM_RELEASE=${release} holds no release.json`);
+if (!env.SITE_URL) throw new Error("SITE_URL is not set: the origin the site is served from (see README, .env.example)");
+process.env.CUNEIFORM_RELEASE = release;
+
+export default defineConfig({
+  site: env.SITE_URL,
+  output: "static",
+  trailingSlash: "always",
+  build: { format: "directory" },
+  devToolbar: { enabled: false },
+  integrations: [sitemap(), linkCheck()],
+  vite: {
+    plugins: [tailwindcss()],
+  },
+});
