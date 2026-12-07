@@ -1,5 +1,5 @@
 ---
-// What the sign colours mean, with this tablet's count in each class.
+// What the sign colours mean, on one line, with this tablet's count of signs in each class.
 import { CONFIDENCE_CLASSES, classCounts } from "../lib/confidence";
 import { count } from "../lib/format";
 
@@ -12,20 +12,19 @@ const { ps, anchor } = Astro.props;
 const counts = classCounts(ps);
 ---
 
-<table class="data w-full text-sm">
-  <caption class="pb-1 text-left font-semibold">Chance a sign is right</caption>
-  <thead><tr><th scope="col">Colour</th><th scope="col">Chance right</th><th scope="col">Wrong</th><th scope="col" class="r">Signs here</th></tr></thead>
-  <tbody>
+<div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm">
+  <span class="font-semibold">Chance right</span>
+  <ul class="contents">
     {
       CONFIDENCE_CLASSES.map((c, i) => (
-        <tr class={c.key}>
-          <td><span class="swatch" aria-hidden="true" /></td>
-          <td>{c.label}</td>
-          <td class="text-muted">{c.plain}</td>
-          <td class="r num">{count(counts[i]!)}</td>
-        </tr>
+        <li class:list={["inline-flex items-center gap-1.5", c.key]} title={c.plain}>
+          <span class="swatch" aria-hidden="true" />
+          <span class="sr-only">Signs with chance right</span>
+          {c.label}
+          <span class="num text-muted">{count(counts[i]!)}</span>
+        </li>
       ))
     }
-  </tbody>
-</table>
-<p class="mt-1 text-xs text-muted">A word is underlined in the colour of its least likely sign. <a href={`/release/#${anchor}`}>Calibration</a>.</p>
+  </ul>
+  <a href={`/release/#${anchor}`} class="text-muted">calibration</a>
+</div>

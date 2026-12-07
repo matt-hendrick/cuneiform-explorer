@@ -33,25 +33,33 @@ const layers = [
   data-cors={row.photo_cors ? "1" : "0"}
   data-positions={`/data/tablets/${row.id}.json`}
 >
-  <div class="mb-1 text-sm">
+  <div class="mb-1.5 text-sm">
     <fieldset class="flex flex-wrap gap-x-4" data-layers>
       <legend class="sr-only">Show on the photo</legend>
       {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
     </fieldset>
-    <p data-photo-status aria-live="polite" class="text-muted"></p>
   </div>
-  <div class="stage relative bg-shade" style={`aspect-ratio: ${row.photo_read_width} / ${row.photo_read_height}`}>
-    <div class="absolute inset-x-0 top-0 p-4">
+  <div class="stage relative bg-shade" style={`--ar: ${row.photo_read_width / row.photo_read_height}`}>
+    <div class="p-4">
       <button type="button" class="border border-ink bg-white px-3 py-1" data-load-photo>Load photo</button>
       <span class="ml-2 text-sm text-muted">{source}, {size}</span>
     </div>
   </div>
   <figcaption class="mt-1 text-sm">
+    <p data-photo-status aria-live="polite"></p>
     <p class="text-muted">{row.photo_credit ?? `Photo: ${source}`}. {row.photo_page_url && <a href={row.photo_page_url}>Photo page</a>}</p>
   </figcaption>
 </figure>
 
 <style>
+  /* Once loading starts, the photo's box: as wide as the column, but never taller than the window. */
+  .stage[data-sized] {
+    width: min(100%, calc((100vh - 7rem) * var(--ar)));
+  }
+  .stage[data-sized] > div {
+    position: absolute;
+    inset: 0 0 auto 0;
+  }
   .stage :global(img),
   .stage :global(svg) {
     position: absolute;

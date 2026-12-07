@@ -11,6 +11,7 @@ import { citationMeta, citationText, coins, serializeJsonLd, tabletJsonLd, type 
 import { ciPct, count, pct } from "../../lib/format";
 import { slugify } from "../../lib/slug";
 import { shown } from "../../lib/format";
+import { reading, signName } from "../../lib/translit";
 
 export const getStaticPaths = (async () => {
   const site = await getSite();
@@ -52,7 +53,7 @@ const describe = [
   [period.period, row.genre?.toLowerCase(), row.object_type].filter(Boolean).join(" "),
   place && `from ${place}`,
 ].filter(Boolean).join(", ");
-const firstWords = lines.flatMap((l) => l.tokens.map((t) => t.reading ?? l.signs[t.signs[0]!])).slice(0, 14).join(" ");
+const firstWords = lines.flatMap((l) => l.tokens.map((t) => (t.reading === null ? signName(l.signs[t.signs[0]!]!) : reading(t.reading)))).slice(0, 14).join(" ");
 const description = `${describe}: ${count(lines.length)} lines, ${count(row.n_signs)} signs. ${firstWords}`;
 const crumbs = [
   { name: "Browse", url: new URL("/browse/", Astro.site).href },
@@ -64,29 +65,33 @@ const facts = period.facts;
 ---
 
 <Layout title={title} description={description} citation={citationMeta(citation)} jsonLd={serializeJsonLd(tabletJsonLd(citation, crumbs))} wide>
-  <nav aria-label="Breadcrumb" class="mt-4 text-sm text-muted">
-    <a href="/browse/">Browse</a>{row.provenience && <> / <a href={`/proveniences/${slugify(row.provenience)}/`}>{place}</a></>} / {row.id}
-  </nav>
+  <div class="tablet mt-4">
+    <header class="head">
+      <nav aria-label="Breadcrumb" class="text-sm text-muted">
+        <a href="/browse/">Browse</a>{row.provenience && <> / <a href={`/proveniences/${slugify(row.provenience)}/`}>{place}</a></>} / {row.id}
+      </nav>
+      <h1 class="mt-1">{name}</h1>
+      {editions.length > 0 && (
+        <p class="mt-1 font-semibold">Edition: {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)}</p>
+      )}
+      <dl class="meta mt-3 text-sm">
+        <div><dt>Number</dt><dd class="mono">{row.id}</dd></div>
+        {museumNo && <div><dt>Museum no.</dt><dd>{museumNo}</dd></div>}
+        <div><dt>Period</dt><dd>{row.catalogue_period ?? period.period}</dd></div>
+        {row.dates_referenced && <div><dt>Date (catalogue)</dt><dd>{row.dates_referenced}</dd></div>}
+        {row.provenience && <div><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></div>}
+        {row.genre && <div><dt>Genre</dt><dd>{row.genre}{row.object_type && `, ${row.object_type}`}</dd></div>}
+        {row.collection && <div class="wide"><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></div>}
+      </dl>
+      <p class="mt-3 text-sm text-muted">Read from the photo by <span class="mono">{row.model}</span>, <a href={`/release/#h-${row.period}`}>release {row.release}</a>: sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(test.tablets)} held-out {period.period} tablets.</p>
+    </header>
 
-  <h1 class="mt-2">{name}</h1>
-  {editions.length > 0 && (
-    <p class="mt-2 font-semibold">Edition: {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)}</p>
-  )}
-  <dl class="meta mt-2 text-sm">
-    <dt>Number</dt><dd class="mono">{row.id}</dd>
-    {museumNo && <><dt>Museum no.</dt><dd>{museumNo}</dd></>}
-    <dt>Period</dt><dd>{row.catalogue_period ?? period.period}</dd>
-    {row.provenience && <><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></>}
-    {row.genre && <><dt>Genre</dt><dd>{row.genre}</dd></>}
-    {row.object_type && <><dt>Object</dt><dd>{row.object_type}</dd></>}
-    {row.collection && <><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></>}
-    {row.dates_referenced && <><dt>Date (catalogue)</dt><dd class="mono">{row.dates_referenced}</dd></>}
-  </dl>
-  <p class="mt-3 text-sm">Read from the photo by <span class="mono">{row.model}</span>, <a href={`/release/#h-${row.period}`}>release {row.release}</a>: sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(test.tablets)} held-out {period.period} tablets.</p>
+    <aside class="photo" aria-label="Photo">
+      <div class="lg:sticky lg:top-4"><PhotoPanel row={row} /></div>
+    </aside>
 
-  <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-    <section aria-labelledby="text-h">
-      <div class="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink pb-1">
+    <section class="text" aria-labelledby="text-h">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-1.5">
         <h2 id="text-h">Text</h2>
         <fieldset class="modes flex text-sm">
           <legend class="sr-only">Show</legend>
@@ -95,44 +100,67 @@ const facts = period.facts;
           ))}
         </fieldset>
       </div>
+      <div class="mt-2"><ConfidenceLegend ps={allP} anchor={`model-${row.period}`} /></div>
       {row.words_withheld && <p class="mt-2 text-sm text-muted">No words: {row.words_withheld}.</p>}
-      <div class="mt-2"><TabletText lines={lines} /></div>
+      <div class="mt-3"><TabletText lines={lines} /></div>
     </section>
 
-    <div class="space-y-5 lg:sticky lg:top-3 lg:self-start">
-      <ConfidenceLegend ps={allP} anchor={`model-${row.period}`} />
-      <PhotoPanel row={row} />
+    <div class="rest space-y-10">
+      {facts && (
+        <section aria-labelledby="facts-h">
+          <h2 id="facts-h" class="border-b border-ink pb-1.5">Year, month, commodities</h2>
+          <TabletFacts facts={tablet.facts} lines={lines} precision={facts} />
+        </section>
+      )}
+
+      <section aria-labelledby="similar-h">
+        <h2 id="similar-h" class="border-b border-ink pb-1.5">Similar edited texts</h2>
+        <SimilarTexts similar={tablet.similar} ownEdition={row.cdli_url ?? row.ebl_url} />
+      </section>
+
+      <section aria-labelledby="cite-h">
+        <h2 id="cite-h" class="border-b border-ink pb-1.5">Cite</h2>
+        <p class="mt-2" data-citation>{citationText(citation)}</p>
+        <button type="button" class="mt-2 border border-muted px-2 py-0.5 text-sm" data-copy-citation>Copy</button>
+        <span class="Z3988" title={coins(citation)}></span>
+      </section>
     </div>
   </div>
-
-  {facts && (
-    <section aria-labelledby="facts-h" class="mt-8">
-      <h2 id="facts-h" class="border-b border-ink pb-1">Year, month, commodities</h2>
-      <TabletFacts facts={tablet.facts} lines={lines} precision={facts} />
-    </section>
-  )}
-
-  <section aria-labelledby="similar-h" class="mt-8">
-    <h2 id="similar-h" class="border-b border-ink pb-1">Similar edited texts</h2>
-    <SimilarTexts similar={tablet.similar} ownEdition={row.cdli_url ?? row.ebl_url} />
-  </section>
-
-  <section aria-labelledby="cite-h" class="mt-8">
-    <h2 id="cite-h" class="border-b border-ink pb-1">Cite</h2>
-    <p class="mt-2" data-citation>{citationText(citation)}</p>
-    <button type="button" class="mt-1 border border-muted px-2 py-0.5 text-sm" data-copy-citation>Copy</button>
-    <span class="Z3988" title={coins(citation)}></span>
-  </section>
 </Layout>
 
 <style>
+  /* One column on small screens (header, photo, text, the rest); from 1024px the photo stands beside everything,
+     kept in view while the text scrolls. */
+  .tablet {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "photo" "text" "rest";
+  }
+  @media (min-width: 1024px) {
+    .tablet {
+      column-gap: 2.5rem;
+      row-gap: 2rem;
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 40%);
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas: "head photo" "text photo" "rest photo";
+    }
+  }
+  .head { grid-area: head; }
+  .photo { grid-area: photo; }
+  .text { grid-area: text; }
+  .rest { grid-area: rest; }
+
   .meta {
     display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.1rem 1rem;
-    max-width: 62rem;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 0.5rem 1.5rem;
+  }
+  .meta .wide {
+    grid-column: 1 / -1;
   }
   .meta dt {
+    font-size: 0.8rem;
     color: var(--color-muted);
   }
   .modes span {

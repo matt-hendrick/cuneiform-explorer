@@ -83,6 +83,16 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
 
 ### Tablet view
 
+On wide screens the photo stands in its own column beside the header, the text and the rest of the page, kept in
+view and never taller than the window; on narrow screens it comes after the header.
+
+Readings are shown in the conventional Unicode transliteration, converted at display time from the release's ASCII
+C-ATF (`src/lib/translit.ts`): `sz` → š, `s,` → ṣ, `t,` → ṭ, `h` → ḫ, `j` → ĝ, value indices as subscripts
+(kiszib3 → kišib₃), determinatives as superscripts (copied text keeps them in braces: {d}šu-{d}suen). Sign names stay
+in capitals with plain-digit indices (UŠ, |SAL.TUG2|). ASCII ATF is a typing format (ORACC's
+[ATF primer](https://oracc.museum.upenn.edu/doc/help/editinginatf/primer/index.html) recommends Unicode for new
+files), so there is no ASCII display switch; every query box accepts both forms (š or sz, ₂ or 2, ᵈ or {d}).
+
 Each word is a focusable group (one tab stop; arrow keys, Home and End move between words). Focusing or hovering a
 word outlines its signs and lights their positions on the photo, and the line's trace; hovering a dot lights its
 word. Sign colours: four classes of calibrated chance right (95% or more, 90–95%, 80–90%, under 80%); a word is
@@ -116,7 +126,7 @@ The search runs in the browser over static files; nothing runs on a server.
 - `data/search/words/<x>.json`: 16 shards of word readings with their spans.
 - `data/search/facts.json`, `signs.json`: fact values and the sign names the query box accepts.
 
-Sign queries: sign names in a row (`MU USZ SA`; `š` is typed `sz`; case does not matter), `*` for any one sign,
+Sign queries: sign names in a row (`MU UŠ SA` or `MU USZ SA`; case does not matter), `*` for any one sign,
 commas between sequences that must share a line or a text. Each sequence needs two named signs in a row, because
 the index holds pairs and triples; a lone sign between wildcards is checked on the read tablets only, and the page
 says so. Candidates come from the shards; read tablets are then checked sign by sign against the query and the

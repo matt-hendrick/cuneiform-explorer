@@ -64,7 +64,10 @@ async function load(fig: HTMLElement): Promise<void> {
   const status = fig.querySelector<HTMLElement>("[data-photo-status]")!;
   const stage = fig.querySelector<HTMLElement>(".stage")!;
   const rec = record(fig);
-  status.textContent = "Loading…";
+  // The photo's space is reserved from here on, so the page does not jump when it arrives.
+  stage.style.aspectRatio = `${fig.dataset.readW} / ${fig.dataset.readH}`;
+  stage.dataset.sized = "";
+  stage.querySelector("[data-load-photo]")?.setAttribute("disabled", "");
   const img = new Image();
   img.alt = "Photo of the tablet";
   let sha: string | null = null;
@@ -87,6 +90,7 @@ async function load(fig: HTMLElement): Promise<void> {
   stage.replaceChildren(img);
   const natural: [number, number] = [img.naturalWidth, img.naturalHeight];
   stage.style.aspectRatio = `${natural[0]} / ${natural[1]}`;
+  stage.style.setProperty("--ar", String(natural[0] / natural[1]));
   const check = photoCheck(rec, natural, sha);
   status.textContent = checkMessage(check, rec);
   fig.dataset.state = check.ok ? "checked" : "changed";
