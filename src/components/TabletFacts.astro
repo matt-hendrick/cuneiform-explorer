@@ -1,0 +1,39 @@
+---
+// The Ur III facts read from the tablet, with the line each stands on, and the measured precision of each kind.
+import type { FactRow, Precision } from "../lib/release/types";
+import type { Line } from "../lib/release/model";
+import { confidenceClass } from "../lib/confidence";
+import { ciPct, pct } from "../lib/format";
+
+interface Props {
+  facts: FactRow[];
+  lines: Line[];
+  precision: Record<string, Precision>;
+}
+const { facts, lines, precision } = Astro.props;
+const KINDS = ["year", "month", "commodity"] as const;
+const label = new Map(lines.map((l) => [l.line, `${l.surface === "reverse" ? "r" : "o"} ${l.label}`]));
+---
+
+<table class="data mt-1 w-full">
+  <thead><tr><th scope="col">Kind</th><th scope="col">Line</th><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Kind right on held-out tablets</th></tr></thead>
+  <tbody>
+    {
+      KINDS.flatMap((kind) => {
+        const mine = facts.filter((f) => f.kind === kind);
+        const prec = precision[kind];
+        const right = prec ? `${pct(prec.value, 0)} (${ciPct(prec.ci, 0)}, n = ${prec.n})` : "not measured";
+        if (mine.length === 0) return [<tr><td>{kind}</td><td colspan="3" class="text-muted">none read</td><td class="num">{right}</td></tr>];
+        return mine.map((f) => (
+          <tr>
+            <td>{kind}</td>
+            <td><a class="mono" href={`#line-${f.line}`}>{label.get(f.line)}</a></td>
+            <td class="mono">{f.quantity.join(" ")}</td>
+            <td><span class:list={["sign", confidenceClass(f.p).key]}>{f.value.join(" ")}</span></td>
+            <td class="num">{right}</td>
+          </tr>
+        ));
+      })
+    }
+  </tbody>
+</table>

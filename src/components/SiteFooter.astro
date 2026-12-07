@@ -1,0 +1,14 @@
+---
+import { getSite } from "../lib/release/model";
+import { day } from "../lib/format";
+
+const { release } = await getSite();
+const info = release.info;
+const snapshots = info.sources.map((s) => `${s.kind === "cdli" ? "CDLI" : "eBL"} as of ${day(s.date)}`).join("; ");
+---
+
+<footer class="mt-auto border-t border-rule">
+  <p class="mx-auto max-w-7xl px-5 py-4 text-sm text-muted sm:px-8">
+    <a href="/release/">Release {info.release}</a>, {day(info.built)}. Photos and editions: <a href="https://cdli.earth/">CDLI</a>, <a href="https://www.ebl.lmu.de/">eBL</a> ({snapshots}). <a href="/release/#downloads">Downloads</a>.
+  </p>
+</footer>

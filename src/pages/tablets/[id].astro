@@ -1,0 +1,167 @@
+---
+import type { GetStaticPaths } from "astro";
+import Layout from "../../layouts/Layout.astro";
+import TabletText from "../../components/TabletText.astro";
+import ConfidenceLegend from "../../components/ConfidenceLegend.astro";
+import PhotoPanel from "../../components/PhotoPanel.astro";
+import TabletFacts from "../../components/TabletFacts.astro";
+import SimilarTexts from "../../components/SimilarTexts.astro";
+import { getSite, type Tablet } from "../../lib/release/model";
+import { citationMeta, citationText, coins, serializeJsonLd, tabletJsonLd, type Citation } from "../../lib/seo";
+import { ciPct, count, pct } from "../../lib/format";
+import { slugify } from "../../lib/slug";
+import { shown } from "../../lib/format";
+
+export const getStaticPaths = (async () => {
+  const site = await getSite();
+  return [...site.tablets.values()].map((tablet) => ({ params: { id: tablet.row.id }, props: { tablet } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  tablet: Tablet;
+}
+const { tablet } = Astro.props;
+const { row, period, lines } = tablet;
+const site = await getSite();
+const info = site.release.info;
+const test = Object.values(period.measured).find((m) => m.role === "test");
+if (!test) throw new Error(`period ${row.period} has no test measure in release.json`);
+
+const museumNo = shown(row.museum_no);
+const name = shown(row.designation) ?? museumNo ?? row.id;
+// The edition's number is the last part of its URL: the tablets table carries the URL only.
+const editions = [
+  ...(row.cdli_url ? [{ source: "CDLI", url: row.cdli_url }] : []),
+  ...(row.ebl_url ? [{ source: "eBL", url: row.ebl_url }] : []),
+].map((e) => ({ ...e, id: decodeURIComponent(new URL(e.url).pathname.split("/").filter(Boolean).at(-1) ?? "") }));
+if (row.edited !== editions.length > 0) throw new Error(`${row.id}: edited is ${row.edited}, with ${editions.length} edition URLs`);
+const place = row.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? null;
+const title = `${row.id} · ${name}`;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const sourceUrl = row.cdli_url ?? row.ebl_url ?? row.photo_page_url;
+const citation: Citation = {
+  title: `${row.id} (${name}): reading of the signs`,
+  date: info.built,
+  url,
+  release: info.release,
+  identifiers: [row.id, ...(museumNo ? [museumNo] : [])],
+  sourceUrl,
+};
+const describe = [
+  `Sign-by-sign reading of ${name} (${row.id})`,
+  [period.period, row.genre?.toLowerCase(), row.object_type].filter(Boolean).join(" "),
+  place && `from ${place}`,
+].filter(Boolean).join(", ");
+const firstWords = lines.flatMap((l) => l.tokens.map((t) => t.reading ?? l.signs[t.signs[0]!])).slice(0, 14).join(" ");
+const description = `${describe}: ${count(lines.length)} lines, ${count(row.n_signs)} signs. ${firstWords}`;
+const crumbs = [
+  { name: "Browse", url: new URL("/browse/", Astro.site).href },
+  ...(row.provenience ? [{ name: row.provenience, url: new URL(`/proveniences/${slugify(row.provenience)}/`, Astro.site).href }] : []),
+  { name: row.id, url },
+];
+const allP = lines.flatMap((l) => l.signP);
+const facts = period.facts;
+---
+
+<Layout title={title} description={description} citation={citationMeta(citation)} jsonLd={serializeJsonLd(tabletJsonLd(citation, crumbs))} wide>
+  <nav aria-label="Breadcrumb" class="mt-4 text-sm text-muted">
+    <a href="/browse/">Browse</a>{row.provenience && <> / <a href={`/proveniences/${slugify(row.provenience)}/`}>{place}</a></>} / {row.id}
+  </nav>
+
+  <h1 class="mt-2">{name}</h1>
+  {editions.length > 0 && (
+    <p class="mt-2 font-semibold">Edition: {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)}</p>
+  )}
+  <dl class="meta mt-2 text-sm">
+    <dt>Number</dt><dd class="mono">{row.id}</dd>
+    {museumNo && <><dt>Museum no.</dt><dd>{museumNo}</dd></>}
+    <dt>Period</dt><dd>{row.catalogue_period ?? period.period}</dd>
+    {row.provenience && <><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></>}
+    {row.genre && <><dt>Genre</dt><dd>{row.genre}</dd></>}
+    {row.object_type && <><dt>Object</dt><dd>{row.object_type}</dd></>}
+    {row.collection && <><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></>}
+    {row.dates_referenced && <><dt>Date (catalogue)</dt><dd class="mono">{row.dates_referenced}</dd></>}
+  </dl>
+  <p class="mt-3 text-sm">Read from the photo by <span class="mono">{row.model}</span>, <a href={`/release/#h-${row.period}`}>release {row.release}</a>: sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(test.tablets)} held-out {period.period} tablets.</p>
+
+  <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <section aria-labelledby="text-h">
+      <div class="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink pb-1">
+        <h2 id="text-h">Text</h2>
+        <fieldset class="modes flex text-sm">
+          <legend class="sr-only">Show</legend>
+          {[["both", "Signs and words"], ["signs", "Signs"], ["words", "Words"]].map(([value, label]) => (
+            <label><input type="radio" name="view-mode" value={value} checked={value === (row.words_withheld ? "signs" : "both")} disabled={value !== "signs" && row.words_withheld !== null} class="sr-only" /><span>{label}</span></label>
+          ))}
+        </fieldset>
+      </div>
+      {row.words_withheld && <p class="mt-2 text-sm text-muted">No words: {row.words_withheld}.</p>}
+      <div class="mt-2"><TabletText lines={lines} /></div>
+    </section>
+
+    <div class="space-y-5 lg:sticky lg:top-3 lg:self-start">
+      <ConfidenceLegend ps={allP} anchor={`model-${row.period}`} />
+      <PhotoPanel row={row} />
+    </div>
+  </div>
+
+  {facts && (
+    <section aria-labelledby="facts-h" class="mt-8">
+      <h2 id="facts-h" class="border-b border-ink pb-1">Year, month, commodities</h2>
+      <TabletFacts facts={tablet.facts} lines={lines} precision={facts} />
+    </section>
+  )}
+
+  <section aria-labelledby="similar-h" class="mt-8">
+    <h2 id="similar-h" class="border-b border-ink pb-1">Similar edited texts</h2>
+    <SimilarTexts similar={tablet.similar} ownEdition={row.cdli_url ?? row.ebl_url} />
+  </section>
+
+  <section aria-labelledby="cite-h" class="mt-8">
+    <h2 id="cite-h" class="border-b border-ink pb-1">Cite</h2>
+    <p class="mt-2" data-citation>{citationText(citation)}</p>
+    <button type="button" class="mt-1 border border-muted px-2 py-0.5 text-sm" data-copy-citation>Copy</button>
+    <span class="Z3988" title={coins(citation)}></span>
+  </section>
+</Layout>
+
+<style>
+  .meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.1rem 1rem;
+    max-width: 62rem;
+  }
+  .meta dt {
+    color: var(--color-muted);
+  }
+  .modes span {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    border: 1px solid var(--color-rule);
+    margin-left: -1px;
+    cursor: pointer;
+  }
+  .modes input:checked + span {
+    background: var(--color-ink);
+    color: #fff;
+    border-color: var(--color-ink);
+  }
+  .modes input:focus-visible + span {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+  .modes input:disabled + span {
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+</style>
+
+<script>
+  import { initTabletView } from "../../client/tablet-view";
+  import { initPhoto } from "../../client/photo";
+  import { initCopy } from "../../client/copy";
+  initTabletView();
+  initPhoto();
+  initCopy();
+</script>

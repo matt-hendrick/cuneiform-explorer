@@ -1,0 +1,31 @@
+---
+// What the sign colours mean, with this tablet's count in each class.
+import { CONFIDENCE_CLASSES, classCounts } from "../lib/confidence";
+import { count } from "../lib/format";
+
+interface Props {
+  ps: number[];
+  /** The release page's anchor for the period's model and calibration. */
+  anchor: string;
+}
+const { ps, anchor } = Astro.props;
+const counts = classCounts(ps);
+---
+
+<table class="data w-full text-sm">
+  <caption class="pb-1 text-left font-semibold">Chance a sign is right</caption>
+  <thead><tr><th scope="col">Colour</th><th scope="col">Chance right</th><th scope="col">Wrong</th><th scope="col" class="r">Signs here</th></tr></thead>
+  <tbody>
+    {
+      CONFIDENCE_CLASSES.map((c, i) => (
+        <tr class={c.key}>
+          <td><span class="swatch" aria-hidden="true" /></td>
+          <td>{c.label}</td>
+          <td class="text-muted">{c.plain}</td>
+          <td class="r num">{count(counts[i]!)}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+<p class="mt-1 text-xs text-muted">A word is underlined in the colour of its least likely sign. <a href={`/release/#${anchor}`}>Calibration</a>.</p>

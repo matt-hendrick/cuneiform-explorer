@@ -1,0 +1,122 @@
+---
+// The reading of a tablet: per surface, its lines; per line, its words with their readings and, under them, the
+// signs, each on its confidence colour. src/client/tablet-view.ts switches between signs and words, signs, and
+// words, lights a word's signs on the photo, and moves focus between words with the arrow keys.
+import type { Line } from "../lib/release/model";
+import { confidenceClass } from "../lib/confidence";
+import { pct } from "../lib/format";
+
+interface Props {
+  lines: Line[];
+}
+const { lines } = Astro.props;
+
+const SHORT: Record<string, string> = { obverse: "o", reverse: "r", left: "l.e.", right: "r.e.", top: "t.e.", bottom: "b.e." };
+const surfaces: { name: string; column: string; lines: Line[] }[] = [];
+for (const l of lines) {
+  const last = surfaces.at(-1);
+  if (last && last.name === l.surface && last.column === l.column) last.lines.push(l);
+  else surfaces.push({ name: l.surface, column: l.column, lines: [l] });
+}
+const multiColumn = new Set(lines.map((l) => l.column)).size > 1;
+const lowest = (l: Line, idx: number[]) => Math.min(...idx.map((i) => l.signP[i]!));
+const firstKey = lines[0] ? `${lines[0].line}:0` : "";
+---
+
+<div class="tablet-text mode-both" data-tablet-text role="group" aria-label="Text (arrow keys move between words)">
+  {
+    surfaces.map((s) => (
+      <section aria-label={`${s.name}${multiColumn ? `, column ${s.column}` : ""}`}>
+        <h3 class="mt-4 text-sm font-semibold first:mt-0">{s.name}{multiColumn && `, column ${s.column}`}</h3>
+        <ol class="lines">
+          {s.lines.map((l) => (
+            <li id={`line-${l.line}`} class="line" data-line={l.line}>
+              <span class="label mono" data-line-label title={`mean chance right ${pct(l.p, 0)}`}>
+                {SHORT[l.surface] ?? l.surface} {l.label}
+              </span>
+              <span class="toks">
+                {l.tokens.map((t, k) => {
+                  const names = t.signs.map((i) => l.signs[i]).join(" ");
+                  return (
+                    <span
+                      class="tok"
+                      role="group"
+                      data-signs={t.signs.join(",")}
+                      tabindex={`${l.line}:${k}` === firstKey ? 0 : -1}
+                      aria-label={`${t.reading ?? names}${t.reading ? `: ${names}` : ""}, lowest chance right ${pct(lowest(l, t.signs), 0)}`}
+                    >
+                      {t.reading !== null && <span class:list={["reading", confidenceClass(lowest(l, t.signs)).key]}>{t.reading}</span>}
+                      <span class="signs" aria-hidden="true">
+                        {t.signs.map((i) => (
+                          <span class:list={["sign", confidenceClass(l.signP[i]!).key]} data-i={i} title={`${l.signs[i]}: ${pct(l.signP[i]!, 0)} chance right`}>
+                            {l.signs[i]}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                  );
+                })}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .lines {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .line.lit-line {
+    background: var(--color-shade);
+  }
+  .label {
+    font-size: 0.8rem;
+    color: var(--color-muted);
+    padding-top: 0.15rem;
+    white-space: nowrap;
+  }
+  .toks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.85rem;
+  }
+  .tok {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .reading {
+    background: none;
+    text-decoration: underline 2px var(--mark);
+    text-underline-offset: 0.25em;
+  }
+  .signs {
+    display: flex;
+    gap: 0.15rem;
+  }
+  .tok.lit .sign {
+    outline: 2px solid var(--color-ink);
+  }
+  .tok.lit .reading {
+    font-weight: 600;
+  }
+  .mode-signs .reading,
+  .mode-words .signs {
+    display: none;
+  }
+  .mode-signs .toks {
+    gap: 0.3rem 0.5rem;
+  }
+</style>

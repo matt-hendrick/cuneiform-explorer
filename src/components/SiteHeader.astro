@@ -1,0 +1,27 @@
+---
+const nav = [
+  { href: "/search/", label: "Search" },
+  { href: "/browse/", label: "Browse" },
+  { href: "/release/", label: "Release" },
+];
+const here = Astro.url.pathname;
+---
+
+<header class="border-b border-rule">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-x-8 gap-y-1 px-5 py-3 sm:px-8">
+    <a href="/" class="font-semibold text-ink no-underline">Cuneiform Explorer</a>
+    <nav aria-label="Main">
+      <ul class="flex gap-5">
+        {
+          nav.map((n) => (
+            <li>
+              <a href={n.href} class:list={[here.startsWith(n.href) ? "text-ink no-underline" : ""]} aria-current={here.startsWith(n.href) ? "page" : undefined}>
+                {n.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>

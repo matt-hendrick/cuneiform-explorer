@@ -1,0 +1,29 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getSite } from "../lib/release/model";
+import { count } from "../lib/format";
+
+const site = await getSite();
+const periods = Object.entries(site.release.info.periods).map(([key, p]) => ({
+  key,
+  name: p.period,
+  n: [...site.tablets.values()].filter((t) => t.row.period === key).length,
+}));
+const groups = [
+  { id: "period", title: "Period", items: periods.map((p) => ({ href: `/periods/${p.key}/`, name: p.name, n: p.n })) },
+  { id: "provenience", title: "Provenience", items: site.proveniences.map((g) => ({ href: `/proveniences/${g.slug}/`, name: g.name, n: g.tablets.length })) },
+  { id: "collection", title: "Collection", items: site.collections.map((g) => ({ href: `/collections/${g.slug}/`, name: g.name, n: g.tablets.length })) },
+];
+---
+
+<Layout title="Browse" description="The tablets read for Cuneiform Explorer by period, provenience and collection.">
+  <h1 class="mt-8">Browse</h1>
+  {
+    groups.map((g) => (
+      <table class="data mt-6 w-full">
+        <thead><tr><th scope="col">{g.title}</th><th scope="col" class="r">Tablets</th></tr></thead>
+        <tbody>{g.items.map((i) => <tr><td><a href={i.href}>{i.name}</a></td><td class="r num">{count(i.n)}</td></tr>)}</tbody>
+      </table>
+    ))
+  }
+</Layout>

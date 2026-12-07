@@ -1,0 +1,120 @@
+---
+import Layout from "../layouts/Layout.astro";
+import PeriodNumbers from "../components/PeriodNumbers.astro";
+import { getSite } from "../lib/release/model";
+import { bytes, count, day, pct } from "../lib/format";
+import { DOWNLOADS } from "../lib/downloads";
+
+const site = await getSite();
+const info = site.release.info;
+const commit = typeof info.code_state.commit === "string" ? info.code_state.commit : null;
+const dirty = info.code_state.dirty === true;
+const withheld = Object.entries(info.withheld_reasons)
+  .map(([key, text]) => ({ key, text, tablets: site.withheld.filter((t) => t.withheld === key) }))
+  .filter((r) => r.tablets.length > 0);
+const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 0);
+---
+
+<Layout title={`Release ${info.release}`} description={`Release ${info.release}: coverage, the model and its measured error rates, calibration, source snapshots and files.`}>
+  <h1 class="mt-8">Release {info.release}</h1>
+  <p class="mt-1 text-muted">Built {day(info.built)} from commit <span class="mono">{commit ?? "not recorded"}</span>{dirty && " (with uncommitted changes)"}; config <span class="mono">{info.config.path}</span>.</p>
+
+  {
+    Object.entries(info.periods).map(([key, p]) => {
+      const c = p.coverage;
+      return (
+        <section aria-labelledby={`h-${key}`} class="mt-8">
+          <h2 id={`h-${key}`} class="border-b border-ink pb-1"><a href={`/periods/${key}/`}>{p.period}</a></h2>
+
+          <table class="data mt-3" id={`coverage-${key}`}>
+            <caption class="pb-1 text-left font-semibold">Coverage</caption>
+            <tbody>
+              <tr><th scope="row">Photographed tablets considered</th><td class="r num">{count(c.considered)}</td><td class="text-muted">{c.sample && <>sample of {count(c.sample.n)} of {count(c.sample.of)} (seed <span class="mono">{c.sample.seed}</span>; {c.sample.proveniences.join("; ")})</>}</td></tr>
+              <tr><th scope="row">Read</th><td class="r num">{count(c.drafted)}</td><td class="text-muted">{pct(c.drafted / c.considered, 0)}</td></tr>
+              {Object.entries(c.withheld).map(([r, n]) => <tr><th scope="row">Withheld</th><td class="r num">{count(n)}</td><td class="text-muted">{info.withheld_reasons[r]}</td></tr>)}
+              <tr><th scope="row">With an edition in the source snapshots</th><td class="r num">{count(c.edited_since)}</td><td></td></tr>
+            </tbody>
+          </table>
+
+          <h3 class="mt-6 font-semibold" id={`measured-${key}`}>Measured</h3>
+          <div class="mt-1"><PeriodNumbers period={p} /></div>
+
+          <h3 class="mt-6 font-semibold" id={`model-${key}`}>Model and calibration</h3>
+          <table class="data mt-1 w-full">
+            <tbody>
+              <tr><th scope="row">Model</th><td class="mono">{p.model}</td></tr>
+              <tr><th scope="row">Reader</th><td class="mono">{p.reader}</td></tr>
+              <tr><th scope="row">Run</th><td class="mono">{p.run}{p.run_written && ` (${p.run_written})`}</td></tr>
+              <tr><th scope="row">Word model</th><td><span class="mono">{p.words.model}</span> ({p.words.kind}, SHA-1 <span class="mono">{p.words.model_sha1.slice(0, 12)}</span>, {p.words.written})</td></tr>
+              <tr><th scope="row">Transliteration parser</th><td class="mono">{p.gold_parse}</td></tr>
+              <tr><th scope="row">Line threshold</th><td>{p.line_threshold.value.toFixed(2)}: {p.line_threshold.source}</td></tr>
+              <tr><th scope="row">Calibration</th><td><span class="mono">{p.calibration.version}</span> ({p.calibration.finding}), {count(p.calibration.n_signs)} signs of <span class="mono">{p.calibration.fitted_on}</span>. {p.calibration.why}.</td></tr>
+            </tbody>
+          </table>
+          <table class="data mt-3">
+            <caption class="pb-1 text-left text-sm text-muted">Calibration bins: model confidence up to the bin's edge, and the share of signs right in the bin</caption>
+            <tbody>
+              <tr><th scope="row">Confidence up to</th>{p.calibration.edges.map((e) => <td class="r num">{e.toFixed(3)}</td>)}</tr>
+              <tr><th scope="row">Right</th>{p.calibration.p.map((v) => <td class="r num">{pct(v, 0)}</td>)}</tr>
+            </tbody>
+          </table>
+        </section>
+      );
+    })
+  }
+
+  <section aria-labelledby="h-edited" class="mt-8">
+    <h2 id="h-edited" class="border-b border-ink pb-1">Edited texts</h2>
+    <p class="mt-2">Indexed by sign pairs and triples, without their text: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}. Parse <span class="mono">{info.edited.parse_version}</span>.</p>
+    <ul class="mt-1 text-sm text-muted">
+      {Object.entries(info.edited.scope).map(([k, s]) => (
+        <li>{info.periods[k]?.period ?? k}: CDLI {s.cdli_periods.join(", ")} from {s.cdli_proveniences.join("; ") || "any provenience"}; eBL {s.ebl_periods.join(", ")} from {s.ebl_sites.join(", ") || "any site"}.</li>
+      ))}
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-sources" class="mt-8">
+    <h2 id="h-sources" class="border-b border-ink pb-1">Source snapshots</h2>
+    <table class="data mt-1 w-full">
+      <thead><tr><th scope="col">Snapshot</th><th scope="col">Taken</th><th scope="col" class="r">Texts</th><th scope="col">Files</th></tr></thead>
+      <tbody>
+        {info.sources.map((s) => (
+          <tr>
+            <td class="mono">{s.name}</td>
+            <td>{day(s.date)}</td>
+            <td class="r num">{count(s.texts)}</td>
+            <td>{s.files.length} files, {bytes(s.files.reduce((a, f) => a + f.bytes, 0))}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="h-withheld" class="mt-8">
+    <h2 id="h-withheld" class="border-b border-ink pb-1">Withheld tablets</h2>
+    {withheld.map((r) => (
+      <p class="mt-2"><span class="text-muted">{r.text}:</span> {r.tablets.map((t, i) => <>{i > 0 && ", "}<a class="mono" href={t.photo_page_url ?? t.photo_url ?? `#h-withheld`}>{t.id}</a></>)}</p>
+    ))}
+  </section>
+
+  <section aria-labelledby="h-downloads" class="mt-8" id="downloads">
+    <h2 id="h-downloads" class="border-b border-ink pb-1">Files</h2>
+    <table class="data mt-1 w-full">
+      <thead><tr><th scope="col">File</th><th scope="col" class="r">Rows</th><th scope="col" class="r">Size</th><th scope="col">SHA-256</th></tr></thead>
+      <tbody>
+        {DOWNLOADS.map((f) => {
+          const e = f === "release.json" ? null : info.files[f]!;
+          return (
+            <tr>
+              <td><a class="mono" href={`/downloads/${info.release}/${f}`}>{f}</a></td>
+              <td class="r num">{e?.rows == null ? "" : count(e.rows)}</td>
+              <td class="r num">{e ? bytes(e.bytes) : ""}</td>
+              <td class="mono text-xs break-all">{e?.sha256 ?? "holds the others' SHA-256"}</td>
+            </tr>
+          );
+        })}
+        <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} pair and {info.signgrams.shards} triple shards; postings counted</td></tr>
+      </tbody>
+    </table>
+  </section>
+</Layout>

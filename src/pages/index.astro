@@ -1,0 +1,61 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getSite } from "../lib/release/model";
+import { ciPct, count, pct } from "../lib/format";
+import { SITE_NAME } from "../lib/seo";
+
+const site = await getSite();
+const info = site.release.info;
+const periods = Object.entries(info.periods);
+const edited = Object.values(info.edited.texts).reduce((a, b) => a + b, 0);
+const drafted = site.tablets.size;
+---
+
+<Layout title={SITE_NAME} description={`${count(drafted)} cuneiform tablets read sign by sign from their photographs, searchable with ${count(edited)} edited texts from CDLI and eBL.`}>
+  <h1 class="mt-8">Cuneiform Explorer</h1>
+  <p class="mt-2 max-w-3xl">
+    Sign-by-sign readings of {count(drafted)} photographed tablets that had no edition when they were read, with the chance that each sign is right. Searchable by sign, word and catalogue number together with {count(edited)} edited texts from CDLI and eBL.
+  </p>
+
+  <form action="/search/" method="get" class="mt-5 flex max-w-xl gap-2" role="search">
+    <label for="home-q" class="sr-only">Sign names</label>
+    <input id="home-q" name="q" placeholder="MU USZ SA" class="mono min-w-0 flex-1 border border-muted px-2 py-1.5" />
+    <input type="hidden" name="mode" value="signs" />
+    <button class="border border-ink bg-ink px-4 py-1.5 text-white">Search signs</button>
+  </form>
+
+  <table class="data mt-8 w-full">
+    <caption class="pb-1 text-left font-semibold">Release {info.release}</caption>
+    <thead>
+      <tr><th scope="col">Period</th><th scope="col">Model</th><th scope="col" class="r">Read</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Sign error rate (95% CI)</th><th scope="col" class="r">Wrong tablet</th><th scope="col" class="r">Signs right, lines at threshold</th></tr>
+    </thead>
+    <tbody>
+      {periods.map(([key, p]) => {
+        const test = Object.values(p.measured).find((m) => m.role === "test");
+        return (
+          <tr>
+            <td><a href={`/periods/${key}/`}>{p.period}</a></td>
+            <td class="mono">{p.model}</td>
+            <td class="r num">{count(p.coverage.drafted)}</td>
+            <td class="r num">{count(p.coverage.considered)}</td>
+            <td class="r num">{test ? `${pct(test.ser)} (${ciPct(test.ser_ci)})` : "not measured"}</td>
+            <td class="r num">{test ? pct(test.ser_control) : ""}</td>
+            <td class="r num">{pct(p.sign_precision.value)} ({ciPct(p.sign_precision.ci)})</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+  <p class="mt-2 text-sm"><a href="/release/">Coverage, model, calibration and sources</a></p>
+
+  <div class="mt-8 grid gap-8 sm:grid-cols-2">
+    <section aria-labelledby="h-prov">
+      <h2 id="h-prov">Proveniences</h2>
+      <ul class="mt-1">{site.proveniences.map((g) => <li><a href={`/proveniences/${g.slug}/`}>{g.name}</a> <span class="num text-muted">{count(g.tablets.length)}</span></li>)}</ul>
+    </section>
+    <section aria-labelledby="h-coll">
+      <h2 id="h-coll">Collections</h2>
+      <ul class="mt-1">{site.collections.map((g) => <li><a href={`/collections/${g.slug}/`}>{g.name}</a> <span class="num text-muted">{count(g.tablets.length)}</span></li>)}</ul>
+    </section>
+  </div>
+</Layout>
