@@ -6,21 +6,31 @@ error rates, and a search over the readings and the edited texts by sign sequenc
 
 ## Build and run
 
-Node 22 or later.
+Node 22 or later. The data is not in this repository: you need a release, a zip such as
+`explorer-release-v0.1.zip` from the site's owner. Unzip it anywhere; it holds a folder (`v0.1/`) with a
+`release.json`.
 
 ```sh
 npm ci
-cp .env.example .env        # then set the two values
+cp .env.example .env        # then set the two values (below)
 npm run dev                 # http://localhost:4321
 npm run build               # dist/, validated against the release; links checked
 npm run preview             # serves dist/
 ```
 
-`.env`:
+`.env`, for example on your own computer:
 
-- `CUNEIFORM_RELEASE`: absolute path of a release folder. Required: the build stops if it is unset or the folder has
-  no `release.json`.
+```sh
+CUNEIFORM_RELEASE=/home/you/releases/v0.1     # Windows: C:\Users\you\releases\v0.1
+SITE_URL=http://localhost:4321
+```
+
+- `CUNEIFORM_RELEASE`: absolute path of the unzipped release folder. Required: the build stops if it is unset or the
+  folder has no `release.json`.
 - `SITE_URL`: the site's origin, for canonical URLs, citation metadata and the sitemap. Required.
+
+The build copies everything it needs from the release into `dist/`, so the folder is needed only to build. Tablet
+photos load from CDLI and eBL, so tablet pages need an internet connection.
 
 Checks (`npm run check` runs them in order):
 
