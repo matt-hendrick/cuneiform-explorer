@@ -21,6 +21,6 @@ export function light(line: number, signs: number[] | null): void {
   document.querySelectorAll<SVGElement>(`.dot[data-line="${line}"]`).forEach((dot) => {
     if (all || want.has(Number(dot.dataset.i))) dot.classList.add("lit");
   });
-  document.querySelector(`.path[data-line="${line}"]`)?.classList.add("lit");
+  document.querySelectorAll(`.path[data-line="${line}"]`).forEach((p) => p.classList.add("lit"));
   document.querySelectorAll(".overlay").forEach((el) => el.classList.add("focused"));
 }

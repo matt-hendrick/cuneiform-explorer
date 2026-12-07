@@ -3,6 +3,7 @@
 import { checkMessage, checksBytes, photoCheck, type PhotoRecord } from "../lib/photo-check";
 import { confidenceClass } from "../lib/confidence";
 import { clear, light } from "./highlight";
+import { traceRuns, traceScale } from "../lib/trace";
 
 /** Photos up to this size load when they scroll into view; larger ones wait for the button. */
 const AUTO_LOAD_BYTES = 2_500_000;
@@ -40,9 +41,12 @@ function overlay(pos: Positions, natural: [number, number], scale: readonly [num
   const svg = el("svg", { class: "overlay", viewBox: `0 0 ${natural[0]} ${natural[1]}`, "aria-hidden": "true" });
   for (const f of pos.faces ?? []) svg.append(el("rect", { class: "face", x: f.x * sx, y: f.y * sy, width: f.w * sx, height: f.h * sy }));
   const r = Math.max(natural[0], natural[1]) / 170;
+  const traceSize = traceScale(pos.lines.map(([, xs, ys]) => ({ xs, ys })));
   for (const [line, xs, ys, ps] of pos.lines) {
-    const pts = xs.map((x, i) => `${x * sx},${ys[i]! * sy}`).join(" ");
-    svg.append(el("polyline", { class: "path", points: pts, "data-line": line }));
+    for (const run of traceRuns(xs, ys, traceSize)) {
+      const pts = run.map((i) => `${xs[i]! * sx},${ys[i]! * sy}`).join(" ");
+      svg.append(el("polyline", { class: "path", points: pts, "data-line": line }));
+    }
     xs.forEach((x, i) => {
       const dot = el("circle", { class: "dot", cx: x * sx, cy: ys[i]! * sy, r, "data-line": line, "data-i": i,
         fill: `var(--conf-${confidenceClass(ps[i]!).key})` });
