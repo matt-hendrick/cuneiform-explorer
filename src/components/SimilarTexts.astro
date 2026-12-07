@@ -2,6 +2,7 @@
 // Edited texts ranked by the sign triples they share with this reading, each triple weighted by its rarity among the
 // edited texts (idf). A ranking of candidates.
 import type { Similar } from "../lib/release/model";
+import { indexedEdition } from "../lib/release/edition";
 import { count } from "../lib/format";
 
 interface Props {
@@ -18,16 +19,19 @@ const { similar, ownEdition } = Astro.props;
     <table class="data mt-1 w-full">
       <thead><tr><th scope="col" class="r">Rank</th><th scope="col">Text</th><th scope="col">Designation</th><th scope="col">Provenience</th><th scope="col" class="r">Shared triples</th><th scope="col" class="r">Score (idf)</th></tr></thead>
       <tbody>
-        {similar.map((s, i) => (
+        {similar.map((s, i) => {
+          const { id, source, url } = indexedEdition(s.edited);
+          return (
           <tr>
             <td class="r num">{i + 1}</td>
-            <td><a class="mono" href={s.edited.url}>{s.edited.id}</a> <span class="text-muted">{s.edited.source === "cdli" ? "CDLI" : "eBL"}</span>{ownEdition !== null && s.edited.url === ownEdition && <span class="text-muted">, this tablet's edition</span>}</td>
+            <td><a class="mono" href={url}>{id}</a> <span class="text-muted">{source === "cdli" ? "CDLI" : "eBL"}</span>{ownEdition !== null && s.edited.edition === ownEdition && <span class="text-muted">, this tablet's edition</span>}</td>
             <td>{s.edited.designation ?? s.edited.museum_no ?? ""}</td>
             <td>{s.edited.provenience ?? ""}</td>
             <td class="r num">{count(s.shared)}</td>
             <td class="r num">{s.score.toFixed(1)}</td>
           </tr>
-        ))}
+          );
+        })}
       </tbody>
     </table>
   )

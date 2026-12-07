@@ -1,8 +1,8 @@
-// The release contract, format "cuneiform-explorer-release-1": one type per file, field for field as the release's
-// schema.json states it (contracts/release-1.schema.json is the copy these types were written from; validate.ts
+// The release contract, format "cuneiform-explorer-release-2": one type per file, field for field as the release's
+// schema.json states it (contracts/release-2.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
 
-export const RELEASE_FORMAT = "cuneiform-explorer-release-1";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-2";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
 
 export interface Calibration {
@@ -46,6 +46,7 @@ export interface Precision {
   ci: number[];
   n: number;
   run: string;
+  what: string;
 }
 
 export interface Coverage {
@@ -54,6 +55,64 @@ export interface Coverage {
   withheld: Record<string, number>;
   edited_since: number;
   sample: { n: number; seed: string; proveniences: string[]; of: number } | null;
+}
+
+interface FactsInfo {
+  definition: string;
+  year_version: string;
+  support: number;
+  purity: number;
+  distance: number;
+  tuned_on: string;
+  why: string;
+  lexicon_values: number;
+  labelled_values: number;
+  unjudged_year_facts: number;
+}
+
+interface Rate {
+  value: number;
+  ci: number[];
+}
+
+interface PoolRecall {
+  pool_texts: number;
+  tablets: number;
+  recall_at_1: Rate;
+  recall_at_5: Rate;
+  ceiling_at_1: Rate;
+}
+
+interface LengthRecall {
+  length: string;
+  share_of_drafts: number;
+  tablets: number;
+  recall_at_1: Rate;
+}
+
+interface Difference {
+  runs: string[];
+  cause: string;
+  tablets: number;
+  recall_at_1_diff: Rate;
+}
+
+interface Matching {
+  record: string;
+  run: string;
+  excluded: Record<string, string>;
+  every_provenience: PoolRecall;
+  shipped: PoolRecall;
+  by_length: LengthRecall[];
+  val_run: string;
+  val_tablets: number;
+  val_recall_at_1: Rate;
+  paired: Difference;
+  spread: Difference[];
+  no_edition_threshold: number;
+  no_edition_found: number;
+  no_edition_false_match: number;
+  summary: string;
 }
 
 export interface PeriodInfo {
@@ -66,9 +125,11 @@ export interface PeriodInfo {
   gold_parse: string;
   measured: Record<string, Measure>;
   calibration: Calibration;
-  line_threshold: { value: number; source: string };
+  line_threshold: { value: number; applies_to: "line_conf"; source: string };
   sign_precision: Precision;
   facts: Record<string, Precision> | null;
+  facts_info: FactsInfo | null;
+  matching: Matching | null;
   coverage: Coverage;
 }
 
@@ -97,6 +158,7 @@ export interface ReleaseInfo {
   edited: {
     parse_version: string;
     texts: Record<string, number>;
+    tablets: number;
     scope: Record<string, { cdli_periods: string[]; cdli_proveniences: string[]; ebl_periods: string[]; ebl_sites: string[] }>;
   };
   signgrams: {
@@ -148,6 +210,7 @@ export interface TabletRow {
   photo_max_side: number | null;
   faces: Face[] | null;
   edited: boolean;
+  edition: string | null;
   cdli_url: string | null;
   ebl_url: string | null;
   n_lines: number;
@@ -166,6 +229,7 @@ export interface LineRow {
   signs: string[];
   sign_p: number[];
   line_p: number;
+  line_conf: number;
   included: boolean;
   sign_x: number[] | null;
   sign_y: number[] | null;
@@ -194,9 +258,11 @@ export interface FactRow {
 
 export interface EditedRow {
   tid: number;
-  source: "cdli" | "ebl";
-  id: string;
-  url: string;
+  edition: string;
+  cdli_url: string | null;
+  ebl_ids: string[];
+  ebl_urls: string[];
+  lines_from: string;
   designation: string | null;
   museum_no: string | null;
   period: string | null;
@@ -217,6 +283,12 @@ export interface EditedLineRow {
   n_signs: number;
 }
 
+export interface SignKeyRow {
+  reading: string;
+  reading_unicode: string;
+  sign: string;
+}
+
 export interface ShardHead {
   format: string;
   n: number;
@@ -233,6 +305,7 @@ export interface Tables {
   "facts.parquet": FactRow[];
   "edited.parquet": EditedRow[];
   "edited_lines.parquet": EditedLineRow[];
+  "signkeys.parquet": SignKeyRow[];
 }
 
 export const TABLE_FILES = [
@@ -242,7 +315,8 @@ export const TABLE_FILES = [
   "facts.parquet",
   "edited.parquet",
   "edited_lines.parquet",
+  "signkeys.parquet",
 ] as const satisfies readonly (keyof Tables)[];
 
 export const SHARD_SCHEMA_KEY = "signgrams/<n>/<hh>.bin (head)";
-export const GRAM_SIZES = [2, 3] as const;
+export const GRAM_SIZES = [1, 2, 3] as const;

@@ -91,10 +91,14 @@ function checkEdited(r: Release, p: Problems): void {
     p.add(!drafted.has(e.tid) && !edited.has(e.tid), () => `edited: tid ${e.tid} is used twice`);
     edited.add(e.tid);
   }
-  const bySource: Record<string, number> = {};
-  for (const e of r.tables["edited.parquet"]) bySource[e.source] = (bySource[e.source] ?? 0) + 1;
-  for (const [source, n] of Object.entries(r.info.edited.texts)) {
-    p.add(bySource[source] === n, () => `edited: ${bySource[source] ?? 0} ${source} texts, release.json says ${n}`);
+  const rows = r.tables["edited.parquet"];
+  p.add(rows.length === r.info.edited.tablets, () => `edited: ${rows.length} tablets, release.json says ${r.info.edited.tablets}`);
+  const bySource = {
+    cdli: rows.filter((e) => e.cdli_id !== null).length,
+    ebl: rows.reduce((n, e) => n + e.ebl_ids.length, 0),
+  };
+  for (const [source, n] of Object.entries(bySource)) {
+    p.add(n === (r.info.edited.texts[source] ?? 0), () => `edited: ${n} ${source} texts, release.json says ${r.info.edited.texts[source] ?? 0}`);
   }
   for (const l of r.tables["edited_lines.parquet"]) {
     p.add(edited.has(l.tid), () => `edited_lines: tid ${l.tid} is not an edited text`);

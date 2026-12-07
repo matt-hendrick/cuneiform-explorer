@@ -65,7 +65,7 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
 
   <section aria-labelledby="h-edited" class="mt-8">
     <h2 id="h-edited" class="border-b border-ink pb-1">Edited texts</h2>
-    <p class="mt-2">Indexed by sign pairs and triples, without their text: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}. Parse <span class="mono">{info.edited.parse_version}</span>.</p>
+    <p class="mt-2">Indexed by single signs, pairs and triples, without their text: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}. Parse <span class="mono">{info.edited.parse_version}</span>.</p>
     <ul class="mt-1 text-sm text-muted">
       {Object.entries(info.edited.scope).map(([k, s]) => (
         <li>{info.periods[k]?.period ?? k}: CDLI {s.cdli_periods.join(", ")} from {s.cdli_proveniences.join("; ") || "any provenience"}; eBL {s.ebl_periods.join(", ")} from {s.ebl_sites.join(", ") || "any site"}.</li>
@@ -113,7 +113,7 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
             </tr>
           );
         })}
-        <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} pair and {info.signgrams.shards} triple shards; postings counted</td></tr>
+        <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} shards per gram size; postings counted</td></tr>
       </tbody>
     </table>
   </section>

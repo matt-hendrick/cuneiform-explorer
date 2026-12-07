@@ -19,11 +19,11 @@ describe("readRelease", () => {
     expect(t.lines[2]!.tokens.map((k) => k.reading)).toEqual([null, null, null]);
     expect(t.facts).toHaveLength(1);
     // The edition of P100002 shares its rarest triple, so it ranks first.
-    expect(site.tablets.get("P100002")!.similar[0]!.edited.id).toBe("P100002");
+    expect(site.tablets.get("P100002")!.similar[0]!.edited.edition).toBe("P100002");
   });
 
   test.each<[string, (p: Parts) => void, RegExp]>([
-    ["an unknown format", (p) => ((p.info as { format: string }).format = "cuneiform-explorer-release-2"), /this site reads cuneiform-explorer-release-1/],
+    ["an unknown format", (p) => ((p.info as { format: string }).format = "cuneiform-explorer-release-1"), /this site reads cuneiform-explorer-release-2/],
     ["a schema that is not the contract", (p) => delete (p.schema.files as Record<string, unknown>)["facts.parquet"], /not the contract.*facts\.parquet/],
     ["a row that breaks the schema", (p) => (p.tables["tablets.parquet"][0]!.status = "maybe"), /tablets\.parquet does not match schema\.json/],
     ["a row count that disagrees", (p) => (p.info.files["words.parquet"] = { bytes: 0, sha256: "", rows: 1 }), /words\.parquet: \d+ bytes/],

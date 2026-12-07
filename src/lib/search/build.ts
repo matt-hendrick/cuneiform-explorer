@@ -1,5 +1,6 @@
 // Writes the search page's files from a checked release (served by src/pages/data/search/*).
 import type { Release } from "../release/read";
+import { indexedEdition } from "../release/edition";
 import { ReleaseError } from "../release/validate";
 import { normaliseReading } from "./query";
 import {
@@ -22,10 +23,13 @@ export function buildCatalog(r: Release): Catalog {
       url: t.cdli_url ?? t.ebl_url, edited: t.edited ? 1 : 0,
       period: r.info.periods[t.period]!.period, provenience: t.provenience, genre: t.genre, collection: t.collection,
     })),
-    ...edited.map((e) => ({
-      tid: e.tid, kind: KIND[e.source], id: e.id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id,
-      url: e.url, edited: 1, period: e.period, provenience: e.provenience, genre: e.genre, collection: e.collection,
-    })),
+    ...edited.map((e) => {
+      const { source, id, url } = indexedEdition(e);
+      return {
+        tid: e.tid, kind: KIND[source], id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id,
+        url, edited: 1, period: e.period, provenience: e.provenience, genre: e.genre, collection: e.collection,
+      };
+    }),
   ].sort((a, b) => a.tid - b.tid);
   const f = Object.fromEntries(FACETS.map((name) => [name, facetIndex(rows.map((x) => x[name]))])) as Record<
     (typeof FACETS)[number],

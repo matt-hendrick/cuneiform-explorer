@@ -7,7 +7,7 @@ import { SITE_NAME } from "../lib/seo";
 const site = await getSite();
 const info = site.release.info;
 const periods = Object.entries(info.periods);
-const edited = Object.values(info.edited.texts).reduce((a, b) => a + b, 0);
+const edited = info.edited.tablets;
 const drafted = site.tablets.size;
 ---
 

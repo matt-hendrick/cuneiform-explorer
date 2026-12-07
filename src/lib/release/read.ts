@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import contract from "../../../contracts/release-1.schema.json";
+import contract from "../../../contracts/release-2.schema.json";
 import { checkInvariants } from "./invariants";
 import { parseShard, type Shard } from "./shards";
 import {
@@ -148,7 +148,7 @@ export async function readRelease(dir: string): Promise<Release> {
   const diff = schemaDifference(contract, schema);
   if (diff) {
     throw new ReleaseError(
-      `${join(dir, "schema.json")} is not the contract this site was written for (contracts/release-1.schema.json): ${diff}`,
+      `${join(dir, "schema.json")} is not the contract this site was written for (contracts/release-2.schema.json): ${diff}`,
     );
   }
   const files = schema.files!;
