@@ -1,0 +1,243 @@
+// The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
+// the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
+import { search, hitLines, type Request, type Result, type Source } from "../lib/search/engine";
+import { SignKeys } from "../lib/search/query";
+import { FACETS, KIND, type Catalog } from "../lib/search/data";
+import { parseShard } from "../lib/release/shards";
+import { confidenceClass } from "../lib/confidence";
+
+const PAGE = 50;
+const FACT_KINDS = ["year", "month", "commodity"];
+
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+const source: Source = {
+  async shard(n, hh) {
+    const path = `/data/signgrams/${n}/${hh}.bin`;
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return parseShard(new Uint8Array(await res.arrayBuffer()), path);
+  },
+  drafts: (c) => getJson(`/data/search/drafts/${c}.json`),
+  editedLines: (c) => getJson(`/data/search/edited-lines/${c}.json`),
+  words: (s) => getJson(`/data/search/words/${s}.json`),
+  catalog: () => getJson("/data/search/catalog.json"),
+  facts: () => getJson("/data/search/facts.json"),
+};
+
+let catalog: Promise<Catalog> | undefined;
+let names: Promise<string[]> | undefined;
+let keys: Promise<SignKeys> | undefined;
+const cachedSource: Source = { ...source, catalog: () => (catalog ??= source.catalog()) };
+const signNames = () => (names ??= getJson<string[]>("/data/search/signs.json"));
+const signKeys = () => (keys ??= signNames().then((n) => new SignKeys(n)));
+
+const HELP: Record<string, [string, string]> = {
+  signs: ["Sign names", "* any one sign; a comma starts another sequence; sz = š."],
+  words: ["Words", "udu niga. Consecutive words on one line, on tablets read here."],
+  ids: ["Number", "P-number, museum number or eBL number: P105641, CBS 11188, BM.130101."],
+};
+
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+
+/** The form's non-default fields, for the URL. */
+const DEFAULTS: Record<string, string> = { floor: "0", texts: "all", edited: "any", scope: "line" };
+function urlParams(form: HTMLFormElement, page: number): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [k, v] of new FormData(form)) {
+    if (typeof v === "string" && v !== "" && DEFAULTS[k] !== v) params.set(k, v);
+  }
+  if (page) params.set("page", String(page + 1));
+  return params;
+}
+
+function summary(results: Result[], cat: Catalog): string {
+  const n = results.length;
+  if (n === 0) return "No match";
+  const read = results.filter((r) => cat.kind[r.row] === KIND.drafted).length;
+  const f = (x: number) => x.toLocaleString("en-US");
+  return `${f(n)} ${n === 1 ? "text" : "texts"}: ${f(read)} read here, ${f(n - read)} editions`;
+}
+
+function readForm(form: HTMLFormElement): Request {
+  const d = new FormData(form);
+  const s = (k: string) => {
+    const v = d.get(k);
+    return typeof v === "string" ? v : "";
+  };
+  const pick = (names: readonly string[]) =>
+    Object.fromEntries(names.flatMap((n) => (s(n) ? [[n, s(n)]] : []))) as Record<string, string>;
+  return {
+    mode: s("mode") as Request["mode"],
+    text: s("q"),
+    scope: s("scope") === "text" ? "text" : "line",
+    floor: Number(s("floor") || 0),
+    facets: pick(FACETS),
+    texts: s("texts") as Request["texts"],
+    edited: s("edited") as Request["edited"],
+    facts: pick(FACT_KINDS),
+  };
+}
+
+function fillForm(form: HTMLFormElement, params: URLSearchParams): void {
+  for (const [k, v] of params) {
+    const field = form.elements.namedItem(k);
+    if (field instanceof RadioNodeList) field.value = v;
+    else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = v;
+  }
+}
+
+function isEmpty(req: Request): boolean {
+  return req.text.trim() === "" && !Object.keys(req.facets).length && !Object.keys(req.facts).length &&
+    req.texts === "all" && req.edited === "any";
+}
+
+function signsView(signs: string[], p: number[] | null, start: number, length: number): HTMLElement {
+  const box = h("span", { className: "inline-flex flex-wrap gap-1" });
+  signs.forEach((name, i) => {
+    const cls = p ? confidenceClass(p[i]!).key : "";
+    const s = h("span", { className: `sign ${cls}${i >= start && i < start + length ? " hit" : ""}` }, name);
+    box.append(s);
+  });
+  return box;
+}
+
+async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement): Promise<void> {
+  const shown = results.slice(page * PAGE, (page + 1) * PAGE);
+  const lines = await hitLines(shown.map((r) => ({ ...r, hits: r.hits.slice(0, 3) })), cat, source);
+  list.replaceChildren(
+    ...shown.map((r) => {
+      const drafted = cat.kind[r.row] === KIND.drafted;
+      const id = cat.id[r.row]!;
+      const href = drafted ? `/tablets/${id}/` : cat.url[r.row]!;
+      const where = drafted ? "read here" : cat.kind[r.row] === KIND.cdli ? "CDLI edition" : "eBL edition";
+      const facets = [cat.provenience[r.row]!, cat.genre[r.row]!].flatMap((i, k) => (i >= 0 ? [cat.facets[k ? "genre" : "provenience"][i]!] : []));
+      const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
+        h("a", { href, className: "mono" }, id),
+        h("span", {}, cat.designation[r.row] ?? cat.museum[r.row] ?? ""),
+        h("span", { className: "text-sm text-muted" }, [where, ...facets].join(", ")),
+        ...(drafted && cat.url[r.row] ? [h("a", { href: cat.url[r.row]!, className: "text-xs" }, "edition")] : []));
+      const hits = h("ul", { className: "mt-1 space-y-0.5" });
+      for (const hit of r.hits.slice(0, 3)) {
+        const key = `${r.tid}:${hit.line}`;
+        const d = lines.drafts.get(key);
+        const e = lines.edited.get(key);
+        if (d) {
+          hits.append(h("li", { className: "flex items-start gap-3" },
+            h("a", { href: `/tablets/${id}/#line-${hit.line}`, className: "mono inline-block min-h-6 w-12 shrink-0 text-xs leading-6" }, `${d.surface[0]} ${d.label}`),
+            signsView(d.signs, d.p, hit.start, hit.length)));
+        } else if (e) {
+          hits.append(h("li", { className: "mono text-xs text-muted" }, `${e[0][0]} ${e[1] !== "0" ? `${e[1]} ` : ""}${e[2]}, sign ${hit.start + 1}`));
+        }
+      }
+      if (r.hits.length > 3) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - 3} more`));
+      return h("li", { className: "border-b border-rule py-2" }, head, hits);
+    }),
+  );
+}
+
+function renderPager(nav: HTMLElement, total: number, page: number, go: (p: number) => void): void {
+  const pages = Math.ceil(total / PAGE);
+  nav.replaceChildren();
+  if (pages <= 1) return;
+  const btn = (label: string, p: number) => {
+    const b = h("button", { type: "button", className: "border border-muted px-2 py-0.5 disabled:opacity-40", disabled: p < 0 || p >= pages }, label);
+    b.addEventListener("click", () => go(p));
+    return b;
+  };
+  nav.append(btn("Previous", page - 1), h("span", { className: "text-sm" }, `Page ${page + 1} of ${pages}`), btn("Next", page + 1));
+}
+
+export function initSearch(): void {
+  const form = document.querySelector<HTMLFormElement>("#search-form")!;
+  const status = document.querySelector<HTMLElement>("[data-status]")!;
+  const list = document.querySelector<HTMLElement>("[data-results]")!;
+  const notes = document.querySelector<HTMLElement>("[data-notes]")!;
+  const pager = document.querySelector<HTMLElement>("[data-pager]")!;
+  const floorOut = document.querySelector<HTMLOutputElement>("[data-floor-out]")!;
+  const q = form.querySelector<HTMLInputElement>("#q")!;
+
+  const syncMode = () => {
+    const mode = (form.elements.namedItem("mode") as RadioNodeList).value;
+    const [label, help] = HELP[mode]!;
+    form.querySelector("[data-q-label]")!.textContent = label;
+    form.querySelector("[data-q-help]")!.textContent = help;
+    form.querySelector<HTMLElement>("[data-sign-options]")!.hidden = mode !== "signs";
+    q.classList.toggle("mono", mode !== "words");
+    if (mode === "signs") q.setAttribute("list", "sign-names");
+    else q.removeAttribute("list");
+  };
+  const syncFloor = () => (floorOut.value = `${Math.round(Number((form.elements.namedItem("floor") as HTMLInputElement).value) * 100)}%`);
+
+  let run = 0;
+  const go = async (push: boolean, page = 0) => {
+    const req = readForm(form);
+    if (push) history.pushState(null, "", `?${urlParams(form, page)}`);
+    if (isEmpty(req)) {
+      status.textContent = "";
+      [list, notes, pager].forEach((e) => e.replaceChildren());
+      return;
+    }
+    const mine = ++run;
+    status.textContent = "Searching";
+    try {
+      const [cat, k] = await Promise.all([cachedSource.catalog(), signKeys()]);
+      const out = await search(req, k, cachedSource);
+      if (mine !== run) return;
+      notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
+      if (!out.ok) {
+        status.textContent = out.error;
+        list.replaceChildren();
+        pager.replaceChildren();
+        return;
+      }
+      status.textContent = summary(out.results, cat);
+      await renderPage(out.results, page, cat, list);
+      renderPager(pager, out.results.length, page, (p) => void go(true, p).then(() => status.scrollIntoView({ block: "nearest" })));
+    } catch (e) {
+      status.textContent = `Search failed: ${(e as Error).message}`;
+    }
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    void go(true);
+  });
+  let restoring = false;
+  form.addEventListener("reset", () => setTimeout(() => {
+    if (restoring) return;
+    syncMode();
+    syncFloor();
+    void go(true);
+  }));
+  form.querySelectorAll("input[name='mode']").forEach((r) => r.addEventListener("change", syncMode));
+  form.querySelector("#floor")!.addEventListener("input", syncFloor);
+  q.addEventListener("focus", () => {
+    void signNames().then((all) => {
+      const dl = document.querySelector("#sign-names")!;
+      if (!dl.childElementCount) dl.append(...all.map((n) => h("option", { value: n })));
+    });
+  }, { once: true });
+  window.addEventListener("popstate", () => {
+    restoring = true;
+    form.reset();
+    setTimeout(() => (restoring = false));
+    fillForm(form, new URLSearchParams(location.search));
+    syncMode();
+    syncFloor();
+    void go(false, Number(new URLSearchParams(location.search).get("page") ?? 1) - 1);
+  });
+  const params = new URLSearchParams(location.search);
+  fillForm(form, params);
+  syncMode();
+  syncFloor();
+  void go(false, Math.max(0, Number(params.get("page") ?? 1) - 1));
+}

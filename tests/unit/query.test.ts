@@ -1,0 +1,50 @@
+import { describe, expect, test } from "vitest";
+import { SignKeys, normaliseId, normaliseReading, normaliseSign, parseSignQuery, parseWordQuery, runs } from "../../src/lib/search/query";
+
+const keys = new SignKeys(["MU", "USZ", "SA", "SZE", "GIR3", "|AMAR×PAP|", "2(DISZ)", "LU"]);
+
+describe("sign names", () => {
+  test.each([
+    ["mu", "MU"],
+    ["šE", "SZE"],
+    ["gir₃", "GIR3"],
+    ["2(diš)", "2(DISZ)"],
+    ["|amarxpap|", "|AMAR×PAP|"],
+  ])("%s is %s", (typed, name) => expect(keys.resolve(typed)).toBe(name));
+
+  test("x outside a compound stays a letter", () => expect(normaliseSign("x")).toBe("X"));
+
+  test("a sign list drops in as extra keys: readings resolve to their sign", () => {
+    expect(keys.resolve("udu")).toBeNull();
+    expect(new SignKeys(["LU"], [["udu", "LU"]]).resolve("UDU")).toBe("LU");
+  });
+});
+
+describe("parseSignQuery", () => {
+  test("sequences, wildcards and their runs", () => {
+    const q = parseSignQuery("mu usz *, sze 2(disz)", keys);
+    expect(q.ok && q.value.map((s) => s.terms.map((t) => (t.kind === "any" ? "*" : t.name)))).toEqual([
+      ["MU", "USZ", "*"],
+      ["SZE", "2(DISZ)"],
+    ]);
+    expect(q.ok && runs(q.value[0]!.terms)).toEqual([{ offset: 0, names: ["MU", "USZ"] }]);
+  });
+
+  test.each([
+    ["", /Type sign names/],
+    ["mu usz,", /A comma needs a sequence/],
+    ["udu niga", /No sign is named UDU/],
+    ["mu * sa", /needs two sign names in a row/],
+  ])("refuses %j", (text, error) => {
+    const q = parseSignQuery(text, keys);
+    expect(q.ok ? "" : q.error).toMatch(error);
+  });
+});
+
+describe("words and ids", () => {
+  test("readings fold to the words table's spelling", () => {
+    expect(normaliseReading(" Šu-gi₄ ")).toBe("szu-gi4");
+    expect(parseWordQuery("udu  niga")).toEqual({ ok: true, value: ["udu", "niga"] });
+  });
+  test("ids compare without case, spaces or dots", () => expect(normaliseId("BM.130 101")).toBe(normaliseId("bm 130101")));
+});

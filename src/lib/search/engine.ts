@@ -1,0 +1,234 @@
+// Runs a search over the release's search files. Pure apart from SOURCE, which fetches files (the browser fetches them
+// from the site; the tests read the fixture), so a query reads only the shards and chunks it needs.
+//
+// Sign sequences: the pair and triple shards give the places where every run of two or more named signs of a
+// sequence stands at the right offsets. On drafts, every candidate is then checked against the drafted line itself:
+// each named sign, each `*` (one sign, inside the line) and the confidence floor. Edited texts carry no text in the
+// release, only their n-gram postings and line lengths: a candidate is kept when its runs line up and the sequence
+// fits inside the line. A named sign standing alone between wildcards cannot be checked on an edited text, so such a
+// query searches the drafts only, and the outcome says so.
+import { parseSignQuery, parseWordQuery, runs, normaliseId, type SignKeys, type Sequence } from "./query";
+import {
+  draftChunkOf, editedChunkOf, wordShardOf, KIND, FACETS,
+  type Catalog, type DraftChunk, type DraftLine, type EditedLinesChunk, type Facet, type FactsIndex, type WordShard,
+} from "./data";
+import { shardOf, type Shard } from "../release/shards";
+
+export interface Source {
+  shard(n: 2 | 3, hh: string): Promise<Shard>;
+  drafts(chunk: number): Promise<DraftChunk>;
+  editedLines(chunk: number): Promise<EditedLinesChunk>;
+  words(shard: string): Promise<WordShard>;
+  catalog(): Promise<Catalog>;
+  facts(): Promise<FactsIndex>;
+}
+
+export type Mode = "signs" | "words" | "ids";
+
+export interface Request {
+  mode: Mode;
+  text: string;
+  /** Sign mode: several sequences must share a line, or only a text. */
+  scope: "line" | "text";
+  /** Lowest P(right) of every matched drafted sign. */
+  floor: number;
+  facets: Partial<Record<Facet, string>>;
+  /** Which texts: drafts, edited texts, or both. */
+  texts: "all" | "drafts" | "editions";
+  /** Edited or not: a draft is edited when the catalogue links it to an edition; an edited text always is. */
+  edited: "any" | "edited" | "unedited";
+  facts: Partial<Record<string, string>>;
+}
+
+export interface Hit {
+  line: number;
+  start: number;
+  length: number;
+}
+
+export interface Result {
+  /** Row of the catalog. */
+  row: number;
+  tid: number;
+  hits: Hit[];
+}
+
+export type Outcome = { ok: true; results: Result[]; notes: string[] } | { ok: false; error: string };
+
+interface Place {
+  tid: number;
+  line: number;
+  start: number;
+}
+
+const placeKey = (p: Place): string => `${p.tid}:${p.line}:${p.start}`;
+
+class Loader {
+  private readonly cache = new Map<string, Promise<unknown>>();
+  constructor(readonly source: Source) {}
+  private memo<T>(key: string, load: () => Promise<T>): Promise<T> {
+    if (!this.cache.has(key)) this.cache.set(key, load());
+    return this.cache.get(key) as Promise<T>;
+  }
+  shard = (n: 2 | 3, hh: string) => this.memo(`s${n}/${hh}`, () => this.source.shard(n, hh));
+  drafts = (c: number) => this.memo(`d${c}`, () => this.source.drafts(c));
+  edited = (c: number) => this.memo(`e${c}`, () => this.source.editedLines(c));
+  words = (s: string) => this.memo(`w${s}`, () => this.source.words(s));
+  async draftLine(tid: number, line: number): Promise<DraftLine | undefined> {
+    return (await this.drafts(draftChunkOf(tid)))[String(tid)]?.lines.find((l) => l.line === line);
+  }
+  async editedLine(tid: number, line: number): Promise<[string, string, string, number] | undefined> {
+    return (await this.edited(editedChunkOf(tid)))[String(tid)]?.[line];
+  }
+}
+
+/** The places where every run of two or more named signs of SEQ lines up. */
+async function candidates(seq: Sequence, load: Loader): Promise<Place[]> {
+  let places: Map<string, Place> | null = null;
+  for (const run of runs(seq.terms).filter((r) => r.names.length >= 2)) {
+    const n = run.names.length === 2 ? 2 : 3;
+    for (let k = 0; k + n <= run.names.length; k++) {
+      const gram = run.names.slice(k, k + n).join(" ");
+      const shard = await load.shard(n, await shardOf(gram));
+      const found = new Map<string, Place>();
+      for (const p of shard.postings(gram)) {
+        const place = { tid: p.tid, line: p.line, start: p.pos - run.offset - k };
+        if (place.start >= 0 && (places === null || places.has(placeKey(place)))) found.set(placeKey(place), place);
+      }
+      places = found;
+      if (places.size === 0) return [];
+    }
+  }
+  return [...(places ?? new Map<string, Place>()).values()];
+}
+
+function draftMatches(seq: Sequence, line: DraftLine, start: number, floor: number): boolean {
+  if (start + seq.terms.length > line.signs.length) return false;
+  return seq.terms.every((t, i) => t.kind === "any" || (line.signs[start + i] === t.name && line.p[start + i]! >= floor));
+}
+
+async function draftKeeps(seq: Sequence, place: Place, floor: number, load: Loader): Promise<boolean> {
+  const line = await load.draftLine(place.tid, place.line);
+  return line !== undefined && draftMatches(seq, line, place.start, floor);
+}
+
+/** An edited text's candidate: its runs line up already; a wildcard at either end must fall inside the line. */
+async function editedKeeps(seq: Sequence, place: Place, load: Loader): Promise<boolean> {
+  const edges = seq.terms[0]?.kind === "any" || seq.terms.at(-1)?.kind === "any";
+  if (!edges) return true;
+  const line = await load.editedLine(place.tid, place.line);
+  return line !== undefined && place.start + seq.terms.length <= line[3];
+}
+
+async function signHits(seqs: Sequence[], req: Request, load: Loader, isDraft: (tid: number) => boolean, notes: string[]) {
+  const lonely = seqs.some((s) => runs(s.terms).some((r) => r.names.length === 1));
+  if (lonely && req.texts !== "drafts") {
+    notes.push("A lone sign between wildcards can be checked only on tablets read here; edited texts are left out.");
+  }
+  const per: Place[][] = [];
+  for (const seq of seqs) {
+    const kept: Place[] = [];
+    for (const place of await candidates(seq, load)) {
+      const ok = isDraft(place.tid)
+        ? await draftKeeps(seq, place, req.floor, load)
+        : !lonely && (await editedKeeps(seq, place, load));
+      if (ok) kept.push(place);
+    }
+    per.push(kept);
+  }
+  // Several sequences: keep the lines (or texts) where every sequence has a place.
+  const unit = (p: Place) => (req.scope === "line" ? `${p.tid}:${p.line}` : `${p.tid}`);
+  const shared = per.map((ps) => new Set(ps.map(unit))).reduce((a, b) => new Set([...a].filter((u) => b.has(u))));
+  const hits = new Map<number, Hit[]>();
+  per.forEach((ps, i) => {
+    for (const p of ps.filter((q) => shared.has(unit(q)))) {
+      hits.set(p.tid, [...(hits.get(p.tid) ?? []), { line: p.line, start: p.start, length: seqs[i]!.terms.length }]);
+    }
+  });
+  return hits;
+}
+
+async function wordHits(words: string[], req: Request, load: Loader) {
+  const places = await Promise.all(words.map(async (w) => (await load.words(await wordShardOf(w)))[w] ?? []));
+  const at = places.map((ps) => new Map(ps.map((p) => [`${p[0]}:${p[1]}:${p[2]}`, p])));
+  const hits = new Map<number, Hit[]>();
+  for (const [tid, line, word, first] of places[0]!) {
+    const span = at.map((m, i) => m.get(`${tid}:${line}:${word + i}`));
+    if (span.some((p) => p === undefined)) continue;
+    const last = span.at(-1)!;
+    const hit = { line, start: first, length: last[3] + last[4] - first };
+    const drafted = await load.draftLine(tid, line);
+    if (!drafted?.p.slice(hit.start, hit.start + hit.length).every((p) => p >= req.floor)) continue;
+    hits.set(tid, [...(hits.get(tid) ?? []), hit]);
+  }
+  return hits;
+}
+
+function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): (row: number) => boolean {
+  const facetIdx = FACETS.flatMap((f) => {
+    const v = req.facets[f];
+    return v === undefined ? [] : [[f, cat.facets[f].indexOf(v)] as const];
+  });
+  const factTids = Object.entries(req.facts).flatMap(([kind, value]) =>
+    value === undefined ? [] : [new Set(facts?.[kind]?.[value] ?? [])],
+  );
+  const id = req.mode === "ids" ? normaliseId(req.text) : "";
+  const idOf = (r: number) =>
+    [cat.id[r], cat.designation[r], cat.museum[r], cat.cdliId[r]].some((v) => v != null && normaliseId(v).includes(id));
+  return (r) =>
+    (req.texts === "all" || (req.texts === "drafts") === (cat.kind[r] === KIND.drafted)) &&
+    (req.edited === "any" || (req.edited === "edited") === (cat.edited[r] === 1)) &&
+    facetIdx.every(([f, i]) => cat[f][r] === i) &&
+    factTids.every((s) => s.has(cat.tid[r]!)) &&
+    (id === "" || idOf(r));
+}
+
+/** Runs REQ. KEYS resolves sign names. Results: the tablets read here first, then edited texts; within each, most
+ * hits first, then catalogue order. */
+export async function search(req: Request, keys: SignKeys, source: Source): Promise<Outcome> {
+  const load = new Loader(source);
+  const cat = await source.catalog();
+  const facts = Object.values(req.facts).some((v) => v !== undefined) ? await source.facts() : null;
+  const rowOf = new Map(cat.tid.map((t, r) => [t, r]));
+  const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
+  const notes: string[] = [];
+  let hits: Map<number, Hit[]> | null = null;
+  if (req.mode === "ids" && req.text.trim() === "") return { ok: false, error: "Type a P-number, museum number or eBL number." };
+  if (req.mode === "signs" && req.text.trim() !== "") {
+    const parsed = parseSignQuery(req.text, keys);
+    if (!parsed.ok) return parsed;
+    hits = await signHits(parsed.value, req, load, isDraft, notes);
+  } else if (req.mode === "words" && req.text.trim() !== "") {
+    const parsed = parseWordQuery(req.text);
+    if (!parsed.ok) return parsed;
+    hits = await wordHits(parsed.value, req, load);
+  }
+  const keep = rowFilter(cat, req, facts);
+  const drafted = (r: Result) => (cat.kind[r.row] === KIND.drafted ? 1 : 0);
+  const rows = hits === null ? cat.tid.map((_, r) => r) : [...hits.keys()].map((t) => rowOf.get(t)!);
+  const results = rows
+    .filter(keep)
+    .map((row) => ({ row, tid: cat.tid[row]!, hits: hits?.get(cat.tid[row]!) ?? [] }))
+    .sort((a, b) => drafted(b) - drafted(a) || b.hits.length - a.hits.length || a.row - b.row);
+  return { ok: true, results, notes };
+}
+
+/** The draft and edited lines that RESULTS' hits stand on, for showing a page of results. */
+export async function hitLines(results: Result[], cat: Catalog, source: Source) {
+  const load = new Loader(source);
+  const drafts = new Map<string, DraftLine>();
+  const edited = new Map<string, [string, string, string, number]>();
+  for (const r of results) {
+    for (const h of r.hits) {
+      const key = `${r.tid}:${h.line}`;
+      if (cat.kind[r.row] === KIND.drafted) {
+        const d = await load.draftLine(r.tid, h.line);
+        if (d) drafts.set(key, d);
+      } else {
+        const e = await load.editedLine(r.tid, h.line);
+        if (e) edited.set(key, e);
+      }
+    }
+  }
+  return { drafts, edited };
+}

@@ -1,0 +1,137 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getSite } from "../lib/release/model";
+import { searchFiles } from "../lib/search/files";
+import { FACETS } from "../lib/search/data";
+import { count } from "../lib/format";
+import { CONFIDENCE_CLASSES } from "../lib/confidence";
+
+const site = await getSite();
+const files = await searchFiles();
+const cat = files.catalog;
+const facetOptions = FACETS.map((f) => {
+  const counts = cat.facets[f].map(() => 0);
+  cat[f].forEach((i) => {
+    if (i >= 0) counts[i]! += 1;
+  });
+  return { name: f, options: cat.facets[f].map((v, i) => ({ v, n: counts[i]! })).sort((a, b) => b.n - a.n || a.v.localeCompare(b.v)) };
+});
+const FACT_KINDS = ["year", "month", "commodity"] as const;
+const factOptions = FACT_KINDS.map((k) => ({
+  kind: k,
+  options: Object.entries(files.facts[k] ?? {})
+    .map(([v, tids]) => ({ v, n: tids.length }))
+    .sort((a, b) => b.n - a.n || a.v.localeCompare(b.v)),
+}));
+const total = cat.tid.length;
+const drafts = site.tablets.size;
+const facetLabel: Record<string, string> = { period: "Period", provenience: "Provenience", genre: "Genre", collection: "Collection" };
+---
+
+<Layout title="Search" description={`Search ${count(drafts)} tablets read from their photographs and ${count(total - drafts)} edited texts by sign sequence, word, number and catalogue.`} wide>
+  <h1 class="mt-8">Search</h1>
+
+  <div class="mt-4 grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <form id="search-form" class="space-y-4 text-sm" role="search" aria-label="Search">
+      <fieldset class="modes flex">
+        <legend class="sr-only">Search by</legend>
+        {[["signs", "Signs"], ["words", "Words"], ["ids", "Number"]].map(([v, l], i) => (
+          <label><input type="radio" name="mode" value={v} checked={i === 0} class="sr-only" /><span>{l}</span></label>
+        ))}
+      </fieldset>
+
+      <div>
+        <label for="q" class="sr-only" data-q-label>Signs</label>
+        <input id="q" name="q" autocomplete="off" spellcheck="false" list="sign-names" class="mono w-full border border-muted px-2 py-1.5" aria-describedby="q-help" />
+        <datalist id="sign-names"></datalist>
+        <p id="q-help" class="mt-1 text-xs text-muted" data-q-help></p>
+      </div>
+
+      <fieldset data-sign-options>
+        <legend class="font-semibold">Sequences in the same</legend>
+        <label class="mr-3"><input type="radio" name="scope" value="line" checked /> line</label>
+        <label><input type="radio" name="scope" value="text" /> text</label>
+      </fieldset>
+      <div>
+        <label for="floor" class="font-semibold">Lowest chance right per sign: <output for="floor" class="num" data-floor-out>0%</output></label>
+        <input id="floor" name="floor" type="range" min="0" max="0.95" step="0.05" value="0" class="mt-1 w-full" />
+      </div>
+
+      <fieldset class="space-y-2">
+        <legend class="font-semibold">Catalogue</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block">Texts
+            <select name="texts" class="field"><option value="all">All</option><option value="drafts">Read here</option><option value="editions">Edited texts</option></select>
+          </label>
+          <label class="block">Edited
+            <select name="edited" class="field"><option value="any">Either</option><option value="edited">Yes</option><option value="unedited">No</option></select>
+          </label>
+        </div>
+        {facetOptions.map((f) => (
+          <label class="block">{facetLabel[f.name]}
+            <select name={f.name} class="field"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset class="space-y-2">
+        <legend class="font-semibold">Ur III facts</legend>
+        {factOptions.map((f) => (
+          <label class="block">{f.kind[0]!.toUpperCase() + f.kind.slice(1)}
+            <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+          </label>
+        ))}
+      </fieldset>
+
+      <div class="flex gap-2">
+        <button class="border border-ink bg-ink px-4 py-1.5 text-white">Search</button>
+        <button type="reset" class="border border-muted px-3 py-1.5">Clear</button>
+      </div>
+    </form>
+
+    <section aria-labelledby="results-h" class="min-w-0">
+      <h2 id="results-h" class="sr-only">Results</h2>
+      <div class="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink pb-1">
+        <p data-status aria-live="polite"></p>
+        <p class="flex flex-wrap gap-x-3 text-xs text-muted">
+          <span>Chance right:</span>
+          {CONFIDENCE_CLASSES.map((c) => <span class:list={["inline-flex items-center gap-1", c.key]}><span class="swatch" aria-hidden="true"></span>{c.label}</span>)}
+        </p>
+      </div>
+      <ul data-notes class="mt-1 text-sm"></ul>
+      <ol data-results></ol>
+      <nav data-pager aria-label="Result pages" class="mt-4 flex items-center gap-3 text-sm"></nav>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .modes span {
+    display: inline-block;
+    padding: 0.15rem 0.7rem;
+    border: 1px solid var(--color-rule);
+    margin-left: -1px;
+    cursor: pointer;
+  }
+  .modes input:checked + span {
+    background: var(--color-ink);
+    color: #fff;
+    border-color: var(--color-ink);
+  }
+  .modes input:focus-visible + span {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+  .field {
+    display: block;
+    width: 100%;
+    padding: 0.2rem 0.3rem;
+    border: 1px solid var(--color-muted);
+    background: #fff;
+  }
+</style>
+
+<script>
+  import { initSearch } from "../client/search-page";
+  initSearch();
+</script>
