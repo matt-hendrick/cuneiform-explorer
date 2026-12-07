@@ -1,0 +1,74 @@
+// Checks that every internal link and asset reference in a built site points at a file that exists, and that every
+// fragment link names an id on its page. Runs at the end of `astro build` (astro.config.mjs) and on its own:
+// node scripts/check-links.mjs [dist]. (After the owner's blog, matthendrick-dev scripts/check-links.mjs.)
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ATTR = /\s(?:href|src)="([^"]*)"|\ssrcset="([^"]*)"/g;
+const ORIGIN = "http://site.invalid";
+
+function htmlFiles(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) out.push(...htmlFiles(path));
+    else if (name.endsWith(".html")) out.push(path);
+  }
+  return out;
+}
+
+function targetExists(root, pathname) {
+  const file = join(root, decodeURIComponent(pathname));
+  if (pathname.endsWith("/")) return existsSync(join(file, "index.html"));
+  return existsSync(file) && statSync(file).isFile();
+}
+
+/** "page: link" for every link of the built site in ROOT that does not resolve. */
+export function findBrokenLinks(root) {
+  const broken = [];
+  for (const file of htmlFiles(root)) {
+    const html = readFileSync(file, "utf8");
+    const page = "/" + relative(root, file).replaceAll("\\", "/").replace(/index\.html$/, "");
+    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    for (const match of html.matchAll(ATTR)) {
+      const urls = match[1] !== undefined ? [match[1]] : match[2].split(",").map((s) => s.trim().split(/\s+/)[0]);
+      for (const raw of urls) {
+        const url = raw.replaceAll("&amp;", "&");
+        if (!url || /^(?:mailto:|tel:|data:|javascript:)/i.test(url)) continue;
+        if (url.startsWith("#")) {
+          if (url.length > 1 && !ids.has(decodeURIComponent(url.slice(1)))) broken.push(`${page}: ${url}`);
+          continue;
+        }
+        const resolved = new URL(url, ORIGIN + page);
+        if (resolved.origin !== ORIGIN) continue;
+        if (!targetExists(root, resolved.pathname)) broken.push(`${page}: ${url}`);
+      }
+    }
+  }
+  return broken;
+}
+
+/** Astro integration: fail the build when a link is broken. */
+export function linkCheck() {
+  return {
+    name: "link-check",
+    hooks: {
+      "astro:build:done": ({ dir, logger }) => {
+        const broken = findBrokenLinks(fileURLToPath(dir));
+        if (broken.length) throw new Error(`Broken internal links:\n  ${broken.slice(0, 50).join("\n  ")}`);
+        logger.info("All internal links resolve.");
+      },
+    },
+  };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const root = resolve(process.argv[2] ?? "dist");
+  const broken = findBrokenLinks(root);
+  if (broken.length) {
+    console.error(`Broken internal links in ${root}:\n  ${broken.join("\n  ")}`);
+    process.exit(1);
+  }
+  console.log(`All internal links in ${root} resolve.`);
+}
