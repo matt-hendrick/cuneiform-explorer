@@ -84,3 +84,14 @@ test("search: signs, an unknown sign, and a link from a result to its tablet", a
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.locator("[data-results] a[href^='/tablets/']").first()).toBeVisible();
 });
+
+test("number search links indexed editions to their sources", async ({ page }) => {
+  for (const [id, source, url] of [
+    ["P100141", "CDLI", "https://cdli.earth/artifacts/100141"],
+    ["IM.58412", "eBL", "https://www.ebl.lmu.de/fragmentarium/IM.58412"],
+  ] as const) {
+    await page.goto(`/search/?mode=ids&q=${id}&texts=editions`);
+    const result = page.locator("[data-results] > li").filter({ hasText: `${source} edition` });
+    await expect(result.getByRole("link", { name: id, exact: true })).toHaveAttribute("href", url);
+  }
+});
