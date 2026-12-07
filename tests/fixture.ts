@@ -8,12 +8,12 @@ import { parquetWriteBuffer } from "hyparquet-writer";
 import { encodeShard, gramsOf, shardOf, type Posting } from "../src/lib/release/shards";
 import { GRAM_SIZES, RELEASE_FORMAT, type ReleaseInfo, type Tables } from "../src/lib/release/types";
 
-type Col = "int" | "double" | "string" | "bool" | "string[]" | "double[]" | "int[]" | "faces";
+type Col = "int" | "double" | "string" | "bool" | "string[]" | "double[]" | "int[]" | "bool[]" | "faces";
 
 const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
   "tablets.parquet": {
     tid: "int", id: "string", period: "string", status: "string", withheld: "string", release: "string", model: "string",
-    run: "string", designation: "string", museum_no: "string", catalogue_period: "string", provenience: "string",
+    designation: "string", museum_no: "string", catalogue_period: "string", provenience: "string",
     genre: "string", collection: "string", object_type: "string", dates_referenced: "string", photo_url: "string",
     photo_page_url: "string", photo_source: "string", photo_credit: "string", photo_cors: "bool", photo_sha256: "string",
     photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces",
@@ -22,9 +22,10 @@ const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
   },
   "lines.parquet": {
     tid: "int", line: "int", surface: "string", column: "string", label: "string", signs: "string[]",
-    sign_p: "double[]", line_p: "double", line_conf: "double", included: "bool", sign_x: "double[]", sign_y: "double[]",
+    sign_p: "double[]", sign_doubt: "bool[]", line_p: "double", line_conf: "double", included: "bool", sign_x: "double[]", sign_y: "double[]",
   },
   "words.parquet": { tid: "int", line: "int", word: "int", reading: "string", signs: "int[]" },
+  "editions.parquet": { tid: "int", atf: "string", lines: "int", doubtful: "int" },
   "facts.parquet": {
     tid: "int", line: "int", kind: "string", quantity: "string[]", value: "string[]", start: "int", end: "int", p: "double",
   },
@@ -74,7 +75,7 @@ function parquet(file: keyof Tables, rows: Record<string, unknown>[]): Uint8Arra
 }
 
 const tablet = (over: Record<string, unknown>) => ({
-  period: "ur3", status: "drafted", withheld: null, release: "t0", model: "m-1", run: "run-1", designation: null,
+  period: "ur3", status: "drafted", withheld: null, release: "t0", model: "the reading model, version 2026-11-22", designation: null,
   museum_no: null, catalogue_period: "Ur III", provenience: "Nippur (mod. Nuffar)", genre: "Administrative",
   collection: "Penn Museum", object_type: "tablet", dates_referenced: null, photo_url: "https://photos.invalid/p.jpg",
   photo_page_url: "https://photos.invalid/p", photo_source: "CDLI", photo_credit: null, photo_cors: false,
@@ -118,25 +119,25 @@ export function defaultParts(): Parts {
     provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
     n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
   });
-  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-2.schema.json"), "utf8")) as Record<string, unknown>;
+  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-3.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
-    format: RELEASE_FORMAT, release: "t0", built: "2026-12-01T10:00:00", code_state: { commit: "abc" },
-    config: { path: "t0.json", sha256: "00" },
+    format: RELEASE_FORMAT, release: "t0", built: "2026-12-01T10:00:00",
     periods: {
       ur3: {
-        period: "Ur III", run: "run-1", run_written: null, model: "m-1", reader: "r", gold_parse: "v1",
-        words: { model: "w.pkl", model_sha1: "00", kind: "backoff", written: "2026-12-01" },
-        measured: { test: { set: "t", role: "test", run: "run-t", model: "m-1", of_record: true, why: null, finding: null, tablets: 10, sign_p: 0.9, sign_r: 0.8, sign_f1: 0.85, ser_version: "v1", ser: 0.3, ser_ci: [0.25, 0.35], ser_control: 1.1, cer_version: null, cer: null, cer_ci: null, cer_control: null, cer_word_model: null, cer_missing: "no words" } },
-        calibration: { version: "c1", finding: "f", fitted_on: "run-t", why: "w", n_signs: 100, edges: [0.5, 1], p: [0.7, 0.95] },
+        period: "Ur III", model: "the reading model, version 2026-11-22", drafts_read: null,
+        words: { model: "the word model, version 2026-11-29", model_sha1: "00", written: "2026-12-01" },
+        measured: { test: { label: "held-out test tablets", role: "test", why: null, tablets: 10, sign_p: 0.9, sign_r: 0.8, sign_f1: 0.85, ser: 0.3, ser_ci: [0.25, 0.35], ser_control: 1.1, cer: null, cer_ci: null, cer_control: null, cer_missing: "No words." } },
+        calibration: { method: "isotonic regression", why: "w", n_signs: 100, edges: [0.5, 1], p: [0.7, 0.95] },
+        doubt: { below: 0.5, share: 0.2, n_signs: 100 },
         line_threshold: { value: 0.6, applies_to: "line_conf", source: "s" },
-        sign_precision: { value: 0.9, ci: [0.88, 0.92], n: 100, run: "run-t", what: "Sign precision" },
-        facts: { commodity: { value: 0.9, ci: [0.85, 0.95], n: 50, run: "run-t", what: "Commodity precision" } },
+        sign_precision: { value: 0.9, ci: [0.88, 0.92], n: 100, what: "Sign precision" },
+        facts: { commodity: { value: 0.9, ci: [0.85, 0.95], n: 50, what: "Commodity precision" } },
         facts_info: null, matching: null,
         coverage: { considered: 3, drafted: 2, withheld: { no_lines: 1 }, edited_since: 1, sample: null },
       },
     },
     sources: [{ name: "cdli-x", kind: "cdli", date: "2026-11-26T20:49:12", files: [], texts: 2 }],
-    edited: { parse_version: "e1", texts: { cdli: 3, ebl: 1 }, tablets: 3, scope: {} },
+    edited: { texts: { cdli: 3, ebl: 1 }, tablets: 3, scope: {} },
     signgrams: { format: "cuneiform-explorer-grams-1", shard_hash: "sha1-first-byte", shards: 256, sizes: [], grams: {}, postings: {} },
     files: {},
     withheld_reasons: { no_lines: "the reader found no line of text on the photo" },
@@ -146,7 +147,12 @@ export function defaultParts(): Parts {
     schema: contract,
     tables: {
       "tablets.parquet": tablets,
-      "lines.parquet": lines.map((line) => ({ ...line, line_conf: line.included ? 0.8 : 0.4 })),
+      "lines.parquet": lines.map((line) => ({ ...line, sign_doubt: line.sign_p.map((p) => p < 0.71), line_conf: line.included ? 0.8 : 0.4 })),
+      // Both drafted tablets have words, so each has an edition, marking "?" on as many signs as its lines.
+      "editions.parquet": [
+        { tid: 0, atf: "&P100001 = P100001\n@tablet\n@obverse\n1. mu usz-sa ki\n2. sze gur\n@reverse\n1. a? mu usz\n", lines: 3, doubtful: 2 },
+        { tid: 1, atf: "&P100002 = P100002\n@tablet\n@obverse\n1. mu? usz sa\n2. udu niga gur\n", lines: 2, doubtful: 1 },
+      ],
       "words.parquet": [
         { tid: 0, line: 0, word: 0, reading: "mu", signs: [0] },
         { tid: 0, line: 0, word: 1, reading: "usz-sa", signs: [1, 2] },

@@ -10,19 +10,19 @@ interface Props {
 const { period } = Astro.props;
 const measures = Object.values(period.measured);
 const notes = measures.flatMap((m) => [
-  ...(!m.of_record && m.why ? [`${m.set}: ${m.why}.`] : []),
-  ...(m.cer === null && m.cer_missing ? [`${m.set}, character error rate: ${m.cer_missing}.`] : []),
+  ...(m.why ? [`${m.label[0]!.toUpperCase()}${m.label.slice(1)}: ${m.why}`] : []),
+  ...(m.cer === null && m.cer_missing ? [`Character error rate: ${m.cer_missing}`] : []),
 ]);
 ---
 
 <table class="data w-full">
   <thead>
-    <tr><th scope="col">Set</th><th scope="col" class="r">Tablets</th><th scope="col" class="r">Sign error rate (95% CI)</th><th scope="col" class="r">Wrong tablet</th><th scope="col" class="r">Precision</th><th scope="col" class="r">Recall</th><th scope="col" class="r">F1</th><th scope="col" class="r">Character error rate</th><th scope="col">Read scored</th></tr>
+    <tr><th scope="col">Set</th><th scope="col" class="r">Tablets</th><th scope="col" class="r">Sign error rate (95% CI)</th><th scope="col" class="r">Wrong tablet</th><th scope="col" class="r">Precision</th><th scope="col" class="r">Recall</th><th scope="col" class="r">F1</th><th scope="col" class="r">Character error rate</th></tr>
   </thead>
   <tbody>
     {measures.map((m) => (
       <tr>
-        <td>{m.set} ({m.role})</td>
+        <td>{m.label}</td>
         <td class="r num">{count(m.tablets)}</td>
         <td class="r num">{pct(m.ser)} ({ciPct(m.ser_ci)})</td>
         <td class="r num">{pct(m.ser_control)}</td>
@@ -30,7 +30,6 @@ const notes = measures.flatMap((m) => [
         <td class="r num">{prop(m.sign_r)}</td>
         <td class="r num">{prop(m.sign_f1)}</td>
         <td class="r num">{m.cer === null ? "not measured" : `${pct(m.cer)}${m.cer_ci ? ` (${ciPct(m.cer_ci)})` : ""}`}</td>
-        <td class="mono">{m.run} ({m.ser_version})</td>
       </tr>
     ))}
   </tbody>

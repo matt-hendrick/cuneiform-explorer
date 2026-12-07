@@ -1,14 +1,12 @@
-// The release contract, format "cuneiform-explorer-release-2": one type per file, field for field as the release's
-// schema.json states it (contracts/release-2.schema.json is the copy these types were written from; read.ts
+// The release contract, format "cuneiform-explorer-release-3": one type per file, field for field as the release's
+// schema.json states it (contracts/release-3.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
 
-export const RELEASE_FORMAT = "cuneiform-explorer-release-2";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-3";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
 
 export interface Calibration {
-  version: string;
-  finding: string;
-  fitted_on: string;
+  method: string;
   why: string;
   n_signs: number;
   /** Bin upper edges of the raw confidence. */
@@ -17,27 +15,28 @@ export interface Calibration {
   p: number[];
 }
 
+/** When the draft edition marks a sign "?": its confidence is at or below `below`, the lowest `share` of n_signs. */
+export interface Doubt {
+  below: number;
+  share: number;
+  n_signs: number;
+}
+
 export interface Measure {
-  set: string;
+  /** The tablets scored, in plain words. */
+  label: string;
   role: string;
-  run: string;
-  model: string;
-  of_record: boolean;
   why: string | null;
-  finding: string | null;
   tablets: number;
   sign_p: number;
   sign_r: number;
   sign_f1: number;
-  ser_version: string;
   ser: number;
   ser_ci: number[];
   ser_control: number;
-  cer_version: string | null;
   cer: number | null;
   cer_ci: number[] | null;
   cer_control: number | null;
-  cer_word_model: string | null;
   cer_missing: string | null;
 }
 
@@ -45,7 +44,6 @@ export interface Precision {
   value: number;
   ci: number[];
   n: number;
-  run: string;
   what: string;
 }
 
@@ -58,12 +56,9 @@ export interface Coverage {
 }
 
 interface FactsInfo {
-  definition: string;
-  year_version: string;
   support: number;
   purity: number;
   distance: number;
-  tuned_on: string;
   why: string;
   lexicon_values: number;
   labelled_values: number;
@@ -91,20 +86,16 @@ interface LengthRecall {
 }
 
 interface Difference {
-  runs: string[];
   cause: string;
   tablets: number;
   recall_at_1_diff: Rate;
 }
 
 interface Matching {
-  record: string;
-  run: string;
   excluded: Record<string, string>;
   every_provenience: PoolRecall;
   shipped: PoolRecall;
   by_length: LengthRecall[];
-  val_run: string;
   val_tablets: number;
   val_recall_at_1: Rate;
   paired: Difference;
@@ -117,14 +108,13 @@ interface Matching {
 
 export interface PeriodInfo {
   period: string;
-  run: string;
-  run_written: string | null;
+  /** The reading model, named for readers with its version date. */
   model: string;
-  reader: string;
-  words: { model: string; model_sha1: string; kind: string; written: string };
-  gold_parse: string;
+  drafts_read: string | null;
+  words: { model: string; model_sha1: string; written: string };
   measured: Record<string, Measure>;
   calibration: Calibration;
+  doubt: Doubt;
   line_threshold: { value: number; applies_to: "line_conf"; source: string };
   sign_precision: Precision;
   facts: Record<string, Precision> | null;
@@ -137,7 +127,7 @@ export interface SourceSnapshot {
   name: string;
   kind: "cdli" | "ebl";
   date: string;
-  files: { path: string; bytes: number; sha256: string }[];
+  files: { name: string; bytes: number; sha256: string }[];
   texts: number;
 }
 
@@ -151,12 +141,9 @@ export interface ReleaseInfo {
   format: typeof RELEASE_FORMAT;
   release: string;
   built: string;
-  code_state: Record<string, unknown>;
-  config: { path: string; sha256: string };
   periods: Record<string, PeriodInfo>;
   sources: SourceSnapshot[];
   edited: {
-    parse_version: string;
     texts: Record<string, number>;
     tablets: number;
     scope: Record<string, { cdli_periods: string[]; cdli_proveniences: string[]; ebl_periods: string[]; ebl_sites: string[] }>;
@@ -189,7 +176,6 @@ export interface TabletRow {
   withheld: string | null;
   release: string;
   model: string;
-  run: string;
   designation: string | null;
   museum_no: string | null;
   catalogue_period: string | null;
@@ -228,6 +214,8 @@ export interface LineRow {
   label: string;
   signs: string[];
   sign_p: number[];
+  /** The signs the draft edition marks "?". */
+  sign_doubt: boolean[];
   line_p: number;
   line_conf: number;
   included: boolean;
@@ -241,6 +229,14 @@ export interface WordRow {
   word: number;
   reading: string;
   signs: number[];
+}
+
+/** A drafted tablet's draft edition in C-ATF. */
+export interface EditionRow {
+  tid: number;
+  atf: string;
+  lines: number;
+  doubtful: number;
 }
 
 export type FactKind = "year" | "month" | "commodity";
@@ -302,6 +298,7 @@ export interface Tables {
   "tablets.parquet": TabletRow[];
   "lines.parquet": LineRow[];
   "words.parquet": WordRow[];
+  "editions.parquet": EditionRow[];
   "facts.parquet": FactRow[];
   "edited.parquet": EditedRow[];
   "edited_lines.parquet": EditedLineRow[];
@@ -312,6 +309,7 @@ export const TABLE_FILES = [
   "tablets.parquet",
   "lines.parquet",
   "words.parquet",
+  "editions.parquet",
   "facts.parquet",
   "edited.parquet",
   "edited_lines.parquet",

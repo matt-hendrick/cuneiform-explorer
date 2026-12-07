@@ -53,8 +53,8 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                       )}
                       <span class="signs" aria-hidden="true">
                         {t.signs.map((i) => (
-                          <span class:list={["sign", confidenceClass(l.signP[i]!).key]} data-i={i} title={`${signName(l.signs[i]!)}: ${pct(l.signP[i]!, 0)} chance right`}>
-                            {signName(l.signs[i]!)}
+                          <span class:list={["sign", confidenceClass(l.signP[i]!).key]} data-i={i} title={`${signName(l.signs[i]!)}: ${pct(l.signP[i]!, 0)} chance right${l.signDoubt[i] ? ", marked ? in the draft edition" : ""}`}>
+                            {signName(l.signs[i]!)}{l.signDoubt[i] && <span class="doubt">?</span>}
                           </span>
                         ))}
                       </span>
@@ -117,6 +117,9 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
   }
   sup {
     font-size: 0.7em;
+  }
+  .doubt {
+    font-weight: 600;
   }
   .signs {
     display: flex;

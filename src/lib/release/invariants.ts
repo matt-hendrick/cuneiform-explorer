@@ -47,6 +47,7 @@ function checkLine(l: LineRow, p: Problems): void {
   const n = l.signs.length;
   const at = `lines: ${l.tid}:${l.line}`;
   p.add(n > 0 && l.sign_p.length === n, () => `${at} has ${n} signs and ${l.sign_p.length} confidences`);
+  p.add(l.sign_doubt.length === n, () => `${at} has ${n} signs and ${l.sign_doubt.length} doubt marks`);
   p.add((l.sign_x === null) === (l.sign_y === null), () => `${at}: sign_x and sign_y disagree`);
   p.add(l.sign_x === null || (l.sign_x.length === n && l.sign_y?.length === n), () => `${at}: positions are not one per sign`);
   p.add(l.sign_p.every((v) => v >= 0 && v <= 1), () => `${at}: a confidence outside [0, 1]`);
@@ -84,6 +85,20 @@ function checkSpans(r: Release, p: Problems): void {
   }
 }
 
+/** One draft edition per drafted tablet with words, marking "?" on as many signs as its lines do. */
+function checkEditions(r: Release, p: Problems): void {
+  const doubtful = new Map<number, number>();
+  for (const l of r.tables["lines.parquet"]) doubtful.set(l.tid, (doubtful.get(l.tid) ?? 0) + l.sign_doubt.filter(Boolean).length);
+  const editions = new Map(r.tables["editions.parquet"].map((e) => [e.tid, e]));
+  p.add(editions.size === r.tables["editions.parquet"].length, () => "editions: a tablet has two editions");
+  for (const t of r.tables["tablets.parquet"]) {
+    const e = editions.get(t.tid);
+    const want = t.status === "drafted" && t.words_withheld === null;
+    p.add(want === (e !== undefined), () => `editions: ${t.id} ${want ? "has none" : "has one but is withheld or has no words"}`);
+    if (e) p.add(e.doubtful === (doubtful.get(t.tid) ?? 0), () => `editions: ${t.id} marks ${e.doubtful} signs, its lines ${doubtful.get(t.tid) ?? 0}`);
+  }
+}
+
 function checkEdited(r: Release, p: Problems): void {
   const drafted = new Set(r.tables["tablets.parquet"].map((t) => t.tid));
   const edited = new Set<number>();
@@ -110,6 +125,7 @@ export function checkInvariants(r: Release): void {
   checkTablets(r, p);
   checkLines(r, p);
   checkSpans(r, p);
+  checkEditions(r, p);
   checkEdited(r, p);
   if (p.list.length) throw new ReleaseError(`The release's tables disagree:\n  ${p.list.join("\n  ")}`);
 }

@@ -18,17 +18,21 @@ describe("readRelease", () => {
     expect(t.lines[0]!.tokens.map((k) => k.reading)).toEqual(["mu", "usz-sa", "ki"]);
     expect(t.lines[2]!.tokens.map((k) => k.reading)).toEqual([null, null, null]);
     expect(t.facts).toHaveLength(1);
+    expect(t.lines[0]!.signDoubt).toEqual([false, false, false, true]);
+    expect(t.edition?.doubtful).toBe(2);
     // The edition of P100002 shares its rarest triple, so it ranks first.
     expect(site.tablets.get("P100002")!.similar[0]!.edited.edition).toBe("P100002");
   });
 
   test.each<[string, (p: Parts) => void, RegExp]>([
-    ["an unknown format", (p) => ((p.info as { format: string }).format = "cuneiform-explorer-release-1"), /this site reads cuneiform-explorer-release-2/],
+    ["an unknown format", (p) => ((p.info as { format: string }).format = "cuneiform-explorer-release-1"), /this site reads cuneiform-explorer-release-3/],
     ["a schema that is not the contract", (p) => delete (p.schema.files as Record<string, unknown>)["facts.parquet"], /not the contract.*facts\.parquet/],
     ["a row that breaks the schema", (p) => (p.tables["tablets.parquet"][0]!.status = "maybe"), /tablets\.parquet does not match schema\.json/],
     ["a row count that disagrees", (p) => (p.info.files["words.parquet"] = { bytes: 0, sha256: "", rows: 1 }), /words\.parquet: \d+ bytes/],
     ["coverage that disagrees with the tablets", (p) => (p.info.periods.ur3!.coverage.considered = 4), /coverage ur3: 3 tablets/],
     ["a word outside its line", (p) => (p.tables["words.parquet"][0]!.signs = [9]), /spans signs outside its line/],
+    ["an edition whose ? marks disagree with its lines", (p) => (p.tables["editions.parquet"][0]!.doubtful = 5), /editions: P100001 marks 5 signs, its lines 2/],
+    ["a drafted tablet with words but no edition", (p) => p.tables["editions.parquet"].pop(), /editions: P100002 has none/],
     ["gram counts that disagree", (p) => (p.info.signgrams.grams["3"] = 1), /signgrams\/3: \d+ grams/],
   ])("stops on %s", async (_, edit, message) => {
     await expect(readRelease(await fresh(edit))).rejects.toThrow(message);

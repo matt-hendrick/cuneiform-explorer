@@ -2,7 +2,7 @@
 // groups, and each draft's ranked similar edited texts. Built once per build from readRelease().
 import { readRelease, type Release } from "./read";
 import { GramPool, type Candidate } from "./similar";
-import type { EditedRow, FactRow, LineRow, PeriodInfo, TabletRow } from "./types";
+import type { EditedRow, EditionRow, FactRow, LineRow, PeriodInfo, TabletRow } from "./types";
 import { ReleaseError } from "./validate";
 import { slugify } from "../slug";
 
@@ -22,6 +22,8 @@ export interface Line {
   p: number;
   signs: string[];
   signP: number[];
+  /** The signs the draft edition marks "?". */
+  signDoubt: boolean[];
   tokens: Token[];
   hasPositions: boolean;
 }
@@ -36,6 +38,8 @@ export interface Tablet {
   lines: Line[];
   facts: FactRow[];
   similar: Similar[];
+  /** The draft edition; null when the tablet's words are withheld. */
+  edition: EditionRow | null;
 }
 
 export interface Group {
@@ -98,13 +102,14 @@ export function buildSite(release: Release): Site {
     const words = wordsByLine.get(`${l.tid}:${l.line}`)?.sort((a, b) => a.word - b.word);
     const line: Line = {
       line: l.line, surface: l.surface, column: l.column, label: l.label, included: l.included, p: l.line_p,
-      signs: l.signs, signP: l.sign_p, tokens: tokens(l, words), hasPositions: l.sign_x !== null,
+      signs: l.signs, signP: l.sign_p, signDoubt: l.sign_doubt, tokens: tokens(l, words), hasPositions: l.sign_x !== null,
     };
     linesByTid.set(l.tid, [...(linesByTid.get(l.tid) ?? []), line]);
   }
   const factsByTid = new Map<number, FactRow[]>();
   for (const f of t["facts.parquet"]) factsByTid.set(f.tid, [...(factsByTid.get(f.tid) ?? []), f]);
   const editedByTid = new Map(t["edited.parquet"].map((e) => [e.tid, e]));
+  const editionByTid = new Map(t["editions.parquet"].map((e) => [e.tid, e]));
   const pool = new GramPool(release.shards[3]!.values(), new Set(editedByTid.keys()));
 
   const drafted = t["tablets.parquet"].filter((r) => r.status === "drafted");
@@ -114,7 +119,7 @@ export function buildSite(release: Release): Site {
     const similar = pool
       .rank(lines.filter((l) => l.included).map((l) => l.signs), SIMILAR_SHOWN)
       .map((c) => ({ ...c, edited: editedByTid.get(c.tid)! }));
-    tablets.set(row.id, { row, period: release.info.periods[row.period]!, lines, facts: factsByTid.get(row.tid) ?? [], similar });
+    tablets.set(row.id, { row, period: release.info.periods[row.period]!, lines, facts: factsByTid.get(row.tid) ?? [], similar, edition: editionByTid.get(row.tid) ?? null });
   }
   return {
     release,

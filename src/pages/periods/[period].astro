@@ -19,7 +19,7 @@ const tablets = [...site.tablets.values()].filter((t) => t.row.period === key).m
 
 <Layout title={`${period.period} tablets`} description={`${count(tablets.length)} ${period.period} tablets read sign by sign from their photographs, with the model's measured error rates.`} wide>
   <h1 class="mt-8">{period.period}</h1>
-  <p class="mt-1 text-muted">{count(tablets.length)} tablets read by <span class="mono">{period.model}</span>, release {site.release.info.release}.</p>
+  <p class="mt-1 text-muted">{count(tablets.length)} tablets read by {period.model}, release {site.release.info.release}.</p>
   <div class="mt-4"><PeriodNumbers period={period} /></div>
   <h2 class="mt-8 border-b border-ink pb-1">Tablets</h2>
   <TabletTable tablets={tablets} />

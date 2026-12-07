@@ -7,8 +7,6 @@ import { DOWNLOADS } from "../lib/downloads";
 
 const site = await getSite();
 const info = site.release.info;
-const commit = typeof info.code_state.commit === "string" ? info.code_state.commit : null;
-const dirty = info.code_state.dirty === true;
 const withheld = Object.entries(info.withheld_reasons)
   .map(([key, text]) => ({ key, text, tablets: site.withheld.filter((t) => t.withheld === key) }))
   .filter((r) => r.tablets.length > 0);
@@ -17,7 +15,7 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
 
 <Layout title={`Release ${info.release}`} description={`Release ${info.release}: coverage, the model and its measured error rates, calibration, source snapshots and files.`}>
   <h1 class="mt-8">Release {info.release}</h1>
-  <p class="mt-1 text-muted">Built {day(info.built)} from commit <span class="mono">{commit ?? "not recorded"}</span>{dirty && " (with uncommitted changes)"}; config <span class="mono">{info.config.path}</span>.</p>
+  <p class="mt-1 text-muted">Built {day(info.built)}.</p>
 
   {
     Object.entries(info.periods).map(([key, p]) => {
@@ -42,13 +40,11 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
           <h3 class="mt-6 font-semibold" id={`model-${key}`}>Model and calibration</h3>
           <table class="data mt-1 w-full">
             <tbody>
-              <tr><th scope="row">Model</th><td class="mono">{p.model}</td></tr>
-              <tr><th scope="row">Reader</th><td class="mono">{p.reader}</td></tr>
-              <tr><th scope="row">Run</th><td class="mono">{p.run}{p.run_written && ` (${p.run_written})`}</td></tr>
-              <tr><th scope="row">Word model</th><td><span class="mono">{p.words.model}</span> ({p.words.kind}, SHA-1 <span class="mono">{p.words.model_sha1.slice(0, 12)}</span>, {p.words.written})</td></tr>
-              <tr><th scope="row">Transliteration parser</th><td class="mono">{p.gold_parse}</td></tr>
+              <tr><th scope="row">Model</th><td>{p.model}{p.drafts_read && `; the drafts were read on ${day(p.drafts_read)}`}</td></tr>
+              <tr><th scope="row">Word model</th><td>{p.words.model} (SHA-1 <span class="mono">{p.words.model_sha1.slice(0, 12)}</span>), words written {day(p.words.written)}</td></tr>
               <tr><th scope="row">Line threshold</th><td>{p.line_threshold.value.toFixed(2)}: {p.line_threshold.source}</td></tr>
-              <tr><th scope="row">Calibration</th><td><span class="mono">{p.calibration.version}</span> ({p.calibration.finding}), {count(p.calibration.n_signs)} signs of <span class="mono">{p.calibration.fitted_on}</span>. {p.calibration.why}.</td></tr>
+              <tr><th scope="row">Calibration</th><td>{p.calibration.method[0]!.toUpperCase() + p.calibration.method.slice(1)}, fitted on {count(p.calibration.n_signs)} signs. {p.calibration.why}</td></tr>
+              <tr id={`doubt-${key}`}><th scope="row">Draft editions</th><td>A sign is marked ? when the model's confidence in it is {p.doubt.below.toFixed(3)} or lower, as for the lowest {pct(p.doubt.share, 0)} of the {count(p.doubt.n_signs)} signs the calibration was fitted on.</td></tr>
             </tbody>
           </table>
           <table class="data mt-3">
@@ -65,7 +61,7 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
 
   <section aria-labelledby="h-edited" class="mt-8">
     <h2 id="h-edited" class="border-b border-ink pb-1">Edited texts</h2>
-    <p class="mt-2">Indexed by single signs, pairs and triples, without their text: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}. Parse <span class="mono">{info.edited.parse_version}</span>.</p>
+    <p class="mt-2">Indexed by single signs, pairs and triples, without their text: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}.</p>
     <ul class="mt-1 text-sm text-muted">
       {Object.entries(info.edited.scope).map(([k, s]) => (
         <li>{info.periods[k]?.period ?? k}: CDLI {s.cdli_periods.join(", ")} from {s.cdli_proveniences.join("; ") || "any provenience"}; eBL {s.ebl_periods.join(", ")} from {s.ebl_sites.join(", ") || "any site"}.</li>

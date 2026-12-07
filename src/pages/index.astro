@@ -35,7 +35,7 @@ const drafted = site.tablets.size;
         return (
           <tr>
             <td><a href={`/periods/${key}/`}>{p.period}</a></td>
-            <td class="mono">{p.model}</td>
+            <td>{p.model}</td>
             <td class="r num">{count(p.coverage.drafted)}</td>
             <td class="r num">{count(p.coverage.considered)}</td>
             <td class="r num">{test ? `${pct(test.ser)} (${ciPct(test.ser_ci)})` : "not measured"}</td>

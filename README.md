@@ -57,12 +57,13 @@ contracts/         the release schema the site's types were written for
 The build reads the folder once (`readRelease`) and stops with a message naming the file and field on any of:
 
 - an unknown `format` in `release.json`, `schema.json` or the signgrams;
-- a `schema.json` that differs from `contracts/release-2.schema.json` (titles and descriptions aside);
+- a `schema.json` that differs from `contracts/release-3.schema.json` (titles and descriptions aside);
 - a `release.json` or a table row that fails the schema, a row count or SHA-256 that differs from `release.json`, a
   listed file that is missing;
 - a shard whose head, sizes or postings disagree with `release.json`;
 - tables that disagree with each other: coverage counts per period, line and sign counts, word and fact spans
-  outside their line, edited-text ids.
+  outside their line, edited-text ids, a drafted tablet with words but no draft edition (or the reverse), an
+  edition whose count of signs marked ? differs from its lines'.
 
 Nothing is filled in: a missing value stays missing on the page, and the row that would show it is left out.
 
@@ -73,12 +74,16 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
 
 - `/`: the release in one table, proveniences and collections.
 - `/release/`: per period, coverage with its denominators, the measured sign error rate with its 95% CI and the
-  wrong-tablet control, precision at the line threshold and per fact kind, the model, run, word model, calibration
-  and its bins; edited-text scope, source snapshots, withheld tablets, files with SHA-256.
+  wrong-tablet control, precision at the line threshold and per fact kind, the model, word model, calibration and its
+  bins, the rule that marks a sign ? in the draft editions; edited-text scope, source snapshots, withheld tablets,
+  files with SHA-256.
 - `/periods/<period>/`, `/proveniences/<slug>/`, `/collections/<slug>/`, `/browse/`: tablet lists.
 - `/tablets/<id>/`: the reading in the HTML (signs and words, signs, or words); the edition first when the tablet
-  has one; the confidence legend; the photo; Ur III year, month and commodity facts; similar edited texts; Highwire
-  `citation_*` and Dublin Core meta tags, COinS and JSON-LD.
+  has one; the confidence legend; the draft edition to download; the photo; Ur III year, month and commodity facts;
+  similar edited texts; Highwire `citation_*` and Dublin Core meta tags, COinS and JSON-LD.
+- `/tablets/<id>.atf`: the tablet's draft edition as the release writes it (`editions.parquet`): C-ATF, readings
+  from the word layer, ? after each sign the release marks, a header of `#` comment lines. A tablet whose words are
+  withheld has none.
 - `/search/`: the search page.
 
 ### Tablet view
@@ -96,7 +101,8 @@ files), so there is no ASCII display switch; every query box accepts both forms 
 Each word is a focusable group (one tab stop; arrow keys, Home and End move between words). Focusing or hovering a
 word outlines its signs and lights their positions on the photo, and the line's trace; hovering a dot lights its
 word. Sign colours: four classes of calibrated chance right (95% or more, 90–95%, 80–90%, under 80%); a word is
-underlined in the colour of its least likely sign.
+underlined in the colour of its least likely sign. A sign the release marks doubtful (`sign_doubt`, the rule in
+`release.json`'s `doubt`) carries a ? after its name, as in the draft edition.
 
 ### Photo
 

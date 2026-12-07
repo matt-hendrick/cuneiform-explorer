@@ -28,7 +28,9 @@ export function pageWeight(root, page) {
 }
 
 function main(root) {
-  const tablets = readdirSync(join(root, "tablets")).map((id) => [`tablets/${id}`, pageWeight(root, `tablets/${id}`)]);
+  const tablets = readdirSync(join(root, "tablets"))
+    .filter((id) => statSync(join(root, "tablets", id)).isDirectory()) // not the .atf downloads beside the pages
+    .map((id) => [`tablets/${id}`, pageWeight(root, `tablets/${id}`)]);
   const heaviest = tablets.sort((a, b) => b[1] - a[1])[0];
   const rows = [
     ["tablet (heaviest)", heaviest[0], heaviest[1], BUDGETS.tablet],
