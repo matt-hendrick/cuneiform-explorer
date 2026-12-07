@@ -1,0 +1,111 @@
+// What schema.json cannot say: the tables agree with each other and with release.json's counts. Every page's
+// numbers rest on these, so any break stops the build.
+import type { Release } from "./read";
+import type { LineRow } from "./types";
+import { ReleaseError } from "./validate";
+
+class Problems {
+  list: string[] = [];
+  add(ok: boolean, message: () => string): void {
+    if (!ok && this.list.length < 20) this.list.push(message());
+  }
+}
+
+function checkTablets(r: Release, p: Problems): void {
+  const tablets = r.tables["tablets.parquet"];
+  const ids = new Set<string>();
+  for (const t of tablets) {
+    p.add(!ids.has(t.id), () => `tablets: ${t.id} appears twice`);
+    ids.add(t.id);
+    p.add(t.period in r.info.periods, () => `tablets: ${t.id} has period ${t.period}, not in release.json`);
+    p.add(t.release === r.info.release, () => `tablets: ${t.id} is of release ${t.release}`);
+    const withheld = t.status === "withheld";
+    p.add(withheld === (t.withheld !== null), () => `tablets: ${t.id} is ${t.status} with reason ${t.withheld}`);
+    p.add(t.withheld === null || t.withheld in r.info.withheld_reasons, () => `tablets: ${t.id}: unknown reason ${t.withheld}`);
+    p.add(!withheld || t.n_lines === 0, () => `tablets: withheld ${t.id} has ${t.n_lines} lines`);
+    p.add(t.edited === (t.cdli_url !== null || t.ebl_url !== null), () => `tablets: ${t.id}: edited ${t.edited} disagrees with its links`);
+    const photo = [t.photo_url, t.photo_read_width, t.photo_read_height];
+    p.add(withheld || photo.every((v) => v !== null), () => `tablets: drafted ${t.id} lacks its photo URL or read size`);
+  }
+  for (const [key, period] of Object.entries(r.info.periods)) {
+    const mine = tablets.filter((t) => t.period === key);
+    const c = period.coverage;
+    p.add(mine.length === c.considered, () => `coverage ${key}: ${mine.length} tablets, release.json says ${c.considered} considered`);
+    const drafted = mine.filter((t) => t.status === "drafted").length;
+    p.add(drafted === c.drafted, () => `coverage ${key}: ${drafted} drafted, release.json says ${c.drafted}`);
+    const reasons = new Map<string, number>();
+    for (const t of mine) if (t.withheld) reasons.set(t.withheld, (reasons.get(t.withheld) ?? 0) + 1);
+    for (const reason of new Set([...reasons.keys(), ...Object.keys(c.withheld)])) {
+      p.add(reasons.get(reason) === c.withheld[reason], () => `coverage ${key}: ${reasons.get(reason) ?? 0} withheld for ${reason}, release.json says ${c.withheld[reason] ?? 0}`);
+    }
+    const edited = mine.filter((t) => t.edited).length;
+    p.add(edited === c.edited_since, () => `coverage ${key}: ${edited} edited, release.json says ${c.edited_since}`);
+  }
+}
+
+function checkLine(l: LineRow, p: Problems): void {
+  const n = l.signs.length;
+  const at = `lines: ${l.tid}:${l.line}`;
+  p.add(n > 0 && l.sign_p.length === n, () => `${at} has ${n} signs and ${l.sign_p.length} confidences`);
+  p.add((l.sign_x === null) === (l.sign_y === null), () => `${at}: sign_x and sign_y disagree`);
+  p.add(l.sign_x === null || (l.sign_x.length === n && l.sign_y?.length === n), () => `${at}: positions are not one per sign`);
+  p.add(l.sign_p.every((v) => v >= 0 && v <= 1), () => `${at}: a confidence outside [0, 1]`);
+}
+
+function checkLines(r: Release, p: Problems): void {
+  const byTid = new Map(r.tables["tablets.parquet"].map((t) => [t.tid, t]));
+  const counts = new Map<number, { lines: number; included: number; signs: number }>();
+  for (const l of r.tables["lines.parquet"]) {
+    const t = byTid.get(l.tid);
+    p.add(t?.status === "drafted", () => `lines: tid ${l.tid} is not a drafted tablet`);
+    checkLine(l, p);
+    const n = l.signs.length;
+    const c = counts.get(l.tid) ?? { lines: 0, included: 0, signs: 0 };
+    c.lines += 1;
+    c.included += l.included ? 1 : 0;
+    c.signs += n;
+    counts.set(l.tid, c);
+  }
+  for (const t of byTid.values()) {
+    const c = counts.get(t.tid) ?? { lines: 0, included: 0, signs: 0 };
+    p.add(c.lines === t.n_lines && c.included === t.n_lines_included && c.signs === t.n_signs, () => `tablets: ${t.id} says ${t.n_lines} lines (${t.n_lines_included} included); lines.parquet has ${c.lines} (${c.included}); signs ${t.n_signs} against ${c.signs}`);
+  }
+}
+
+function checkSpans(r: Release, p: Problems): void {
+  const lineSigns = new Map(r.tables["lines.parquet"].map((l) => [`${l.tid}:${l.line}`, l.signs.length]));
+  for (const w of r.tables["words.parquet"]) {
+    const n = lineSigns.get(`${w.tid}:${w.line}`);
+    p.add(n !== undefined && w.signs.length > 0 && w.signs.every((i) => i >= 0 && i < n), () => `words: ${w.tid}:${w.line} word ${w.word} spans signs outside its line`);
+  }
+  for (const f of r.tables["facts.parquet"]) {
+    const n = lineSigns.get(`${f.tid}:${f.line}`);
+    p.add(n !== undefined && f.start >= 0 && f.start < f.end && f.end <= n, () => `facts: ${f.tid}:${f.line} spans [${f.start}, ${f.end}) outside its line`);
+  }
+}
+
+function checkEdited(r: Release, p: Problems): void {
+  const drafted = new Set(r.tables["tablets.parquet"].map((t) => t.tid));
+  const edited = new Set<number>();
+  for (const e of r.tables["edited.parquet"]) {
+    p.add(!drafted.has(e.tid) && !edited.has(e.tid), () => `edited: tid ${e.tid} is used twice`);
+    edited.add(e.tid);
+  }
+  const bySource: Record<string, number> = {};
+  for (const e of r.tables["edited.parquet"]) bySource[e.source] = (bySource[e.source] ?? 0) + 1;
+  for (const [source, n] of Object.entries(r.info.edited.texts)) {
+    p.add(bySource[source] === n, () => `edited: ${bySource[source] ?? 0} ${source} texts, release.json says ${n}`);
+  }
+  for (const l of r.tables["edited_lines.parquet"]) {
+    p.add(edited.has(l.tid), () => `edited_lines: tid ${l.tid} is not an edited text`);
+  }
+}
+
+export function checkInvariants(r: Release): void {
+  const p = new Problems();
+  checkTablets(r, p);
+  checkLines(r, p);
+  checkSpans(r, p);
+  checkEdited(r, p);
+  if (p.list.length) throw new ReleaseError(`The release's tables disagree:\n  ${p.list.join("\n  ")}`);
+}

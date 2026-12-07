@@ -1,0 +1,57 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { readRelease } from "../../src/lib/release/read";
+import { buildSite } from "../../src/lib/release/model";
+import { schemaDifference } from "../../src/lib/release/validate";
+import { makeRelease, type Parts } from "../fixture";
+
+const fresh = (edit?: (p: Parts) => void) => makeRelease(mkdtempSync(join(tmpdir(), "release-")), edit);
+
+describe("readRelease", () => {
+  test("reads a sound release and builds the site's view of it", async () => {
+    const site = buildSite(await readRelease(await fresh()));
+    expect([...site.tablets.keys()]).toEqual(["P100001", "P100002"]);
+    expect(site.withheld.map((t) => t.id)).toEqual(["P100003"]);
+    const t = site.tablets.get("P100001")!;
+    expect(t.lines[0]!.tokens.map((k) => k.reading)).toEqual(["mu", "usz-sa", "ki"]);
+    expect(t.lines[2]!.tokens.map((k) => k.reading)).toEqual([null, null, null]);
+    expect(t.facts).toHaveLength(1);
+    // The edition of P100002 shares its rarest triple, so it ranks first.
+    expect(site.tablets.get("P100002")!.similar[0]!.edited.id).toBe("P100002");
+  });
+
+  test.each<[string, (p: Parts) => void, RegExp]>([
+    ["an unknown format", (p) => ((p.info as { format: string }).format = "cuneiform-explorer-release-2"), /this site reads cuneiform-explorer-release-1/],
+    ["a schema that is not the contract", (p) => delete (p.schema.files as Record<string, unknown>)["facts.parquet"], /not the contract.*facts\.parquet/],
+    ["a row that breaks the schema", (p) => (p.tables["tablets.parquet"][0]!.status = "maybe"), /tablets\.parquet does not match schema\.json/],
+    ["a row count that disagrees", (p) => (p.info.files["words.parquet"] = { bytes: 0, sha256: "", rows: 1 }), /words\.parquet: \d+ bytes/],
+    ["coverage that disagrees with the tablets", (p) => (p.info.periods.ur3!.coverage.considered = 4), /coverage ur3: 3 tablets/],
+    ["a word outside its line", (p) => (p.tables["words.parquet"][0]!.signs = [9]), /spans signs outside its line/],
+    ["gram counts that disagree", (p) => (p.info.signgrams.grams["3"] = 1), /signgrams\/3: \d+ grams/],
+  ])("stops on %s", async (_, edit, message) => {
+    await expect(readRelease(await fresh(edit))).rejects.toThrow(message);
+  });
+
+  test("stops on a file whose bytes changed after release.json was written", async () => {
+    const dir = await fresh();
+    const shard = join(dir, "signgrams", "3", "00.bin");
+    const bytes = readFileSync(shard);
+    bytes.writeUInt8(bytes.readUInt8(bytes.length - 1) ^ 1, bytes.length - 1);
+    writeFileSync(shard, bytes);
+    await expect(readRelease(dir)).rejects.toThrow(/00\.bin: its SHA-256 differs/);
+  });
+
+  test("stops when release.json is missing", async () => {
+    await expect(readRelease(mkdtempSync(join(tmpdir(), "empty-")))).rejects.toThrow(/schema\.json is missing/);
+  });
+});
+
+describe("schemaDifference", () => {
+  test("ignores titles and descriptions, and names the first real difference", () => {
+    expect(schemaDifference({ type: "string", title: "A" }, { type: "string", description: "B" })).toBeNull();
+    expect(schemaDifference({ p: { type: "string" } }, { p: { type: "integer" } })).toBe('/p/type: "string" against "integer"');
+    expect(schemaDifference({ a: 1 }, { a: 1, b: 2 })).toBe("/b: new in the release's schema");
+  });
+});

@@ -1,0 +1,172 @@
+// Reads a release folder and checks it, failing loudly on anything the site cannot trust: an unknown format, a
+// schema that is not the contract the site was written for, a file whose size or SHA-256 differs from release.json,
+// a row or a shard head that does not match schema.json, or tables that disagree with each other (invariants.ts).
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parquetReadObjects } from "hyparquet";
+import { compressors } from "hyparquet-compressors";
+import contract from "../../../contracts/release-1.schema.json";
+import { checkInvariants } from "./invariants";
+import { parseShard, type Shard } from "./shards";
+import {
+  GRAM_SIZES,
+  GRAMS_FORMAT,
+  RELEASE_FORMAT,
+  SHARD_SCHEMA_KEY,
+  TABLE_FILES,
+  type ReleaseInfo,
+  type Tables,
+} from "./types";
+import { schemaDifference, validator, ReleaseError } from "./validate";
+
+export { ReleaseError };
+
+export interface Release {
+  dir: string;
+  info: ReleaseInfo;
+  tables: Tables;
+  /** Shard bytes by n, then by shard name ("00" to "ff"). */
+  shardBytes: Record<number, Map<string, Uint8Array>>;
+  shards: Record<number, Map<string, Shard>>;
+}
+
+function readJson(path: string): unknown {
+  if (!existsSync(path)) throw new ReleaseError(`${path} is missing`);
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    throw new ReleaseError(`${path} is not valid JSON: ${(e as Error).message}`);
+  }
+}
+
+/** Integers arrive from Parquet as BigInt; the contract's integers all fit a double, and must. */
+function toPlain(value: unknown, where: string): unknown {
+  if (typeof value === "bigint") {
+    if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)) {
+      throw new ReleaseError(`${where}: integer ${value} is out of range`);
+    }
+    return Number(value);
+  }
+  if (Array.isArray(value)) return value.map((v) => toPlain(v, where));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, toPlain(v, where)]));
+  }
+  return value;
+}
+
+async function readTable(path: string): Promise<unknown[]> {
+  const b = readFileSync(path);
+  const file = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  const rows = await parquetReadObjects({ file, compressors });
+  return rows.map((r) => toPlain(r, path));
+}
+
+function sha256(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function expectedFiles(info: ReleaseInfo): string[] {
+  const shards = GRAM_SIZES.flatMap((n) =>
+    Array.from({ length: info.signgrams.shards }, (_, k) => `signgrams/${n}/${k.toString(16).padStart(2, "0")}.bin`),
+  );
+  return ["schema.json", ...TABLE_FILES, ...shards];
+}
+
+/** Reads every file release.json lists, checking its size and SHA-256; returns the bytes by path. */
+function readListedFiles(dir: string, info: ReleaseInfo): Map<string, Uint8Array> {
+  const missing = expectedFiles(info).filter((f) => !(f in info.files));
+  if (missing.length) throw new ReleaseError(`release.json does not list ${missing.slice(0, 5).join(", ")}`);
+  const out = new Map<string, Uint8Array>();
+  for (const [rel, entry] of Object.entries(info.files)) {
+    const path = join(dir, rel);
+    if (!existsSync(path)) throw new ReleaseError(`${path} is listed in release.json but missing`);
+    const bytes = new Uint8Array(readFileSync(path));
+    if (bytes.byteLength !== entry.bytes) {
+      throw new ReleaseError(`${path}: ${bytes.byteLength} bytes, release.json says ${entry.bytes}`);
+    }
+    if (sha256(bytes) !== entry.sha256) throw new ReleaseError(`${path}: its SHA-256 differs from release.json's`);
+    out.set(rel, bytes);
+  }
+  return out;
+}
+
+function checkRows(file: string, rows: unknown[], schema: object, expected: number | null): void {
+  if (expected !== null && rows.length !== expected) {
+    throw new ReleaseError(`${file}: ${rows.length} rows, release.json says ${expected}`);
+  }
+  const validate = validator(schema);
+  const errors: string[] = [];
+  rows.forEach((row, i) => {
+    if (errors.length < 10 && !validate.check(row)) errors.push(`row ${i}: ${validate.message()}`);
+  });
+  if (errors.length) throw new ReleaseError(`${file} does not match schema.json:\n  ${errors.join("\n  ")}`);
+}
+
+function readShards(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchema: object) {
+  const validate = validator(headSchema);
+  const shardBytes: Record<number, Map<string, Uint8Array>> = {};
+  const shards: Record<number, Map<string, Shard>> = {};
+  for (const n of GRAM_SIZES) {
+    shardBytes[n] = new Map();
+    shards[n] = new Map();
+    let grams = 0;
+    let postings = 0;
+    for (let k = 0; k < info.signgrams.shards; k++) {
+      const hh = k.toString(16).padStart(2, "0");
+      const rel = `signgrams/${n}/${hh}.bin`;
+      const bytes = files.get(rel)!;
+      const shard = parseShard(bytes, rel);
+      if (!validate.check(shard.head)) throw new ReleaseError(`${rel}: its head does not match schema.json: ${validate.message()}`);
+      if (shard.head.n !== n || shard.head.shard !== hh) {
+        throw new ReleaseError(`${rel}: its head says n=${shard.head.n}, shard ${shard.head.shard}`);
+      }
+      grams += Object.keys(shard.head.grams).length;
+      postings += shard.head.postings;
+      shardBytes[n].set(hh, bytes);
+      shards[n].set(hh, shard);
+    }
+    const want = { grams: info.signgrams.grams[String(n)], postings: info.signgrams.postings[String(n)] };
+    if (grams !== want.grams || postings !== want.postings) {
+      throw new ReleaseError(
+        `signgrams/${n}: ${grams} grams and ${postings} postings, release.json says ${want.grams} and ${want.postings}`,
+      );
+    }
+  }
+  return { shardBytes, shards };
+}
+
+/** Reads and checks the release in DIR. */
+export async function readRelease(dir: string): Promise<Release> {
+  const schema = readJson(join(dir, "schema.json")) as { format?: unknown; files?: Record<string, object> };
+  const raw = readJson(join(dir, "release.json")) as { format?: unknown };
+  for (const [name, format] of [["schema.json", schema.format], ["release.json", raw.format]] as const) {
+    if (format !== RELEASE_FORMAT) {
+      throw new ReleaseError(`${join(dir, name)}: format ${String(format)}; this site reads ${RELEASE_FORMAT} only`);
+    }
+  }
+  const diff = schemaDifference(contract, schema);
+  if (diff) {
+    throw new ReleaseError(
+      `${join(dir, "schema.json")} is not the contract this site was written for (contracts/release-1.schema.json): ${diff}`,
+    );
+  }
+  const files = schema.files!;
+  const check = validator(files["release.json"]!);
+  if (!check.check(raw)) throw new ReleaseError(`release.json does not match schema.json: ${check.message()}`);
+  const info = raw as ReleaseInfo;
+  if (info.signgrams.format !== GRAMS_FORMAT) {
+    throw new ReleaseError(`release.json: signgrams format ${info.signgrams.format}; this site reads ${GRAMS_FORMAT}`);
+  }
+  const bytes = readListedFiles(dir, info);
+  const tables = {} as Record<string, unknown[]>;
+  for (const file of TABLE_FILES) {
+    const rows = await readTable(join(dir, file));
+    checkRows(file, rows, files[file]!, info.files[file]!.rows);
+    tables[file] = rows;
+  }
+  const { shardBytes, shards } = readShards(info, bytes, files[SHARD_SCHEMA_KEY]!);
+  const release: Release = { dir, info, tables: tables as unknown as Tables, shardBytes, shards };
+  checkInvariants(release);
+  return release;
+}

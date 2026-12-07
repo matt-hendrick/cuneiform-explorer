@@ -1,0 +1,210 @@
+// A small synthetic release, written into a folder for the tests: two read tablets and one withheld, three edited
+// texts, their pair and triple shards, release.json with every file's size and SHA-256, and the contract's schema.json.
+// makeRelease(dir, edit) lets a test change the parts before they are written, so each check can be broken alone.
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parquetWriteBuffer } from "hyparquet-writer";
+import { encodeShard, gramsOf, shardOf, type Posting } from "../src/lib/release/shards";
+import type { ReleaseInfo, Tables } from "../src/lib/release/types";
+
+type Col = "int" | "double" | "string" | "bool" | "string[]" | "double[]" | "int[]" | "faces";
+
+const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
+  "tablets.parquet": {
+    tid: "int", id: "string", period: "string", status: "string", withheld: "string", release: "string", model: "string",
+    run: "string", designation: "string", museum_no: "string", catalogue_period: "string", provenience: "string",
+    genre: "string", collection: "string", object_type: "string", dates_referenced: "string", photo_url: "string",
+    photo_page_url: "string", photo_source: "string", photo_credit: "string", photo_cors: "bool", photo_sha256: "string",
+    photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces",
+    edited: "bool", cdli_url: "string", ebl_url: "string", n_lines: "int", n_lines_included: "int", n_signs: "int",
+    mean_sign_p: "double", words_withheld: "string",
+  },
+  "lines.parquet": {
+    tid: "int", line: "int", surface: "string", column: "string", label: "string", signs: "string[]",
+    sign_p: "double[]", line_p: "double", included: "bool", sign_x: "double[]", sign_y: "double[]",
+  },
+  "words.parquet": { tid: "int", line: "int", word: "int", reading: "string", signs: "int[]" },
+  "facts.parquet": {
+    tid: "int", line: "int", kind: "string", quantity: "string[]", value: "string[]", start: "int", end: "int", p: "double",
+  },
+  "edited.parquet": {
+    tid: "int", source: "string", id: "string", url: "string", designation: "string", museum_no: "string",
+    period: "string", provenience: "string", genre: "string", collection: "string", cdli_id: "string", n_lines: "int",
+    n_signs: "int",
+  },
+  "edited_lines.parquet": { tid: "int", line: "int", surface: "string", column: "string", label: "string", n_signs: "int" },
+};
+
+const LEAF: Record<string, object> = {
+  int: { type: "INT64" },
+  double: { type: "DOUBLE" },
+  string: { type: "BYTE_ARRAY", converted_type: "UTF8" },
+  bool: { type: "BOOLEAN" },
+};
+
+function schemaOf(name: string, col: Col): object[] {
+  const list = (element: object) => [
+    { name, repetition_type: "OPTIONAL", num_children: 1, converted_type: "LIST" },
+    { name: "list", repetition_type: "REPEATED", num_children: 1 },
+    { name: "element", repetition_type: "OPTIONAL", ...element },
+  ];
+  if (col === "faces") {
+    return [
+      ...list({ num_children: 5 }),
+      { name: "surface", repetition_type: "OPTIONAL", ...LEAF.string },
+      ...["x", "y", "w", "h"].map((k) => ({ name: k, repetition_type: "OPTIONAL", ...LEAF.double })),
+    ];
+  }
+  if (col.endsWith("[]")) return list(LEAF[col.slice(0, -2)]!);
+  return [{ name, repetition_type: "OPTIONAL", ...LEAF[col] }];
+}
+
+function parquet(file: keyof Tables, rows: Record<string, unknown>[]): Uint8Array {
+  const cols = Object.entries(COLUMNS[file]);
+  const big = (v: unknown, col: Col): unknown =>
+    v === null ? null : col === "int" ? BigInt(v as number) : col === "int[]" ? (v as number[]).map(BigInt) : v;
+  return new Uint8Array(
+    parquetWriteBuffer({
+      columnData: cols.map(([name, col]) => ({ name, data: rows.map((r) => big(r[name] ?? null, col)) })),
+      schema: [{ name: "root", num_children: cols.length }, ...cols.flatMap(([n, c]) => schemaOf(n, c))] as never,
+    }),
+  );
+}
+
+const tablet = (over: Record<string, unknown>) => ({
+  period: "ur3", status: "drafted", withheld: null, release: "t0", model: "m-1", run: "run-1", designation: null,
+  museum_no: null, catalogue_period: "Ur III", provenience: "Nippur (mod. Nuffar)", genre: "Administrative",
+  collection: "Penn Museum", object_type: "tablet", dates_referenced: null, photo_url: "https://photos.invalid/p.jpg",
+  photo_page_url: "https://photos.invalid/p", photo_source: "CDLI", photo_credit: null, photo_cors: false,
+  photo_sha256: "ab", photo_bytes: 1000, photo_read_width: 1000, photo_read_height: 2000, photo_max_side: null,
+  faces: null, edited: false, cdli_url: null, ebl_url: null, words_withheld: null, ...over,
+});
+
+/** The edited texts' signs: the release carries only their n-grams, so the fixture keeps them here. */
+const EDITED_SIGNS: Record<number, string[][]> = {
+  3: [["MU", "USZ", "SA", "DU"]],
+  4: [["KI", "MU", "USZ", "SA"]],
+  5: [["MU", "USZ", "SA"], ["LU", "SZE", "GUR"]],
+};
+
+export interface Parts {
+  info: ReleaseInfo;
+  tables: { [K in keyof Tables]: Record<string, unknown>[] };
+  schema: Record<string, unknown>;
+}
+
+export function defaultParts(): Parts {
+  const lines = [
+    { tid: 0, line: 0, surface: "obverse", column: "0", label: "1", signs: ["MU", "USZ", "SA", "KI"], sign_p: [0.97, 0.92, 0.85, 0.7], line_p: 0.86, included: true, sign_x: [1, 2, 3, 4], sign_y: [5, 5, 5, 5] },
+    { tid: 0, line: 1, surface: "obverse", column: "0", label: "2", signs: ["SZE", "GUR", "LUGAL"], sign_p: [0.9, 0.96, 0.98], line_p: 0.95, included: true, sign_x: null, sign_y: null },
+    { tid: 0, line: 2, surface: "reverse", column: "0", label: "1", signs: ["A", "MU", "USZ"], sign_p: [0.7, 0.72, 0.75], line_p: 0.72, included: false, sign_x: null, sign_y: null },
+    { tid: 1, line: 0, surface: "obverse", column: "0", label: "1", signs: ["MU", "USZ", "SA"], sign_p: [0.6, 0.9, 0.9], line_p: 0.8, included: true, sign_x: null, sign_y: null },
+    { tid: 1, line: 1, surface: "obverse", column: "0", label: "2", signs: ["LU", "SZE", "GUR"], sign_p: [0.95, 0.95, 0.9], line_p: 0.93, included: true, sign_x: null, sign_y: null },
+  ];
+  const editedText = EDITED_SIGNS;
+  const signsOf = (tid: number) => lines.filter((l) => l.tid === tid).flatMap((l) => l.signs).length;
+  const tablets = [
+    tablet({ tid: 0, id: "P100001", n_lines: 3, n_lines_included: 2, n_signs: signsOf(0), mean_sign_p: 0.85 }),
+    tablet({ tid: 1, id: "P100002", edited: true, cdli_url: "https://cdli.invalid/100002", n_lines: 2, n_lines_included: 2, n_signs: signsOf(1), mean_sign_p: 0.86 }),
+    tablet({ tid: 2, id: "P100003", status: "withheld", withheld: "no_lines", n_lines: 0, n_lines_included: 0, n_signs: 0, mean_sign_p: null }),
+  ];
+  const ed = (tid: number, source: string, id: string, cdli_id: string | null) => ({
+    tid, source, id, url: `https://${source}.invalid/${id}`, designation: null, museum_no: null, period: "Ur III",
+    provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
+    n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
+  });
+  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-1.schema.json"), "utf8")) as Record<string, unknown>;
+  const info = {
+    format: "cuneiform-explorer-release-1", release: "t0", built: "2026-12-01T10:00:00", code_state: { commit: "abc" },
+    config: { path: "t0.json", sha256: "00" },
+    periods: {
+      ur3: {
+        period: "Ur III", run: "run-1", run_written: null, model: "m-1", reader: "r", gold_parse: "v1",
+        words: { model: "w.pkl", model_sha1: "00", kind: "backoff", written: "2026-12-01" },
+        measured: { test: { set: "t", role: "test", run: "run-t", model: "m-1", of_record: true, why: null, finding: null, tablets: 10, sign_p: 0.9, sign_r: 0.8, sign_f1: 0.85, ser_version: "v1", ser: 0.3, ser_ci: [0.25, 0.35], ser_control: 1.1, cer_version: null, cer: null, cer_ci: null, cer_control: null, cer_word_model: null, cer_missing: "no words" } },
+        calibration: { version: "c1", finding: "f", fitted_on: "run-t", why: "w", n_signs: 100, edges: [0.5, 1], p: [0.7, 0.95] },
+        line_threshold: { value: 0.6, source: "s" },
+        sign_precision: { value: 0.9, ci: [0.88, 0.92], n: 100, run: "run-t" },
+        facts: { commodity: { value: 0.9, ci: [0.85, 0.95], n: 50, run: "run-t" } },
+        coverage: { considered: 3, drafted: 2, withheld: { no_lines: 1 }, edited_since: 1, sample: null },
+      },
+    },
+    sources: [{ name: "cdli-x", kind: "cdli", date: "2026-11-26T20:49:12", files: [], texts: 2 }],
+    edited: { parse_version: "e1", texts: { cdli: 2, ebl: 1 }, scope: {} },
+    signgrams: { format: "cuneiform-explorer-grams-1", shard_hash: "sha1-first-byte", shards: 256, sizes: [], grams: {}, postings: {} },
+    files: {},
+    withheld_reasons: { no_lines: "the reader found no line of text on the photo" },
+  } as unknown as ReleaseInfo;
+  return {
+    info,
+    schema: contract,
+    tables: {
+      "tablets.parquet": tablets,
+      "lines.parquet": lines,
+      "words.parquet": [
+        { tid: 0, line: 0, word: 0, reading: "mu", signs: [0] },
+        { tid: 0, line: 0, word: 1, reading: "usz-sa", signs: [1, 2] },
+        { tid: 0, line: 0, word: 2, reading: "ki", signs: [3] },
+        { tid: 0, line: 1, word: 0, reading: "sze", signs: [0] },
+        { tid: 0, line: 1, word: 1, reading: "gur", signs: [1] },
+        { tid: 1, line: 1, word: 0, reading: "udu", signs: [0] },
+        { tid: 1, line: 1, word: 1, reading: "niga", signs: [1] },
+      ],
+      "facts.parquet": [{ tid: 0, line: 1, kind: "commodity", quantity: [], value: ["SZE"], start: 0, end: 1, p: 0.9 }],
+      "edited.parquet": [ed(3, "cdli", "P200001", null), ed(4, "ebl", "BM.1", "P200001"), ed(5, "cdli", "P100002", null)],
+      "edited_lines.parquet": Object.entries(editedText).flatMap(([tid, ls]) =>
+        ls.map((signs, line) => ({ tid: Number(tid), line, surface: "obverse", column: "0", label: String(line + 1), n_signs: signs.length })),
+      ),
+    },
+  };
+}
+
+const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+
+/** Writes the 256 shards of N-grams of TEXTS into FILES and their counts into INFO (unless a test set them). */
+async function addShards(n: number, texts: [number, number, string[]][], info: ReleaseInfo, files: Map<string, Uint8Array>) {
+  const byShard = new Map<string, Record<string, Posting[]>>();
+  for (const [tid, line, signs] of texts) {
+    for (const [pos, gram] of gramsOf(signs, n)) {
+      const hh = await shardOf(gram);
+      const shard = byShard.get(hh) ?? {};
+      (shard[gram] ??= []).push({ tid, line, pos });
+      byShard.set(hh, shard);
+    }
+  }
+  let grams = 0;
+  let postings = 0;
+  for (let k = 0; k < 256; k++) {
+    const hh = k.toString(16).padStart(2, "0");
+    const g = byShard.get(hh) ?? {};
+    grams += Object.keys(g).length;
+    postings += Object.values(g).reduce((a, ps) => a + ps.length, 0);
+    files.set(`signgrams/${n}/${hh}.bin`, encodeShard(n, hh, g));
+  }
+  info.signgrams.grams[String(n)] ??= grams;
+  info.signgrams.postings[String(n)] ??= postings;
+}
+
+/** Writes a release into DIR; EDIT may change the parts first. Returns DIR. */
+export async function makeRelease(dir: string, edit: (p: Parts) => void = () => {}): Promise<string> {
+  const parts = defaultParts();
+  edit(parts);
+  const files = new Map<string, Uint8Array>();
+  for (const [name, rows] of Object.entries(parts.tables)) files.set(name, parquet(name as keyof Tables, rows));
+  const texts: [number, number, string[]][] = [
+    ...(parts.tables["lines.parquet"] as { tid: number; line: number; signs: string[] }[]).map((l): [number, number, string[]] => [l.tid, l.line, l.signs]),
+    ...Object.entries(EDITED_SIGNS).flatMap(([tid, ls]) => ls.map((s, line): [number, number, string[]] => [Number(tid), line, s])),
+  ];
+  for (const n of [2, 3]) await addShards(n, texts, parts.info, files);
+  files.set("schema.json", new TextEncoder().encode(JSON.stringify(parts.schema)));
+  for (const [name, bytes] of files) {
+    const rows = name.endsWith(".parquet") ? parts.tables[name as keyof Tables].length : null;
+    parts.info.files[name] ??= { bytes: bytes.byteLength, sha256: sha256(bytes), rows };
+  }
+  mkdirSync(join(dir, "signgrams", "2"), { recursive: true });
+  mkdirSync(join(dir, "signgrams", "3"), { recursive: true });
+  for (const [name, bytes] of files) writeFileSync(join(dir, name), bytes);
+  writeFileSync(join(dir, "release.json"), JSON.stringify(parts.info));
+  return dir;
+}

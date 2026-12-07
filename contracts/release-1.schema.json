@@ -1,0 +1,1381 @@
+{
+ "format": "cuneiform-explorer-release-1",
+ "files": {
+  "release.json": {
+   "$defs": {
+    "Calibration": {
+     "additionalProperties": false,
+     "properties": {
+      "version": {
+       "type": "string"
+      },
+      "finding": {
+       "type": "string"
+      },
+      "fitted_on": {
+       "type": "string"
+      },
+      "why": {
+       "type": "string"
+      },
+      "n_signs": {
+       "type": "integer"
+      },
+      "edges": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "p": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      }
+     },
+     "required": [
+      "version",
+      "finding",
+      "fitted_on",
+      "why",
+      "n_signs",
+      "edges",
+      "p"
+     ],
+     "type": "object"
+    },
+    "ConfigRef": {
+     "additionalProperties": false,
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "sha256": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "path",
+      "sha256"
+     ],
+     "type": "object"
+    },
+    "Coverage": {
+     "additionalProperties": false,
+     "properties": {
+      "considered": {
+       "type": "integer"
+      },
+      "drafted": {
+       "type": "integer"
+      },
+      "withheld": {
+       "additionalProperties": {
+        "type": "integer"
+       },
+       "type": "object"
+      },
+      "edited_since": {
+       "type": "integer"
+      },
+      "sample": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/SampleInfo"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "considered",
+      "drafted",
+      "withheld",
+      "edited_since",
+      "sample"
+     ],
+     "type": "object"
+    },
+    "EditedInfo": {
+     "additionalProperties": false,
+     "properties": {
+      "parse_version": {
+       "type": "string"
+      },
+      "texts": {
+       "additionalProperties": {
+        "type": "integer"
+       },
+       "type": "object"
+      },
+      "scope": {
+       "additionalProperties": {
+        "$ref": "#/$defs/EditedScope"
+       },
+       "type": "object"
+      }
+     },
+     "required": [
+      "parse_version",
+      "texts",
+      "scope"
+     ],
+     "type": "object"
+    },
+    "EditedScope": {
+     "additionalProperties": false,
+     "properties": {
+      "cdli_periods": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "cdli_proveniences": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "ebl_periods": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "ebl_sites": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      }
+     },
+     "required": [
+      "cdli_periods",
+      "cdli_proveniences",
+      "ebl_periods",
+      "ebl_sites"
+     ],
+     "type": "object"
+    },
+    "FileEntry": {
+     "additionalProperties": false,
+     "properties": {
+      "bytes": {
+       "type": "integer"
+      },
+      "sha256": {
+       "type": "string"
+      },
+      "rows": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "bytes",
+      "sha256",
+      "rows"
+     ],
+     "type": "object"
+    },
+    "GramsInfo": {
+     "additionalProperties": false,
+     "properties": {
+      "format": {
+       "type": "string"
+      },
+      "shard_hash": {
+       "type": "string"
+      },
+      "shards": {
+       "type": "integer"
+      },
+      "sizes": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "grams": {
+       "additionalProperties": {
+        "type": "integer"
+       },
+       "type": "object"
+      },
+      "postings": {
+       "additionalProperties": {
+        "type": "integer"
+       },
+       "type": "object"
+      }
+     },
+     "required": [
+      "format",
+      "shard_hash",
+      "shards",
+      "sizes",
+      "grams",
+      "postings"
+     ],
+     "type": "object"
+    },
+    "Measure": {
+     "additionalProperties": false,
+     "properties": {
+      "set": {
+       "type": "string"
+      },
+      "role": {
+       "type": "string"
+      },
+      "run": {
+       "type": "string"
+      },
+      "model": {
+       "type": "string"
+      },
+      "of_record": {
+       "type": "boolean"
+      },
+      "why": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "finding": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "tablets": {
+       "type": "integer"
+      },
+      "sign_p": {
+       "type": "number"
+      },
+      "sign_r": {
+       "type": "number"
+      },
+      "sign_f1": {
+       "type": "number"
+      },
+      "ser_version": {
+       "type": "string"
+      },
+      "ser": {
+       "type": "number"
+      },
+      "ser_ci": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "ser_control": {
+       "type": "number"
+      },
+      "cer_version": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "cer": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "cer_ci": {
+       "anyOf": [
+        {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "cer_control": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "cer_word_model": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "cer_missing": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "set",
+      "role",
+      "run",
+      "model",
+      "of_record",
+      "why",
+      "finding",
+      "tablets",
+      "sign_p",
+      "sign_r",
+      "sign_f1",
+      "ser_version",
+      "ser",
+      "ser_ci",
+      "ser_control",
+      "cer_version",
+      "cer",
+      "cer_ci",
+      "cer_control",
+      "cer_word_model",
+      "cer_missing"
+     ],
+     "type": "object"
+    },
+    "PeriodInfo": {
+     "additionalProperties": false,
+     "properties": {
+      "period": {
+       "type": "string"
+      },
+      "run": {
+       "type": "string"
+      },
+      "run_written": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "model": {
+       "type": "string"
+      },
+      "reader": {
+       "type": "string"
+      },
+      "words": {
+       "$ref": "#/$defs/WordsInfo"
+      },
+      "gold_parse": {
+       "type": "string"
+      },
+      "measured": {
+       "additionalProperties": {
+        "$ref": "#/$defs/Measure"
+       },
+       "type": "object"
+      },
+      "calibration": {
+       "$ref": "#/$defs/Calibration"
+      },
+      "line_threshold": {
+       "$ref": "#/$defs/Threshold"
+      },
+      "sign_precision": {
+       "$ref": "#/$defs/Precision"
+      },
+      "facts": {
+       "anyOf": [
+        {
+         "additionalProperties": {
+          "$ref": "#/$defs/Precision"
+         },
+         "type": "object"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "coverage": {
+       "$ref": "#/$defs/Coverage"
+      }
+     },
+     "required": [
+      "period",
+      "run",
+      "run_written",
+      "model",
+      "reader",
+      "words",
+      "gold_parse",
+      "measured",
+      "calibration",
+      "line_threshold",
+      "sign_precision",
+      "facts",
+      "coverage"
+     ],
+     "type": "object"
+    },
+    "Precision": {
+     "additionalProperties": false,
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "ci": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "n": {
+       "type": "integer"
+      },
+      "run": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "ci",
+      "n",
+      "run"
+     ],
+     "type": "object"
+    },
+    "SampleInfo": {
+     "additionalProperties": false,
+     "properties": {
+      "n": {
+       "type": "integer"
+      },
+      "seed": {
+       "type": "string"
+      },
+      "proveniences": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "of": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "n",
+      "seed",
+      "proveniences",
+      "of"
+     ],
+     "type": "object"
+    },
+    "SourceFile": {
+     "additionalProperties": false,
+     "properties": {
+      "path": {
+       "type": "string"
+      },
+      "bytes": {
+       "type": "integer"
+      },
+      "sha256": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "path",
+      "bytes",
+      "sha256"
+     ],
+     "type": "object"
+    },
+    "SourceSnapshot": {
+     "additionalProperties": false,
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "kind": {
+       "enum": [
+        "cdli",
+        "ebl"
+       ],
+       "type": "string"
+      },
+      "date": {
+       "type": "string"
+      },
+      "files": {
+       "items": {
+        "$ref": "#/$defs/SourceFile"
+       },
+       "type": "array"
+      },
+      "texts": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "name",
+      "kind",
+      "date",
+      "files",
+      "texts"
+     ],
+     "type": "object"
+    },
+    "Threshold": {
+     "additionalProperties": false,
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "source": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "value",
+      "source"
+     ],
+     "type": "object"
+    },
+    "WordsInfo": {
+     "additionalProperties": false,
+     "properties": {
+      "model": {
+       "type": "string"
+      },
+      "model_sha1": {
+       "type": "string"
+      },
+      "kind": {
+       "type": "string"
+      },
+      "written": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "model",
+      "model_sha1",
+      "kind",
+      "written"
+     ],
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "properties": {
+    "format": {
+     "const": "cuneiform-explorer-release-1",
+     "type": "string"
+    },
+    "release": {
+     "type": "string"
+    },
+    "built": {
+     "type": "string"
+    },
+    "code_state": {
+     "additionalProperties": true,
+     "type": "object"
+    },
+    "config": {
+     "$ref": "#/$defs/ConfigRef"
+    },
+    "periods": {
+     "additionalProperties": {
+      "$ref": "#/$defs/PeriodInfo"
+     },
+     "type": "object"
+    },
+    "sources": {
+     "items": {
+      "$ref": "#/$defs/SourceSnapshot"
+     },
+     "type": "array"
+    },
+    "edited": {
+     "$ref": "#/$defs/EditedInfo"
+    },
+    "signgrams": {
+     "$ref": "#/$defs/GramsInfo"
+    },
+    "files": {
+     "additionalProperties": {
+      "$ref": "#/$defs/FileEntry"
+     },
+     "type": "object"
+    },
+    "withheld_reasons": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    }
+   },
+   "required": [
+    "format",
+    "release",
+    "built",
+    "code_state",
+    "config",
+    "periods",
+    "sources",
+    "edited",
+    "signgrams",
+    "files",
+    "withheld_reasons"
+   ],
+   "type": "object"
+  },
+  "tablets.parquet": {
+   "$defs": {
+    "Face": {
+     "additionalProperties": false,
+     "properties": {
+      "surface": {
+       "type": "string"
+      },
+      "x": {
+       "type": "number"
+      },
+      "y": {
+       "type": "number"
+      },
+      "w": {
+       "type": "number"
+      },
+      "h": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "surface",
+      "x",
+      "y",
+      "w",
+      "h"
+     ],
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "properties": {
+    "tid": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "string"
+    },
+    "period": {
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "drafted",
+      "withheld"
+     ],
+     "type": "string"
+    },
+    "withheld": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "release": {
+     "type": "string"
+    },
+    "model": {
+     "type": "string"
+    },
+    "run": {
+     "type": "string"
+    },
+    "designation": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "museum_no": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "catalogue_period": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "provenience": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "genre": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "collection": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "object_type": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "dates_referenced": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_page_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_source": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_credit": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_cors": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_sha256": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_bytes": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_read_width": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_read_height": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photo_max_side": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "faces": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Face"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "edited": {
+     "type": "boolean"
+    },
+    "cdli_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "ebl_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "n_lines": {
+     "type": "integer"
+    },
+    "n_lines_included": {
+     "type": "integer"
+    },
+    "n_signs": {
+     "type": "integer"
+    },
+    "mean_sign_p": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "words_withheld": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "tid",
+    "id",
+    "period",
+    "status",
+    "withheld",
+    "release",
+    "model",
+    "run",
+    "designation",
+    "museum_no",
+    "catalogue_period",
+    "provenience",
+    "genre",
+    "collection",
+    "object_type",
+    "dates_referenced",
+    "photo_url",
+    "photo_page_url",
+    "photo_source",
+    "photo_credit",
+    "photo_cors",
+    "photo_sha256",
+    "photo_bytes",
+    "photo_read_width",
+    "photo_read_height",
+    "photo_max_side",
+    "faces",
+    "edited",
+    "cdli_url",
+    "ebl_url",
+    "n_lines",
+    "n_lines_included",
+    "n_signs",
+    "mean_sign_p",
+    "words_withheld"
+   ],
+   "type": "object"
+  },
+  "lines.parquet": {
+   "additionalProperties": false,
+   "properties": {
+    "tid": {
+     "type": "integer"
+    },
+    "line": {
+     "type": "integer"
+    },
+    "surface": {
+     "type": "string"
+    },
+    "column": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "signs": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "sign_p": {
+     "items": {
+      "type": "number"
+     },
+     "type": "array"
+    },
+    "line_p": {
+     "type": "number"
+    },
+    "included": {
+     "type": "boolean"
+    },
+    "sign_x": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "sign_y": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "tid",
+    "line",
+    "surface",
+    "column",
+    "label",
+    "signs",
+    "sign_p",
+    "line_p",
+    "included",
+    "sign_x",
+    "sign_y"
+   ],
+   "type": "object"
+  },
+  "words.parquet": {
+   "additionalProperties": false,
+   "properties": {
+    "tid": {
+     "type": "integer"
+    },
+    "line": {
+     "type": "integer"
+    },
+    "word": {
+     "type": "integer"
+    },
+    "reading": {
+     "type": "string"
+    },
+    "signs": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "tid",
+    "line",
+    "word",
+    "reading",
+    "signs"
+   ],
+   "type": "object"
+  },
+  "facts.parquet": {
+   "additionalProperties": false,
+   "properties": {
+    "tid": {
+     "type": "integer"
+    },
+    "line": {
+     "type": "integer"
+    },
+    "kind": {
+     "enum": [
+      "year",
+      "month",
+      "commodity"
+     ],
+     "type": "string"
+    },
+    "quantity": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "value": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "start": {
+     "type": "integer"
+    },
+    "end": {
+     "type": "integer"
+    },
+    "p": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "tid",
+    "line",
+    "kind",
+    "quantity",
+    "value",
+    "start",
+    "end",
+    "p"
+   ],
+   "type": "object"
+  },
+  "edited.parquet": {
+   "additionalProperties": false,
+   "properties": {
+    "tid": {
+     "type": "integer"
+    },
+    "source": {
+     "enum": [
+      "cdli",
+      "ebl"
+     ],
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "designation": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "museum_no": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "period": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "provenience": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "genre": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "collection": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "cdli_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "n_lines": {
+     "type": "integer"
+    },
+    "n_signs": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "tid",
+    "source",
+    "id",
+    "url",
+    "designation",
+    "museum_no",
+    "period",
+    "provenience",
+    "genre",
+    "collection",
+    "cdli_id",
+    "n_lines",
+    "n_signs"
+   ],
+   "type": "object"
+  },
+  "edited_lines.parquet": {
+   "additionalProperties": false,
+   "properties": {
+    "tid": {
+     "type": "integer"
+    },
+    "line": {
+     "type": "integer"
+    },
+    "surface": {
+     "type": "string"
+    },
+    "column": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "n_signs": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "tid",
+    "line",
+    "surface",
+    "column",
+    "label",
+    "n_signs"
+   ],
+   "type": "object"
+  },
+  "signgrams/<n>/<hh>.bin (head)": {
+   "additionalProperties": false,
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "n": {
+     "type": "integer"
+    },
+    "shard": {
+     "type": "string"
+    },
+    "postings": {
+     "type": "integer"
+    },
+    "grams": {
+     "additionalProperties": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array"
+     },
+     "type": "object"
+    }
+   },
+   "required": [
+    "format",
+    "n",
+    "shard",
+    "postings",
+    "grams"
+   ],
+   "type": "object"
+  }
+ },
+ "withheld_reasons": {
+  "no_lines": "the reader found no line of text on the photo",
+  "no_photo": "no local copy of the photo the run read, so its hash and size cannot be recorded",
+  "photo_changed": "the local photo is not the one the run read (its recorded SHA-1 or size differs)",
+  "no_source_url": "no URL of the photo at its source is known, so the browser could not load it"
+ },
+ "shard_layout": "signgrams/<n>/<hh>.bin, n = 2 or 3, hh = the first byte of SHA-1 of the gram's UTF-8 (sign names joined by one space) in lower-case hex: a little-endian uint32 head length L, L bytes of UTF-8 JSON (the head), then the postings, 8 bytes each: uint32 tid, uint16 line, uint16 position of the gram's first sign in the line, sorted by (tid, line, position) within each gram"
+}
