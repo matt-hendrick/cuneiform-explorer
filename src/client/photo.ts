@@ -1,0 +1,147 @@
+// The photo panel: loads the photo from its source when asked (or when small and in view), checks it is the photo
+// the model read (src/lib/photo-check.ts), and draws the sign positions over it.
+import { checkMessage, checksBytes, photoCheck, type PhotoRecord } from "../lib/photo-check";
+import { confidenceClass } from "../lib/confidence";
+import { clear, light } from "./highlight";
+
+/** Photos up to this size load when they scroll into view; larger ones wait for the button. */
+const AUTO_LOAD_BYTES = 2_500_000;
+const SVG = "http://www.w3.org/2000/svg";
+
+interface Positions {
+  /** [line, x, y, P(right)] per line, in the pixels of the photo the model read. */
+  lines: [number, number[], number[], number[]][];
+  faces: { surface: string; x: number; y: number; w: number; h: number }[] | null;
+}
+
+function record(fig: HTMLElement): PhotoRecord {
+  const d = fig.dataset;
+  return {
+    read: [Number(d.readW), Number(d.readH)],
+    maxSide: d.maxSide ? Number(d.maxSide) : null,
+    sha256: d.sha256 || null,
+    cors: d.cors === "1",
+  };
+}
+
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
+  const e = document.createElementNS(SVG, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  return e;
+}
+
+function overlay(pos: Positions, natural: [number, number], scale: readonly [number, number]): SVGSVGElement {
+  const [sx, sy] = scale;
+  const svg = el("svg", { class: "overlay", viewBox: `0 0 ${natural[0]} ${natural[1]}`, "aria-hidden": "true" });
+  for (const f of pos.faces ?? []) svg.append(el("rect", { class: "face", x: f.x * sx, y: f.y * sy, width: f.w * sx, height: f.h * sy }));
+  const r = Math.max(natural[0], natural[1]) / 170;
+  for (const [line, xs, ys, ps] of pos.lines) {
+    const pts = xs.map((x, i) => `${x * sx},${ys[i]! * sy}`).join(" ");
+    svg.append(el("polyline", { class: "path", points: pts, "data-line": line }));
+    xs.forEach((x, i) => {
+      const dot = el("circle", { class: "dot", cx: x * sx, cy: ys[i]! * sy, r, "data-line": line, "data-i": i,
+        fill: `var(--conf-${confidenceClass(ps[i]!).key})` });
+      dot.style.pointerEvents = "all";
+      svg.append(dot);
+    });
+  }
+  svg.addEventListener("pointerover", (e) => {
+    const t = e.target as SVGElement;
+    if (t.classList.contains("dot")) light(Number(t.dataset.line), [Number(t.dataset.i)]);
+  });
+  svg.addEventListener("pointerleave", clear);
+  return svg;
+}
+
+async function load(fig: HTMLElement): Promise<void> {
+  if (fig.dataset.state) return;
+  fig.dataset.state = "loading";
+  const status = fig.querySelector<HTMLElement>("[data-photo-status]")!;
+  const stage = fig.querySelector<HTMLElement>(".stage")!;
+  const rec = record(fig);
+  status.textContent = "Loading…";
+  const img = new Image();
+  img.alt = "Photo of the tablet";
+  let sha: string | null = null;
+  try {
+    if (checksBytes(rec)) {
+      const res = await fetch(fig.dataset.src!);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+      sha = await sha256Hex(buf);
+      img.src = URL.createObjectURL(new Blob([buf]));
+    } else {
+      img.src = fig.dataset.src!;
+    }
+    await img.decode();
+  } catch {
+    fig.dataset.state = "failed";
+    status.textContent = "The photo did not load from its source.";
+    return;
+  }
+  stage.replaceChildren(img);
+  const natural: [number, number] = [img.naturalWidth, img.naturalHeight];
+  stage.style.aspectRatio = `${natural[0]} / ${natural[1]}`;
+  const check = photoCheck(rec, natural, sha);
+  status.textContent = checkMessage(check, rec);
+  fig.dataset.state = check.ok ? "checked" : "changed";
+  if (!check.ok) return;
+  const res = await fetch(fig.dataset.positions!);
+  if (!res.ok) throw new Error(`${fig.dataset.positions}: HTTP ${res.status}`);
+  stage.append(overlay((await res.json()) as Positions, natural, check.scale));
+  applyLayers(fig);
+}
+
+/** The layer switches: each hides its layer of the overlay; their state is kept for the next page. */
+const LAYERS_KEY = "photo-layers";
+
+function hidden(): Set<string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "[]");
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function applyLayers(fig: HTMLElement): void {
+  const off = hidden();
+  fig.querySelectorAll<HTMLInputElement>("[data-layer]").forEach((box) => (box.checked = !off.has(box.dataset.layer!)));
+  const svg = fig.querySelector(".overlay");
+  for (const layer of ["dots", "paths", "faces"]) svg?.classList.toggle(`no-${layer}`, off.has(layer));
+}
+
+function initLayers(fig: HTMLElement): void {
+  fig.querySelectorAll<HTMLInputElement>("[data-layer]").forEach((box) =>
+    box.addEventListener("change", () => {
+      const off = hidden();
+      if (box.checked) off.delete(box.dataset.layer!);
+      else off.add(box.dataset.layer!);
+      localStorage.setItem(LAYERS_KEY, JSON.stringify([...off]));
+      applyLayers(fig);
+    }),
+  );
+  applyLayers(fig);
+}
+
+export function initPhoto(): void {
+  document.querySelectorAll<HTMLElement>("[data-photo]").forEach((fig) => {
+    initLayers(fig);
+    fig.querySelector("[data-load-photo]")?.addEventListener("click", () => void load(fig));
+    const size = Number(fig.dataset.bytes || NaN);
+    if (size <= AUTO_LOAD_BYTES) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          void load(fig);
+        }
+      });
+      io.observe(fig);
+    }
+  });
+}

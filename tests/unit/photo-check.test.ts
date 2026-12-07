@@ -1,0 +1,34 @@
+import { describe, expect, test } from "vitest";
+import { checkMessage, checksBytes, keptSize, photoCheck, type PhotoRecord } from "../../src/lib/photo-check";
+
+const rec = (over: Partial<PhotoRecord> = {}): PhotoRecord => ({ read: [2400, 1600], maxSide: null, sha256: null, cors: false, ...over });
+
+describe("photoCheck", () => {
+  test("the size read passes, and marks scale by received / read", () => {
+    expect(photoCheck(rec(), [2400, 1600], null)).toMatchObject({ ok: true, how: "size", scale: [1, 1] });
+    expect(photoCheck(rec(), [2401, 1599], null).ok).toBe(true);
+  });
+
+  test("a photo served larger than the pipeline keeps it is brought down to max_side first", () => {
+    expect(keptSize([4800, 3200], 2400)).toEqual([2400, 1600]);
+    expect(photoCheck(rec({ maxSide: 2400 }), [4800, 3200], null)).toMatchObject({ ok: true, scale: [2, 2] });
+  });
+
+  test("another size is a changed photo", () => {
+    const c = photoCheck(rec(), [2000, 1600], null);
+    expect(c).toMatchObject({ ok: false, why: "size" });
+    expect(checkMessage(c, rec())).toMatch(/^Photo changed at the source: it is now 2000×1600 px/);
+  });
+
+  test("the SHA-256 decides where both sides have one", () => {
+    const r = rec({ sha256: "AA", cors: true });
+    expect(checksBytes(r)).toBe(true);
+    expect(photoCheck(r, [2400, 1600], "aa")).toMatchObject({ ok: true, how: "sha256" });
+    expect(photoCheck(r, [2400, 1600], "bb")).toMatchObject({ ok: false, why: "sha256" });
+    expect(checksBytes(rec({ sha256: "AA" }))).toBe(false);
+  });
+
+  test("a photo that did not load is not checked", () => {
+    expect(photoCheck(rec(), [0, 0], null)).toMatchObject({ ok: false, why: "not-loaded" });
+  });
+});
