@@ -5,6 +5,7 @@
 import type { Line } from "../lib/release/model";
 import { confidenceClass } from "../lib/confidence";
 import { pct } from "../lib/format";
+import { reading, readingParts, signName } from "../lib/translit";
 
 interface Props {
   lines: Line[];
@@ -36,20 +37,24 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
               </span>
               <span class="toks">
                 {l.tokens.map((t, k) => {
-                  const names = t.signs.map((i) => l.signs[i]).join(" ");
+                  const names = t.signs.map((i) => signName(l.signs[i]!)).join(" ");
                   return (
                     <span
                       class="tok"
                       role="group"
                       data-signs={t.signs.join(",")}
                       tabindex={`${l.line}:${k}` === firstKey ? 0 : -1}
-                      aria-label={`${t.reading ?? names}${t.reading ? `: ${names}` : ""}, lowest chance right ${pct(lowest(l, t.signs), 0)}`}
+                      aria-label={`${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest chance right ${pct(lowest(l, t.signs), 0)}`}
                     >
-                      {t.reading !== null && <span class:list={["reading", confidenceClass(lowest(l, t.signs)).key]}>{t.reading}</span>}
+                      {t.reading !== null && (
+                        <span class:list={["reading", confidenceClass(lowest(l, t.signs)).key]}>
+                          {readingParts(t.reading).map((part) => (part.determinative ? <sup><span class="brace">{"{"}</span>{part.text}<span class="brace">{"}"}</span></sup> : part.text))}
+                        </span>
+                      )}
                       <span class="signs" aria-hidden="true">
                         {t.signs.map((i) => (
-                          <span class:list={["sign", confidenceClass(l.signP[i]!).key]} data-i={i} title={`${l.signs[i]}: ${pct(l.signP[i]!, 0)} chance right`}>
-                            {l.signs[i]}
+                          <span class:list={["sign", confidenceClass(l.signP[i]!).key]} data-i={i} title={`${signName(l.signs[i]!)}: ${pct(l.signP[i]!, 0)} chance right`}>
+                            {signName(l.signs[i]!)}
                           </span>
                         ))}
                       </span>
@@ -101,6 +106,17 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
     background: none;
     text-decoration: underline 2px var(--mark);
     text-underline-offset: 0.25em;
+  }
+  /* Braces of a determinative: not shown, but kept when the text is copied. */
+  .brace {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  sup {
+    font-size: 0.7em;
   }
   .signs {
     display: flex;

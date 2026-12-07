@@ -4,6 +4,7 @@ import type { FactRow, Precision } from "../lib/release/types";
 import type { Line } from "../lib/release/model";
 import { confidenceClass } from "../lib/confidence";
 import { ciPct, pct } from "../lib/format";
+import { reading, signName } from "../lib/translit";
 
 interface Props {
   facts: FactRow[];
@@ -28,8 +29,8 @@ const label = new Map(lines.map((l) => [l.line, `${l.surface === "reverse" ? "r"
           <tr>
             <td>{kind}</td>
             <td><a class="mono" href={`#line-${f.line}`}>{label.get(f.line)}</a></td>
-            <td class="mono">{f.quantity.join(" ")}</td>
-            <td><span class:list={["sign", confidenceClass(f.p).key]}>{f.value.join(" ")}</span></td>
+            <td>{f.quantity.map(reading).join(" ")}</td>
+            <td><span class:list={["sign", confidenceClass(f.p).key]}>{f.value.map(signName).join(" ")}</span></td>
             <td class="num">{right}</td>
           </tr>
         ));

@@ -15,13 +15,16 @@ export interface Sequence {
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const LETTERS: Record<string, string> = {
-  š: "sz", Š: "SZ", ṣ: "s", Ṣ: "S", ṭ: "t", Ṭ: "T", ḫ: "h", Ḫ: "H", ĝ: "g", Ĝ: "G", ŋ: "g", Ŋ: "G",
+  š: "sz", Š: "SZ", ṣ: "s,", Ṣ: "S,", ṭ: "t,", Ṭ: "T,", ḫ: "h", Ḫ: "H", ĝ: "g", Ĝ: "G", ŋ: "g", Ŋ: "G", ₓ: "x",
   "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9",
 };
 
-/** Folds Assyriological letters and subscripts to the release's ASCII spelling (š -> sz, ₂ -> 2). */
+/** Folds Assyriological letters and subscripts to the release's ASCII spelling (š -> sz, ₂ -> 2, ᵈ -> {d}). */
 export function foldLetters(s: string): string {
-  return s.normalize("NFC").replace(/[šŠṣṢṭṬḫḪĝĜŋŊ₀-₉]/g, (c) => LETTERS[c] ?? c);
+  return s
+    .normalize("NFC")
+    .replace(/ᵈ/g, "{d}")
+    .replace(/[šŠṣṢṭṬḫḪĝĜŋŊₓ₀-₉]/g, (c) => LETTERS[c] ?? c);
 }
 
 /** A sign name typed by a visitor, in the release's spelling: upper case, × inside compounds. */

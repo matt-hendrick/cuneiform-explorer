@@ -1,5 +1,6 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
+import { signName } from "../lib/translit";
 import { search, hitLines, type Request, type Result, type Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
 import { FACETS, KIND, type Catalog } from "../lib/search/data";
@@ -37,8 +38,8 @@ const signNames = () => (names ??= getJson<string[]>("/data/search/signs.json"))
 const signKeys = () => (keys ??= signNames().then((n) => new SignKeys(n)));
 
 const HELP: Record<string, [string, string]> = {
-  signs: ["Sign names", "* any one sign; a comma starts another sequence; sz = š."],
-  words: ["Words", "udu niga. Consecutive words on one line, on tablets read here."],
+  signs: ["Sign names", "* any one sign; a comma starts another sequence; š or sz, ₂ or 2."],
+  words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line, on tablets read here."],
   ids: ["Number", "P-number, museum number or eBL number: P105641, CBS 11188, BM.130101."],
 };
 
@@ -104,7 +105,7 @@ function signsView(signs: string[], p: number[] | null, start: number, length: n
   const box = h("span", { className: "inline-flex flex-wrap gap-1" });
   signs.forEach((name, i) => {
     const cls = p ? confidenceClass(p[i]!).key : "";
-    const s = h("span", { className: `sign ${cls}${i >= start && i < start + length ? " hit" : ""}` }, name);
+    const s = h("span", { className: `sign ${cls}${i >= start && i < start + length ? " hit" : ""}` }, signName(name));
     box.append(s);
   });
   return box;
@@ -223,7 +224,7 @@ export function initSearch(): void {
   q.addEventListener("focus", () => {
     void signNames().then((all) => {
       const dl = document.querySelector("#sign-names")!;
-      if (!dl.childElementCount) dl.append(...all.map((n) => h("option", { value: n })));
+      if (!dl.childElementCount) dl.append(...all.map((n) => h("option", { value: signName(n) })));
     });
   }, { once: true });
   window.addEventListener("popstate", () => {
