@@ -87,8 +87,8 @@ test("search: signs, an unknown sign, and a link from a result to its tablet", a
 
 test("number search links indexed editions to their sources", async ({ page }) => {
   for (const [id, source, url] of [
-    ["P100141", "CDLI", "https://cdli.earth/artifacts/100141"],
-    ["IM.58412", "eBL", "https://www.ebl.lmu.de/fragmentarium/IM.58412"],
+    ["P200002", "CDLI", "https://cdli.invalid/P200002"],
+    ["BM.1", "eBL", "https://ebl.invalid/BM.1"],
   ] as const) {
     await page.goto(`/search/?mode=ids&q=${id}&texts=editions`);
     const result = page.locator("[data-results] > li").filter({ hasText: `${source} edition` });
