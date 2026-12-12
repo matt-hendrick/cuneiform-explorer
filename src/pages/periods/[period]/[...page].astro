@@ -1,0 +1,34 @@
+---
+import type { GetStaticPaths } from "astro";
+import Layout from "../../../layouts/Layout.astro";
+import TabletTable from "../../../components/TabletTable.astro";
+import ListPager from "../../../components/ListPager.astro";
+import PeriodNumbers from "../../../components/PeriodNumbers.astro";
+import { getSite } from "../../../lib/release/model";
+import { listPages, type ListPage } from "../../../lib/paging";
+import { count } from "../../../lib/format";
+
+export const getStaticPaths = (async () => {
+  const site = await getSite();
+  return Object.keys(site.release.info.periods).flatMap((period) => {
+    const tablets = [...site.tablets.values()].filter((t) => t.row.period === period).map((t) => t.row);
+    return listPages(tablets, `/periods/${period}/`).map(({ page, list }) => ({ params: { period, page }, props: { list } }));
+  });
+}) satisfies GetStaticPaths;
+
+const site = await getSite();
+const key = Astro.params.period;
+const period = site.release.info.periods[key]!;
+const { list } = Astro.props as { list: ListPage };
+const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
+---
+
+<Layout title={`${period.period} tablets${of}`} description={`${count(list.total)} ${period.period} tablets read sign by sign from their photographs, with the model's measured error rates.${of ? ` Page ${list.page + 1} of ${list.pages}.` : ""}`} wide>
+  <h1 class="mt-8">{period.period}</h1>
+  <p class="mt-1 text-muted">{count(list.total)} tablets read by {period.model}, release {site.release.info.release}.</p>
+  {list.page === 0 && <div class="mt-4"><PeriodNumbers period={period} /></div>}
+  <h2 class="mt-8 border-b border-ink pb-1">Tablets</h2>
+  <ListPager list={list} />
+  <TabletTable tablets={list.rows} />
+  <ListPager list={list} end />
+</Layout>

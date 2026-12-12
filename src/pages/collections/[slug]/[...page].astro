@@ -1,0 +1,28 @@
+---
+import type { GetStaticPaths } from "astro";
+import Layout from "../../../layouts/Layout.astro";
+import TabletTable from "../../../components/TabletTable.astro";
+import ListPager from "../../../components/ListPager.astro";
+import { getSite, type Group } from "../../../lib/release/model";
+import { listPages, type ListPage } from "../../../lib/paging";
+import { count } from "../../../lib/format";
+
+export const getStaticPaths = (async () => {
+  const site = await getSite();
+  return site.collections.flatMap((group) =>
+    listPages(group.tablets, `/collections/${group.slug}/`).map(({ page, list }) => ({ params: { slug: group.slug, page }, props: { group, list } })),
+  );
+}) satisfies GetStaticPaths;
+
+const { group, list } = Astro.props as { group: Group; list: ListPage };
+const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
+---
+
+<Layout title={`${group.name}${of}`} description={`${count(list.total)} tablets in ${group.name}, read sign by sign from their photographs.${of ? ` Page ${list.page + 1} of ${list.pages}.` : ""}`} wide>
+  <p class="mt-4 text-sm text-muted"><a href="/browse/">Browse</a> / Collection</p>
+  <h1 class="mt-1">{group.name}</h1>
+  <p class="mt-1 text-muted">{count(list.total)} tablets</p>
+  <ListPager list={list} />
+  <div class="mt-4"><TabletTable tablets={list.rows} /></div>
+  <ListPager list={list} end />
+</Layout>

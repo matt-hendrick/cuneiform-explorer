@@ -46,5 +46,9 @@ describe("words and ids", () => {
     expect(normaliseReading(" Šu-gi₄ ")).toBe("szu-gi4");
     expect(parseWordQuery("udu  niga")).toEqual({ ok: true, value: ["udu", "niga"] });
   });
-  test("ids compare without case, spaces or dots", () => expect(normaliseId("BM.130 101")).toBe(normaliseId("bm 130101")));
+  test("ids compare without case, spaces, dots or leading zeros", () => {
+    expect(normaliseId("BM.130 101")).toBe(normaliseId("bm 130101"));
+    expect(normaliseId("CBS 08242")).toBe(normaliseId("cbs 8242"));
+    expect(normaliseId("BM 100")).toBe("bm100");
+  });
 });

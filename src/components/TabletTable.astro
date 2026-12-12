@@ -1,6 +1,6 @@
 ---
-// A list of read tablets: number, designation, museum number, provenience, lines, signs, mean chance per sign,
-// edition.
+// A list of read tablets, in the order given: number, designation, museum number, provenience, lines, signs, mean
+// chance per sign, edition.
 import type { TabletRow } from "../lib/release/types";
 import { confidenceClass } from "../lib/confidence";
 import { count, prop, shown } from "../lib/format";
@@ -10,7 +10,6 @@ interface Props {
   showPlace?: boolean;
 }
 const { tablets, showPlace = true } = Astro.props;
-const rows = [...tablets].sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 ---
 
 <table class="data w-full">
@@ -23,7 +22,7 @@ const rows = [...tablets].sort((a, b) => a.id.localeCompare(b.id, "en", { numeri
   </thead>
   <tbody>
     {
-      rows.map((t) => (
+      tablets.map((t) => (
         <tr>
           <td><a class="mono" href={`/tablets/${t.id}/`}>{t.id}</a></td>
           <td>{shown(t.designation) ?? ""}</td>
