@@ -1595,12 +1595,6 @@
    "type": "object"
   }
  },
- "withheld_reasons": {
-  "no_lines": "No line of text was found on the photo.",
-  "no_photo": "The photo the draft was read from is not available here, so it cannot be checked.",
-  "photo_changed": "The photo has changed since the draft was read from it.",
-  "no_source_url": "The photo has no public address, so the browser could not load it."
- },
  "readings": "C-ATF ASCII: sz, s, and t, for š, ṣ and ṭ, h for ḫ, j for ŋ, an index as plain digits (du3 for du₃), a compound's 'times' as x; sign names likewise, in upper case, but for a compound's 'times', OSL's × (|GA2×AN|). signkeys.parquet maps each reading, in both spellings, to its sign",
  "shard_layout": "signgrams/<n>/<hh>.bin, n = 1, 2 or 3, hh = the first byte of SHA-1 of the gram's UTF-8 (sign names joined by one space) in lower-case hex: a little-endian uint32 head length L, L bytes of UTF-8 JSON (the head), then the postings, 8 bytes each: uint32 tid, uint16 line, uint16 position of the gram's first sign in the line, sorted by (tid, line, position) within each gram"
 }

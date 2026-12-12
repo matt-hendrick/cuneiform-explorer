@@ -53,8 +53,9 @@ describe("readRelease", () => {
 });
 
 describe("schemaDifference", () => {
-  test("ignores titles and descriptions, and names the first real difference", () => {
+  test("ignores titles, descriptions and the withheld reasons' sentences, and names the first real difference", () => {
     expect(schemaDifference({ type: "string", title: "A" }, { type: "string", description: "B" })).toBeNull();
+    expect(schemaDifference({ format: "f" }, { format: "f", withheld_reasons: { no_lines: "None read." } })).toBeNull();
     expect(schemaDifference({ p: { type: "string" } }, { p: { type: "integer" } })).toBe('/p/type: "string" against "integer"');
     expect(schemaDifference({ a: 1 }, { a: 1, b: 2 })).toBe("/b: new in the release's schema");
   });

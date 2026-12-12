@@ -23,6 +23,9 @@ export function validator(schema: object): Validator {
 
 /** Documentation keys: a change to them does not change the contract. */
 const PROSE = new Set(["title", "description"]);
+/** Top-level keys of schema.json that are content, not shape: the withheld reasons' sentences, which the site shows
+ * from release.json (checked there as an object of strings, and every tablet's reason against its keys). */
+const CONTENT = new Set(["withheld_reasons"]);
 
 function listDifference(a: unknown[], b: unknown[], path: string): string | null {
   if (a.length !== b.length) return `${path || "/"}: ${a.length} items against ${b.length}`;
@@ -34,7 +37,7 @@ function listDifference(a: unknown[], b: unknown[], path: string): string | null
 }
 
 function objectDifference(a: Record<string, unknown>, b: Record<string, unknown>, path: string): string | null {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)].filter((k) => !PROSE.has(k)));
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)].filter((k) => !PROSE.has(k) && !(path === "" && CONTENT.has(k))));
   for (const k of keys) {
     if (!(k in a)) return `${path}/${k}: new in the release's schema`;
     if (!(k in b)) return `${path}/${k}: missing from the release's schema`;
@@ -46,7 +49,8 @@ function objectDifference(a: Record<string, unknown>, b: Record<string, unknown>
 
 const isObject = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
 
-/** Where schema B differs from A, ignoring titles and descriptions; null when they are the same contract. */
+/** Where schema B differs from A, ignoring titles, descriptions and top-level content; null when they are the same
+ * contract. */
 export function schemaDifference(a: unknown, b: unknown, path = ""): string | null {
   if (Array.isArray(a) && Array.isArray(b)) return listDifference(a, b, path);
   if (isObject(a) && isObject(b)) return objectDifference(a, b, path);
