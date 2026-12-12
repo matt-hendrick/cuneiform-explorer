@@ -4,12 +4,13 @@ import PeriodNumbers from "../components/PeriodNumbers.astro";
 import { getSite } from "../lib/release/model";
 import { bytes, count, day, pct } from "../lib/format";
 import { DOWNLOADS } from "../lib/downloads";
+import { slugify } from "../lib/slug";
 
 const site = await getSite();
 const info = site.release.info;
 const withheld = Object.entries(info.withheld_reasons)
-  .map(([key, text]) => ({ key, text, tablets: site.withheld.filter((t) => t.withheld === key) }))
-  .filter((r) => r.tablets.length > 0);
+  .map(([key, text]) => ({ key, text, n: site.withheld.filter((t) => t.withheld === key).length }))
+  .filter((r) => r.n > 0);
 const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 0);
 ---
 
@@ -88,9 +89,12 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
 
   <section aria-labelledby="h-withheld" class="mt-8">
     <h2 id="h-withheld" class="border-b border-ink pb-1">Withheld tablets</h2>
-    {withheld.map((r) => (
-      <p class="mt-2"><span class="text-muted">{r.text}:</span> {r.tablets.map((t, i) => <>{i > 0 && ", "}<a class="mono" href={t.photo_page_url ?? t.photo_url ?? `#h-withheld`}>{t.id}</a></>)}</p>
-    ))}
+    <table class="data mt-1 w-full">
+      <thead><tr><th scope="col">Reason</th><th scope="col" class="r">Tablets</th></tr></thead>
+      <tbody>
+        {withheld.map((r) => <tr><td>{r.text}</td><td class="r num"><a href={`/withheld/${slugify(r.key)}/`}>{count(r.n)}</a></td></tr>)}
+      </tbody>
+    </table>
   </section>
 
   <section aria-labelledby="h-downloads" class="mt-8" id="downloads">

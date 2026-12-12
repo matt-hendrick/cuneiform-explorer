@@ -1,13 +1,20 @@
 // The search files of the release being built, made once per build.
 import { getSite } from "../release/model";
-import { buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildWordShards, signNames } from "./build";
+import {
+  buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
+  signNames,
+} from "./build";
 
 let files: ReturnType<typeof make> | undefined;
 
 async function make() {
   const { release } = await getSite();
+  const rows = catalogRows(release);
+  const ids = buildIdShards(rows);
   return {
-    catalog: buildCatalog(release),
+    catalog: buildCatalog(rows, ids),
+    names: buildNameChunks(rows),
+    ids,
     drafts: buildDraftChunks(release),
     edited: buildEditedChunks(release),
     words: await buildWordShards(release),

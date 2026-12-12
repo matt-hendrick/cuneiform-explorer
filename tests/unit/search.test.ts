@@ -3,9 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { readRelease } from "../../src/lib/release/read";
-import { buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildWordShards, signNames } from "../../src/lib/search/build";
-import { search, type Request, type Source } from "../../src/lib/search/engine";
+import {
+  buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
+  signNames,
+} from "../../src/lib/search/build";
+import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
 import { SignKeys } from "../../src/lib/search/query";
+import { readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
 import { makeRelease } from "../fixture";
 
 let source: Source;
@@ -14,6 +18,9 @@ let keys: SignKeys;
 beforeAll(async () => {
   const r = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "release-"))));
   const [drafts, edited, words] = [buildDraftChunks(r), buildEditedChunks(r), await buildWordShards(r)];
+  const rows = catalogRows(r);
+  const ids = buildIdShards(rows);
+  const [catalog, names] = [buildCatalog(rows, ids), buildNameChunks(rows)];
   const must = <T>(v: T | undefined, what: string): T => {
     if (v === undefined) throw new Error(`fetched a file the build did not write: ${what}`);
     return v;
@@ -23,8 +30,10 @@ beforeAll(async () => {
     drafts: (c) => Promise.resolve(must(drafts.get(c), `drafts ${c}`)),
     editedLines: (c) => Promise.resolve(must(edited.get(c), `edited ${c}`)),
     words: (s) => Promise.resolve(words.get(s) ?? {}),
-    catalog: () => Promise.resolve(buildCatalog(r)),
+    catalog: () => Promise.resolve(readCatalog(JSON.parse(JSON.stringify(writeCatalog(catalog))) as CatalogFile)),
     facts: () => Promise.resolve(buildFacts(r)),
+    names: (c) => Promise.resolve(must(names.get(c), `names ${c}`)),
+    ids: (s) => Promise.resolve(must(ids.get(s), `ids ${s}`)),
   };
   keys = new SignKeys(signNames(r));
 });
@@ -70,9 +79,17 @@ describe("search", () => {
     expect(await tids({ mode: "words", text: "udu niga" })).toEqual([1]);
     expect(await tids({ mode: "ids", text: "bm 1" })).toEqual([4]);
     expect(await tids({ mode: "ids", text: "P100002" })).toEqual([1, 5]);
+    expect(await tids({ mode: "ids", text: "zzz9" })).toEqual([]);
+    expect(await search(req({ mode: "ids", text: "p1" }), keys, source)).toEqual({ ok: false, error: "Type at least three characters of the number." });
     expect(await tids({ texts: "editions", edited: "edited" })).toEqual([3, 4, 5]);
     expect(await tids({ edited: "unedited" })).toEqual([0]);
     expect(await tids({ facts: { commodity: "SZE" } })).toEqual([0]);
+  });
+
+  test("a result's names and link come from its names chunk", async () => {
+    const out = await search(req({ mode: "ids", text: "BM.1" }), keys, source);
+    const names = await resultNames(out.ok ? out.results : [], source);
+    expect(names.get(4)).toEqual({ id: "BM.1", designation: null, museum: null, cdliId: "P200001", url: "https://ebl.invalid/BM.1" });
   });
 
   test("an unknown sign is an error, not an empty result", async () => {

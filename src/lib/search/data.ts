@@ -1,13 +1,17 @@
 // The files the search page fetches (written at build time by src/pages/data/search/*), and how they are cut into
 // chunks so a query fetches only what it needs. Pure: used by the build and in the browser.
 
-/** Drafted tablets per draft chunk, edited texts per edited-lines chunk, word shards. */
+/** Drafted tablets per draft chunk, edited texts per edited-lines chunk, texts per names chunk, word shards, number
+ * shards. */
 export const DRAFT_CHUNK = 64;
-export const EDITED_CHUNK = 512;
+export const EDITED_CHUNK = 128;
+export const NAME_CHUNK = 64;
 export const WORD_SHARDS = 16;
+export const ID_SHARDS = 1024;
 
 export const draftChunkOf = (tid: number): number => Math.floor(tid / DRAFT_CHUNK);
 export const editedChunkOf = (tid: number): number => Math.floor(tid / EDITED_CHUNK);
+export const nameChunkOf = (tid: number): number => Math.floor(tid / NAME_CHUNK);
 
 /** The word shard ("0" to "f") of a normalised reading: the first hex digit of SHA-1 of its UTF-8. */
 export async function wordShardOf(reading: string): Promise<string> {
@@ -15,21 +19,24 @@ export async function wordShardOf(reading: string): Promise<string> {
   return (new Uint8Array(digest)[0]! >> 4).toString(16);
 }
 
+/** The number shard (0 to ID_SHARDS - 1) of three characters of a normalised number: 32-bit FNV-1a of their UTF-8. */
+export function idShardOf(trigram: string): number {
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(trigram)) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+  return h % ID_SHARDS;
+}
+
+/** Every run of three characters of a normalised number. */
+export const trigrams = (s: string): string[] => Array.from({ length: Math.max(0, s.length - 2) }, (_, i) => s.slice(i, i + 3));
+
 export const KIND = { drafted: 0, cdli: 1, ebl: 2 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
-/** catalog.json: one column per field over every text of the release, drafted and edited, in tid order. */
+/** The catalog (catalog.json, as CatalogFile): what every query filters on, one column per field over every text of the release, drafted and
+ * edited, in tid order. Names and links are in the names chunks, numbers in the number shards. */
 export interface Catalog {
   tid: number[];
   kind: Kind[];
-  /** P-number of a draft; CDLI P-number or eBL number of an edited text. */
-  id: string[];
-  designation: (string | null)[];
-  museum: (string | null)[];
-  /** The CDLI number an eBL fragment carries. */
-  cdliId: (string | null)[];
-  /** The CDLI or eBL page of an edited text, or of a drafted tablet that is edited; else null. */
-  url: (string | null)[];
   /** Whether a drafted tablet is edited (always 1 for edited texts). */
   edited: (0 | 1)[];
   /** Facet values as indices into `facets[name]`, -1 when the catalogue has none. */
@@ -38,7 +45,47 @@ export interface Catalog {
   genre: number[];
   collection: number[];
   facets: { period: string[]; provenience: string[]; genre: string[]; collection: string[] };
+  /** Texts per number shard, so a number query fetches the smallest shard one of its trigrams falls in. */
+  idShards: number[];
 }
+
+/** catalog.json as written: the catalog with its tids as runs of consecutive tids, [first, count]. */
+export type CatalogFile = Omit<Catalog, "tid"> & { tidRuns: [number, number][] };
+
+export function writeCatalog(cat: Catalog): CatalogFile {
+  const runs: [number, number][] = [];
+  for (const t of cat.tid) {
+    const last = runs.at(-1);
+    if (last && last[0] + last[1] === t) last[1] += 1;
+    else runs.push([t, 1]);
+  }
+  const { kind, edited, period, provenience, genre, collection, facets, idShards } = cat;
+  return { tidRuns: runs, kind, edited, period, provenience, genre, collection, facets, idShards };
+}
+
+export function readCatalog(file: CatalogFile): Catalog {
+  const { tidRuns, ...rest } = file;
+  return { ...rest, tid: tidRuns.flatMap(([first, n]) => Array.from({ length: n }, (_, i) => first + i)) };
+}
+
+/** A text's names and link, as a result shows them. */
+export interface Names {
+  /** P-number of a draft; CDLI P-number or eBL number of an edited text. */
+  id: string;
+  designation: string | null;
+  museum: string | null;
+  /** The CDLI number an eBL fragment carries. */
+  cdliId: string | null;
+  /** The CDLI or eBL page of an edited text, or of a drafted tablet that is edited; else null. */
+  url: string | null;
+}
+
+/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url]. */
+export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null]>;
+
+/** ids/<shard>.json: [tid, its numbers normalised and joined by "\n"] for every text one of whose numbers holds a
+ * trigram of the shard. */
+export type IdShard = [number, string][];
 
 export const FACETS = ["period", "provenience", "genre", "collection"] as const;
 export type Facet = (typeof FACETS)[number];

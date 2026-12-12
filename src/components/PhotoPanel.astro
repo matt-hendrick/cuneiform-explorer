@@ -67,6 +67,10 @@ const layers = [
     width: 100%;
     height: 100%;
   }
+  /* A sign the reading placed just past the photo's edge is cut at the edge, not drawn over the page around it. */
+  .stage :global(svg) {
+    overflow: hidden;
+  }
   .stage :global(.dot) {
     stroke: #fff;
     stroke-width: 1;

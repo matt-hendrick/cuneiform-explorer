@@ -1,0 +1,53 @@
+---
+// The tablets withheld for one reason: no line of text is shown for them, so each links to its photo at the source.
+import type { GetStaticPaths } from "astro";
+import Layout from "../../../layouts/Layout.astro";
+import ListPager from "../../../components/ListPager.astro";
+import { getSite } from "../../../lib/release/model";
+import { listPages, type ListPage } from "../../../lib/paging";
+import { count, shown } from "../../../lib/format";
+import { slugify } from "../../../lib/slug";
+
+export const getStaticPaths = (async () => {
+  const site = await getSite();
+  return Object.entries(site.release.info.withheld_reasons).flatMap(([key, text]) => {
+    const tablets = site.withheld.filter((t) => t.withheld === key);
+    if (tablets.length === 0) return [];
+    const reason = slugify(key);
+    return listPages(tablets, `/withheld/${reason}/`).map(({ page, list }) => ({ params: { reason, page }, props: { text, list } }));
+  });
+}) satisfies GetStaticPaths;
+
+const site = await getSite();
+const { text, list } = Astro.props as { text: string; list: ListPage };
+const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
+---
+
+<Layout title={`Withheld tablets${of}`} description={`${count(list.total)} tablets of release ${site.release.info.release} withheld: ${text}`} wide>
+  <p class="mt-4 text-sm text-muted"><a href="/release/">Release {site.release.info.release}</a> / Withheld tablets</p>
+  <h1 class="mt-1">Withheld tablets</h1>
+  <p class="mt-1">{text}</p>
+  <p class="mt-1 text-muted">{count(list.total)} tablets. No reading of them is shown; each number links to its photo at the source.</p>
+  <ListPager list={list} />
+  <table class="data mt-4 w-full">
+    <thead>
+      <tr><th scope="col">Number</th><th scope="col">Designation</th><th scope="col">Museum no.</th><th scope="col">Provenience</th></tr>
+    </thead>
+    <tbody>
+      {
+        list.rows.map((t) => {
+          const href = t.photo_page_url ?? t.photo_url;
+          return (
+            <tr>
+              <td class="mono">{href ? <a href={href}>{t.id}</a> : t.id}</td>
+              <td>{shown(t.designation) ?? ""}</td>
+              <td>{shown(t.museum_no) ?? ""}</td>
+              <td>{t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? ""}</td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+  <ListPager list={list} />
+</Layout>

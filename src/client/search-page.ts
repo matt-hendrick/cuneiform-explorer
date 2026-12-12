@@ -1,9 +1,9 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { signName } from "../lib/translit";
-import { search, hitLines, type Request, type Result, type Source } from "../lib/search/engine";
+import { search, hitLines, resultNames, type Request, type Result, type Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
-import { FACETS, KIND, type Catalog } from "../lib/search/data";
+import { FACETS, KIND, readCatalog, type Catalog, type CatalogFile } from "../lib/search/data";
 import { parseShard } from "../lib/release/shards";
 import { confidenceClass } from "../lib/confidence";
 
@@ -26,8 +26,10 @@ const source: Source = {
   drafts: (c) => getJson(`/data/search/drafts/${c}.json`),
   editedLines: (c) => getJson(`/data/search/edited-lines/${c}.json`),
   words: (s) => getJson(`/data/search/words/${s}.json`),
-  catalog: () => getJson("/data/search/catalog.json"),
+  catalog: async () => readCatalog(await getJson<CatalogFile>("/data/search/catalog.json")),
   facts: () => getJson("/data/search/facts.json"),
+  names: (c) => getJson(`/data/search/names/${c}.json`),
+  ids: (s) => getJson(`/data/search/ids/${s}.json`),
 };
 
 let catalog: Promise<Catalog> | undefined;
@@ -113,19 +115,23 @@ function signsView(signs: string[], p: number[] | null, start: number, length: n
 
 async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement): Promise<void> {
   const shown = results.slice(page * PAGE, (page + 1) * PAGE);
-  const lines = await hitLines(shown.map((r) => ({ ...r, hits: r.hits.slice(0, 3) })), cat, source);
+  const [lines, names] = await Promise.all([
+    hitLines(shown.map((r) => ({ ...r, hits: r.hits.slice(0, 3) })), cat, source),
+    resultNames(shown, source),
+  ]);
   list.replaceChildren(
     ...shown.map((r) => {
       const drafted = cat.kind[r.row] === KIND.drafted;
-      const id = cat.id[r.row]!;
-      const href = drafted ? `/tablets/${id}/` : cat.url[r.row]!;
+      const n = names.get(r.tid)!;
+      const id = n.id;
+      const href = drafted ? `/tablets/${id}/` : n.url!;
       const where = drafted ? "read here" : cat.kind[r.row] === KIND.cdli ? "CDLI edition" : "eBL edition";
       const facets = [cat.provenience[r.row]!, cat.genre[r.row]!].flatMap((i, k) => (i >= 0 ? [cat.facets[k ? "genre" : "provenience"][i]!] : []));
       const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
         h("a", { href, className: "mono" }, id),
-        h("span", {}, cat.designation[r.row] ?? cat.museum[r.row] ?? ""),
+        h("span", {}, n.designation ?? n.museum ?? ""),
         h("span", { className: "text-sm text-muted" }, [where, ...facets].join(", ")),
-        ...(drafted && cat.url[r.row] ? [h("a", { href: cat.url[r.row]!, className: "text-xs" }, "edition")] : []));
+        ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "edition")] : []));
       const hits = h("ul", { className: "mt-1 space-y-0.5" });
       for (const hit of r.hits.slice(0, 3)) {
         const key = `${r.tid}:${hit.line}`;

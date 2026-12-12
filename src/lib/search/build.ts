@@ -2,10 +2,11 @@
 import type { Release } from "../release/read";
 import { indexedEdition } from "../release/edition";
 import { ReleaseError } from "../release/validate";
-import { normaliseReading } from "./query";
+import { normaliseId, normaliseReading } from "./query";
 import {
-  FACETS, KIND, draftChunkOf, editedChunkOf, wordShardOf,
-  type Catalog, type DraftChunk, type EditedLinesChunk, type FactsIndex, type WordShard,
+  FACETS, ID_SHARDS, KIND, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
+  type Catalog, type DraftChunk, type EditedLinesChunk, type FactsIndex, type IdShard, type Kind, type Names,
+  type NamesChunk, type WordShard,
 } from "./data";
 
 function facetIndex(values: (string | null)[]): { dict: string[]; idx: number[] } {
@@ -14,16 +15,26 @@ function facetIndex(values: (string | null)[]): { dict: string[]; idx: number[] 
   return { dict, idx: values.map((v) => (v === null ? -1 : at.get(v)!)) };
 }
 
-export function buildCatalog(r: Release): Catalog {
+interface CatalogRow extends Names {
+  tid: number;
+  kind: Kind;
+  edited: 0 | 1;
+  period: string | null;
+  provenience: string | null;
+  genre: string | null;
+  collection: string | null;
+}
+
+/** Every text of the release, drafted and edited, in tid order. */
+export function catalogRows(r: Release): CatalogRow[] {
   const drafted = r.tables["tablets.parquet"].filter((t) => t.status === "drafted");
-  const edited = r.tables["edited.parquet"];
-  const rows = [
-    ...drafted.map((t) => ({
+  return [
+    ...drafted.map((t): CatalogRow => ({
       tid: t.tid, kind: KIND.drafted, id: t.id, designation: t.designation, museum: t.museum_no, cdliId: null,
       url: t.cdli_url ?? t.ebl_url, edited: t.edited ? 1 : 0,
       period: r.info.periods[t.period]!.period, provenience: t.provenience, genre: t.genre, collection: t.collection,
     })),
-    ...edited.map((e) => {
+    ...r.tables["edited.parquet"].map((e): CatalogRow => {
       const { source, id, url } = indexedEdition(e);
       return {
         tid: e.tid, kind: KIND[source], id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id,
@@ -31,6 +42,38 @@ export function buildCatalog(r: Release): Catalog {
       };
     }),
   ].sort((a, b) => a.tid - b.tid);
+}
+
+/** A text's numbers as number search matches them: normalised, distinct, joined by "\n" (which no query holds). */
+const idText = (row: Names): string =>
+  [...new Set([row.id, row.designation, row.museum, row.cdliId].flatMap((v) => (v === null ? [] : [normaliseId(v)])))]
+    .filter((v) => v !== "")
+    .join("\n");
+
+export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
+  const out = new Map<number, IdShard>();
+  for (const row of rows) {
+    const text = idText(row);
+    for (const hh of new Set(text.split("\n").flatMap(trigrams).map(idShardOf))) {
+      const shard = out.get(hh) ?? [];
+      shard.push([row.tid, text]);
+      out.set(hh, shard);
+    }
+  }
+  return out;
+}
+
+export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
+  const out = new Map<number, NamesChunk>();
+  for (const x of rows) {
+    const c = out.get(nameChunkOf(x.tid)) ?? {};
+    c[String(x.tid)] = [x.id, x.designation, x.museum, x.cdliId, x.url];
+    out.set(nameChunkOf(x.tid), c);
+  }
+  return out;
+}
+
+export function buildCatalog(rows: CatalogRow[], ids: Map<number, IdShard>): Catalog {
   const f = Object.fromEntries(FACETS.map((name) => [name, facetIndex(rows.map((x) => x[name]))])) as Record<
     (typeof FACETS)[number],
     { dict: string[]; idx: number[] }
@@ -38,17 +81,13 @@ export function buildCatalog(r: Release): Catalog {
   return {
     tid: rows.map((x) => x.tid),
     kind: rows.map((x) => x.kind),
-    id: rows.map((x) => x.id),
-    designation: rows.map((x) => x.designation),
-    museum: rows.map((x) => x.museum),
-    cdliId: rows.map((x) => x.cdliId),
-    url: rows.map((x) => x.url),
-    edited: rows.map((x) => x.edited as 0 | 1),
+    edited: rows.map((x) => x.edited),
     period: f.period.idx,
     provenience: f.provenience.idx,
     genre: f.genre.idx,
     collection: f.collection.idx,
     facets: { period: f.period.dict, provenience: f.provenience.dict, genre: f.genre.dict, collection: f.collection.dict },
+    idShards: Array.from({ length: ID_SHARDS }, (_, k) => ids.get(k)?.length ?? 0),
   };
 }
 

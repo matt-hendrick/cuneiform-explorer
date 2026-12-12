@@ -1,0 +1,22 @@
+---
+// Where a page of a long tablet list stands, with links to the previous and next pages (src/lib/paging.ts).
+import { pageHref, LIST_PAGE, type ListPage } from "../lib/paging";
+import { count } from "../lib/format";
+
+interface Props {
+  list: ListPage;
+}
+const { list } = Astro.props;
+const first = list.page * LIST_PAGE + 1;
+const last = first + list.rows.length - 1;
+---
+
+{
+  list.pages > 1 && (
+    <nav aria-label="Pages of the list" class="my-3 flex flex-wrap items-baseline gap-x-4 text-sm">
+      <span>Tablets {count(first)} to {count(last)} of {count(list.total)}, page {list.page + 1} of {list.pages}</span>
+      {list.page > 0 && <a href={pageHref(list.base, list.page - 1)} rel="prev">Previous page</a>}
+      {list.page + 1 < list.pages && <a href={pageHref(list.base, list.page + 1)} rel="next">Next page</a>}
+    </nav>
+  )
+}

@@ -2,15 +2,16 @@
 // from the site; the tests read the fixture), so a query reads only the shards and chunks it needs.
 //
 // Sign sequences: the pair and triple shards give the places where every run of two or more named signs of a
-// sequence stands at the right offsets. On drafts, every candidate is then checked against the drafted line itself:
-// each named sign, each `*` (one sign, inside the line) and the confidence floor. Edited texts carry no text in the
+// sequence stands at the right offsets. On drafts, a candidate of a sequence with a `*` or under a confidence floor is
+// then checked against the drafted line itself: each named sign, each `*` (one sign, inside the line) and the floor. Edited texts carry no text in the
 // release, only their n-gram postings and line lengths: a candidate is kept when its runs line up and the sequence
 // fits inside the line. A named sign standing alone between wildcards cannot be checked on an edited text, so such a
 // query searches the drafts only, and the outcome says so.
 import { parseSignQuery, parseWordQuery, runs, normaliseId, type SignKeys, type Sequence } from "./query";
 import {
-  draftChunkOf, editedChunkOf, wordShardOf, KIND, FACETS,
-  type Catalog, type DraftChunk, type DraftLine, type EditedLinesChunk, type Facet, type FactsIndex, type WordShard,
+  draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
+  type Catalog, type DraftChunk, type DraftLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard,
+  type Names, type NamesChunk, type WordShard,
 } from "./data";
 import { shardOf, type Shard } from "../release/shards";
 
@@ -21,6 +22,8 @@ export interface Source {
   words(shard: string): Promise<WordShard>;
   catalog(): Promise<Catalog>;
   facts(): Promise<FactsIndex>;
+  names(chunk: number): Promise<NamesChunk>;
+  ids(shard: number): Promise<IdShard>;
 }
 
 export type Mode = "signs" | "words" | "ids";
@@ -127,10 +130,12 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, isDraft: (
   }
   const per: Place[][] = [];
   for (const seq of seqs) {
+    // With no wildcard and no floor, the runs lining up is the whole match: the drafted line need not be fetched.
+    const exact = req.floor === 0 && seq.terms.every((t) => t.kind !== "any");
     const kept: Place[] = [];
     for (const place of await candidates(seq, load)) {
       const ok = isDraft(place.tid)
-        ? await draftKeeps(seq, place, req.floor, load)
+        ? exact || (await draftKeeps(seq, place, req.floor, load))
         : !lonely && (await editedKeeps(seq, place, load));
       if (ok) kept.push(place);
     }
@@ -172,15 +177,21 @@ function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): (row: 
   const factTids = Object.entries(req.facts).flatMap(([kind, value]) =>
     value === undefined ? [] : [new Set(facts?.[kind]?.[value] ?? [])],
   );
-  const id = req.mode === "ids" ? normaliseId(req.text) : "";
-  const idOf = (r: number) =>
-    [cat.id[r], cat.designation[r], cat.museum[r], cat.cdliId[r]].some((v) => v != null && normaliseId(v).includes(id));
   return (r) =>
     (req.texts === "all" || (req.texts === "drafts") === (cat.kind[r] === KIND.drafted)) &&
     (req.edited === "any" || (req.edited === "edited") === (cat.edited[r] === 1)) &&
     facetIdx.every(([f, i]) => cat[f][r] === i) &&
-    factTids.every((s) => s.has(cat.tid[r]!)) &&
-    (id === "" || idOf(r));
+    factTids.every((s) => s.has(cat.tid[r]!));
+}
+
+/** The texts one of whose numbers holds ID (normalised, three characters or more): the smallest number shard one of
+ * its trigrams falls in holds every such text; each is then checked. */
+async function idTids(id: string, cat: Catalog, source: Source): Promise<Set<number>> {
+  const shards = trigrams(id).map(idShardOf);
+  const smallest = shards.reduce((a, b) => (cat.idShards[b]! < cat.idShards[a]! ? b : a));
+  if (cat.idShards[smallest] === 0) return new Set();
+  const found = (await source.ids(smallest)).filter(([, text]) => text.includes(id)).map(([tid]) => tid);
+  return new Set(found);
 }
 
 /** Runs REQ. KEYS resolves sign names. Results: the tablets read here first, then edited texts; within each, most
@@ -193,8 +204,12 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
   const notes: string[] = [];
   let hits: Map<number, Hit[]> | null = null;
-  if (req.mode === "ids" && req.text.trim() === "") return { ok: false, error: "Type a P-number, museum number or eBL number." };
-  if (req.mode === "signs" && req.text.trim() !== "") {
+  if (req.mode === "ids") {
+    const id = normaliseId(req.text);
+    if (id === "") return { ok: false, error: "Type a P-number, museum number or eBL number." };
+    if (id.length < 3) return { ok: false, error: "Type at least three characters of the number." };
+    hits = new Map([...(await idTids(id, cat, source))].map((tid) => [tid, []]));
+  } else if (req.mode === "signs" && req.text.trim() !== "") {
     const parsed = parseSignQuery(req.text, keys);
     if (!parsed.ok) return parsed;
     hits = await signHits(parsed.value, req, load, isDraft, notes);
@@ -211,6 +226,20 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
     .map((row) => ({ row, tid: cat.tid[row]!, hits: hits?.get(cat.tid[row]!) ?? [] }))
     .sort((a, b) => drafted(b) - drafted(a) || b.hits.length - a.hits.length || a.row - b.row);
   return { ok: true, results, notes };
+}
+
+/** The names and links of RESULTS, by tid. */
+export async function resultNames(results: Result[], source: Source): Promise<Map<number, Names>> {
+  const chunks = new Map<number, Promise<NamesChunk>>();
+  for (const r of results) if (!chunks.has(nameChunkOf(r.tid))) chunks.set(nameChunkOf(r.tid), source.names(nameChunkOf(r.tid)));
+  const out = new Map<number, Names>();
+  for (const r of results) {
+    const row = (await chunks.get(nameChunkOf(r.tid))!)[String(r.tid)];
+    if (row === undefined) throw new Error(`names chunk ${nameChunkOf(r.tid)} lacks text ${r.tid}`);
+    const [id, designation, museum, cdliId, url] = row;
+    out.set(r.tid, { id, designation, museum, cdliId, url });
+  }
+  return out;
 }
 
 /** The draft and edited lines that RESULTS' hits stand on, for showing a page of results. */

@@ -67,7 +67,7 @@ contracts/         the release schema the site's types were written for
 The build reads the folder once (`readRelease`) and stops with a message naming the file and field on any of:
 
 - an unknown `format` in `release.json`, `schema.json` or the signgrams;
-- a `schema.json` that differs from `contracts/release-3.schema.json` (titles and descriptions aside);
+- a `schema.json` that differs from `contracts/release-3.schema.json` (titles, descriptions and the withheld reasons' sentences aside);
 - a `release.json` or a table row that fails the schema, a row count or SHA-256 that differs from `release.json`, a
   listed file that is missing;
 - a shard whose head, sizes or postings disagree with `release.json`;
@@ -87,7 +87,10 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
   wrong-tablet control, precision at the line threshold and per fact kind, the model, word model, calibration and its
   bins, the rule that marks a sign ? in the draft editions; edited-text scope, source snapshots, withheld tablets,
   files with SHA-256.
-- `/periods/<period>/`, `/proveniences/<slug>/`, `/collections/<slug>/`, `/browse/`: tablet lists.
+- `/periods/<period>/`, `/proveniences/<slug>/`, `/collections/<slug>/`, `/browse/`: tablet lists, 200 tablets a
+  page (`<list>/2/`, `<list>/3/`, ...).
+- `/withheld/<reason>/`: the tablets withheld for one reason, each linked to its photo at the source; the release
+  page counts them by reason.
 - `/tablets/<id>/`: the reading in the HTML (signs and words, signs, or words); the edition first when the tablet
   has one; the confidence legend; the draft edition to download; the photo; Ur III year, month and commodity facts;
   similar edited texts; Highwire `citation_*` and Dublin Core meta tags, COinS and JSON-LD.
@@ -136,17 +139,24 @@ The search runs in the browser over static files; nothing runs on a server.
 
 - `data/signgrams/<n>/<hh>.bin`: the release's shards, served as they are: for each sign pair (n = 2) and triple
   (n = 3), postings `(text, line, position)`. A gram's shard is the first byte of the SHA-1 of its sign names.
-- `data/search/catalog.json`: one row per text, columnar, catalogue facets dictionary-encoded (about 150 kB gzip).
+- `data/search/catalog.json`: what every query filters on, one row per text, columnar: kind, edited, catalogue
+  facets dictionary-encoded, tids as runs (about 50 kB gzip for 87,000 texts).
+- `data/search/names/<k>.json`: each text's number, designation, museum number and link, in chunks of 64 tids,
+  fetched for the page of results shown.
+- `data/search/ids/<k>.json`: 1,024 shards of the texts' numbers, normalised. A text is in the shard of each of its
+  numbers' three-character runs (FNV-1a); a number query fetches the smallest shard of its own runs (the catalog
+  counts each shard's texts) and checks each text in it. A number query needs three characters.
 - `data/search/drafts/<k>.json`: the read tablets' lines with per-sign chance, in chunks of 64 tablets.
-- `data/search/edited-lines/<k>.json`: edited lines' sign counts, for checking wildcards at a line's edge.
+- `data/search/edited-lines/<k>.json`: edited lines' sign counts, for checking wildcards at a line's edge, in
+  chunks of 128 tids.
 - `data/search/words/<x>.json`: 16 shards of word readings with their spans.
 - `data/search/facts.json`, `signs.json`: fact values and the sign names the query box accepts.
 
 Sign queries: sign names in a row (`MU UŠ SA` or `MU USZ SA`; case does not matter), `*` for any one sign,
 commas between sequences that must share a line or a text. Each sequence needs two named signs in a row, because
 the index holds pairs and triples; a lone sign between wildcards is checked on the read tablets only, and the page
-says so. Candidates come from the shards; read tablets are then checked sign by sign against the query and the
-"lowest chance right" floor, edited texts by the alignment of their postings. Word queries match consecutive word
+says so. Candidates come from the shards; with a wildcard or a "lowest chance right" floor, read tablets are then
+checked sign by sign against the query and the floor, edited texts by the alignment of their postings. Word queries match consecutive word
 readings on one line of a read tablet; number queries match P-numbers, museum numbers and eBL numbers. Results mix
 both kinds, read tablets first; an edited text links to its CDLI or eBL page.
 
@@ -178,14 +188,15 @@ constructor already takes extra keys; the query parser resolves through it.
 
 ## Page weight
 
-From `npm run check:budget` on a 300-tablet release (gzip, first visit):
+From `npm run check:budget` on a release of 4,326 read tablets and 82,556 edited texts (gzip, first visit):
 
 | Page | Weight | Budget |
 | --- | --- | --- |
-| tablet (heaviest) | 60 kB | 80 kB |
-| search | 61 kB | 80 kB |
-| home | 50 kB | 80 kB |
+| tablet (heaviest) | 76 kB | 80 kB |
+| search | 75 kB | 80 kB |
+| home | 54 kB | 80 kB |
 | release | 51 kB | 80 kB |
-| search data, first query | 151 kB | 200 kB |
+| search data, first query | 55 kB | 200 kB |
+| number query, largest shard | 161 kB | 200 kB |
 
 Tablet positions (`data/tablets/<id>.json`) load with the photo.
