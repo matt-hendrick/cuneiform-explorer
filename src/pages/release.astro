@@ -92,7 +92,7 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
     <table class="data mt-1 w-full">
       <thead><tr><th scope="col">Reason</th><th scope="col" class="r">Tablets</th></tr></thead>
       <tbody>
-        {withheld.map((r) => <tr><td>{r.text}</td><td class="r num"><a href={`/withheld/${slugify(r.key)}/`}>{count(r.n)}</a></td></tr>)}
+        {withheld.map((r) => <tr><th scope="row"><a href={`/withheld/${slugify(r.key)}/`}>{r.text}</a></th><td class="r num">{count(r.n)}</td></tr>)}
       </tbody>
     </table>
   </section>

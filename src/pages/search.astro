@@ -22,7 +22,7 @@ const factOptions = FACT_KINDS.map((k) => ({
   options: Object.entries(files.facts[k] ?? {})
     .map(([v, tids]) => ({ v, n: tids.length }))
     .sort((a, b) => b.n - a.n || a.v.localeCompare(b.v)),
-}));
+})).filter((f) => f.options.length > 0); // a release without facts of a kind gets no select for it
 const total = cat.tid.length;
 const drafts = site.tablets.size;
 const facetLabel: Record<string, string> = { period: "Period", provenience: "Provenience", genre: "Genre", collection: "Collection" };
@@ -74,14 +74,16 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         ))}
       </fieldset>
 
-      <fieldset class="space-y-2">
-        <legend class="font-semibold">Ur III facts</legend>
-        {factOptions.map((f) => (
-          <label class="block">{f.kind[0]!.toUpperCase() + f.kind.slice(1)}
-            <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
-          </label>
-        ))}
-      </fieldset>
+      {factOptions.length > 0 && (
+        <fieldset class="space-y-2">
+          <legend class="font-semibold">Ur III facts</legend>
+          {factOptions.map((f) => (
+            <label class="block">{f.kind[0]!.toUpperCase() + f.kind.slice(1)}
+              <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <div class="flex gap-2">
         <button class="border border-ink bg-ink px-4 py-1.5 text-white">Search</button>

@@ -1,22 +1,34 @@
 ---
-// Where a page of a long tablet list stands, with links to the previous and next pages (src/lib/paging.ts).
+// The links to the other pages of a long tablet list (src/lib/paging.ts): previous, next, the first and last, and
+// the pages near this one. Above the list (the default) it also says which tablets the page holds.
 import { pageHref, LIST_PAGE, type ListPage } from "../lib/paging";
 import { count } from "../lib/format";
 
 interface Props {
   list: ListPage;
+  /** Below the list: the links only, under their own landmark name. */
+  end?: boolean;
 }
-const { list } = Astro.props;
+const { list, end = false } = Astro.props;
 const first = list.page * LIST_PAGE + 1;
 const last = first + list.rows.length - 1;
+const near = [...new Set([0, ...Array.from({ length: 7 }, (_, i) => list.page - 3 + i), list.pages - 1])]
+  .filter((k) => k >= 0 && k < list.pages)
+  .sort((a, b) => a - b);
 ---
 
 {
   list.pages > 1 && (
-    <nav aria-label="Pages of the list" class="my-3 flex flex-wrap items-baseline gap-x-4 text-sm">
-      <span>Tablets {count(first)} to {count(last)} of {count(list.total)}, page {list.page + 1} of {list.pages}</span>
-      {list.page > 0 && <a href={pageHref(list.base, list.page - 1)} rel="prev">Previous page</a>}
-      {list.page + 1 < list.pages && <a href={pageHref(list.base, list.page + 1)} rel="next">Next page</a>}
+    <nav aria-label={end ? "Pages of the list, below it" : "Pages of the list"} class="my-3 flex flex-wrap items-baseline gap-x-3 text-sm">
+      {!end && <span class="mr-2">Tablets {count(first)} to {count(last)} of {count(list.total)}, page {list.page + 1} of {list.pages}</span>}
+      {list.page > 0 && <a href={pageHref(list.base, list.page - 1)} rel="prev" class="inline-block min-h-6">Previous page</a>}
+      {near.map((k, i) => (
+        <>
+          {i > 0 && k - near[i - 1]! > 1 && <span aria-hidden="true">…</span>}
+          {k === list.page ? <span aria-current="page" class="inline-block min-h-6 min-w-6 text-center font-semibold">{k + 1}</span> : <a href={pageHref(list.base, k)} class="inline-block min-h-6 min-w-6 text-center">{k + 1}</a>}
+        </>
+      ))}
+      {list.page + 1 < list.pages && <a href={pageHref(list.base, list.page + 1)} rel="next" class="inline-block min-h-6">Next page</a>}
     </nav>
   )
 }

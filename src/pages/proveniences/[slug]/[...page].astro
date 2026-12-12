@@ -18,11 +18,11 @@ const { group, list } = Astro.props as { group: Group; list: ListPage };
 const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
 ---
 
-<Layout title={`${group.name}${of}`} description={`${count(list.total)} tablets from ${group.name}, read sign by sign from their photographs.`} wide>
+<Layout title={`${group.name}${of}`} description={`${count(list.total)} tablets from ${group.name}, read sign by sign from their photographs.${of ? ` Page ${list.page + 1} of ${list.pages}.` : ""}`} wide>
   <p class="mt-4 text-sm text-muted"><a href="/browse/">Browse</a> / Provenience</p>
   <h1 class="mt-1">{group.name}</h1>
   <p class="mt-1 text-muted">{count(list.total)} tablets</p>
   <ListPager list={list} />
   <div class="mt-4"><TabletTable tablets={list.rows} showPlace={false} /></div>
-  <ListPager list={list} />
+  <ListPager list={list} end />
 </Layout>

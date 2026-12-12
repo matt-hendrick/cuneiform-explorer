@@ -113,12 +113,14 @@ function signsView(signs: string[], p: number[] | null, start: number, length: n
   return box;
 }
 
-async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement): Promise<void> {
+/** Shows a page of RESULTS in LIST, unless a newer search has started meanwhile (STALE). */
+async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement, stale: () => boolean): Promise<void> {
   const shown = results.slice(page * PAGE, (page + 1) * PAGE);
   const [lines, names] = await Promise.all([
     hitLines(shown.map((r) => ({ ...r, hits: r.hits.slice(0, 3) })), cat, source),
     resultNames(shown, source),
   ]);
+  if (stale()) return;
   list.replaceChildren(
     ...shown.map((r) => {
       const drafted = cat.kind[r.row] === KIND.drafted;
@@ -207,7 +209,8 @@ export function initSearch(): void {
         return;
       }
       status.textContent = summary(out.results, cat);
-      await renderPage(out.results, page, cat, list);
+      await renderPage(out.results, page, cat, list, () => mine !== run);
+      if (mine !== run) return;
       renderPager(pager, out.results.length, page, (p) => void go(true, p).then(() => status.scrollIntoView({ block: "nearest" })));
     } catch (e) {
       status.textContent = `Search failed: ${(e as Error).message}`;

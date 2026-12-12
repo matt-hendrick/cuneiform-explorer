@@ -92,7 +92,7 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
 - `/withheld/<reason>/`: the tablets withheld for one reason, each linked to its photo at the source; the release
   page counts them by reason.
 - `/tablets/<id>/`: the reading in the HTML (signs and words, signs, or words); the edition first when the tablet
-  has one; the confidence legend; the draft edition to download; the photo; Ur III year, month and commodity facts;
+  has one; the confidence legend; the draft edition to download; the photo; Ur III year, month and commodity facts (when the release has them);
   similar edited texts; Highwire `citation_*` and Dublin Core meta tags, COinS and JSON-LD.
 - `/tablets/<id>.atf`: the tablet's draft edition as the release writes it (`editions.parquet`): C-ATF, readings
   from the word layer, ? after each sign the release marks, a header of `#` comment lines. A tablet whose words are

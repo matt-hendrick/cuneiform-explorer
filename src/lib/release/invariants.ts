@@ -120,6 +120,24 @@ function checkEdited(r: Release, p: Problems): void {
   }
 }
 
+/** Every pair and triple posting on a drafted tablet names the signs its line holds there: sign search trusts the
+ * postings of an exact sequence without reading the line (src/lib/search/engine.ts). */
+function checkDraftedPostings(r: Release, p: Problems): void {
+  const lines = new Map(r.tables["lines.parquet"].map((l) => [`${l.tid}:${l.line}`, l.signs]));
+  const drafted = new Set(r.tables["tablets.parquet"].filter((t) => t.status === "drafted").map((t) => t.tid));
+  for (const n of [2, 3]) {
+    for (const shard of r.shards[n]!.values()) {
+      for (const gram of Object.keys(shard.head.grams)) {
+        for (const q of shard.postings(gram)) {
+          if (!drafted.has(q.tid)) continue;
+          const signs = lines.get(`${q.tid}:${q.line}`);
+          p.add(signs?.slice(q.pos, q.pos + n).join(" ") === gram, () => `signgrams/${n}: "${gram}" at ${q.tid}:${q.line}:${q.pos} is not in lines.parquet`);
+        }
+      }
+    }
+  }
+}
+
 export function checkInvariants(r: Release): void {
   const p = new Problems();
   checkTablets(r, p);
@@ -127,5 +145,6 @@ export function checkInvariants(r: Release): void {
   checkSpans(r, p);
   checkEditions(r, p);
   checkEdited(r, p);
+  checkDraftedPostings(r, p);
   if (p.list.length) throw new ReleaseError(`The release's tables disagree:\n  ${p.list.join("\n  ")}`);
 }
