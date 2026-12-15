@@ -12,9 +12,35 @@ const AUTO_LOAD_BYTES = 2_500_000;
 const SVG = "http://www.w3.org/2000/svg";
 
 interface Positions {
+  tablet: string;
+  release: string;
+  frame: "photo";
   /** [line, x, y, P(right)] per line, in the pixels of the photo the model read. */
   lines: [number, number[], number[], number[]][];
   faces: { surface: string; x: number; y: number; w: number; h: number }[] | null;
+}
+
+// Reject stale caches, including the old endpoint that mixed raw and photo
+// coordinates. Match every calibrated line on the page before drawing anything.
+async function positions(fig: HTMLElement): Promise<Positions> {
+  const { positions: url, tablet, release } = fig.dataset;
+  const res = await fetch(url!);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const bytes = await res.arrayBuffer();
+  const digest = await sha256Hex(bytes);
+  if (url !== `/data/tablets/${tablet}.${digest}.json`) throw new Error("Position digest mismatch");
+  const data = JSON.parse(new TextDecoder().decode(bytes)) as Positions;
+  const rows = document.querySelectorAll<HTMLElement>('.line[data-frame="photo"]');
+  if (data.frame !== "photo" || data.tablet !== tablet || data.release !== release ||
+      !Array.isArray(data.lines) || data.lines.length !== rows.length) throw new Error("Position source mismatch");
+  rows.forEach(({ dataset }, i) => {
+    const [line, ...values] = data.lines[i]!;
+    if (line !== Number(dataset.line) || values.length !== 3 ||
+        values.some((v) => !Array.isArray(v) || v.length !== Number(dataset.count) || !v.every(Number.isFinite))) {
+      throw new Error("Position line mismatch");
+    }
+  });
+  return data;
 }
 
 function record(fig: HTMLElement): PhotoRecord {
@@ -59,6 +85,8 @@ function overlay(pos: Positions, natural: [number, number], scale: readonly [num
   svg.addEventListener("pointerover", (e) => {
     const t = e.target as SVGElement;
     if (t.classList.contains("dot")) light(Number(t.dataset.line), [Number(t.dataset.i)]);
+    else if (t.classList.contains("path")) light(Number(t.dataset.line), null);
+    else clear();
   });
   svg.addEventListener("pointerleave", clear);
   return svg;
@@ -108,14 +136,13 @@ async function load(fig: HTMLElement): Promise<void> {
     return;
   }
   try {
-    const res = await fetch(fig.dataset.positions!);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const svg = overlay((await res.json()) as Positions, natural, check.scale);
+    const svg = overlay(await positions(fig), natural, check.scale);
     view.plane.append(svg);
     applyLayers(fig);
     linkReading(fig, view, natural);
   } catch (error) {
     view.plane.querySelector(".overlay")?.remove();
+    fig.querySelector<HTMLElement>("[data-layers]")!.hidden = true;
     status.textContent += " Photo positions could not be loaded.";
     console.error(error);
   }

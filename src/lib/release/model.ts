@@ -26,6 +26,8 @@ export interface Line {
   signDoubt: boolean[];
   tokens: Token[];
   frame: "photo" | "raw" | "unknown" | null;
+  /** Only calibrated coordinates can reach the photo endpoint. */
+  points: [number[], number[]] | null;
 }
 
 export interface Similar extends Candidate {
@@ -90,6 +92,13 @@ function groupBy(rows: TabletRow[], key: (t: TabletRow) => string | null, what: 
   return [...groups.values()].sort((a, b) => b.tablets.length - a.tablets.length || a.name.localeCompare(b.name));
 }
 
+function linePositions(l: LineRow): Pick<Line, "frame" | "points"> {
+  return {
+    frame: l.sign_x === null ? null : l.position_frame ?? "unknown",
+    points: l.position_frame === "photo" && l.sign_x && l.sign_y ? [l.sign_x, l.sign_y] : null,
+  };
+}
+
 export function buildSite(release: Release): Site {
   const t = release.tables;
   const wordsByLine = new Map<string, { reading: string; signs: number[]; word: number }[]>();
@@ -102,7 +111,8 @@ export function buildSite(release: Release): Site {
     const words = wordsByLine.get(`${l.tid}:${l.line}`)?.sort((a, b) => a.word - b.word);
     const line: Line = {
       line: l.line, surface: l.surface, column: l.column, label: l.label, included: l.included, p: l.line_p,
-      signs: l.signs, signP: l.sign_p, signDoubt: l.sign_doubt, tokens: tokens(l, words), frame: l.sign_x === null ? null : l.position_frame ?? "unknown",
+      ...linePositions(l),
+      signs: l.signs, signP: l.sign_p, signDoubt: l.sign_doubt, tokens: tokens(l, words),
     };
     linesByTid.set(l.tid, [...(linesByTid.get(l.tid) ?? []), line]);
   }

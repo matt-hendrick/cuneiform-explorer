@@ -128,7 +128,7 @@ size draws face boxes and, for calibrated lines, estimated sign positions and tr
 `localStorage` for the next tablet.
 
 Choose an underlined line number or a word to frame the line with neighbouring clay. Arrow keys move between
-words or linked lines. Enter or Space selects the focused item. Choose a sign or dot for one sign, or a trace
+words or linked lines. Enter or Space selects the focused item. Shift with Left or Right cycles through signs within a linked word. Choose a sign or dot for one sign, or a trace
 for the full line. The up and down buttons move through linked lines in text order across surfaces. Show text returns to the selection. The line strip and full view use the same source image
 and overlay, in photo orientation. Use + and − to zoom, then drag, swipe or use the arrow keys on the photo
 to pan. Full photo resets the view. Only lines with calibrated positions on a photo that passes the source
@@ -205,4 +205,6 @@ From `npm run check:budget` on a release of 4,326 read tablets and 82,556 edited
 | search data, first query | 55 kB | 200 kB |
 | number query, largest shard | 161 kB | 200 kB |
 
-Tablet positions (`data/tablets/<id>.json`) load with the photo.
+Tablet positions (`data/tablets/<id>.<sha256>.json`) load with the photo. Their digest covers the release,
+tablet, source line table hash and calibrated overlay. The browser checks the bytes and matches the line
+identifiers and sign counts to the page before drawing the overlay. This requires HTTPS or localhost.

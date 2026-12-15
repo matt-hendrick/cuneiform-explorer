@@ -98,7 +98,7 @@ export interface Parts {
 
 export function defaultParts(): Parts {
   const lines = [
-    { tid: 0, line: 0, surface: "obverse", column: "0", label: "1", signs: ["MU", "USZ", "SA", "KI"], sign_p: [0.97, 0.92, 0.85, 0.7], line_p: 0.86, included: true, sign_x: [1, 2, 3, 4], sign_y: [5, 5, 5, 5] },
+    { tid: 0, line: 0, surface: "obverse", column: "0", label: "1", signs: ["MU", "USZ", "SA", "KI"], sign_p: [0.97, 0.92, 0.85, 0.7], line_p: 0.86, included: true, sign_x: [300, 400, 500, 600], sign_y: [1200, 1200, 1200, 1200] },
     { tid: 0, line: 1, surface: "obverse", column: "0", label: "2", signs: ["SZE", "GUR", "LUGAL"], sign_p: [0.9, 0.96, 0.98], line_p: 0.95, included: true, sign_x: null, sign_y: null },
     { tid: 0, line: 2, surface: "reverse", column: "0", label: "1", signs: ["A", "MU", "USZ"], sign_p: [0.7, 0.72, 0.75], line_p: 0.72, included: false, sign_x: null, sign_y: null },
     { tid: 1, line: 0, surface: "obverse", column: "0", label: "1", signs: ["MU", "USZ", "SA"], sign_p: [0.6, 0.9, 0.9], line_p: 0.8, included: true, sign_x: null, sign_y: null },

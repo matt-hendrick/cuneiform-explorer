@@ -26,6 +26,15 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     if (!region) continue;
     regions.set(row, region);
     row.dataset.linked = "";
+    row.querySelectorAll<HTMLElement>(".tok").forEach((tok) => {
+      tok.role = "button";
+      // Let the current view supply the visible button name. Keep the full
+      // reading and confidence available even in words-only or signs-only mode.
+      tok.ariaDescription = tok.ariaLabel;
+      tok.removeAttribute("aria-label");
+      tok.querySelector(".signs")!.removeAttribute("aria-hidden");
+      tok.setAttribute("aria-keyshortcuts", "Shift+ArrowLeft Shift+ArrowRight");
+    });
     const label = row.querySelector<HTMLButtonElement>("[data-line-label]")!;
     label.disabled = false;
     label.ariaLabel = `Inspect ${row.closest("section")!.ariaLabel}, line ${label.textContent.trim()}`;
@@ -40,14 +49,16 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   fig.querySelector<HTMLElement>("[data-lines]")!.hidden = false;
   prev.disabled = true;
   let current = -1;
+  let chosen: number[] | null = null;
   prev.onclick = () => inspect(rows[current - 1]!, null, "controls");
   next.onclick = () => inspect(rows[current + 1]!, null, "controls");
-  strip.onclick = () => inspect(rows[Math.max(0, current)]!, null, "controls");
+  strip.onclick = () => inspect(rows[Math.max(0, current)]!, chosen, "controls");
 
   function inspect(row: HTMLElement, signs: number[] | null, source: "mark" | "text" | "controls") {
     const region = regions.get(row);
     if (!region) return;
     current = rows.indexOf(row);
+    chosen = signs;
     const end = (current === 0 && document.activeElement === prev) ||
       (current === rows.length - 1 && document.activeElement === next);
     if (end) strip.focus();
@@ -91,11 +102,24 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   text.addEventListener("click", (e) => {
     if (window.getSelection()?.isCollapsed) activate(e.target as Element);
   });
+  function cycle(tok: HTMLElement, step: number) {
+    const row = tok.closest<HTMLElement>(".line")!;
+    const signs = tok.dataset.signs!.split(",").map(Number);
+    const at = rows[current] === row && chosen?.length === 1 ? signs.indexOf(chosen[0]!) : -1;
+    const index = at < 0 ? (step > 0 ? 0 : signs.length - 1) : (at + step + signs.length) % signs.length;
+    inspect(row, [signs[index]!], "controls");
+  }
   text.addEventListener("keydown", (e) => {
     const target = e.target as HTMLElement;
-    if ((e.key === "Enter" || e.key === " ") && target.matches(".line[data-linked] .tok")) {
-      e.preventDefault();
-      activate(target);
+    if (target.matches(".line[data-linked] .tok")) {
+      if (e.shiftKey && ["ArrowRight", "ArrowLeft"].includes(e.key)) {
+        e.preventDefault();
+        cycle(target, e.key === "ArrowRight" ? 1 : -1);
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activate(target);
+      }
+      return;
     }
     if (target.matches("[data-line-label]") && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault();

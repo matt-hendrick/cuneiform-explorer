@@ -64,11 +64,12 @@ export function initTabletView(): void {
     const tok = t.closest<HTMLElement>(".tok");
     if (tok) lightToken(tok);
     else if (t.closest("[data-line-label]")) light(lineOf(t), null);
+    else clear();
   });
   root.addEventListener("pointerleave", clear);
   root.addEventListener("keydown", (e) => {
     const from = (e.target as HTMLElement).closest<HTMLElement>(".tok");
-    if (!from) return;
+    if (!from || e.shiftKey) return;
     const to = move(root, from, e.key);
     if (!to) return;
     e.preventDefault();

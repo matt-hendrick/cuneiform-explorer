@@ -2,8 +2,9 @@
 // The photo at its source, loaded in the visitor's browser when asked for (or when small, as it scrolls into view),
 // checked against the photo the model read, with sign positions, line traces and face boxes drawn over it
 // (src/client/photo.ts). Each layer has its own switch, remembered across pages.
-import type { Line } from "../lib/release/model";
+import { getSite, type Line } from "../lib/release/model";
 import type { TabletRow } from "../lib/release/types";
+import { positionAsset } from "../lib/release/position-asset";
 import { bytes } from "../lib/format";
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   lines: Line[];
 }
 const { row, lines } = Astro.props;
+const { info } = (await getSite()).release;
+const { key } = positionAsset(info, row, lines);
 const calibrated = lines.some((line) => line.frame === "photo");
 const raw = lines.some((line) => line.frame === "raw");
 const unknown = lines.some((line) => line.frame === "unknown");
@@ -35,7 +38,9 @@ const layers = [
   data-max-side={row.photo_max_side ?? ""}
   data-sha256={row.photo_sha256 ?? ""}
   data-cors={row.photo_cors ? "1" : "0"}
-  data-positions={`/data/tablets/${row.id}.json`}
+  data-tablet={row.id}
+  data-release={info.release}
+  data-positions={`/data/tablets/${key}.json`}
 >
   <div class="mb-1.5 text-sm">
     <fieldset class="flex flex-wrap gap-x-4" data-layers>
@@ -62,7 +67,7 @@ const layers = [
   </div>
   <p data-selection class="mt-2 text-sm font-semibold" aria-live="polite"></p>
   <figcaption class="mt-1 text-sm">
-    {calibrated && <p data-help>Dots estimate sign positions from calibrated readings. Choose a dot, word or underlined line number to inspect it.</p>}
+    {calibrated && <p data-help>Dots estimate sign positions from calibrated readings. Choose a dot, word or underlined line number. Enter selects a word. Shift + ← or → selects a sign within it.</p>}
     {!calibrated && !raw && !unknown && <p>No sign positions are available for this tablet.</p>}
     {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}

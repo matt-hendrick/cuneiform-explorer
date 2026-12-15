@@ -26,15 +26,15 @@ describe("readRelease", () => {
   });
 
   test("keeps raw and legacy points separate from calibrated positions", async () => {
-    const frame = async (edit?: (p: Parts) => void) =>
-      buildSite(await readRelease(await fresh(edit))).tablets.get("P100001")!.lines[0]!.frame;
-    expect(await frame()).toBe("photo");
-    expect(await frame((p) => { p.tables["lines.parquet"][0]!.position_frame = "raw"; })).toBe("raw");
-    expect(await frame((p) => {
+    const first = async (edit?: (p: Parts) => void) =>
+      buildSite(await readRelease(await fresh(edit))).tablets.get("P100001")!.lines[0]!;
+    expect((await first()).points).toEqual([[300, 400, 500, 600], [1200, 1200, 1200, 1200]]);
+    expect(await first((p) => { p.tables["lines.parquet"][0]!.position_frame = "raw"; })).toMatchObject({ frame: "raw", points: null });
+    expect(await first((p) => {
       p.info.format = LEGACY_FORMAT;
       p.schema = JSON.parse(readFileSync(join(import.meta.dirname, "../../contracts/release-3.schema.json"), "utf8")) as Parts["schema"];
       for (const row of p.tables["lines.parquet"]) delete row.position_frame;
-    })).toBe("unknown");
+    })).toMatchObject({ frame: "unknown", points: null });
   });
 
   test.each<[string, (p: Parts) => void, RegExp]>([

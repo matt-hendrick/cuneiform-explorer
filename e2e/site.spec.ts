@@ -79,6 +79,26 @@ test("the photo: a photo of another size is reported as changed and gets no over
   await expect(page.getByLabel("Sign positions")).not.toBeChecked();
 });
 
+test("a stale overlay or a line count mismatch disables inspection", async ({ page }) => {
+  await page.route("https://photos.invalid/p.jpg", (r) => r.fulfill({ contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' }));
+  const url = "**/data/tablets/P100001.*.json";
+  const rejected = async () => {
+    await page.goto("/tablets/P100001/");
+    await expect(page.locator("[data-photo-status]")).toContainText("positions could not be loaded");
+    await expect(page.locator(".overlay, [data-line-label]:enabled")).toHaveCount(0);
+  };
+  await page.route(url, (r) => r.fulfill({ json: { lines: [[0, [1], [2], [0.5]]], faces: null } }));
+  await rejected();
+  await page.unroute(url);
+  await page.route("/tablets/P100001/", async (r) => {
+    const response = await r.fetch();
+    const body = (await response.text()).replace('data-count="4"', 'data-count="3"').replace('data-frame="unknown"', 'data-frame="photo"');
+    await r.fulfill({ response, body });
+  });
+  await rejected();
+});
+
 for (const width of [375, 1366]) {
   test(`inspection at ${width}px links a sign and a line in both directions`, async ({ page }) => {
     await page.setViewportSize({ width, height: 768 });
@@ -102,10 +122,6 @@ for (const width of [375, 1366]) {
       await expect(fig.locator("[data-strip]")).toBeHidden();
       return;
     }
-    // Space the synthetic signs far enough apart for distinct pointer targets.
-    await page.route("**/data/tablets/P100001.json", (r) => r.fulfill({
-      json: { lines: [[0, [300, 400, 500, 600], [1200, 1200, 1200, 1200], [0.97, 0.92, 0.85, 0.7]]], faces: null },
-    }));
     await fig.getByRole("button", { name: "Load photo" }).click();
     await expect(label).toBeEnabled();
     await expect(page.locator("#line-2 [data-line-label]")).toBeDisabled();
@@ -122,6 +138,18 @@ for (const width of [375, 1366]) {
     await dot.click();
     const word = line.locator(".tok").nth(1);
     await expect(word).toBeFocused();
+    await expect(word.locator(".sign.lit")).toHaveText("SA");
+    await word.press("Shift+ArrowLeft");
+    await expect(word.locator(".sign.lit")).toHaveText("UŠ");
+    await word.press("Shift+ArrowRight");
+    await expect(fig.locator("[data-selection]")).toContainText("SA");
+    await fig.locator("[data-strip]").click();
+    await expect(fig.locator(".dot.lit")).toHaveAttribute("data-i", "2");
+    await fig.locator(".dot").first().hover();
+    await stage.hover({ position: { x: 15, y: 15 } });
+    await expect(fig.locator(".dot.lit")).toHaveAttribute("data-i", "2");
+    await label.hover();
+    await line.hover({ position: { x: 1, y: 1 } });
     await expect(word.locator(".sign.lit")).toHaveText("SA");
     await word.press("Enter");
     await expect(fig.locator(".dot.lit")).toHaveCount(2);
