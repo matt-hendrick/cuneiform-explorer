@@ -7,6 +7,7 @@ import {
   buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
   signNames,
 } from "../../src/lib/search/build";
+import { exportResults, record } from "../../src/lib/search/export";
 import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
 import { SignKeys } from "../../src/lib/search/query";
 import { readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
@@ -94,5 +95,56 @@ describe("search", () => {
 
   test("an unknown sign is an error, not an empty result", async () => {
     expect(await search(req({ text: "udu niga" }), keys, source)).toEqual({ ok: false, error: "No sign is named UDU in this release." });
+  });
+});
+
+describe("search downloads", () => {
+  test("quotes delimiters and embedded lines while neutralising formula prefixes", () => {
+    expect(record(['ŠE, "A"', "b\nc", "+1", "  =2", "-3", "@x"], "csv"))
+      .toBe('"ŠE, ""A""","b\nc",\'+1,\'  =2,\'-3,\'@x\r\n');
+    expect(record(["a\tb", "\t=2", "ŠE"], "tsv")).toBe('"a\tb"\t"\'\t=2"\tŠE\r\n');
+  });
+
+  const query = { site: "https://example.org", source: "digest", release: "t0", params: new URLSearchParams("mode=signs&q=mu+usz") };
+  test("preserves repeated lines and distinguishes indexed editions from readings", async () => {
+    const result = await search(req({ text: "mu usz" }), keys, source);
+    if (!result.ok) throw new Error(result.error);
+    const file = await exportResults(result.results, await source.catalog(), source, query, "tsv", () => {});
+    const [header, ...rows] = (await file.text()).split("\r\n").filter(Boolean).map((row) => row.split("\t"));
+    expect(rows).toHaveLength(6);
+    expect(rows.every((r) => r.length === header!.length)).toBe(true);
+    const col = (name: string) => rows.map((r) => r[header!.indexOf(name)]);
+    expect(col("line_label").slice(0, 2)).toEqual(["1", "1"]);
+    expect(col("surface").slice(0, 2)).toEqual(["obverse", "reverse"]);
+    expect(col("line_included").slice(0, 2)).toEqual(["1", "0"]);
+    expect(col("matched_signs")).toEqual(["MU UŠ", "MU UŠ", "MU UŠ", "", "", ""]);
+    expect(col("source")).toEqual(["CDLI", "CDLI", "CDLI", "CDLI", "eBL", "CDLI"]);
+    expect(col("passage_url")[1]).toContain("from=2&to=2");
+    expect(col("passage_url")[4]).toBe("");
+    await expect(exportResults(result.results, await source.catalog(), { ...source, drafts: () => Promise.resolve({}) }, query, "csv", () => {}))
+      .rejects.toThrow("Missing draft");
+  });
+
+  test("edition slots count gaps while draft sign bounds stay strict", async () => {
+    const cat = await source.catalog();
+    const download = (tid: number, start: number, line = 0) =>
+      exportResults([{ row: cat.tid.indexOf(tid), tid, hits: [{ line, start, length: 3 }] }], cat, source, query, "tsv", () => {});
+    // A gap before an indexed triple shifts its position beyond the four known signs.
+    expect(await (await download(3, 2)).text()).toContain("index slot including gaps\t3\t5");
+    await expect(download(0, 2)).rejects.toThrow("Invalid match");
+    await expect(download(3, -1)).rejects.toThrow("Invalid match");
+    await expect(download(3, 0.5)).rejects.toThrow("Invalid match");
+    await expect(download(3, 2, 99)).rejects.toThrow("Missing line");
+  });
+
+  test("catalogue searches export one row per text without loading any lines", async () => {
+    const result = await search(req({ texts: "editions" }), keys, source);
+    if (!result.ok) throw new Error(result.error);
+    const file = await exportResults(result.results, await source.catalog(),
+      { ...source, editedLines: () => { throw new Error("unexpected lines"); } },
+      { ...query, params: new URLSearchParams("mode=signs&texts=editions") }, "tsv", () => {});
+    const [header, ...rows] = (await file.text()).split("\r\n").filter(Boolean).map((row) => row.split("\t"));
+    expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r.length === header!.length && r[header!.indexOf("line_id")] === "")).toBe(true);
   });
 });

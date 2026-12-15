@@ -187,11 +187,50 @@ function renderPager(nav: HTMLElement, total: number, page: number, go: (p: numb
   nav.append(btn("Previous", page - 1), h("span", { className: "text-sm" }, `Page ${page + 1} of ${pages}`), btn("Next", page + 1));
 }
 
+function offerDownload(panel: HTMLDetailsElement, results: Result[], cat: Catalog, params: URLSearchParams, stale: () => boolean) {
+  if (!results.length) return;
+  const buttons = panel.querySelectorAll<HTMLButtonElement>("[data-format]");
+  const progress = panel.querySelector<HTMLElement>("[data-progress]")!;
+  const total = results.reduce((n, r) => n + Math.max(1, r.hits.length), 0);
+  const label = `${total.toLocaleString("en-US")} ${total === 1 ? "row" : "rows"}`;
+  panel.querySelector("[data-total]")!.textContent = label;
+  panel.hidden = false;
+  progress.textContent = "";
+  for (const button of buttons) {
+    button.disabled = false;
+    button.onclick = async () => {
+      buttons.forEach((b) => b.disabled = true);
+      progress.textContent = "Preparing download…";
+      try {
+        const { exportResults } = await import("../lib/search/export");
+        if (stale()) return;
+        const format = button.dataset.format === "csv" ? "csv" : "tsv";
+        const { release, source: digest, site } = panel.dataset;
+        const query = { params, release: release!, source: digest!, site: site! };
+        const file = await exportResults(results, cat, source, query, format, (done) => {
+          if (stale()) throw new Error("Search changed");
+          progress.textContent = `${done.toLocaleString("en-US")} of ${label}`;
+        });
+        if (stale()) return;
+        const href = URL.createObjectURL(file);
+        h("a", { href, download: `explorer-${release}.${format}` }).click();
+        setTimeout(() => URL.revokeObjectURL(href), 30000);
+        progress.textContent = `Prepared ${label}.`;
+      } catch (error) {
+        if (!stale()) progress.textContent = `Export failed: ${(error as Error).message}`;
+      } finally {
+        if (!stale()) buttons.forEach((b) => b.disabled = false);
+      }
+    };
+  }
+}
+
 export function initSearch(): void {
   const form = document.querySelector<HTMLFormElement>("#search-form")!;
   const status = document.querySelector<HTMLElement>("[data-status]")!;
   const list = document.querySelector<HTMLElement>("[data-results]")!;
   const notes = document.querySelector<HTMLElement>("[data-notes]")!;
+  const downloads = document.querySelector<HTMLDetailsElement>("[data-export]")!;
   const pager = document.querySelector<HTMLElement>("[data-pager]")!;
   const floorOut = document.querySelector<HTMLOutputElement>("[data-floor-out]")!;
   const q = form.querySelector<HTMLInputElement>("#q")!;
@@ -218,6 +257,8 @@ export function initSearch(): void {
   let run = 0;
   const go = async (push: boolean, page = 0) => {
     const req = readForm(form);
+    const query = urlParams(form, 0);
+    downloads.hidden = true;
     if (push) history.pushState(null, "", `?${urlParams(form, page)}`);
     const mine = ++run;
     [list, notes, pager].forEach((e) => e.replaceChildren());
@@ -240,6 +281,7 @@ export function initSearch(): void {
       status.textContent = summary(out.results, cat);
       await renderPage(out.results, page, cat, list, () => mine !== run);
       if (mine !== run) return;
+      offerDownload(downloads, out.results, cat, query, () => mine !== run);
       renderPager(pager, out.results.length, page, (p) => void go(true, p).then(() => status.scrollIntoView({ block: "nearest" })));
     } catch (e) {
       if (mine !== run) return;

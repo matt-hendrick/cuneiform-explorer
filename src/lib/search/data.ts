@@ -78,10 +78,11 @@ export interface Names {
   cdliId: string | null;
   /** The CDLI or eBL page of an edited text, or of a drafted tablet that is edited; else null. */
   url: string | null;
+  photo?: [source: string, page: string, credit: string | null];
 }
 
-/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url]. */
-export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null]>;
+/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?]. */
+export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?]>;
 
 /** ids/<shard>.json: [tid, its numbers normalised and joined by "\n"] for every text one of whose numbers holds a
  * trigram of the shard. */
@@ -95,6 +96,8 @@ export interface DraftLine {
   line: number;
   label: string;
   surface: string;
+  column: string;
+  included: boolean;
   signs: string[];
   p: number[];
 }

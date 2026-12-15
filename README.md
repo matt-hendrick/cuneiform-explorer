@@ -189,12 +189,12 @@ The search runs in the browser over static files; nothing runs on a server.
   (n = 3), postings `(text, line, position)`. A gram's shard is the first byte of the SHA-1 of its sign names.
 - `data/search/catalog.json`: what every query filters on, one row per text, columnar: kind, edited, catalogue
   facets dictionary-encoded, tids as runs (about 50 kB gzip for 87,000 texts).
-- `data/search/names/<k>.json`: each text's number, designation, museum number and link, in chunks of 64 tids,
+- `data/search/names/<k>.json`: each text's number, designation, museum number, link and photo attribution where available, in chunks of 64 tids,
   fetched for the page of results shown.
 - `data/search/ids/<k>.json`: 1,024 shards of the texts' numbers, normalised. A text is in the shard of each of its
   numbers' three-character runs (FNV-1a); a number query fetches the smallest shard of its own runs (the catalog
   counts each shard's texts) and checks each text in it. A number query needs three characters.
-- `data/search/drafts/<k>.json`: the read tablets' lines with per-sign chance, in chunks of 64 tablets.
+- `data/search/drafts/<k>.json`: the read tablets' lines with column, inclusion flag and per-sign chance, in chunks of 64 tablets.
 - `data/search/edited-lines/<k>.json`: edited lines' sign counts, for checking wildcards at a line's edge, in
   chunks of 128 tids.
 - `data/search/words/<x>.json`: 16 shards of word readings with their spans.
@@ -214,6 +214,22 @@ and size before **Load photo** contacts the source. After the same photo checks 
 the browser shows one strip per matching line, in photo orientation. Each strip links to the passage.
 Matches without distinct calibrated positions retain the line and link alone. The first three hits stay
 in the main list and opening strips leaves the search order unchanged.
+
+### Exporting search results
+
+Open **Download results** to save all pages as UTF-8 CSV or TSV. The displayed count includes every hit
+in result order, including repeated occurrences and hits beyond the three displayed. Catalogue and number
+searches have one row per text. The export uses the submitted search and filters, omitting pagination.
+There is no row cap. The browser fetches search files in batches on demand and prepares the file in memory.
+A missing source or invalid line prevents download.
+
+`tid` and `line_id` identify a release text and its line. `position_start` and `position_end` count from one,
+inclusive. `position_unit` distinguishes signs in photo readings from index slots including gaps
+in editions. Edition offsets can exceed the known sign count. Photo readings include sign context, a release-specific passage URL and a line inclusion flag.
+Word searches also include matched index readings in Unicode. Indexed editions supply source links, line
+references and offsets. Their sign and word text is unavailable. Text fields beginning with a spreadsheet
+formula prefix receive a leading apostrophe, including after whitespace. Both formats use double quotes
+for embedded separators, quotes and line breaks.
 
 A future `signkeys` table (readings to sign names) drops in through `SignKeys` in `src/lib/search/query.ts`, whose
 constructor already takes extra keys; the query parser resolves through it.

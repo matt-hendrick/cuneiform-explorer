@@ -47,6 +47,8 @@ export interface Hit {
   line: number;
   start: number;
   length: number;
+  /** Consecutive matched keys of the word index, in release spelling. */
+  words?: string[];
 }
 
 export interface Result {
@@ -161,7 +163,7 @@ async function wordHits(words: string[], req: Request, load: Loader) {
     const span = at.map((m, i) => m.get(`${tid}:${line}:${word + i}`));
     if (span.some((p) => p === undefined)) continue;
     const last = span.at(-1)!;
-    const hit = { line, start: first, length: last[3] + last[4] - first };
+    const hit = { line, words, start: first, length: last[3] + last[4] - first };
     const drafted = await load.draftLine(tid, line);
     if (!drafted?.p.slice(hit.start, hit.start + hit.length).every((p) => p >= req.floor)) continue;
     hits.set(tid, [...(hits.get(tid) ?? []), hit]);
@@ -236,8 +238,8 @@ export async function resultNames(results: Result[], source: Source): Promise<Ma
   for (const r of results) {
     const row = (await chunks.get(nameChunkOf(r.tid))!)[String(r.tid)];
     if (row === undefined) throw new Error(`names chunk ${nameChunkOf(r.tid)} lacks text ${r.tid}`);
-    const [id, designation, museum, cdliId, url] = row;
-    out.set(r.tid, { id, designation, museum, cdliId, url });
+    const [id, designation, museum, cdliId, url, photo] = row;
+    out.set(r.tid, { id, designation, museum, cdliId, url, ...(photo ? { photo } : {}) });
   }
   return out;
 }

@@ -1,6 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { getConcordance } from "../lib/release/concordance";
+import { passageIdentity } from "../lib/release/passage";
 import { getSite } from "../lib/release/model";
 import { searchFiles } from "../lib/search/files";
 import { FACETS } from "../lib/search/data";
@@ -8,6 +9,7 @@ import { count } from "../lib/format";
 import { CONFIDENCE_CLASSES } from "../lib/confidence";
 
 const site = await getSite();
+const identity = passageIdentity(site.release.info);
 const files = await searchFiles();
 const { lookup } = await getConcordance();
 const cat = files.catalog;
@@ -104,6 +106,17 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         </p>
       </div>
       <ul data-notes class="mt-1 text-sm"></ul>
+      <details hidden class="my-2 text-sm" data-export data-release={identity.release} data-source={identity.source} data-site={Astro.site!.origin}>
+        <summary class="cursor-pointer text-link">Download results · <span data-total></span></summary>
+        <p class="mt-2 max-w-2xl text-muted">All pages, in search order. One row per match or one per text for catalogue and number searches.
+          Positions start at one. They count signs in photo readings and index slots including gaps in editions.
+          Edition text is unavailable in this release.</p>
+        <div class="mt-2 flex flex-wrap items-baseline gap-2">
+          <button type="button" class="border border-muted px-3 py-1" data-format="csv">Download CSV</button>
+          <button type="button" class="border border-muted px-3 py-1" data-format="tsv">Download TSV</button>
+          <span data-progress aria-live="polite"></span>
+        </div>
+      </details>
       <ol data-results data-lookup={lookup}></ol>
       <nav data-pager aria-label="Result pages" class="mt-4 flex items-center gap-3 text-sm"></nav>
     </section>
