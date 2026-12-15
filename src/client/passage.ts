@@ -2,17 +2,14 @@ import type { Witness } from "../lib/concordance";
 import { confidenceClass } from "../lib/confidence";
 import { pct } from "../lib/format";
 import { lineBounds } from "../lib/line-bounds";
+import { lineReference as label } from "../lib/passage-link";
 import { linkedLine } from "../lib/passages";
 import type { Line } from "../lib/release/model";
 import { reading, signName } from "../lib/translit";
 import { element, link, photoControls } from "./photo-controls";
 import { stripCanvas } from "./strip-canvas";
 
-function label(line: Line) {
-  return [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
-}
-
-function rowFor(id: string, line: Line) {
+export function rowFor(id: string, line: Line) {
   const row = element("div");
   row.append(link(label(line), `/tablets/${id}/#line-${line.line}`));
   if (!line.included) row.append(element("span", " · Below line threshold", "text-xs text-muted"));

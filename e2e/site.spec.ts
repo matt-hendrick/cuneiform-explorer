@@ -341,3 +341,42 @@ test("comparison shows the top line's strip or a labelled full photo at narrow w
   await expect(a.locator(".passage")).toBeVisible();
   await expect(page.getByLabel("Scroll together")).toBeDisabled();
 });
+
+test("a copied passage reopens in a fresh browser and refuses a changed release", async ({ page, browser }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.route("https://photos.invalid/p.jpg", (route) => route.abort());
+  await page.goto("/tablets/P100001/#line-1");
+  await page.getByRole("link", { name: "Cite a passage" }).click();
+  const lines = page.locator("[data-lines] > div");
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText("LUGAL");
+  await page.getByLabel("Through").selectOption("2");
+  await expect(lines).toHaveCount(2);
+  const citation = page.locator("[data-citation]");
+  await expect(citation).toContainText("P100001, obverse 2–reverse 1");
+  await expect(citation).toContainText("CDLI, https://photos.invalid/p");
+  await expect(citation).toContainText("release t0");
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole("button", { name: "Copy citation" }).click();
+  await expect.poll(clipboard).toBe(await citation.textContent());
+  await page.getByRole("button", { name: "Copy link" }).click();
+  const canonical = await page.locator("[data-permalink]").getAttribute("href");
+  await expect.poll(clipboard).toBe(canonical);
+  await noViolations(page);
+
+  // Exercise the published path on the preview server, independently of SITE_URL.
+  const link = new URL(await clipboard());
+  const fresh = await browser.newPage({ baseURL: new URL(page.url()).origin });
+  try {
+    await fresh.goto(link.pathname + link.search);
+    await expect(fresh.locator("[data-citation]")).toHaveText((await citation.textContent())!);
+    await expect(fresh.locator("[data-lines] > div")).toHaveCount(2);
+    link.searchParams.set("release", "older");
+    await fresh.goto(link.pathname + link.search);
+    await expect(fresh.locator("[data-message]")).toContainText("This link cites release older");
+    await expect(fresh.locator("[data-lines] > div")).toHaveCount(0);
+    await expect(fresh.getByRole("link", { name: "Open tablet P100001" })).toHaveAttribute("href", "/tablets/P100001/");
+  } finally {
+    await fresh.close();
+  }
+});

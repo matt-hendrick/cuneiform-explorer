@@ -98,6 +98,7 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
   from the word layer, ? after each sign the release marks, a header of `#` comment lines. A tablet whose words are
   withheld has none.
 - `/search/`: the search page.
+- `/passage/` resolves release-specific links to single lines and inclusive line ranges.
 - `/compare/?a=P100001&b=P100002` opens two tablet readings by ID.
 - `/concordance/?sign=MU` compares one sign across tablets read here.
 
@@ -141,6 +142,19 @@ check have these links. Dots are estimates, and a size check alone cannot establ
 At build time each tablet's included lines are cut into sign triples; edited texts are ranked by the sum over
 shared triples of log(N / df), N the number of edited texts and df the number holding the triple. The top five are
 listed with the number of shared triples and the score. It is a ranking of candidates.
+
+### Citing a passage
+
+Choose **Cite a passage** above the tablet text. The selected line or a `#line-…` fragment supplies
+the initial line, otherwise the first line opens. Choose **From** and **Through** in reading order.
+Copy the citation with its tablet ID, surface, column where applicable, line labels, photo source,
+release and URL, or copy the URL alone. Both use the configured public origin.
+
+`passagePath(identity, tablet, from, to)` in `src/lib/passage-link.ts` uses inclusive release
+line numbers. The build derives `passageIdentity(info)` from the release ID and SHA-256 of the
+concatenated tablet, line and word table digests in that order. A changed release, changed data
+or invalid range yields an explicit notice and a link to the tablet if still available.
+Ordinary tablet fragments continue to navigate within the current reading.
 
 ### Comparing passages
 

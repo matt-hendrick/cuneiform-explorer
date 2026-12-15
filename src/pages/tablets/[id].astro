@@ -6,6 +6,8 @@ import ConfidenceLegend from "../../components/ConfidenceLegend.astro";
 import PhotoPanel from "../../components/PhotoPanel.astro";
 import TabletFacts from "../../components/TabletFacts.astro";
 import SimilarTexts from "../../components/SimilarTexts.astro";
+import { passageIdentity } from "../../lib/release/passage";
+import { passagePath } from "../../lib/passage-link";
 import { getSite, type Tablet } from "../../lib/release/model";
 import { citationMeta, citationText, coins, serializeJsonLd, tabletJsonLd, type Citation } from "../../lib/seo";
 import { ciPct, count, pct } from "../../lib/format";
@@ -95,6 +97,7 @@ const facts = period.facts;
         <div class="flex items-baseline gap-3">
           <h2 id="text-h">Text</h2>
           <a class="text-sm" href={`/compare/?a=${encodeURIComponent(row.id)}`}>Compare tablets</a>
+          {lines[0] && <a class="text-sm" data-cite-passage href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite a passage</a>}
         </div>
         <fieldset class="modes flex text-sm">
           <legend class="sr-only">Show</legend>

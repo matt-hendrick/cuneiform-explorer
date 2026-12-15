@@ -1,0 +1,44 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getConcordance } from "../lib/release/concordance";
+import { getSite } from "../lib/release/model";
+import { passageIdentity } from "../lib/release/passage";
+
+const { lookup, tabletsById } = await getConcordance();
+const { info } = (await getSite()).release;
+const { release, source } = passageIdentity(info);
+---
+
+<Layout title="Cite a passage" description="Read and cite a line or range of lines from a released tablet reading.">
+  <h1 class="mt-6">Cite a passage</h1>
+  <div data-passage data-lookup={lookup} data-ids={tabletsById} data-release={release} data-source={source}
+    data-built={info.built} data-site={Astro.site!.origin}>
+    <p class="mt-3 wrap-anywhere" data-tablet></p>
+    <p class="mt-2 wrap-anywhere" role="status" data-message>Checking passage…</p>
+    <div data-resolved hidden>
+      <div class="mt-4 flex flex-wrap gap-3 text-sm">
+        {["From", "Through"].map((name) => (
+          <label class="min-w-0 font-semibold">{name}
+            <select class="mt-1 block max-w-full border border-muted p-1 font-normal" name={name.toLowerCase()}></select>
+          </label>
+        ))}
+      </div>
+      <section aria-label="Selected lines" class="mt-4 divide-y divide-rule border-y border-ink text-sm wrap-anywhere [&>div]:py-2 [&_.sign]:whitespace-normal" data-lines></section>
+      <section class="mt-5" aria-labelledby="citation-title">
+        <h2 id="citation-title">Citation</h2>
+        <p class="my-2 select-all wrap-anywhere text-sm" data-citation></p>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" class="border border-ink bg-ink px-3 py-1.5 text-white" data-copy-citation>Copy citation</button>
+          <button type="button" class="border border-muted px-3 py-1.5" data-copy-link>Copy link</button>
+          <a class="wrap-anywhere" data-permalink>Passage link</a>
+        </div>
+      </section>
+    </div>
+    <p class="mt-4 text-sm"><a href="/search/">Find a tablet</a></p>
+  </div>
+</Layout>
+
+<script>
+  import { initPassage } from "../client/cite-passage";
+  void initPassage();
+</script>
