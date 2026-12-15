@@ -43,3 +43,19 @@ export function light(line: number, signs: number[] | null): void {
   document.querySelectorAll(`.path[data-line="${line}"]`).forEach((p) => p.classList.add("lit"));
   if (row?.hasAttribute("data-linked")) document.querySelector(".overlay")?.classList.add("focused");
 }
+
+// Zooming or scrolling a sign under a stationary pointer also fires pointerover.
+// Only intentional pointer movement should override a keyboard selection.
+export function onHover(root: Element, show: (e: PointerEvent) => void): void {
+  let last: EventTarget | null = null;
+  root.addEventListener("pointermove", (e) => {
+    if (!(e instanceof PointerEvent)) return;
+    if (e.pointerType === "touch" || last === e.target) return;
+    last = e.target;
+    show(e);
+  });
+  root.addEventListener("pointerleave", () => {
+    last = null;
+    clear();
+  });
+}

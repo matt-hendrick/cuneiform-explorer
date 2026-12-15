@@ -1,6 +1,6 @@
 // The tablet view: the signs-and-words / signs / words switch, lighting a word's (or a line's) signs here and on the
 // photo, and arrow-key movement between words (one tab stop).
-import { clear, light } from "./highlight";
+import { clear, light, onHover } from "./highlight";
 
 function words(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(".tok")];
@@ -59,14 +59,13 @@ export function initTabletView(): void {
     }
   });
   root.addEventListener("focusout", clear);
-  root.addEventListener("pointerover", (e) => {
+  onHover(root, (e) => {
     const t = e.target as HTMLElement;
     const tok = t.closest<HTMLElement>(".tok");
     if (tok) lightToken(tok);
     else if (t.closest("[data-line-label]")) light(lineOf(t), null);
     else clear();
   });
-  root.addEventListener("pointerleave", clear);
   root.addEventListener("keydown", (e) => {
     const from = (e.target as HTMLElement).closest<HTMLElement>(".tok");
     if (!from || e.shiftKey) return;

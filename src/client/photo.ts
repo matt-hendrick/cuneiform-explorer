@@ -4,7 +4,7 @@ import { checkMessage, checksBytes, photoCheck, type PhotoRecord } from "../lib/
 import { confidenceClass } from "../lib/confidence";
 import { photoView } from "./photo-view";
 import { linkReading } from "./link-reading";
-import { clear, light } from "./highlight";
+import { clear, light, onHover } from "./highlight";
 import { traceRuns, traceScale } from "../lib/trace";
 
 /** Photos up to this size load when they scroll into view; larger ones wait for the button. */
@@ -82,13 +82,12 @@ function overlay(pos: Positions, natural: [number, number], scale: readonly [num
       svg.append(dot);
     });
   }
-  svg.addEventListener("pointerover", (e) => {
+  onHover(svg, (e) => {
     const t = e.target as SVGElement;
     if (t.classList.contains("dot")) light(Number(t.dataset.line), [Number(t.dataset.i)]);
     else if (t.classList.contains("path")) light(Number(t.dataset.line), null);
     else clear();
   });
-  svg.addEventListener("pointerleave", clear);
   return svg;
 }
 
