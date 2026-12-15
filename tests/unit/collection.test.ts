@@ -1,3 +1,4 @@
+import { inspectCopy, recoveryText, updateCopy } from "../../src/lib/recovery";
 import { expect, test } from "vitest";
 import {
   parseCollection, previewCollection, resolveEntry, serializeCollection, type Catalogue, type Entry,
@@ -39,4 +40,22 @@ test("an unsupported file or a single malformed item rejects the entire import",
     const file = serializeCollection([entry, { ...entry, ...field } as Entry]);
     expect(() => parseCollection(file)).toThrow("Invalid entry 2");
   }
+});
+
+test("bookmark storage strips notes without mutating the file backup", () => {
+  expect(inspectCopy(recoveryText([entry], false))).toEqual({ notes: false, entries: [{ ...entry, note: "" }] });
+  expect(inspectCopy(recoveryText([entry], true))).toEqual({ notes: true, entries: [entry] });
+  expect(() => inspectCopy("{")).toThrow("Invalid JSON");
+  expect(inspectCopy(null)).toBeNull();
+});
+
+test("a stale writer cannot replace an updated or externally cleared copy", () => {
+  const storage = {
+    getItem: (): string | null => "newer", setItem: () => { throw new Error("unexpected write"); },
+    removeItem: () => { throw new Error("unexpected clear"); },
+  };
+  expect(() => updateCopy(storage, "older", "newest")).toThrow("changed");
+  expect(() => updateCopy(storage, "older", null)).toThrow("changed");
+  storage.getItem = () => null;
+  expect(() => updateCopy(storage, "newer", "newest")).toThrow("changed");
 });

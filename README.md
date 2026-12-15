@@ -167,7 +167,16 @@ before leaving the tab.
 prefilled. Add an entire tablet, choose a range or paste a passage link. Follow saved references in
 new tabs to keep the workspace open. Notes are separate from published text. The page loads one
 digest-checked reference index so that importing and checking a file sends no individual lookups.
-It does not save notes to browser storage.
+Browser recovery starts off. **Start autosave** stores bookmarks and citations in this browser profile.
+Check **Include private notes in autosave** to save notes too. Uncheck it while saving to remove notes
+from the browser copy. **Stop autosave** leaves the last saved copy in place. **Clear browser copy**
+removes it without changing the entries open in this tab.
+
+On a later visit choose **Restore saved copy** to merge saved entries into the current tab. Exact
+duplicates are skipped when merging and differing notes are kept separately. Restore does not start
+autosave. Each tab needs explicit consent to store notes. Browser data is plain text. One tab at a
+time can save, using Web Locks and a check for intervening edits. Other tabs can read and download.
+If local storage is denied, full, cleared or the browser cannot safely lock the copy, use file backups.
 
 **Download collection** writes UTF-8 JSON in the `cuneiform-explorer-collection-1` format. The
 `entries` array records each tablet, inclusive release line IDs (`from` and `to`, both null for a

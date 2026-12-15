@@ -4,6 +4,7 @@ import {
 } from "../lib/collection";
 import { resolvePassage } from "../lib/passage-link";
 import { asset } from "./concordance-asset";
+import { setupRecovery } from "./recovery";
 import { copyButton } from "./copy";
 import { element, link } from "./photo-controls";
 
@@ -98,12 +99,14 @@ function setupEditor(root: HTMLElement, cat: Catalogue) {
   window.addEventListener("beforeunload", (event) => {
     if (dirty) event.preventDefault();
   });
-  function changed() {
-    dirty = true;
-    status.textContent = "Unsaved changes. Download to keep a copy.";
+  function notify(complete: boolean) {
+    dirty = !complete;
+    status.textContent = complete ? "" : "Unsaved changes. Download to keep a copy.";
     count.textContent = `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`;
     download.disabled = false;
   }
+  const autosave = setupRecovery(root, entries, append, notify);
+  function changed() { notify(autosave()); }
   function append(entry: Entry) {
     entries.push(entry);
     const item = describe(cat, entry);
@@ -165,7 +168,9 @@ function setupImport(root: HTMLElement, cat: Catalogue, entries: Entry[], merge:
   const apply = root.querySelector<HTMLButtonElement>("[data-merge]")!;
   const cancel = root.querySelector<HTMLButtonElement>("[data-cancel]")!;
   const editor = root.querySelector<HTMLFieldSetElement>("[data-editor]")!;
+  const recovery = root.querySelector<HTMLElement>("[data-recovery]")!;
   function close() {
+    recovery.inert = false;
     editor.disabled = file.disabled = false;
     preview.hidden = true;
     proposed.replaceChildren();
@@ -181,6 +186,7 @@ function setupImport(root: HTMLElement, cat: Catalogue, entries: Entry[], merge:
   file.onchange = async () => {
     const selected = file.files?.[0];
     if (!selected) return;
+    recovery.inert = true;
     file.disabled = editor.disabled = true;
     try {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());

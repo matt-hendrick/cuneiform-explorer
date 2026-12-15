@@ -76,3 +76,71 @@ test("import can be cancelled, merged with conflicts or rejected without changin
   await page.getByRole("button", { name: "Import 2" }).click();
   expect(parseCollection(await download(page))).toEqual([first, changed, { ...first, release: "old" }]);
 });
+
+test("browser recovery requires consent to save notes and can be cleared independently", async ({ page }) => {
+  await page.goto("/collection/?tablet=P100001");
+  const note = page.locator("textarea");
+  const saved = () => page.evaluate(() => JSON.stringify(localStorage));
+  await page.locator("[data-from]").selectOption("1");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await note.fill("private 𒀭");
+  await expect.poll(saved).toBe("{}");
+  await page.getByRole("button", { name: "Start autosave" }).click();
+  await expect.poll(saved).toContain("P100001");
+  expect(await saved()).not.toContain("private");
+  const consent = page.getByLabel("Include private notes in autosave");
+  await consent.check();
+  await expect.poll(saved).toContain("private 𒀭");
+  await consent.uncheck();
+  await expect.poll(saved).not.toContain("private");
+  await consent.check();
+  await note.fill("changed 𒀭");
+  await page.reload();
+  await expect(consent).not.toBeChecked();
+  await page.getByRole("button", { name: "Restore saved copy" }).click();
+  await expect(note).toHaveValue("changed 𒀭");
+  await expect(page.locator("[data-entries] a")).toHaveAttribute("href", /from=1&to=1/);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Clear browser copy" }).click();
+  await expect.poll(saved).toBe("{}");
+  expect(parseCollection(await download(page))[0]?.note).toBe("changed 𒀭");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Start autosave" })).toBeEnabled();
+  await expect(page.locator("[data-resume]")).toBeHidden();
+  await expect(note).toHaveCount(0);
+});
+
+test("another tab cannot overwrite or silently revive a saved copy", async ({ page, context }) => {
+  await page.goto("/collection/?tablet=P100001");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.locator("[data-auto]").click();
+  await expect(page.locator("[data-auto]")).toHaveText("Stop autosave");
+  const second = await context.newPage();
+  await second.goto("/collection/");
+  await second.locator("[data-resume]").click();
+  await second.locator("textarea").fill("second tab");
+  await second.locator("[data-save-notes]").check();
+  await second.locator("[data-auto]").click();
+  await expect(second.locator("[data-recovery-status]")).toContainText("Another tab");
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("second tab");
+  await second.evaluate(() => localStorage.clear());
+  await expect(page.locator("[data-recovery-status]")).toContainText("changed elsewhere");
+  await page.locator("textarea").fill("first tab");
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  expect(parseCollection(await download(second))[0]?.note).toBe("second tab");
+  expect(parseCollection(await download(page))[0]?.note).toBe("first tab");
+});
+
+for (const blocked of ["denied", "full"]) {
+  test(`file backups work with ${blocked} browser storage`, async ({ page }) => {
+    await page.addInitScript((mode) => {
+      if (mode === "denied") Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked"); } });
+      else Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); };
+    }, blocked);
+    await page.goto("/collection/?tablet=P100002");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    if (blocked === "full") await page.locator("[data-auto]").click();
+    await expect(page.locator("[data-recovery-status]")).toContainText("Download a file");
+    expect(parseCollection(await download(page))[0]?.tablet).toBe("P100002");
+  });
+}

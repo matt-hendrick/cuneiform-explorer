@@ -12,7 +12,7 @@ const { release, source } = passageIdentity(info);
 <Layout title="My collection" description="Collect tablet readings, citations and private notes in a portable file.">
   <h1 class="mt-6">My collection</h1>
   <p class="mt-2 max-w-3xl">Keep tablets and passages together with your notes. <strong>Download a file before leaving.</strong>
-    Changes stay in this tab. The file includes your private notes in plain text.</p>
+    Browser recovery is off by default. The file includes your private notes in plain text.</p>
   <div data-collection data-index={references} data-release={release} data-source={source}
     data-site={Astro.site!.origin} data-built={info.built} class="mt-5 text-sm">
     <div class="flex flex-wrap items-center gap-3 border-y border-rule py-3">
@@ -22,6 +22,21 @@ const { release, source } = passageIdentity(info);
           type="file" accept=".json,application/json" data-file disabled />
       </label>
     </div>
+    <section class="mt-3 border-b border-rule pb-3" aria-labelledby="recovery-title">
+      <h2 id="recovery-title">Browser recovery</h2>
+      <p class="mt-1 max-w-3xl text-muted">Autosave keeps bookmarks and citations in this browser. Anyone using this profile can read them.
+        Storage can fill up or be cleared. Keep a downloaded backup.</p>
+      <fieldset class="mt-2 min-w-0" data-recovery disabled>
+        <legend class="sr-only">Browser copy</legend>
+        <label><input type="checkbox" data-save-notes autocomplete="off" /> Include private notes in autosave</label>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" data-resume hidden>Restore saved copy</button>
+          <button type="button" data-auto>Start autosave</button>
+          <button type="button" data-clear-copy hidden>Clear browser copy</button>
+        </div>
+      </fieldset>
+      <p class="mt-1 text-muted" role="status" data-recovery-status></p>
+    </section>
     <p data-status role="status" class="my-2 font-semibold">Loading tablet references…</p>
     <section data-preview hidden aria-labelledby="preview-h" class="my-4 border border-muted p-4">
       <h2 id="preview-h">Import preview</h2>
