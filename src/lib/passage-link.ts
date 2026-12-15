@@ -31,11 +31,18 @@ export function lineReference(line: Pick<Line, "surface" | "column" | "label">) 
   return [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
 }
 
+export function photoSource(photo: Witness["photo"]) {
+  return [photo.source, photo.credit, photo.page ?? photo.url].filter(Boolean).join(", ");
+}
+
+export function referenceCitation(id: string, span: string, source: string, release: string, date: string, url: string) {
+  return citationText({
+    title: `${id}${span ? ", " + span : ""}. Photo source · ${source}`, release, date, url, identifiers: [id], sourceUrl: null,
+  });
+}
+
 export function passageCitation(witness: Witness, first: Line, last: Line, release: string, date: string, url: string) {
   const { id, photo } = witness;
   const span = first.line === last.line ? lineReference(first) : `${lineReference(first)}–${lineReference(last)}`;
-  const source = [photo.source, photo.credit, photo.page ?? photo.url].filter(Boolean).join(", ");
-  return citationText({
-    title: `${id}, ${span}. Photo source · ${source}`, release, date, url, identifiers: [id], sourceUrl: photo.page,
-  });
+  return referenceCitation(id, span, photoSource(photo), release, date, url);
 }

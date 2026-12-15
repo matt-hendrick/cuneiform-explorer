@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { lineReference, photoSource } from "../passage-link";
+import type { CollectionIndex } from "../collection";
 import { draftChunkOf } from "../search/data";
 import { witness, type SignEntry } from "../concordance";
 import { getSite, type Tablet } from "./model";
@@ -14,10 +16,15 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
     return digest;
   }
   const index = new Map<string, { keys: string[]; total: number }>();
+  const references: CollectionIndex = [];
   const ids: [string, number][] = [];
   const chunks: Record<number, Record<number, string>> = {};
   for (const tablet of tablets) {
-    const key = put(witness(tablet));
+    const record = witness(tablet);
+    const key = put(record);
+    // A single local index lets a reader check an entire private file without
+    // sending the selected identifiers to the server, even as asset requests.
+    references.push([record.id, photoSource(record.photo), record.lines.map((l) => [l.line, lineReference(l)])]);
     const tid = tablet.row.tid;
     ids.push([tablet.row.id, tid]);
     (chunks[draftChunkOf(tid)] ??= {})[tid] = key;
@@ -32,7 +39,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
   entries.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   // Search loads only the requested tablet's key chunk, never a corpus-wide witness list.
   const lookup = put(Object.fromEntries(Object.entries(chunks).map(([chunk, keys]) => [chunk, put(keys)])));
-  return { files, directory: put(entries), lookup, tabletsById: put(ids) };
+  return { files, directory: put(entries), lookup, tabletsById: put(ids), references: put(references) };
 }
 
 let built: Promise<ReturnType<typeof concordanceFiles>> | undefined;

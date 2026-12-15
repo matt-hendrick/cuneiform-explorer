@@ -99,6 +99,7 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
   withheld has none.
 - `/search/`: the search page.
 - `/passage/` resolves release-specific links to single lines and inclusive line ranges.
+- `/collection/` builds a private research collection and previews portable JSON files.
 - `/compare/?a=P100001&b=P100002` opens two tablet readings by ID.
 - `/concordance/?sign=MU` compares one sign across tablets read here.
 
@@ -142,6 +143,24 @@ check have these links. Dots are estimates, and a size check alone cannot establ
 At build time each tablet's included lines are cut into sign triples; edited texts are ranked by the sum over
 shared triples of log(N / df), N the number of edited texts and df the number holding the triple. The top five are
 listed with the number of shared triples and the score. It is a ranking of candidates.
+
+### Private research collections
+
+**My collection** opens a temporary workspace in the current tab. From a tablet page its ID is
+prefilled. Add an entire tablet, choose a range or paste a passage link. Follow saved references in
+new tabs to keep the workspace open. Notes are separate from published text. The page loads one
+digest-checked reference index so that importing and checking a file sends no individual lookups.
+It does not save notes to browser storage.
+
+**Download collection** writes UTF-8 JSON in the `cuneiform-explorer-collection-1` format. The
+`entries` array records each tablet, inclusive release line IDs (`from` and `to`, both null for a
+whole tablet), release ID, source digest, citation and plain-text note. Anyone with the file can
+read its contents. Check the download before closing the tab.
+
+Choose **Preview a file** to review changes. Import skips exact duplicates and keeps different
+citations or notes on the same reference separately. Cancel leaves the workspace untouched.
+Unknown versions and malformed entries reject the whole file. Unavailable references keep their
+saved citation and note. Only links reconstructed from the current catalogue can be opened.
 
 ### Citing a passage
 
