@@ -67,7 +67,7 @@ contracts/         the release schema the site's types were written for
 The build reads the folder once (`readRelease`) and stops with a message naming the file and field on any of:
 
 - an unknown `format` in `release.json`, `schema.json` or the signgrams;
-- a `schema.json` that differs from `contracts/release-3.schema.json` (titles, descriptions and the withheld reasons' sentences aside);
+- a `schema.json` that differs from its pinned format 3 or 4 contract in `contracts/` (titles, descriptions and the withheld reasons' sentences aside);
 - a `release.json` or a table row that fails the schema, a row count or SHA-256 that differs from `release.json`, a
   listed file that is missing;
 - a shard whose head, sizes or postings disagree with `release.json`;
@@ -124,7 +124,7 @@ under 2.5 MB and scrolls into view. Before loading, the panel shows the source a
 `src/lib/photo-check.ts` compares it with the photo the model read: the SHA-256 when the source allows CORS reads,
 otherwise the size (the read size, scaled to `photo_max_side` when that is set, within one pixel). A mismatch shows
 "Photo changed at the source" and draws nothing. Otherwise an SVG overlay scaled from the read size to the received
-size draws sign positions, line traces and face boxes; each layer has a checkbox, and the choice is kept in
+size draws face boxes and, for calibrated lines, estimated sign positions and traces. Each layer has a checkbox. Its setting persists in
 `localStorage` for the next tablet.
 
 ### Similar edited texts
@@ -174,8 +174,7 @@ constructor already takes extra keys; the query parser resolves through it.
   ([parquet-wasm](https://unpkg.com/parquet-wasm/README.md)), but both ship megabytes of WebAssembly before the first
   result. The release's shards already are an index; a query here fetches a few shards and data chunks, and the
   whole search page with its code weighs about 60 kB gzip.
-- **The contract is pinned.** The site's types are written for one schema; a release with another stops the build
-  instead of rendering wrong pages.
+- **The contract is pinned.** Formats 3 and 4 each have a pinned schema. Format 4 identifies calibrated positions with `position_frame: photo`. Raw emissions and format 3 coordinates lack confirmed calibration and stay out of the overlay.
 - **Link check in the build** rather than a separate crawler such as
   [lychee](https://github.com/lycheeverse/lychee-action): internal links are known at build time, and a broken one
   fails the build ([OpenTelemetry's approach](https://opentelemetry.io/blog/2025/link-checking/)).

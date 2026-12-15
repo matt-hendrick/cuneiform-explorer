@@ -25,7 +25,7 @@ export interface Line {
   /** The signs the draft edition marks "?". */
   signDoubt: boolean[];
   tokens: Token[];
-  hasPositions: boolean;
+  frame: "photo" | "raw" | "unknown" | null;
 }
 
 export interface Similar extends Candidate {
@@ -102,7 +102,7 @@ export function buildSite(release: Release): Site {
     const words = wordsByLine.get(`${l.tid}:${l.line}`)?.sort((a, b) => a.word - b.word);
     const line: Line = {
       line: l.line, surface: l.surface, column: l.column, label: l.label, included: l.included, p: l.line_p,
-      signs: l.signs, signP: l.sign_p, signDoubt: l.sign_doubt, tokens: tokens(l, words), hasPositions: l.sign_x !== null,
+      signs: l.signs, signP: l.sign_p, signDoubt: l.sign_doubt, tokens: tokens(l, words), frame: l.sign_x === null ? null : l.position_frame ?? "unknown",
     };
     linesByTid.set(l.tid, [...(linesByTid.get(l.tid) ?? []), line]);
   }

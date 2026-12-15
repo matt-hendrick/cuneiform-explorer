@@ -22,7 +22,7 @@ const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
   },
   "lines.parquet": {
     tid: "int", line: "int", surface: "string", column: "string", label: "string", signs: "string[]",
-    sign_p: "double[]", sign_doubt: "bool[]", line_p: "double", line_conf: "double", included: "bool", sign_x: "double[]", sign_y: "double[]",
+    sign_p: "double[]", sign_doubt: "bool[]", line_p: "double", line_conf: "double", included: "bool", position_frame: "string", sign_x: "double[]", sign_y: "double[]",
   },
   "words.parquet": { tid: "int", line: "int", word: "int", reading: "string", signs: "int[]" },
   "editions.parquet": { tid: "int", atf: "string", lines: "int", doubtful: "int" },
@@ -63,7 +63,7 @@ function schemaOf(name: string, col: Col): object[] {
 }
 
 function parquet(file: keyof Tables, rows: Record<string, unknown>[]): Uint8Array {
-  const cols = Object.entries(COLUMNS[file]);
+  const cols = Object.entries(COLUMNS[file]).filter(([name]) => name !== "position_frame" || rows.some((row) => name in row));
   const big = (v: unknown, col: Col): unknown =>
     v === null ? null : col === "int" ? BigInt(v as number) : col === "int[]" ? (v as number[]).map(BigInt) : v;
   return new Uint8Array(
@@ -119,7 +119,7 @@ export function defaultParts(): Parts {
     provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
     n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
   });
-  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-3.schema.json"), "utf8")) as Record<string, unknown>;
+  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-4.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
     format: RELEASE_FORMAT, release: "t0", built: "2026-12-01T10:00:00",
     periods: {
@@ -147,7 +147,7 @@ export function defaultParts(): Parts {
     schema: contract,
     tables: {
       "tablets.parquet": tablets,
-      "lines.parquet": lines.map((line) => ({ ...line, sign_doubt: line.sign_p.map((p) => p < 0.71), line_conf: line.included ? 0.8 : 0.4 })),
+      "lines.parquet": lines.map((line) => ({ ...line, position_frame: line.sign_x ? "photo" : null, sign_doubt: line.sign_p.map((p) => p < 0.71), line_conf: line.included ? 0.8 : 0.4 })),
       // Both drafted tablets have words, so each has an edition, marking "?" on as many signs as its lines.
       "editions.parquet": [
         { tid: 0, atf: "&P100001 = P100001\n@tablet\n@obverse\n1. mu usz-sa ki\n2. sze gur\n@reverse\n1. a? mu usz\n", lines: 3, doubtful: 2 },

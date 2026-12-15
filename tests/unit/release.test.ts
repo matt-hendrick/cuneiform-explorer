@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { LEGACY_FORMAT } from "../../src/lib/release/types";
 import { readRelease } from "../../src/lib/release/read";
 import { buildSite } from "../../src/lib/release/model";
 import { schemaDifference } from "../../src/lib/release/validate";
@@ -24,7 +25,20 @@ describe("readRelease", () => {
     expect(site.tablets.get("P100002")!.similar[0]!.edited.edition).toBe("P100002");
   });
 
+  test("keeps raw and legacy points separate from calibrated positions", async () => {
+    const frame = async (edit?: (p: Parts) => void) =>
+      buildSite(await readRelease(await fresh(edit))).tablets.get("P100001")!.lines[0]!.frame;
+    expect(await frame()).toBe("photo");
+    expect(await frame((p) => { p.tables["lines.parquet"][0]!.position_frame = "raw"; })).toBe("raw");
+    expect(await frame((p) => {
+      p.info.format = LEGACY_FORMAT;
+      p.schema = JSON.parse(readFileSync(join(import.meta.dirname, "../../contracts/release-3.schema.json"), "utf8")) as Parts["schema"];
+      for (const row of p.tables["lines.parquet"]) delete row.position_frame;
+    })).toBe("unknown");
+  });
+
   test.each<[string, (p: Parts) => void, RegExp]>([
+    ["coordinates without a frame", (p) => (p.tables["lines.parquet"][0]!.position_frame = null), /position frame and coordinates disagree/],
     ["an unknown format", (p) => ((p.info as { format: string }).format = "cuneiform-explorer-release-1"), /this site reads cuneiform-explorer-release-3/],
     ["a schema that is not the contract", (p) => delete (p.schema.files as Record<string, unknown>)["facts.parquet"], /not the contract.*facts\.parquet/],
     ["a row that breaks the schema", (p) => (p.tables["tablets.parquet"][0]!.status = "maybe"), /tablets\.parquet does not match schema\.json/],

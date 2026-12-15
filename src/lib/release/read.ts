@@ -6,13 +6,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import contract from "../../../contracts/release-3.schema.json";
+import contract from "../../../contracts/release-4.schema.json";
+import legacyContract from "../../../contracts/release-3.schema.json";
 import { checkInvariants } from "./invariants";
 import { parseShard, type Shard } from "./shards";
 import {
   GRAM_SIZES,
   GRAMS_FORMAT,
   RELEASE_FORMAT,
+  LEGACY_FORMAT,
   SHARD_SCHEMA_KEY,
   TABLE_FILES,
   type ReleaseInfo,
@@ -141,14 +143,15 @@ export async function readRelease(dir: string): Promise<Release> {
   const schema = readJson(join(dir, "schema.json")) as { format?: unknown; files?: Record<string, object> };
   const raw = readJson(join(dir, "release.json")) as { format?: unknown };
   for (const [name, format] of [["schema.json", schema.format], ["release.json", raw.format]] as const) {
-    if (format !== RELEASE_FORMAT) {
-      throw new ReleaseError(`${join(dir, name)}: format ${String(format)}; this site reads ${RELEASE_FORMAT} only`);
+    if (format !== RELEASE_FORMAT && format !== LEGACY_FORMAT) {
+      throw new ReleaseError(`${join(dir, name)}: format ${String(format)}; this site reads ${LEGACY_FORMAT} and ${RELEASE_FORMAT}`);
     }
   }
-  const diff = schemaDifference(contract, schema);
+  if (schema.format !== raw.format) throw new ReleaseError("schema.json and release.json formats disagree");
+  const diff = schemaDifference(schema.format === LEGACY_FORMAT ? legacyContract : contract, schema);
   if (diff) {
     throw new ReleaseError(
-      `${join(dir, "schema.json")} is not the contract this site was written for (contracts/release-3.schema.json): ${diff}`,
+      `${join(dir, "schema.json")} is not the contract this site was written for (${String(schema.format)}): ${diff}`,
     );
   }
   const files = schema.files!;

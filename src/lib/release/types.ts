@@ -1,8 +1,9 @@
-// The release contract, format "cuneiform-explorer-release-3": one type per file, field for field as the release's
-// schema.json states it (contracts/release-3.schema.json is the copy these types were written from; read.ts
+// The release contract, format "cuneiform-explorer-release-4": one type per file, field for field as the release's
+// schema.json states it (contracts/release-4.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
 
-export const RELEASE_FORMAT = "cuneiform-explorer-release-3";
+export const LEGACY_FORMAT = "cuneiform-explorer-release-3";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-4";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
 
 export interface Calibration {
@@ -138,7 +139,7 @@ export interface FileEntry {
 }
 
 export interface ReleaseInfo {
-  format: typeof RELEASE_FORMAT;
+  format: typeof RELEASE_FORMAT | typeof LEGACY_FORMAT;
   release: string;
   built: string;
   periods: Record<string, PeriodInfo>;
@@ -219,6 +220,8 @@ export interface LineRow {
   line_p: number;
   line_conf: number;
   included: boolean;
+  /** Absent only in format 3, where calibration cannot be verified. */
+  position_frame?: "photo" | "raw" | null;
   sign_x: number[] | null;
   sign_y: number[] | null;
 }

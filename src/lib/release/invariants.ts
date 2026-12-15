@@ -48,6 +48,9 @@ function checkLine(l: LineRow, p: Problems): void {
   const at = `lines: ${l.tid}:${l.line}`;
   p.add(n > 0 && l.sign_p.length === n, () => `${at} has ${n} signs and ${l.sign_p.length} confidences`);
   p.add(l.sign_doubt.length === n, () => `${at} has ${n} signs and ${l.sign_doubt.length} doubt marks`);
+  if (l.position_frame !== undefined) {
+    p.add((l.position_frame === null) === (l.sign_x === null), () => `${at}: position frame and coordinates disagree`);
+  }
   p.add((l.sign_x === null) === (l.sign_y === null), () => `${at}: sign_x and sign_y disagree`);
   p.add(l.sign_x === null || (l.sign_x.length === n && l.sign_y?.length === n), () => `${at}: positions are not one per sign`);
   p.add(l.sign_p.every((v) => v >= 0 && v <= 1), () => `${at}: a confidence outside [0, 1]`);

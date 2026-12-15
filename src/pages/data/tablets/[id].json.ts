@@ -10,7 +10,7 @@ const positioned = (): Promise<Map<number, LineRow[]>> =>
   (byTid ??= getSite().then((site) => {
     const out = new Map<number, LineRow[]>();
     for (const l of site.release.tables["lines.parquet"]) {
-      if (l.sign_x === null) continue;
+      if (l.position_frame !== "photo" || l.sign_x === null) continue;
       const rows = out.get(l.tid);
       if (rows) rows.push(l);
       else out.set(l.tid, [l]);

@@ -2,21 +2,25 @@
 // The photo at its source, loaded in the visitor's browser when asked for (or when small, as it scrolls into view),
 // checked against the photo the model read, with sign positions, line traces and face boxes drawn over it
 // (src/client/photo.ts). Each layer has its own switch, remembered across pages.
+import type { Line } from "../lib/release/model";
 import type { TabletRow } from "../lib/release/types";
 import { bytes } from "../lib/format";
 
 interface Props {
   row: TabletRow;
+  lines: Line[];
 }
-const { row } = Astro.props;
+const { row, lines } = Astro.props;
+const calibrated = lines.some((line) => line.frame === "photo");
+const raw = lines.some((line) => line.frame === "raw");
+const unknown = lines.some((line) => line.frame === "unknown");
 if (!row.photo_url || row.photo_read_width === null || row.photo_read_height === null) {
   throw new Error(`${row.id}: a read tablet without its photo URL or read size`);
 }
 const source = row.photo_source ?? new URL(row.photo_url).hostname;
 const size = row.photo_bytes === null ? "size not recorded" : bytes(row.photo_bytes);
 const layers = [
-  ["dots", "Sign positions"],
-  ["paths", "Line traces"],
+  ...(calibrated ? [["dots", "Sign positions"], ["paths", "Line traces"]] : []),
   ...(row.faces?.length ? [["faces", "Face boxes"]] : []),
 ];
 ---
@@ -46,6 +50,9 @@ const layers = [
     </div>
   </div>
   <figcaption class="mt-1 text-sm">
+    {calibrated && <p>Dots estimate sign positions from calibrated readings. Check them against the photo.</p>}
+    {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
+    {unknown && <p>This release does not identify calibrated signs. Sign positions are hidden.</p>}
     <p data-photo-status aria-live="polite"></p>
     <p class="text-muted">{row.photo_credit ?? `Photo: ${source}`}. {row.photo_page_url && <a href={row.photo_page_url}>Photo page</a>}</p>
   </figcaption>
