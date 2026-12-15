@@ -51,7 +51,7 @@ export function checkMessage(c: PhotoCheck, rec: PhotoRecord): string {
   if (c.ok) {
     return c.how === "sha256"
       ? "The photo the model read: SHA-256 checked."
-      : `The photo the model read: size checked (${w}×${h} px).`;
+      : `Photo size checked (${w}×${h} px).`;
   }
   if (c.why === "not-loaded") return "The photo did not load.";
   return c.why === "sha256"

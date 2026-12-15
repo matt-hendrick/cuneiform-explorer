@@ -43,30 +43,68 @@ const layers = [
       {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
     </fieldset>
   </div>
+  <div data-tools class="mb-2 flex flex-wrap items-center gap-1 text-sm" hidden>
+    <button type="button" data-out aria-label="Zoom out">−</button>
+    <button type="button" data-in aria-label="Zoom in">+</button>
+    <button type="button" data-fit>Full photo</button>
+    <span data-lines hidden>
+      <button type="button" data-prev aria-label="Previous linked line">↑</button>
+      <button type="button" data-strip>Line strip</button>
+      <button type="button" data-next aria-label="Next linked line">↓</button>
+    </span>
+    <button type="button" data-to-text hidden>Show text</button>
+  </div>
   <div class="stage relative bg-shade" style={`--ar: ${row.photo_read_width / row.photo_read_height}`}>
     <div class="p-4">
       <button type="button" class="border border-ink bg-white px-3 py-1" data-load-photo>Load photo</button>
       <span class="ml-2 text-sm text-muted">{source}, {size}</span>
     </div>
   </div>
+  <p data-selection class="mt-2 text-sm font-semibold" aria-live="polite"></p>
   <figcaption class="mt-1 text-sm">
-    {calibrated && <p>Dots estimate sign positions from calibrated readings. Check them against the photo.</p>}
+    {calibrated && <p data-help>Dots estimate sign positions from calibrated readings. Choose a dot, word or underlined line number to inspect it.</p>}
+    {!calibrated && !raw && !unknown && <p>No sign positions are available for this tablet.</p>}
     {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
-    {unknown && <p>This release does not identify calibrated signs. Sign positions are hidden.</p>}
+    {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
     <p data-photo-status aria-live="polite"></p>
     <p class="text-muted">{row.photo_credit ?? `Photo: ${source}`}. {row.photo_page_url && <a href={row.photo_page_url}>Photo page</a>}</p>
   </figcaption>
 </figure>
 
 <style>
+  [data-tools][hidden], [data-layers][hidden],
+  [data-photo]:not([data-linked]) [data-help] { display: none; }
+  [data-lines]:not([hidden]) { display: inline-flex; gap: 0.2rem; }
+  [data-tools] button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--color-rule);
+    cursor: pointer;
+  }
+  [data-tools] button:hover {
+    background: var(--color-shade);
+  }
+  [data-tools] button:disabled { color: var(--color-muted); cursor: default; }
   /* Once loading starts, the photo's box: as wide as the column, but never taller than the window. */
   .stage[data-sized] {
-    width: min(100%, calc((100vh - 7rem) * var(--ar)));
+    width: min(100%, calc(64vh * var(--ar)));
   }
-  .stage[data-sized] > div {
+  .stage[data-sized]:not([data-ready]) > div {
     position: absolute;
     inset: 0 0 auto 0;
   }
+  .stage[data-ready] {
+    overflow: auto;
+    scrollbar-width: thin;
+    display: grid;
+    align-items: safe center;
+    user-select: none;
+  }
+  .stage[data-zoom] { cursor: grab; }
+  .stage[data-zoom]:active { cursor: grabbing; }
+  .stage :global(.plane) { position: relative; margin: auto; }
+  .stage :global(.dot), .stage :global(.path) { cursor: pointer; }
   .stage :global(img),
   .stage :global(svg) {
     position: absolute;
@@ -81,6 +119,7 @@ const layers = [
   .stage :global(.dot) {
     stroke: #fff;
     stroke-width: 1;
+    r: calc(var(--radius) * 1px);
     vector-effect: non-scaling-stroke;
   }
   .stage :global(.path) {

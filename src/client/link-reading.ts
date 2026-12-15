@@ -1,0 +1,108 @@
+import { select } from "./highlight";
+import type { photoView, Region } from "./photo-view";
+
+// Bounds in source pixels. Use the positions as supplied, including vertical
+// traces. Padding on both axes keeps adjacent clay visible around the line.
+function bounds(dots: SVGCircleElement[], [w, h]: [number, number]): Region | undefined {
+  const points = dots.map((d) => [d.cx.baseVal.value, d.cy.baseVal.value] as const)
+    .filter(([x, y]) => x >= 0 && x <= w && y >= 0 && y <= h);
+  if (!points.length) return;
+  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+  const left = Math.min(...xs), top = Math.min(...ys);
+  const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+  const step = Math.hypot(width, height) / Math.max(points.length - 1, 1);
+  const padding = Math.max(Math.min(w, h) / 20, Math.min(1.6 * step, Math.min(w, h) / 5));
+  return { x: left + width / 2, y: top + height / 2, width: width + 2 * padding, height: height + 2 * padding };
+}
+
+export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>, natural: [number, number]) {
+  const text = document.querySelector<HTMLElement>("[data-tablet-text]")!;
+  const summary = fig.querySelector<HTMLElement>("[data-selection]")!;
+  const toText = fig.querySelector<HTMLButtonElement>("[data-to-text]")!;
+  const regions = new Map<HTMLElement, Region>();
+  for (const row of text.querySelectorAll<HTMLElement>('.line[data-frame="photo"]')) {
+    const dots = view.plane.querySelectorAll<SVGCircleElement>(`.dot[data-line="${row.dataset.line}"]`);
+    const region = bounds([...dots], natural);
+    if (!region) continue;
+    regions.set(row, region);
+    row.dataset.linked = "";
+    const label = row.querySelector<HTMLButtonElement>("[data-line-label]")!;
+    label.disabled = false;
+    label.ariaLabel = `Inspect ${row.closest("section")!.ariaLabel}, line ${label.textContent.trim()}`;
+  }
+  if (!regions.size) return;
+  fig.dataset.linked = "";
+
+  const rows = [...regions.keys()];
+  const prev = fig.querySelector<HTMLButtonElement>("[data-prev]")!;
+  const next = fig.querySelector<HTMLButtonElement>("[data-next]")!;
+  const strip = fig.querySelector<HTMLButtonElement>("[data-strip]")!;
+  fig.querySelector<HTMLElement>("[data-lines]")!.hidden = false;
+  prev.disabled = true;
+  let current = -1;
+  prev.onclick = () => inspect(rows[current - 1]!, null, "controls");
+  next.onclick = () => inspect(rows[current + 1]!, null, "controls");
+  strip.onclick = () => inspect(rows[Math.max(0, current)]!, null, "controls");
+
+  function inspect(row: HTMLElement, signs: number[] | null, source: "mark" | "text" | "controls") {
+    const region = regions.get(row);
+    if (!region) return;
+    current = rows.indexOf(row);
+    const end = (current === 0 && document.activeElement === prev) ||
+      (current === rows.length - 1 && document.activeElement === next);
+    if (end) strip.focus();
+    prev.disabled = current === 0;
+    next.disabled = current === rows.length - 1;
+    const label = row.querySelector<HTMLElement>("[data-line-label]")!;
+    const word = signs && row.querySelector<HTMLElement>(`.sign[data-i="${signs[0]}"]`)?.closest<HTMLElement>(".tok");
+    const target = word || label;
+    select(Number(row.dataset.line), signs);
+    const names = [...row.querySelectorAll(signs ? ".sign.lit" : ".sign")].map((s) => s.textContent).join(" ");
+    summary.textContent = `${row.closest("section")!.ariaLabel} · ${label.textContent.trim()}${names ? " · " + names : ""}`;
+    view.select(region, source !== "mark");
+    toText.hidden = false;
+    function showText() {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
+      select(Number(row.dataset.line), signs);
+    }
+    toText.onclick = showText;
+    if (source === "mark") showText();
+    else if (source === "text" && window.innerWidth < 1024) {
+      fig.querySelector<HTMLElement>(".stage")!.focus({ preventScroll: true });
+      fig.scrollIntoView({ block: "start" });
+    }
+  }
+
+  view.plane.addEventListener("click", (event) => {
+    const mark = (event.target as Element).closest<SVGElement>(".dot, .path");
+    if (!mark) return;
+    const row = document.getElementById(`line-${mark.dataset.line}`)!;
+    inspect(row, mark.dataset.i === undefined ? null : [Number(mark.dataset.i)], "mark");
+  });
+  function activate(target: Element) {
+    const row = target.closest<HTMLElement>(".line[data-linked]");
+    if (!row) return;
+    const sign = target.closest<HTMLElement>(".sign");
+    const tok = target.closest<HTMLElement>(".tok");
+    if (tok) inspect(row, sign ? [Number(sign.dataset.i)] : tok.dataset.signs!.split(",").map(Number), "text");
+    else if (target.closest("[data-line-label]")) inspect(row, null, "text");
+  }
+  text.addEventListener("click", (e) => {
+    if (window.getSelection()?.isCollapsed) activate(e.target as Element);
+  });
+  text.addEventListener("keydown", (e) => {
+    const target = e.target as HTMLElement;
+    if ((e.key === "Enter" || e.key === " ") && target.matches(".line[data-linked] .tok")) {
+      e.preventDefault();
+      activate(target);
+    }
+    if (target.matches("[data-line-label]") && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const labels = [...text.querySelectorAll<HTMLButtonElement>("[data-line-label]:enabled")];
+      const next = labels[labels.indexOf(target as HTMLButtonElement) + (e.key === "ArrowDown" ? 1 : -1)];
+      next?.focus();
+      if (next) activate(next);
+    }
+  });
+}

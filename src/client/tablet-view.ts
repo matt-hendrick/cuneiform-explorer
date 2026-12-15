@@ -52,7 +52,11 @@ export function initTabletView(): void {
   );
   root.addEventListener("focusin", (e) => {
     const tok = (e.target as HTMLElement).closest<HTMLElement>(".tok");
-    if (tok) lightToken(tok);
+    if (tok) {
+      root.querySelector<HTMLElement>('.tok[tabindex="0"]')?.setAttribute("tabindex", "-1");
+      tok.tabIndex = 0;
+      lightToken(tok);
+    }
   });
   root.addEventListener("focusout", clear);
   root.addEventListener("pointerover", (e) => {
@@ -74,4 +78,3 @@ export function initTabletView(): void {
   });
   roving(root);
 }
-

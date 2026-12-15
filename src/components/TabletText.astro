@@ -31,10 +31,10 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
         <h3 class="mt-4 text-sm font-semibold first:mt-0">{s.name}{multiColumn && `, column ${s.column}`}</h3>
         <ol class="lines">
           {s.lines.map((l) => (
-            <li id={`line-${l.line}`} class="line" data-line={l.line}>
-              <span class="label mono" data-line-label title={`mean chance right ${pct(l.p, 0)}`}>
+            <li id={`line-${l.line}`} class="line" data-line={l.line} data-frame={l.frame}>
+              <button type="button" disabled class="label mono" data-line-label title={`mean chance right ${pct(l.p, 0)}`}>
                 {SHORT[l.surface] ?? l.surface} {l.label}
-              </span>
+              </button>
               <span class="toks">
                 {l.tokens.map((t, k) => {
                   const names = t.signs.map((i) => signName(l.signs[i]!)).join(" ");
@@ -91,7 +91,20 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
     color: var(--color-muted);
     padding-top: 0.15rem;
     white-space: nowrap;
+    align-self: start;
+    text-align: left;
+    min-height: 1.8rem;
   }
+  .label:enabled {
+    color: var(--color-link);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .line[data-selected] {
+    box-shadow: -3px 0 var(--color-link);
+    background: var(--color-shade);
+  }
+  .line[data-linked] .tok { cursor: pointer; }
   .toks {
     display: flex;
     flex-wrap: wrap;
@@ -125,7 +138,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
     display: flex;
     gap: 0.15rem;
   }
-  .tok.lit .sign {
+  .tok.lit .sign.lit {
     outline: 2px solid var(--color-ink);
   }
   .tok.lit .reading {

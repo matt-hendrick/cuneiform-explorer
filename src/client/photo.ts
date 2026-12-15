@@ -2,6 +2,8 @@
 // the model read (src/lib/photo-check.ts), and draws the sign positions over it.
 import { checkMessage, checksBytes, photoCheck, type PhotoRecord } from "../lib/photo-check";
 import { confidenceClass } from "../lib/confidence";
+import { photoView } from "./photo-view";
+import { linkReading } from "./link-reading";
 import { clear, light } from "./highlight";
 import { traceRuns, traceScale } from "../lib/trace";
 
@@ -88,21 +90,35 @@ async function load(fig: HTMLElement): Promise<void> {
     await img.decode();
   } catch {
     fig.dataset.state = "failed";
+    stage.style.aspectRatio = "";
+    delete stage.dataset.sized;
+    stage.querySelector<HTMLButtonElement>("[data-load-photo]")!.disabled = false;
     status.textContent = "The photo did not load from its source.";
     return;
   }
-  stage.replaceChildren(img);
   const natural: [number, number] = [img.naturalWidth, img.naturalHeight];
   stage.style.aspectRatio = `${natural[0]} / ${natural[1]}`;
   stage.style.setProperty("--ar", String(natural[0] / natural[1]));
   const check = photoCheck(rec, natural, sha);
   status.textContent = checkMessage(check, rec);
   fig.dataset.state = check.ok ? "checked" : "changed";
-  if (!check.ok) return;
-  const res = await fetch(fig.dataset.positions!);
-  if (!res.ok) throw new Error(`${fig.dataset.positions}: HTTP ${res.status}`);
-  stage.append(overlay((await res.json()) as Positions, natural, check.scale));
-  applyLayers(fig);
+  const view = photoView(fig, img);
+  if (!check.ok) {
+    fig.querySelector<HTMLElement>("[data-layers]")!.hidden = true;
+    return;
+  }
+  try {
+    const res = await fetch(fig.dataset.positions!);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const svg = overlay((await res.json()) as Positions, natural, check.scale);
+    view.plane.append(svg);
+    applyLayers(fig);
+    linkReading(fig, view, natural);
+  } catch (error) {
+    view.plane.querySelector(".overlay")?.remove();
+    status.textContent += " Photo positions could not be loaded.";
+    console.error(error);
+  }
 }
 
 /** The layer switches: each hides its layer of the overlay; their state is kept for the next page. */
@@ -140,7 +156,10 @@ function initLayers(fig: HTMLElement): void {
 export function initPhoto(): void {
   document.querySelectorAll<HTMLElement>("[data-photo]").forEach((fig) => {
     initLayers(fig);
-    fig.querySelector("[data-load-photo]")?.addEventListener("click", () => void load(fig));
+    fig.querySelector("[data-load-photo]")?.addEventListener("click", () => {
+      if (fig.dataset.state === "failed") delete fig.dataset.state;
+      void load(fig);
+    });
     const size = Number(fig.dataset.bytes || NaN);
     if (size <= AUTO_LOAD_BYTES) {
       const io = new IntersectionObserver((entries) => {

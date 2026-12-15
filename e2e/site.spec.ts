@@ -60,6 +60,8 @@ test("the photo: a photo of another size is reported as changed and gets no over
   await load("100", "200");
   await expect(status).toContainText("Photo changed at the source");
   await expect(page.locator(".overlay")).toHaveCount(0);
+  await expect(fig.locator("[data-strip]")).toBeHidden();
+  await expect(page.locator("[data-line-label]:enabled")).toHaveCount(0);
 
   await page.evaluate(() => localStorage.removeItem("photo-layers"));
   await load(w!, h!);
@@ -76,6 +78,67 @@ test("the photo: a photo of another size is reported as changed and gets no over
   await page.reload();
   await expect(page.getByLabel("Sign positions")).not.toBeChecked();
 });
+
+for (const width of [375, 1366]) {
+  test(`inspection at ${width}px links a sign and a line in both directions`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 768 });
+    const href = "/tablets/P100001/";
+    const fig = page.locator("[data-photo]");
+    const source = "https://photos.invalid/p.jpg";
+    await page.route(source, (r) => r.abort());
+    await page.goto(href);
+    await expect(fig).toHaveAttribute("data-state", "failed");
+    await expect(page.locator("[data-line-label]:enabled")).toHaveCount(0);
+    await page.route(source, (r) => r.fulfill({ contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' }));
+    const line = page.locator("#line-0");
+    const label = line.locator("[data-line-label]");
+    const frame = await line.getAttribute("data-frame");
+    if (frame === "raw" || frame === "unknown") {
+      await fig.getByRole("button", { name: "Load photo" }).click();
+      await expect(fig.locator(".overlay")).toHaveCount(1);
+      await expect(fig.locator(".dot, .path")).toHaveCount(0);
+      await expect(label).toBeDisabled();
+      await expect(fig.locator("[data-strip]")).toBeHidden();
+      return;
+    }
+    // Space the synthetic signs far enough apart for distinct pointer targets.
+    await page.route("**/data/tablets/P100001.json", (r) => r.fulfill({
+      json: { lines: [[0, [300, 400, 500, 600], [1200, 1200, 1200, 1200], [0.97, 0.92, 0.85, 0.7]]], faces: null },
+    }));
+    await fig.getByRole("button", { name: "Load photo" }).click();
+    await expect(label).toBeEnabled();
+    await expect(page.locator("#line-2 [data-line-label]")).toBeDisabled();
+    await fig.getByRole("button", { name: "Next linked line" }).press("Enter");
+    await expect(fig.locator("[data-selection]")).toContainText("MU UŠ SA KI");
+    await fig.getByRole("button", { name: "Show text" }).press("Enter");
+    await expect(label).toBeFocused();
+    await label.press("Enter");
+    await expect(fig.locator(".dot.lit")).toHaveCount(4);
+    const stage = fig.locator(".stage");
+    await expect(stage).toHaveAttribute("data-zoom", "");
+    const dot = fig.locator('.dot[data-i="2"]');
+    await expect(dot).toBeInViewport();
+    await dot.click();
+    const word = line.locator(".tok").nth(1);
+    await expect(word).toBeFocused();
+    await expect(word.locator(".sign.lit")).toHaveText("SA");
+    await word.press("Enter");
+    await expect(fig.locator(".dot.lit")).toHaveCount(2);
+    await fig.getByRole("button", { name: "Zoom in" }).click();
+    await expect(dot).toBeInViewport();
+    expect(await stage.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    const before = await stage.evaluate((el) => el.scrollLeft);
+    await stage.press("ArrowRight");
+    await expect.poll(() => stage.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
+    await fig.getByRole("button", { name: "Full photo" }).click();
+    await expect(stage).not.toHaveAttribute("data-zoom", "");
+    await expect(fig.locator("img")).toBeInViewport({ ratio: 0.99 });
+    await expect(fig.locator("[data-selection]")).toContainText("UŠ SA");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await noViolations(page);
+  });
+}
 
 test("search: signs, an unknown sign, and a link from a result to its tablet", async ({ page }) => {
   await page.goto("/search/");
