@@ -105,8 +105,33 @@ export interface DraftLine {
 /** drafts/<chunk>.json: the drafted tablets of a chunk, by tid. */
 export type DraftChunk = Record<string, { id: string; lines: DraftLine[] }>;
 
-/** edited-lines/<chunk>.json: per edited text, its lines in order as [surface, column, label, signs]. */
-export type EditedLinesChunk = Record<string, [string, string, string, number][]>;
+/** Each edited line has its surface, column, label, visible count, then a bit
+ * per index slot indicating whether a pair of adjacent signs starts there.
+ * Keep 30 bits per integer so even a full word fits a small positive integer. */
+export type EditedLine = [string, string, string, number, number, ...number[]];
+export type EditedLinesChunk = Record<string, EditedLine[]>;
+
+const PAIR_BITS = 30;
+const pairWord = (slot: number) => 4 + Math.floor(slot / PAIR_BITS);
+const pairBit = (slot: number) => 1 << (slot % PAIR_BITS);
+
+export function addEditedPair(line: EditedLine, slot: number) {
+  const word = pairWord(slot);
+  while (line.length <= word) line.push(0);
+  line[word] = Number(line[word]) | pairBit(slot);
+}
+
+/** Every slot in a sequence of two or more signs must be visible. The union
+ * of pair postings proves this exactly when no adjacent pair is missing. */
+export function coversEditedSpan(line: EditedLine, start: number, length: number): boolean {
+  if (line.length < 5) throw new Error("Edited line lacks pair coverage");
+  if (start < 0 || length < 2) return false;
+  for (let slot = start; slot < start + length - 1; slot++) {
+    const word = line[pairWord(slot)];
+    if (typeof word !== "number" || !(word & pairBit(slot))) return false;
+  }
+  return true;
+}
 
 /** words/<shard>.json: per normalised reading, its places as [tid, line, word, first sign, signs]. */
 export type WordShard = Record<string, [number, number, number, number, number][]>;

@@ -195,16 +195,19 @@ The search runs in the browser over static files; nothing runs on a server.
   numbers' three-character runs (FNV-1a); a number query fetches the smallest shard of its own runs (the catalog
   counts each shard's texts) and checks each text in it. A number query needs three characters.
 - `data/search/drafts/<k>.json`: the read tablets' lines with column, inclusion flag and per-sign chance, in chunks of 64 tablets.
-- `data/search/edited-lines/<k>.json`: edited lines' sign counts, for checking wildcards at a line's edge, in
-  chunks of 128 tids.
+- `data/search/edited-lines/<k>.json`: edited line references, visible sign counts and the positions of adjacent
+  sign pairs, in chunks of 128 tids. Each integer after the count records 30 pair starts as bits, lowest slot first.
 - `data/search/words/<x>.json`: 16 shards of word readings with their spans.
 - `data/search/facts.json`, `signs.json`: fact values and the sign names the query box accepts.
 
-Sign queries: sign names in a row (`MU UŠ SA` or `MU USZ SA`; case does not matter), `*` for any one sign,
+Sign queries: sign names in a row (`MU UŠ SA` or `MU USZ SA`; case does not matter), `*` for one visible sign,
 commas between sequences that must share a line or a text. Each sequence needs two named signs in a row, because
 the index holds pairs and triples; a lone sign between wildcards is checked on the read tablets only, and the page
 says so. Candidates come from the shards; with a wildcard or a "lowest chance right" floor, read tablets are then
-checked sign by sign against the query and the floor, edited texts by the alignment of their postings. Word queries match consecutive word
+checked sign by sign against the query and the floor, edited texts by the alignment of their postings.
+For an edited wildcard match, every adjacent pair across the entire span must occur in the pair index.
+This covers leading, trailing and interior wildcards without crossing gaps. An edition's index slots
+include gaps, so the visible sign count cannot supply the last slot. Word queries match consecutive word
 readings on one line of a read tablet; number queries match P-numbers, museum numbers and eBL numbers. Results mix
 both kinds, read tablets first; an edited text links to its CDLI or eBL page.
 

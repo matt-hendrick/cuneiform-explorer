@@ -40,7 +40,7 @@ const signNames = () => (names ??= getJson<string[]>("/data/search/signs.json"))
 const signKeys = () => (keys ??= signNames().then((n) => new SignKeys(n)));
 
 const HELP: Record<string, [string, string]> = {
-  signs: ["Sign names", "* any one sign; a comma starts another sequence; š or sz, ₂ or 2."],
+  signs: ["Sign names", "* one visible sign, never a gap; a comma starts another sequence; š or sz, ₂ or 2."],
   words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line, on tablets read here."],
   ids: ["Number", "P-number, museum number or eBL number: P105641, CBS 11188, BM.130101."],
 };
@@ -164,7 +164,7 @@ async function renderPage(results: Result[], page: number, cat: Catalog, list: H
             h("a", { href: `/tablets/${id}/#line-${hit.line}`, className: "mono inline-block min-h-6 w-12 shrink-0 text-xs leading-6" }, `${d.surface[0]} ${d.label}`),
             signsView(d.signs, d.p, hit.start, hit.length)));
         } else if (e) {
-          hits.append(h("li", { className: "mono text-xs text-muted" }, `${e[0][0]} ${e[1] !== "0" ? `${e[1]} ` : ""}${e[2]}, sign ${hit.start + 1}`));
+          hits.append(h("li", { className: "mono text-xs text-muted" }, `${e[0][0]} ${e[1] !== "0" ? `${e[1]} ` : ""}${e[2]}, index slot ${hit.start + 1}`));
         }
       }
       if (r.hits.length > 3) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - 3} more`));

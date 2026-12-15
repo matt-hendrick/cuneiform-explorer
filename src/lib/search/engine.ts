@@ -4,13 +4,13 @@
 // Sign sequences: the pair and triple shards give the places where every run of two or more named signs of a
 // sequence stands at the right offsets. On drafts, a candidate of a sequence with a `*` or under a confidence floor is
 // then checked against the drafted line itself: each named sign, each `*` (one sign, inside the line) and the floor. Edited texts carry no text in the
-// release, only their n-gram postings and line lengths: a candidate is kept when its runs line up and the sequence
-// fits inside the line. A named sign standing alone between wildcards cannot be checked on an edited text, so such a
+// release, only their n-gram postings and line metadata. Wildcards must stay within one contiguous
+// run of visible signs. A named sign standing alone between wildcards cannot be checked on an edited text, so such a
 // query searches the drafts only, and the outcome says so.
 import { parseSignQuery, parseWordQuery, runs, normaliseId, type SignKeys, type Sequence } from "./query";
 import {
-  draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
-  type Catalog, type DraftChunk, type DraftLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard,
+  coversEditedSpan, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
+  type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard,
   type Names, type NamesChunk, type WordShard,
 } from "./data";
 import { shardOf, type Shard } from "../release/shards";
@@ -82,7 +82,7 @@ class Loader {
   async draftLine(tid: number, line: number): Promise<DraftLine | undefined> {
     return (await this.drafts(draftChunkOf(tid)))[String(tid)]?.lines.find((l) => l.line === line);
   }
-  async editedLine(tid: number, line: number): Promise<[string, string, string, number] | undefined> {
+  async editedLine(tid: number, line: number): Promise<EditedLine | undefined> {
     return (await this.edited(editedChunkOf(tid)))[String(tid)]?.[line];
   }
 }
@@ -117,12 +117,10 @@ async function draftKeeps(seq: Sequence, place: Place, floor: number, load: Load
   return line !== undefined && draftMatches(seq, line, place.start, floor);
 }
 
-/** An edited text's candidate: its runs line up already; a wildcard at either end must fall inside the line. */
-async function editedKeeps(seq: Sequence, place: Place, load: Loader): Promise<boolean> {
-  const edges = seq.terms[0]?.kind === "any" || seq.terms.at(-1)?.kind === "any";
-  if (!edges) return true;
+async function editedKeeps(length: number, place: Place, load: Loader): Promise<boolean> {
   const line = await load.editedLine(place.tid, place.line);
-  return line !== undefined && place.start + seq.terms.length <= line[3];
+  if (!line) throw new Error(`Missing edited line at ${place.tid}:${place.line}`);
+  return coversEditedSpan(line, place.start, length);
 }
 
 async function signHits(seqs: Sequence[], req: Request, load: Loader, isDraft: (tid: number) => boolean, notes: string[]) {
@@ -133,12 +131,12 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, isDraft: (
   const per: Place[][] = [];
   for (const seq of seqs) {
     // With no wildcard and no floor, the runs lining up is the whole match: the drafted line need not be fetched.
-    const exact = req.floor === 0 && seq.terms.every((t) => t.kind !== "any");
+    const exact = seq.terms.every((t) => t.kind !== "any");
     const kept: Place[] = [];
     for (const place of await candidates(seq, load)) {
       const ok = isDraft(place.tid)
-        ? exact || (await draftKeeps(seq, place, req.floor, load))
-        : !lonely && (await editedKeeps(seq, place, load));
+        ? (exact && req.floor === 0) || (await draftKeeps(seq, place, req.floor, load))
+        : !lonely && (exact || await editedKeeps(seq.terms.length, place, load));
       if (ok) kept.push(place);
     }
     per.push(kept);
@@ -248,7 +246,7 @@ export async function resultNames(results: Result[], source: Source): Promise<Ma
 export async function hitLines(results: Result[], cat: Catalog, source: Source) {
   const load = new Loader(source);
   const drafts = new Map<string, DraftLine>();
-  const edited = new Map<string, [string, string, string, number]>();
+  const edited = new Map<string, EditedLine>();
   for (const r of results) {
     if (!r.hits.length) continue;
     if (cat.kind[r.row] === KIND.drafted) {

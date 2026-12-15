@@ -2,7 +2,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { readRelease } from "../../src/lib/release/read";
+import { encodeShard, parseShard, type Posting } from "../../src/lib/release/shards";
+import { readRelease, type Release } from "../../src/lib/release/read";
 import {
   buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
   signNames,
@@ -13,11 +14,13 @@ import { SignKeys } from "../../src/lib/search/query";
 import { readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
 import { makeRelease } from "../fixture";
 
+let release: Release;
 let source: Source;
 let keys: SignKeys;
 
 beforeAll(async () => {
   const r = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "release-"))));
+  release = r;
   const [drafts, edited, words] = [buildDraftChunks(r), buildEditedChunks(r), await buildWordShards(r)];
   const rows = catalogRows(r);
   const ids = buildIdShards(rows);
@@ -62,6 +65,43 @@ describe("search", () => {
     expect(await tids({ text: "mu usz sa *" })).toEqual([0, 3]);
     expect(await tids({ text: "* mu usz sa" })).toEqual([4]);
     expect(await tids({ text: "* usz sa" })).toEqual([0, 1, 3, 4, 5]);
+  });
+
+  test("edited wildcards require consecutive pairs at every slot, including gaps beyond a bitset word", async () => {
+    // Pair starts at 0, 3, and 29..33. The two early pairs are separated
+    // by damage. The last six signs are visible despite a large leading gap.
+    const pairs: Record<string, Posting[]> = {};
+    for (const [pos, gram] of [[0, "MU USZ"], [3, "SA DU"], [29, "MU USZ"], [30, "USZ SA"],
+      [31, "SA DU"], [32, "DU KI"], [33, "KI LU"]] as const) {
+      (pairs[gram] ??= []).push({ tid: 3, line: 0, pos });
+    }
+    const shard = parseShard(encodeShard(2, "00", pairs), "pairs");
+    const chunks = buildEditedChunks({
+      ...release,
+      tables: { ...release.tables, "edited_lines.parquet": [
+        { tid: 3, line: 0, surface: "reverse", column: "0", label: "2", n_signs: 10 },
+      ] },
+      shards: { 2: new Map([["00", shard]]) },
+    });
+    async function starts(text: string) {
+      const result = await search(req({ text }), keys, {
+        ...source, shard: () => Promise.resolve(shard),
+        editedLines: (c) => {
+          if (!text.includes("*")) throw new Error("Exact search fetched line coverage");
+          return Promise.resolve(chunks.get(c)!);
+        },
+      });
+      if (!result.ok) throw new Error(result.error);
+      return result.results.flatMap((r) => r.hits.map((hit) => hit.start));
+    }
+    expect(await starts("MU USZ")).toEqual([0, 29]);
+    expect(await starts("MU USZ *")).toEqual([29]);
+    expect(await starts("* SA DU")).toEqual([30]);
+    expect(await starts("MU USZ * SA DU")).toEqual([]);
+    expect(await starts("MU USZ * * KI LU")).toEqual([29]);
+    expect(await starts("* * MU USZ")).toEqual([]);
+    expect(await starts("DU KI *")).toEqual([32]);
+    expect(await starts("KI LU *")).toEqual([]);
   });
 
   test("several sequences share a line, or a text", async () => {

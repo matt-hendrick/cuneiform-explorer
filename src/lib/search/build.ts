@@ -4,7 +4,7 @@ import { indexedEdition } from "../release/edition";
 import { ReleaseError } from "../release/validate";
 import { normaliseId, normaliseReading } from "./query";
 import {
-  FACETS, ID_SHARDS, KIND, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
+  FACETS, ID_SHARDS, KIND, addEditedPair, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
   type Catalog, type DraftChunk, type EditedLinesChunk, type FactsIndex, type IdShard, type Kind, type Names,
   type NamesChunk, type WordShard,
 } from "./data";
@@ -111,8 +111,21 @@ export function buildEditedChunks(r: Release): Map<number, EditedLinesChunk> {
     const c = out.get(editedChunkOf(l.tid)) ?? {};
     const lines = (c[String(l.tid)] ??= []);
     if (l.line !== lines.length) throw new ReleaseError(`edited_lines: text ${l.tid} has line ${l.line} after ${lines.length} lines`);
-    lines.push([l.surface, l.column, l.label, l.n_signs]);
+    lines.push([l.surface, l.column, l.label, l.n_signs, 0]);
     out.set(editedChunkOf(l.tid), c);
+  }
+  // n_signs excludes gaps, while posting offsets count them. Stream each
+  // gram into the line's bitset without retaining a second postings table.
+  const drafts = new Set(r.tables["tablets.parquet"].filter((t) => t.status === "drafted").map((t) => t.tid));
+  for (const shard of r.shards[2]!.values()) {
+    for (const gram of Object.keys(shard.head.grams)) {
+      for (const p of shard.postings(gram)) {
+        if (drafts.has(p.tid)) continue;
+        const line = out.get(editedChunkOf(p.tid))?.[p.tid]?.[p.line];
+        if (!line) throw new ReleaseError(`Pair posting without edited line at ${p.tid}:${p.line}`);
+        addEditedPair(line, p.pos);
+      }
+    }
   }
   return out;
 }
