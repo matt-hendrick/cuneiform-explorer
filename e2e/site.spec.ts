@@ -224,3 +224,62 @@ test("a single indexed sign compares witnesses and loads only checked photo deta
   await page.reload();
   await expect(page.locator("[data-status]")).toContainText("digest mismatch");
 });
+
+test("search strips keep matching lines in place and fetch one source photo only when asked", async ({ page }) => {
+  let photos = 0;
+  const lookups: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/data/concordance/")) lookups.push(req.url());
+  });
+  await page.route("https://photos.invalid/p.jpg", (route) => {
+    if (++photos === 1) return route.abort();
+    return route.fulfill({ contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' });
+  });
+  await page.goto("/search/?mode=signs&q=MU+USZ");
+  const results = page.locator("[data-results] > li");
+  const first = results.first();
+  await expect(first).toContainText("P100001");
+  const links = results.locator("p > a.mono");
+  const order = await links.allTextContents();
+  expect(lookups).toEqual([]);
+  await expect(results.locator("details")).toHaveCount(2);
+  await first.locator("summary").click();
+  await expect(first.locator("figure")).toHaveCount(2);
+  await expect(first.locator("figure").last()).toContainText("No distinct calibrated positions");
+  expect(photos).toBe(0);
+  const load = first.getByRole("button", { name: "Load photo" });
+  await load.click();
+  await expect(first).toContainText("did not load");
+  await expect(first.locator("canvas")).toHaveCount(0);
+  await load.click();
+  await expect(first.locator("canvas")).toHaveCount(1);
+  expect(photos).toBe(2);
+  expect(await links.allTextContents()).toEqual(order);
+  await noViolations(page);
+  const open = first.getByRole("link", { name: "Open P100001, obverse 1 on the tablet" });
+  await expect(open).toHaveAttribute("href", "/tablets/P100001/#line-0");
+  await open.click();
+  await expect(page).toHaveURL(/\/tablets\/P100001\/#line-0$/);
+});
+
+test("a late preview cannot replace a new search", async ({ page }) => {
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/data/concordance/*.json", async (route) => {
+    await hold;
+    await route.fulfill({ json: [] });
+  });
+  await page.goto("/search/?mode=signs&q=MU+USZ");
+  const pending = page.waitForRequest("**/data/concordance/*.json");
+  await page.locator("[data-results] summary").first().click();
+  await pending;
+  await page.locator("#q").fill("SZE GUR");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator("[data-results] .hit").first()).toHaveText("ŠE");
+  const done = page.waitForResponse("**/data/concordance/*.json");
+  release();
+  await done;
+  await expect(page.locator("[data-results] details[open]")).toHaveCount(0);
+  await expect(page.locator("[data-status]")).toContainText("texts");
+});

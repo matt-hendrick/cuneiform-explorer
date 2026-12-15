@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { getConcordance } from "../lib/release/concordance";
 import { getSite } from "../lib/release/model";
 import { searchFiles } from "../lib/search/files";
 import { FACETS } from "../lib/search/data";
@@ -8,6 +9,7 @@ import { CONFIDENCE_CLASSES } from "../lib/confidence";
 
 const site = await getSite();
 const files = await searchFiles();
+const { lookup } = await getConcordance();
 const cat = files.catalog;
 const facetOptions = FACETS.map((f) => {
   const counts = cat.facets[f].map(() => 0);
@@ -102,7 +104,7 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         </p>
       </div>
       <ul data-notes class="mt-1 text-sm"></ul>
-      <ol data-results></ol>
+      <ol data-results data-lookup={lookup}></ol>
       <nav data-pager aria-label="Result pages" class="mt-4 flex items-center gap-3 text-sm"></nav>
     </section>
   </div>

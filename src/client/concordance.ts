@@ -1,39 +1,17 @@
 import { detail, occurrences, type SignEntry, type Witness } from "../lib/concordance";
-import { bytes, count, pct } from "../lib/format";
-import { checkMessage } from "../lib/photo-check";
+import { count, pct } from "../lib/format";
 import { SignKeys } from "../lib/search/query";
 import { reading, signName } from "../lib/translit";
-import { loadPhoto, sha256Hex } from "./load-photo";
+import { element, link, photoControls } from "./photo-controls";
+import { asset } from "./concordance-asset";
 
 const PAGE = 12;
-
-async function asset<T>(digest: string): Promise<T> {
-  const res = await fetch(`/data/concordance/${digest}.json`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.arrayBuffer();
-  if (await sha256Hex(data) !== digest) throw new Error("Concordance digest mismatch");
-  return JSON.parse(new TextDecoder().decode(data)) as T;
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = "") {
-  return Object.assign(document.createElement(tag), { textContent: text, className });
-}
-function link(text: string, href: string) {
-  return Object.assign(element("a", text), { href });
-}
 
 function card({ id, period, provenience, photo, lines }: Witness, name: string) {
   const article = element("article", "", "text-sm");
   const title = element("h3", "", "font-semibold");
   title.append(link(id, `/tablets/${id}/`), " · ", [period, provenience].filter(Boolean).join(" · "));
-  const source = element("p", "", "text-muted");
-  source.append(photo.page ? link(photo.source, photo.page) : photo.source,
-    " · ", photo.bytes === null ? "size not recorded" : bytes(photo.bytes));
-  if (photo.credit) source.append(" · ", photo.credit);
-  const control = element("div", "", "mt-2");
-  const status = element("p", "", "text-muted");
-  status.ariaLive = "polite";
-  article.append(title, source, control, status);
+  article.append(title);
 
   const draws: ((image: HTMLImageElement) => void)[] = [];
   for (const { line, i, words } of occurrences(lines, name)) {
@@ -68,27 +46,7 @@ function card({ id, period, provenience, photo, lines }: Witness, name: string) 
       figure.append(canvas);
     });
   }
-  if (draws.length) {
-    const button = element("button", "Load photo", "border border-muted px-3 py-1");
-    button.type = "button";
-    button.onclick = async () => {
-      button.disabled = true;
-      status.textContent = "Loading photo…";
-      try {
-        const { img, check } = await loadPhoto(photo.url, photo);
-        status.textContent = checkMessage(check, photo);
-        if (check.ok) {
-          for (const draw of draws) draw(img);
-          status.append(" Estimated position at centre.");
-        }
-        button.remove();
-      } catch {
-        button.disabled = false;
-        status.textContent = "The photo did not load from its source.";
-      }
-    };
-    control.append(button);
-  }
+  title.after(...photoControls(photo, draws, "Estimated position at centre."));
   return article;
 }
 

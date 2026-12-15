@@ -3,7 +3,7 @@
 import { signName } from "../lib/translit";
 import { search, hitLines, resultNames, type Request, type Result, type Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
-import { FACETS, KIND, readCatalog, type Catalog, type CatalogFile } from "../lib/search/data";
+import { FACETS, KIND, readCatalog, type Catalog, type CatalogFile, type DraftLine } from "../lib/search/data";
 import { parseShard } from "../lib/release/shards";
 import { confidenceClass } from "../lib/confidence";
 
@@ -113,11 +113,31 @@ function signsView(signs: string[], p: number[] | null, start: number, length: n
   return box;
 }
 
+function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts: Map<string, DraftLine>, lookup: string) {
+  if (!result.hits.length) return;
+  const panel = h("details", { className: "mt-1 text-sm" },
+    h("summary", { className: "cursor-pointer text-link" }, "Photo strips"));
+  const content = h("div", { className: "mt-2 border-l-2 border-rule pl-3" });
+  panel.append(content);
+  panel.ontoggle = async () => {
+    if (!panel.open) return;
+    panel.ontoggle = null;
+    content.textContent = "Checking line positions…";
+    try {
+      const { showStrips } = await import("./search-strips");
+      if (panel.isConnected) await showStrips(content, lookup, id, result, drafts);
+    } catch (error) {
+      content.textContent = `Photo strips unavailable: ${(error as Error).message}`;
+    }
+  };
+  item.append(panel);
+}
+
 /** Shows a page of RESULTS in LIST, unless a newer search has started meanwhile (STALE). */
 async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement, stale: () => boolean): Promise<void> {
   const shown = results.slice(page * PAGE, (page + 1) * PAGE);
   const [lines, names] = await Promise.all([
-    hitLines(shown.map((r) => ({ ...r, hits: r.hits.slice(0, 3) })), cat, source),
+    hitLines(shown.map((r) => cat.kind[r.row] === KIND.drafted ? r : { ...r, hits: r.hits.slice(0, 3) }), cat, source),
     resultNames(shown, source),
   ]);
   if (stale()) return;
@@ -148,7 +168,9 @@ async function renderPage(results: Result[], page: number, cat: Catalog, list: H
         }
       }
       if (r.hits.length > 3) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - 3} more`));
-      return h("li", { className: "border-b border-rule py-2" }, head, hits);
+      const item = h("li", { className: "border-b border-rule py-2" }, head, hits);
+      if (drafted) appendPhotoStrips(item, id, r, lines.drafts, list.dataset.lookup!);
+      return item;
     }),
   );
 }
@@ -197,12 +219,12 @@ export function initSearch(): void {
   const go = async (push: boolean, page = 0) => {
     const req = readForm(form);
     if (push) history.pushState(null, "", `?${urlParams(form, page)}`);
+    const mine = ++run;
+    [list, notes, pager].forEach((e) => e.replaceChildren());
     if (isEmpty(req)) {
       status.textContent = "";
-      [list, notes, pager].forEach((e) => e.replaceChildren());
       return;
     }
-    const mine = ++run;
     status.textContent = "Searching";
     try {
       const [cat, k] = await Promise.all([cachedSource.catalog(), signKeys()]);
@@ -220,6 +242,7 @@ export function initSearch(): void {
       if (mine !== run) return;
       renderPager(pager, out.results.length, page, (p) => void go(true, p).then(() => status.scrollIntoView({ block: "nearest" })));
     } catch (e) {
+      if (mine !== run) return;
       status.textContent = `Search failed: ${(e as Error).message}`;
     }
   };

@@ -181,6 +181,13 @@ checked sign by sign against the query and the floor, edited texts by the alignm
 readings on one line of a read tablet; number queries match P-numbers, museum numbers and eBL numbers. Results mix
 both kinds, read tablets first; an edited text links to its CDLI or eBL page.
 
+For a tablet read here with sign or word hits, open **Photo strips** to inspect every matching line.
+The disclosure fetches the tablet's concordance record through a digest-checked lookup. It shows the source
+and size before **Load photo** contacts the source. After the same photo checks as on the tablet page,
+the browser shows one strip per matching line, in photo orientation. Each strip links to the passage.
+Matches without distinct calibrated positions retain the line and link alone. The first three hits stay
+in the main list and opening strips leaves the search order unchanged.
+
 A future `signkeys` table (readings to sign names) drops in through `SignKeys` in `src/lib/search/query.ts`, whose
 constructor already takes extra keys; the query parser resolves through it.
 

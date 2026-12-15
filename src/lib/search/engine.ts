@@ -248,14 +248,18 @@ export async function hitLines(results: Result[], cat: Catalog, source: Source) 
   const drafts = new Map<string, DraftLine>();
   const edited = new Map<string, [string, string, string, number]>();
   for (const r of results) {
-    for (const h of r.hits) {
-      const key = `${r.tid}:${h.line}`;
-      if (cat.kind[r.row] === KIND.drafted) {
-        const d = await load.draftLine(r.tid, h.line);
-        if (d) drafts.set(key, d);
-      } else {
+    if (!r.hits.length) continue;
+    if (cat.kind[r.row] === KIND.drafted) {
+      // The first hit already brings every line of this tablet. Keep each matching
+      // line once, including lines beyond the first three shown in search.
+      const wanted = new Set(r.hits.map((h) => h.line));
+      const tablet = (await load.drafts(draftChunkOf(r.tid)))[r.tid];
+      if (!tablet) throw new Error(`Missing draft ${r.tid}`);
+      for (const d of tablet.lines) if (wanted.has(d.line)) drafts.set(`${r.tid}:${d.line}`, d);
+    } else {
+      for (const h of r.hits) {
         const e = await load.editedLine(r.tid, h.line);
-        if (e) edited.set(key, e);
+        if (e) edited.set(`${r.tid}:${h.line}`, e);
       }
     }
   }
