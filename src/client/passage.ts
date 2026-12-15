@@ -1,0 +1,125 @@
+import type { Witness } from "../lib/concordance";
+import { confidenceClass } from "../lib/confidence";
+import { pct } from "../lib/format";
+import { lineBounds } from "../lib/line-bounds";
+import { linkedLine } from "../lib/passages";
+import type { Line } from "../lib/release/model";
+import { reading, signName } from "../lib/translit";
+import { element, link, photoControls } from "./photo-controls";
+import { stripCanvas } from "./strip-canvas";
+
+function label(line: Line) {
+  return [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
+}
+
+function rowFor(id: string, line: Line) {
+  const row = element("div");
+  row.append(link(label(line), `/tablets/${id}/#line-${line.line}`));
+  if (!line.included) row.append(element("span", " · Below line threshold", "text-xs text-muted"));
+  if (line.tokens.some((token) => token.reading !== null)) {
+    // Leave uncovered signs visible between words, in their original order.
+    const words = line.tokens.map((t) => t.reading === null
+      ? t.signs.map((i) => signName(line.signs[i]!)).join(" ")
+      : reading(t.reading));
+    row.append(element("p", words.join(" "), "mono"));
+  }
+  const signs = element("p", "", "mt-1 flex flex-wrap gap-1");
+  line.signs.forEach((name, i) => {
+    const p = line.signP[i]!;
+    const sign = element("span", signName(name) + (line.signDoubt[i] ? "?" : ""), `sign ${confidenceClass(p).key}`);
+    sign.title = `${pct(p, 0)} chance right`;
+    signs.append(sign);
+  });
+  row.append(signs);
+  return row;
+}
+
+function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness, index: number) {
+  const line = witness.lines[index]!;
+  const { points } = line;
+  const region = line.frame === "photo" && points
+    ? lineBounds(points[0].map((x, i) => [x, points[1][i]!]), witness.photo.read)
+    : undefined;
+  const caption = region ? label(line) : "Full photo · No calibrated strip here";
+  const visual = region ? stripCanvas(img, witness.photo.read, region) : img;
+  detail.replaceChildren(visual, link(caption, `/tablets/${witness.id}/#line-${line.line}`));
+}
+
+export function passage(section: HTMLElement, witness: Witness, start: number) {
+  const { id, period, provenience, lines, photo } = witness;
+  const title = element("h2", "", "flex flex-wrap items-baseline gap-x-3 py-1");
+  title.append(link(id, `/tablets/${id}/`), element("span", [period, provenience].filter(Boolean).join(" · "), "text-sm font-normal"));
+  const source = element("div", "", "source");
+  const detail = element("div", "", "detail");
+  const controls = element("div", "", "my-2 flex flex-wrap items-center gap-2");
+  const select = element("select", "", "max-w-full border border-muted p-1");
+  select.disabled = true;
+  select.id = `start-${section.dataset.side}`;
+  const caption = element("label", "Start");
+  caption.htmlFor = select.id;
+  const note = element("strong", "", "text-xs");
+  note.ariaLive = "polite";
+  controls.append(caption, select, note);
+  const pane = element("div", "", "passage");
+  pane.tabIndex = 0;
+  pane.role = "region";
+  pane.ariaLabel = `Reading of ${id}`;
+  const rows = lines.map((line) => {
+    select.add(new Option(label(line), String(line.line)));
+    return rowFor(id, line);
+  });
+  pane.append(...rows);
+  section.replaceChildren(title, source, controls, detail, pane);
+
+  let image: HTMLImageElement | undefined;
+  let current = start;
+  source.append(...photoControls(photo, [(img) => {
+    image = img;
+    showPhoto(detail, img, witness, current);
+  }], ""));
+  function mark(index: number) {
+    rows[start]!.removeAttribute("data-start");
+    start = index;
+    select.selectedIndex = start;
+    rows[start]!.dataset.start = "";
+  }
+  function display(index: number) {
+    if (index === current) return;
+    current = index;
+    if (image) showPhoto(detail, image, witness, index);
+  }
+
+  // Ignore the scroll event produced by moving the follower. Native wheel,
+  // keyboard and touch scrolling in either pane can still lead the next move.
+  let programmed = -1;
+  function jump(index: number, message = "") {
+    note.textContent = message;
+    pane.scrollTop = rows[index]!.offsetTop;
+    programmed = pane.scrollTop;
+    display(index);
+  }
+  function reset() { jump(start); }
+  function follow(index: number, otherStart: number) {
+    const target = linkedLine(index, otherStart, start, rows.length);
+    jump(target.index, target.note);
+  }
+  function listen(onScroll: (index: number, anchor: number) => void, onStart: (line: string) => void) {
+    select.disabled = false;
+    pane.onscroll = () => {
+      if (pane.scrollTop === programmed) return;
+      programmed = -1;
+      note.textContent = "";
+      const index = Math.max(0, rows.findLastIndex((row) => row.offsetTop <= pane.scrollTop + 1));
+      display(index);
+      onScroll(index, start);
+    };
+    select.onchange = () => {
+      mark(select.selectedIndex);
+      reset();
+      onStart(select.value);
+    };
+  }
+  mark(start);
+  reset();
+  return { reset, listen, follow };
+}

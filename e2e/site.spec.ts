@@ -283,3 +283,61 @@ test("a late preview cannot replace a new search", async ({ page }) => {
   await expect(page.locator("[data-results] details[open]")).toHaveCount(0);
   await expect(page.locator("[data-status]")).toContainText("texts");
 });
+
+test("comparison keeps manual starts and labels unequal ends during linked scrolling", async ({ page }) => {
+  await page.route("https://photos.invalid/p.jpg", (r) => r.abort());
+  await page.goto("/tablets/P100001/");
+  await page.getByRole("link", { name: "Compare tablets" }).click();
+  await expect(page.locator('[name="a"]')).toHaveValue("P100001");
+  await page.locator('[name="b"]').fill("P100002");
+  await page.getByRole("button", { name: "Compare" }).click();
+  const a = page.locator('[data-side="a"]');
+  const b = page.locator('[data-side="b"]');
+  const left = a.locator(".passage");
+  const right = b.locator(".passage");
+  const top = async () => right.evaluate((el) => el.scrollTop);
+  await expect(left.locator(":scope > div")).toHaveCount(3);
+  await expect(right.locator(":scope > div")).toHaveCount(2);
+  await left.press("End");
+  await expect.poll(() => left.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await top()).toBe(0);
+  await page.getByLabel("Scroll together").check();
+  await left.press("End");
+  await expect(b).toContainText("Past last line");
+  await expect.poll(top).toBeGreaterThan(0);
+  await a.locator("select").selectOption("1");
+  await expect.poll(top).toBe(0);
+  await expect(a.locator("[data-start] a")).toHaveAttribute("href", "/tablets/P100001/#line-1");
+  await expect(page).toHaveURL(/start-a=1/);
+  await left.press("End");
+  await expect.poll(top).toBeGreaterThan(0);
+  await expect(b).not.toContainText("Past last line");
+  await page.getByRole("button", { name: "Return to starts" }).click();
+  await expect.poll(top).toBe(0);
+  await a.getByRole("button", { name: "Load photo" }).click();
+  await expect(a).toContainText("did not load");
+  await expect(right).toContainText("GUR");
+  await noViolations(page);
+});
+
+test("comparison shows the top line's strip or a labelled full photo at narrow widths", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route("https://photos.invalid/p.jpg", (r) => r.fulfill({ contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' }));
+  await page.goto("/compare/?a=P100001&b=P100002&start-b=1");
+  const a = page.locator('[data-side="a"]');
+  const b = page.locator('[data-side="b"]');
+  await expect(b.locator("select")).toHaveValue("1");
+  await expect(page.locator("canvas, .detail img")).toHaveCount(0);
+  await a.getByRole("button", { name: "Load photo" }).click();
+  await expect(a.locator("canvas")).toBeVisible();
+  await a.locator("select").selectOption("2");
+  await expect(a.locator(".detail")).toContainText("Full photo");
+  await expect(a.locator("canvas")).toHaveCount(0);
+  await expect(b.locator("select")).toHaveValue("1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.goto("/compare/?a=P100001&b=P100003");
+  await expect(b).toContainText("Choose a tablet ID");
+  await expect(a.locator(".passage")).toBeVisible();
+  await expect(page.getByLabel("Scroll together")).toBeDisabled();
+});

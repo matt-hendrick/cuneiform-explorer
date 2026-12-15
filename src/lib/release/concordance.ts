@@ -14,10 +14,12 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
     return digest;
   }
   const index = new Map<string, { keys: string[]; total: number }>();
+  const ids: [string, number][] = [];
   const chunks: Record<number, Record<number, string>> = {};
   for (const tablet of tablets) {
     const key = put(witness(tablet));
     const tid = tablet.row.tid;
+    ids.push([tablet.row.id, tid]);
     (chunks[draftChunkOf(tid)] ??= {})[tid] = key;
     for (const line of tablet.lines) for (const name of line.signs) {
       const entry = index.get(name) ?? { keys: [], total: 0 };
@@ -30,7 +32,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
   entries.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   // Search loads only the requested tablet's key chunk, never a corpus-wide witness list.
   const lookup = put(Object.fromEntries(Object.entries(chunks).map(([chunk, keys]) => [chunk, put(keys)])));
-  return { files, directory: put(entries), lookup };
+  return { files, directory: put(entries), lookup, tabletsById: put(ids) };
 }
 
 let built: Promise<ReturnType<typeof concordanceFiles>> | undefined;

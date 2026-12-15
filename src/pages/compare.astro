@@ -1,0 +1,69 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getConcordance } from "../lib/release/concordance";
+
+const { lookup, tabletsById } = await getConcordance();
+---
+
+<Layout title="Compare tablets" description="Read two photographed tablets side by side from starting lines you choose." wide>
+  <h1 class="mt-5">Compare tablets</h1>
+  <form class="my-4 flex flex-wrap items-end gap-2 text-sm" data-ids={tabletsById} data-lookup={lookup}>
+    {["a", "b"].map((side) => (
+      <label class="min-w-0 font-semibold">Tablet {side.toUpperCase()}
+        <input name={side} class="mono mt-1 block w-36 max-w-full border border-muted px-2 py-1.5 font-normal"
+          required autocomplete="off" spellcheck="false" list="tablet-ids" />
+      </label>
+    ))}
+    <datalist id="tablet-ids"></datalist>
+    <button class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
+    <a class="px-2 py-1.5" href="/search/">Find a tablet</a>
+  </form>
+  <p class="max-w-3xl text-sm text-muted">
+    Choose two IDs read here. Set each start by hand. Linked scrolling counts lines from those starts and makes no judgement about which passages correspond.
+    Photo strips show estimated line positions. A size check alone cannot confirm photo identity.
+  </p>
+  <p role="status" data-message class="mt-2 text-sm">Loading tablet IDs…</p>
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-1 py-2 text-sm">
+    <label><input data-sync type="checkbox" disabled /> Scroll together</label>
+    <button type="button" class="border border-muted px-2 py-1" data-reset disabled>Return to starts</button>
+  </div>
+  <div class="pair grid gap-4 md:grid-cols-2">
+    {["a", "b"].map((side) => (
+      <section class="min-w-0 border-t border-ink text-sm" aria-label={`Tablet ${side.toUpperCase()}`} data-side={side}>
+        <h2 class="py-2">Tablet {side.toUpperCase()}</h2>
+        <p class="text-muted">Enter a tablet ID above.</p>
+      </section>
+    ))}
+  </div>
+</Layout>
+
+<style is:global>
+  .pair { align-items: start; }
+  .pair section { overflow-wrap: anywhere; }
+  .pair .source { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; font-size: 0.85em; }
+  .pair .source > div { margin-top: 0; }
+  .pair .source button { padding: 0.15rem 0.5rem; }
+  .pair .passage {
+    position: relative;
+    overflow-y: auto;
+    overflow-anchor: none;
+    height: clamp(11rem, 47dvh, 40rem);
+    border-block: 1px solid var(--color-rule);
+    scrollbar-gutter: stable;
+  }
+  .pair .passage > div { padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--color-rule); }
+  .pair .passage > div:last-child { min-height: 100%; }
+  .pair .passage > div[data-start] { box-shadow: inset 3px 0 var(--color-link); padding-left: 0.7rem; }
+  .pair .sign { white-space: normal; }
+  .pair .detail { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85em; }
+  .pair .detail > :is(img, canvas) { object-fit: contain; max-width: 76%; max-height: 17dvh; margin: 0; }
+  @media (max-width: 767px) {
+    .pair .passage { height: max(7rem, 21dvh); }
+    .pair .detail > :is(img, canvas) { max-height: 10dvh; }
+  }
+</style>
+
+<script>
+  import { initComparison } from "../client/compare";
+  void initComparison();
+</script>

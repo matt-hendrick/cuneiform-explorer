@@ -98,6 +98,7 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
   from the word layer, ? after each sign the release marks, a header of `#` comment lines. A tablet whose words are
   withheld has none.
 - `/search/`: the search page.
+- `/compare/?a=P100001&b=P100002` opens two tablet readings by ID.
 - `/concordance/?sign=MU` compares one sign across tablets read here.
 
 ### Tablet view
@@ -140,6 +141,18 @@ check have these links. Dots are estimates, and a size check alone cannot establ
 At build time each tablet's included lines are cut into sign triples; edited texts are ranked by the sum over
 shared triples of log(N / df), N the number of edited texts and df the number holding the triple. The top five are
 listed with the number of shared triples and the score. It is a ranking of candidates.
+
+### Comparing passages
+
+Choose **Compare tablets** beside the text on a tablet page. Enter the other tablet's ID and select
+a starting line in each pane. The URL records both starts using the release's line numbers.
+Each pane scrolls independently until **Scroll together** is checked. Linked scrolling moves by
+line count from the chosen starts and reports when a passage runs out. It makes no inference about
+textual parallels. Choose a new start on either side to account for a gap.
+
+Each pane loads its photo separately on request. A checked image follows the top line as a strip
+in photo orientation, with the full photo shown where that line lacks calibrated positions.
+The readings and links to each line remain available if a source photo fails to load.
 
 ### Sign concordance
 

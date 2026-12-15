@@ -92,7 +92,10 @@ const facts = period.facts;
 
     <section class="text" aria-labelledby="text-h">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-1.5">
-        <h2 id="text-h">Text</h2>
+        <div class="flex items-baseline gap-3">
+          <h2 id="text-h">Text</h2>
+          <a class="text-sm" href={`/compare/?a=${encodeURIComponent(row.id)}`}>Compare tablets</a>
+        </div>
         <fieldset class="modes flex text-sm">
           <legend class="sr-only">Show</legend>
           {[["both", "Signs and words"], ["signs", "Signs"], ["words", "Words"]].map(([value, label]) => (
