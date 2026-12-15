@@ -174,7 +174,14 @@ export function initSearch(): void {
   const floorOut = document.querySelector<HTMLOutputElement>("[data-floor-out]")!;
   const q = form.querySelector<HTMLInputElement>("#q")!;
 
+  const compare = form.querySelector<HTMLAnchorElement>("[data-compare]")!;
+  const syncCompare = () => {
+    const term = q.value.trim();
+    compare.href = term && !/[\s,*]/.test(term) ? `/concordance/?sign=${encodeURIComponent(term)}` : "/concordance/";
+  };
+  q.addEventListener("input", syncCompare);
   const syncMode = () => {
+    syncCompare();
     const mode = (form.elements.namedItem("mode") as RadioNodeList).value;
     const [label, help] = HELP[mode]!;
     form.querySelector("[data-q-label]")!.textContent = label;

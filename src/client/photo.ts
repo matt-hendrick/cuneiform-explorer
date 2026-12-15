@@ -1,7 +1,8 @@
 // The photo panel: loads the photo from its source when asked (or when small and in view), checks it is the photo
 // the model read (src/lib/photo-check.ts), and draws the sign positions over it.
-import { checkMessage, checksBytes, photoCheck, type PhotoRecord } from "../lib/photo-check";
+import { checkMessage, type PhotoRecord } from "../lib/photo-check";
 import { confidenceClass } from "../lib/confidence";
+import { loadPhoto, sha256Hex } from "./load-photo";
 import { photoView } from "./photo-view";
 import { linkReading } from "./link-reading";
 import { clear, light, onHover } from "./highlight";
@@ -53,11 +54,6 @@ function record(fig: HTMLElement): PhotoRecord {
   };
 }
 
-async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const e = document.createElementNS(SVG, name);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
@@ -101,20 +97,9 @@ async function load(fig: HTMLElement): Promise<void> {
   stage.style.aspectRatio = `${fig.dataset.readW} / ${fig.dataset.readH}`;
   stage.dataset.sized = "";
   stage.querySelector("[data-load-photo]")?.setAttribute("disabled", "");
-  const img = new Image();
-  img.alt = "Photo of the tablet";
-  let sha: string | null = null;
+  let loaded;
   try {
-    if (checksBytes(rec)) {
-      const res = await fetch(fig.dataset.src!);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = await res.arrayBuffer();
-      sha = await sha256Hex(buf);
-      img.src = URL.createObjectURL(new Blob([buf]));
-    } else {
-      img.src = fig.dataset.src!;
-    }
-    await img.decode();
+    loaded = await loadPhoto(fig.dataset.src!, rec);
   } catch {
     fig.dataset.state = "failed";
     stage.style.aspectRatio = "";
@@ -123,10 +108,9 @@ async function load(fig: HTMLElement): Promise<void> {
     status.textContent = "The photo did not load from its source.";
     return;
   }
-  const natural: [number, number] = [img.naturalWidth, img.naturalHeight];
+  const { img, natural, check } = loaded;
   stage.style.aspectRatio = `${natural[0]} / ${natural[1]}`;
   stage.style.setProperty("--ar", String(natural[0] / natural[1]));
-  const check = photoCheck(rec, natural, sha);
   status.textContent = checkMessage(check, rec);
   fig.dataset.state = check.ok ? "checked" : "changed";
   const view = photoView(fig, img);

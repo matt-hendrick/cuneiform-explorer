@@ -1,0 +1,52 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getConcordance } from "../lib/release/concordance";
+const { directory } = await getConcordance();
+---
+
+<Layout title="Sign concordance" description="Compare occurrences of one sign in the readings and photographs of tablets." wide>
+  <p class="mt-8 text-sm"><a href="/search/">Search</a> / Signs</p>
+  <h1 class="mt-1">Sign concordance</h1>
+  <p class="mt-2 max-w-3xl">Compare a sign across tablets read here. Each match shows the sign in its line and the word it belongs to, where available.</p>
+  <form class="my-5 flex flex-wrap items-end gap-2 text-sm" role="search" data-directory={directory}>
+    <label class="font-semibold">Sign name
+      <input class="mono mt-1 block w-48 border border-muted px-2 py-1.5 font-normal" name="sign" required list="sign-options" spellcheck="false" autocomplete="off" />
+    </label>
+    <datalist id="sign-options"></datalist>
+    <button class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
+  </form>
+  <p class="text-sm text-muted" data-suggestions></p>
+  <p class="max-w-3xl text-sm text-muted">Load a photo from its source to see the area around each estimated position. A size check alone cannot confirm photo identity. Chance right refers to the reading. Lines below the release threshold are labelled.</p>
+  <div class="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
+    <h2 aria-live="polite" data-status>Loading sign names…</h2>
+    <nav aria-label="Concordance pages" class="flex gap-4 text-sm" data-pages></nav>
+  </div>
+  <div class="grid gap-x-6 md:grid-cols-2 xl:grid-cols-3" data-witnesses></div>
+</Layout>
+
+<style is:global>
+  [data-witnesses] article {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--color-rule);
+    padding: 1rem 0;
+  }
+  [data-witnesses] figure {
+    margin-top: 0.75rem;
+    border-left: 2px solid var(--color-rule);
+    padding-left: 0.75rem;
+  }
+  [data-witnesses] mark { background: var(--conf-c4-tint); color: var(--color-ink); }
+  [data-witnesses] canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2;
+    background: var(--color-shade);
+    margin-top: 0.4rem;
+  }
+</style>
+
+<script>
+  import { initConcordance } from "../client/concordance";
+  void initConcordance();
+</script>

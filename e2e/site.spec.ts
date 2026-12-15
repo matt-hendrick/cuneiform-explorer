@@ -192,3 +192,35 @@ test("number search links indexed editions to their sources", async ({ page }) =
     await expect(result.getByRole("link", { name: id, exact: true })).toHaveAttribute("href", url);
   }
 });
+
+test("a single indexed sign compares witnesses and loads only checked photo details on request", async ({ page }) => {
+  let requests = 0;
+  await page.route("https://photos.invalid/p.jpg", (r) => {
+    requests++;
+    return r.fulfill({ contentType: "image/svg+xml",
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${requests === 1 ? 1000 : 400}" height="2000"/>` });
+  });
+  await page.goto("/search/");
+  await page.locator("#q").fill("mu");
+  await page.getByRole("link", { name: "Compare one sign in photos" }).click();
+  await expect(page.locator("[data-status]")).toContainText("3 occurrences on 2 tablets");
+  const cards = page.locator("[data-witnesses] article");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first().locator("mark")).toHaveCount(2);
+  await expect(cards.first()).toContainText("Word · mu");
+  await expect(cards.first()).toContainText("Below line threshold");
+  await expect(cards.first().locator("figure a").last()).toHaveAttribute("href", "/tablets/P100001/#line-2");
+  await expect(cards.last()).toContainText("No distinct calibrated position");
+  expect(requests).toBe(0);
+  const load = page.getByRole("button", { name: "Load photo" });
+  await load.click();
+  await expect(cards.locator("canvas")).toHaveCount(1);
+  await noViolations(page);
+  await page.reload();
+  await load.click();
+  await expect(cards.first()).toContainText("Photo changed");
+  await expect(cards.locator("canvas")).toHaveCount(0);
+  await page.route("**/data/concordance/*.json", (r) => r.fulfill({ json: [] }));
+  await page.reload();
+  await expect(page.locator("[data-status]")).toContainText("digest mismatch");
+});

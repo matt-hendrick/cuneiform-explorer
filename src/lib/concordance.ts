@@ -1,0 +1,60 @@
+import type { Line, Tablet } from "./release/model";
+import type { PhotoRecord } from "./photo-check";
+
+export interface SignEntry {
+  name: string;
+  total: number;
+  key: string;
+}
+
+export interface Witness {
+  id: string;
+  period: string;
+  provenience: string | null;
+  photo: PhotoRecord & {
+    url: string;
+    source: string;
+    credit: string | null;
+    page: string | null;
+    bytes: number | null;
+  };
+  lines: Line[];
+}
+
+export function witness({ row, period, lines }: Tablet): Witness {
+  return {
+    id: row.id, period: period.period, provenience: row.provenience, lines,
+    photo: {
+      url: row.photo_url!, source: row.photo_source ?? new URL(row.photo_url!).hostname,
+      credit: row.photo_credit, page: row.photo_page_url, bytes: row.photo_bytes,
+      read: [row.photo_read_width!, row.photo_read_height!], sha256: row.photo_sha256,
+      maxSide: row.photo_max_side, cors: row.photo_cors === true,
+    },
+  };
+}
+
+// Sign ordinal, never the spelling of the word, identifies a particular occurrence.
+export function occurrences(lines: Line[], name: string) {
+  return lines.flatMap((line) => line.signs.flatMap((sign, i) => {
+    if (sign !== name) return [];
+    const words = line.tokens.filter((t) => t.signs.includes(i)).flatMap((t) => t.reading ?? []);
+    return [{ line, i, words }];
+  }));
+}
+
+// A window around a point, never a claim about sign boundaries. Keep neighbouring
+// clay visible. Check for coincident positions within the same line.
+export function detail(line: Line, i: number, [w, h]: PhotoRecord["read"]) {
+  if (!line.points || line.frame !== "photo") return null;
+  const [xs, ys] = line.points;
+  const x = xs[i]!, y = ys[i]!;
+  if (!(x >= 0 && x < w && y >= 0 && y < h)) return null;
+  const distances = xs.flatMap((u, j) => {
+    const v = ys[j]!;
+    return j !== i && u >= 0 && u < w && v >= 0 && v < h ? [Math.hypot(u - x, v - y)] : [];
+  });
+  const step = Math.min(...distances);
+  if (!Number.isFinite(step) || step < 1) return null;
+  const width = Math.min(Math.max(3 * step, Math.min(w, h) / 8), w, h * 2);
+  return { x, y, width };
+}

@@ -98,6 +98,7 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
   from the word layer, ? after each sign the release marks, a header of `#` comment lines. A tablet whose words are
   withheld has none.
 - `/search/`: the search page.
+- `/concordance/?sign=MU` compares one sign across tablets read here.
 
 ### Tablet view
 
@@ -139,6 +140,19 @@ check have these links. Dots are estimates, and a size check alone cannot establ
 At build time each tablet's included lines are cut into sign triples; edited texts are ranked by the sum over
 shared triples of log(N / df), N the number of edited texts and df the number holding the triple. The top five are
 listed with the number of shared triples and the score. It is a ranking of candidates.
+
+### Sign concordance
+
+Choose **Compare one sign in photos** in Search. The concordance groups occurrences by the released sign name
+and tablet. Repeated signs keep their line positions. Word readings provide context and never determine identity.
+The view includes all released lines on read tablets, labelling those below threshold. Each occurrence links to
+its tablet and line. Edited texts carry no corresponding photo positions in the release.
+
+The page fetches a directory of sign names, the selected sign's list of tablets and up to twelve tablet records
+at a time. Files in `data/concordance/` are addressed and checked by SHA-256. A tablet record includes only
+calibrated coordinates. Loading its source photo requires a click and uses the tablet page's photo checks.
+The browser centres a window of clay on each estimated position at a scale derived from nearby signs.
+Coincident, isolated, out-of-frame or uncalibrated positions retain the labelled line alone.
 
 ### Search
 
