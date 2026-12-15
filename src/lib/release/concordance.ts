@@ -16,12 +16,17 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
     return digest;
   }
   const index = new Map<string, { keys: string[]; total: number }>();
+  const editions: [string, string, number, string][] = [];
   const references: CollectionIndex = [];
   const ids: [string, number][] = [];
   const chunks: Record<number, Record<number, string>> = {};
   for (const tablet of tablets) {
     const record = witness(tablet);
     const key = put(record);
+    if (tablet.edition) {
+      const { atf, lines } = tablet.edition;
+      editions.push([record.id, createHash("sha256").update(atf).digest("hex"), lines, photoSource(record.photo)]);
+    }
     // A single local index lets a reader check an entire private file without
     // sending the selected identifiers to the server, even as asset requests.
     references.push([record.id, photoSource(record.photo), record.lines.map((l) => [l.line, lineReference(l)])]);
@@ -39,7 +44,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
   entries.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   // Search loads only the requested tablet's key chunk, never a corpus-wide witness list.
   const lookup = put(Object.fromEntries(Object.entries(chunks).map(([chunk, keys]) => [chunk, put(keys)])));
-  return { files, directory: put(entries), lookup, tabletsById: put(ids), references: put(references) };
+  return { files, directory: put(entries), lookup, tabletsById: put(ids), references: put(references), editions: put(editions) };
 }
 
 let built: Promise<ReturnType<typeof concordanceFiles>> | undefined;

@@ -99,6 +99,7 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
   withheld has none.
 - `/search/`: the search page.
 - `/passage/` resolves release-specific links to single lines and inclusive line ranges.
+- `/edit/?tablet=P100001` edits numbered readings in a private copy of a released C-ATF file.
 - `/collection/` builds a private research collection and previews portable JSON files.
 - `/compare/?a=P100001&b=P100002` opens two tablet readings by ID.
 - `/concordance/?sign=MU` compares one sign across tablets read here.
@@ -143,6 +144,22 @@ check have these links. Dots are estimates, and a size check alone cannot establ
 At build time each tablet's included lines are cut into sign triples; edited texts are ranked by the sum over
 shared triples of log(N / df), N the number of edited texts and df the number holding the triple. The top five are
 listed with the number of shared triples and the score. It is a ranking of candidates.
+
+### Revising ATF
+
+Choose **Edit a private copy** alongside the ATF download. The page checks the original file's
+SHA-256 and tablet ID and verifies the number of editable readings. Only the text after each
+numbered line label is editable. The editor preserves headers, surface and column boundaries,
+unread rows, line endings and unchanged readings. It makes basic structural checks on changed
+ASCII C-ATF, including paired delimiters. It cannot validate every syntax construct or sign value.
+Keep uncertainty (`?`), damage (`#`) and proposed restorations (`[...]`) explicit.
+
+Unchanged downloads reproduce the release bytes. Changed downloads add comments identifying
+the personal copy, release, original URL, SHA-256, photo source and original readings.
+**Download change record** produces a separate `cuneiform-explorer-atf-changes-1` JSON file
+with these sources and each original file row (one-based), section, line label and before/after text.
+The editor sends no revisions to the server and stores none in the browser. Download your work
+before leaving the tab.
 
 ### Private research collections
 

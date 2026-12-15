@@ -1,0 +1,74 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getConcordance } from "../lib/release/concordance";
+import { getSite } from "../lib/release/model";
+
+const { editions } = await getConcordance();
+const { info } = (await getSite()).release;
+---
+
+<Layout title="Edit a private copy" description="Revise a private copy of a C-ATF edition and download it with a record of your changes.">
+  <h1 class="mt-6">Edit a private copy</h1>
+  <p class="mt-2 max-w-3xl">Only numbered readings can be edited. Changes stay in this tab and disappear when you leave.
+    Download a copy to keep your work. Edits never enter the public reading or training data.</p>
+  <div data-edit data-editions={editions} data-release={info.release} data-site={Astro.site!.origin} class="mt-3 text-sm">
+    <p data-status role="status">Checking original ATF…</p>
+    <section data-editor hidden aria-label="Personal edition">
+      <h2 class="mt-4" data-heading></h2>
+      <p class="mt-1 wrap-anywhere text-muted" data-photo-source></p>
+      <p class="my-3 flex flex-wrap gap-x-4"><a data-tablet target="_blank" rel="noopener">Check the tablet in a new tab</a>
+        <a data-original download>Download original ATF</a></p>
+      <details>
+        <summary class="cursor-pointer text-link">Editing conventions and limits</summary>
+        <p class="mt-2 max-w-3xl">Use ASCII C-ATF. Keep <code>?</code> after a doubtful sign, <code>#</code> after a damaged sign,
+          and <code>[ ]</code> around proposed restorations. Use <code>x</code> for an unreadable sign.
+          For example, <code>mu? usz# [sa]</code> keeps all three judgements distinct.</p>
+        <p class="mt-2 max-w-3xl">The editor checks basic structure and punctuation. It cannot verify sign values or the full ATF grammar.
+          New lines, directives and changes to line labels are unsupported. Headers, comments and unread rows stay in the file.</p>
+      </details>
+      <div class="sticky top-0 z-10 my-3 flex flex-wrap items-center gap-2 border-y border-ink bg-white py-2">
+        <button type="button" data-save class="bg-ink text-white">Download ATF</button>
+        <button type="button" data-log>Download change record</button>
+        <span role="status" data-summary></span>
+      </div>
+      <p class="mb-3 text-muted">Revised ATF adds source and original-reading comments. The JSON change record lists each revision with the original and revised text.</p>
+      <div data-readings></div>
+      <details class="mt-5">
+        <summary class="cursor-pointer text-link">Original ATF with headers</summary>
+        <pre class="mono mt-2 whitespace-pre-wrap wrap-anywhere" data-raw></pre>
+      </details>
+    </section>
+  </div>
+</Layout>
+
+<style is:global>
+  [data-editor] button { border: 1px solid var(--color-muted); padding: 0.35rem 0.65rem; }
+  [data-editor] button:enabled { cursor: pointer; }
+  [data-editor] button:disabled { opacity: 0.5; }
+  [data-editor] .revision {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.35rem;
+    border-bottom: 1px solid var(--color-rule);
+    padding: 0.6rem 0;
+  }
+  [data-editor] textarea {
+    width: 100%;
+    min-height: 2.35rem;
+    padding: 0.3rem;
+    border: 1px solid var(--color-muted);
+    field-sizing: content;
+  }
+  [data-editor] textarea[aria-invalid="true"] { border-color: #a02a15; }
+  [data-editor] .revision[data-changed] { background: var(--color-shade); }
+  [data-editor] .revision button { padding: 0.1rem 0.45rem; }
+  @media (min-width: 768px) {
+    [data-editor] .revision { grid-template-columns: 3.5rem 1fr minmax(0, 1fr); gap: 0.6rem; }
+  }
+</style>
+
+<script>
+  import { initEditor } from "../client/atf-editor";
+  void initEditor();
+</script>
