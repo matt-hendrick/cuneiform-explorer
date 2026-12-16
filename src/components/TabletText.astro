@@ -33,7 +33,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
         <ol class="lines">
           {s.lines.map((l) => (
             <li id={`line-${l.line}`} class="line" data-line={l.line} data-frame={l.frame} data-count={l.signs.length} data-line-key={lineKey(l.signs)}>
-              <button type="button" disabled class="label mono" data-line-label title={`mean chance right ${pct(l.p, 0)}`}>
+              <button type="button" disabled class="label mono" data-line-label title={`${l.included ? "" : "Below line threshold. "}Mean calibrated chance right per sign ${pct(l.p, 0)}`}>
                 {SHORT[l.surface] ?? l.surface} {l.label}
               </button>
               <span class="toks">
@@ -45,7 +45,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                       role="group"
                       data-signs={t.signs.join(",")}
                       tabindex={`${l.line}:${k}` === firstKey ? 0 : -1}
-                      aria-label={`${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest chance right ${pct(lowest(l, t.signs), 0)}`}
+                      aria-label={`${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest chance right ${pct(lowest(l, t.signs), 0)}${l.included ? "" : ", below line threshold"}`}
                     >
                       {t.reading !== null && (
                         <span class:list={["reading", confidenceClass(lowest(l, t.signs)).key]}>
@@ -63,6 +63,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                   );
                 })}
               </span>
+              {!l.included && <span class="below text-xs font-semibold select-none">Below line threshold</span>}
             </li>
           ))}
         </ol>
@@ -81,9 +82,14 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
   .tablet-text .line {
     display: grid;
     grid-template-columns: 3.2rem 1fr;
-    gap: 0.5rem;
+    column-gap: 0.5rem;
     padding: 0.3rem 0;
     border-bottom: 1px solid var(--color-rule);
+  }
+  .tablet-text .below {
+    grid-column: 2;
+    margin-top: 0.15rem;
+    color: #86440c;
   }
   .tablet-text .line.lit-line {
     background: var(--color-shade);

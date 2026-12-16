@@ -7,6 +7,20 @@ test("a search hit without photo positions clears the previous strip selection",
   const link = page.locator('[data-results] a[href*="P100001/?hit="][href$="#line-2"]');
   await link.focus();
   await page.keyboard.press("Enter");
+  await expect(page.locator("#line-2").getByText("Below line threshold")).toBeVisible();
+  await expect(page.locator("#line-0")).not.toContainText("Below line threshold");
+  await page.locator("#line-1 .tok").first().press("ArrowDown");
+  await expect(page.locator("#line-2 .tok").first()).toBeFocused();
+  await expect(page.locator("#line-2 .tok").first()).toHaveAccessibleName(/below line threshold/);
+  const copy = await page.locator("[data-tablet-text]").evaluate((text) => {
+    const selection = window.getSelection()!;
+    selection.selectAllChildren(text);
+    const reading = selection.toString();
+    selection.removeAllRanges();
+    return reading;
+  });
+  expect(copy).toContain("MU");
+  expect(copy).not.toContain("Below line threshold");
   const cite = page.locator("[data-cite-passage]");
   await expect(cite).toHaveAttribute("href", /from=2&to=2&hit=/);
   await page.evaluate(() => { location.hash = "line-0"; });
