@@ -145,7 +145,7 @@ let site: Promise<Site> | undefined;
 
 /** The site of the release named by CUNEIFORM_RELEASE (astro.config.mjs has already checked it is set). */
 export function getSite(): Promise<Site> {
-  const dir = process.env.CUNEIFORM_RELEASE;
+  const dir = process.env.EXPLORER_RELEASE_DIR;
   if (!dir) throw new ReleaseError("CUNEIFORM_RELEASE is not set: point it at a release folder (see README)");
   site ??= readRelease(dir).then(buildSite);
   return site;

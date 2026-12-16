@@ -5,16 +5,19 @@ import { defineConfig } from "astro/config";
 import { loadEnv } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import sitemap from "@astrojs/sitemap";
+import { devRelease } from "./scripts/dev-release.mjs";
 import { linkCheck } from "./scripts/check-links.mjs";
 
 // The two settings the site cannot guess, from the environment or .env (see .env.example). A missing one stops the
 // build here, before any page is made.
-const env = { ...loadEnv(process.env.NODE_ENV ?? "production", process.cwd(), ""), ...process.env };
+const mode = process.env.NODE_ENV ?? "production";
+const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
 const release = env.CUNEIFORM_RELEASE;
 if (!release) throw new Error("CUNEIFORM_RELEASE is not set: point it at a release folder (see README, .env.example)");
 if (!existsSync(join(release, "release.json"))) throw new Error(`CUNEIFORM_RELEASE=${release} holds no release.json`);
 if (!env.SITE_URL) throw new Error("SITE_URL is not set: the origin the site is served from (see README, .env.example)");
-process.env.CUNEIFORM_RELEASE = release;
+// Keep the original environment intact so a change in .env remains observable.
+process.env.EXPLORER_RELEASE_DIR = release;
 
 export default defineConfig({
   site: env.SITE_URL,
@@ -22,7 +25,7 @@ export default defineConfig({
   trailingSlash: "always",
   build: { format: "directory" },
   devToolbar: { enabled: false },
-  integrations: [sitemap(), linkCheck()],
+  integrations: [sitemap(), linkCheck(), devRelease(release, mode)],
   vite: {
     plugins: [tailwindcss()],
   },

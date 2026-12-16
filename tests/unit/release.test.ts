@@ -1,7 +1,8 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { releaseChanged } from "../../scripts/dev-release.mjs";
 import { LEGACY_FORMAT } from "../../src/lib/release/types";
 import { readRelease } from "../../src/lib/release/read";
 import { buildSite } from "../../src/lib/release/model";
@@ -10,9 +11,35 @@ import { makeRelease, type Parts } from "../fixture";
 
 const fresh = (edit?: (p: Parts) => void) => makeRelease(mkdtempSync(join(tmpdir(), "release-")), edit);
 
+test("development notices a switched folder, a same-ID rebuild and a missing manifest", () => {
+  const dir = mkdtempSync(join(tmpdir(), "dev-release-"));
+  const path = join(dir, "release.json");
+  const manifest = (hash: string) => JSON.stringify({ release: "t0", files: { lines: { sha256: hash } } });
+  writeFileSync(path, manifest("aaa"));
+  let configured = dir;
+  const switched = releaseChanged(dir, () => configured);
+  expect(switched()).toBe(false);
+  configured = dir + "-next";
+  expect(switched()).toBe(true);
+
+  const rebuilt = releaseChanged(dir, () => dir);
+  writeFileSync(path, manifest("bbb"));
+  expect(rebuilt()).toBe(true);
+  writeFileSync(path, manifest("aaa"));
+  expect(rebuilt()).toBe(true); // A running server stays blocked until restart.
+  const missing = releaseChanged(dir, () => dir);
+  unlinkSync(path);
+  expect(missing()).toBe(true);
+});
+
 describe("readRelease", () => {
   test("reads a sound release and builds the site's view of it", async () => {
-    const site = buildSite(await readRelease(await fresh()));
+    const dir = await fresh();
+    const site = buildSite(await readRelease(dir));
+    const lines = join(dir, "lines.parquet");
+    const checked = new Uint8Array(readFileSync(lines));
+    writeFileSync(lines, "replacement");
+    expect(site.release.files.get("lines.parquet")).toEqual(checked);
     expect([...site.tablets.keys()]).toEqual(["P100001", "P100002"]);
     expect(site.withheld.map((t) => t.id)).toEqual(["P100003"]);
     const t = site.tablets.get("P100001")!;

@@ -29,6 +29,15 @@ SITE_URL=http://localhost:4321
   folder has no `release.json`.
 - `SITE_URL`: the site's origin, for canonical URLs, citation metadata and the sitemap. Required.
 
+Each footer gives the release ID and exact build time. Open **Release** for each period's reading model
+and the SHA-256 of the loaded `release.json`. To identify a static build, compare that digest with the
+manifest in the intended folder. Set `SITE_URL` to the public origin before building for publication.
+
+Development serves one snapshot, including downloads. Each request checks the configured folder and
+manifest bytes, including the listed file hashes. Changing either or losing the manifest stops requests
+with HTTP 503. Restart `npm run dev` and refresh the page after replacing a release. The server checks
+the actual data files when it loads them, not on every request.
+
 The build copies everything it needs from the release into `dist/`, so the folder is needed only to build. Tablet
 photos load from CDLI and eBL, so tablet pages need an internet connection.
 

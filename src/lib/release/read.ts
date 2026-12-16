@@ -25,7 +25,9 @@ import { schemaDifference, validator, ReleaseError } from "./validate";
 export { ReleaseError };
 
 export interface Release {
-  dir: string;
+  /** Exact input bytes, including the manifest used to validate the other files. */
+  files: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
+  manifestSha256: string;
   info: ReleaseInfo;
   tables: Tables;
   /** Shard bytes by n, then by shard name ("00" to "ff"). */
@@ -33,10 +35,11 @@ export interface Release {
   shards: Record<number, Map<string, Shard>>;
 }
 
-function readJson(path: string): unknown {
+function readJson(path: string) {
   if (!existsSync(path)) throw new ReleaseError(`${path} is missing`);
   try {
-    return JSON.parse(readFileSync(path, "utf8"));
+    const bytes = readFileSync(path);
+    return { bytes, value: JSON.parse(bytes.toString("utf8")) as unknown };
   } catch (e) {
     throw new ReleaseError(`${path} is not valid JSON: ${(e as Error).message}`);
   }
@@ -57,10 +60,8 @@ function toPlain(value: unknown, where: string): unknown {
   return value;
 }
 
-async function readTable(path: string): Promise<unknown[]> {
-  const b = readFileSync(path);
-  const file = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-  const rows = await parquetReadObjects({ file, compressors });
+async function readTable(path: string, bytes: Uint8Array<ArrayBuffer>): Promise<unknown[]> {
+  const rows = await parquetReadObjects({ file: bytes.buffer, compressors });
   return rows.map((r) => toPlain(r, path));
 }
 
@@ -76,14 +77,14 @@ function expectedFiles(info: ReleaseInfo): string[] {
 }
 
 /** Reads every file release.json lists, checking its size and SHA-256; returns the bytes by path. */
-function readListedFiles(dir: string, info: ReleaseInfo): Map<string, Uint8Array> {
+function readListedFiles(dir: string, info: ReleaseInfo, schema: Buffer<ArrayBuffer>) {
   const missing = expectedFiles(info).filter((f) => !(f in info.files));
   if (missing.length) throw new ReleaseError(`release.json does not list ${missing.slice(0, 5).join(", ")}`);
-  const out = new Map<string, Uint8Array>();
+  const out = new Map<string, Uint8Array<ArrayBuffer>>();
   for (const [rel, entry] of Object.entries(info.files)) {
     const path = join(dir, rel);
     if (!existsSync(path)) throw new ReleaseError(`${path} is listed in release.json but missing`);
-    const bytes = new Uint8Array(readFileSync(path));
+    const bytes = new Uint8Array(rel === "schema.json" ? schema : readFileSync(path));
     if (bytes.byteLength !== entry.bytes) {
       throw new ReleaseError(`${path}: ${bytes.byteLength} bytes, release.json says ${entry.bytes}`);
     }
@@ -140,8 +141,10 @@ function readShards(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchem
 
 /** Reads and checks the release in DIR. */
 export async function readRelease(dir: string): Promise<Release> {
-  const schema = readJson(join(dir, "schema.json")) as { format?: unknown; files?: Record<string, object> };
-  const raw = readJson(join(dir, "release.json")) as { format?: unknown };
+  const contractFile = readJson(join(dir, "schema.json"));
+  const schema = contractFile.value as { format?: unknown; files?: Record<string, object> };
+  const manifest = readJson(join(dir, "release.json"));
+  const raw = manifest.value as { format?: unknown };
   for (const [name, format] of [["schema.json", schema.format], ["release.json", raw.format]] as const) {
     if (format !== RELEASE_FORMAT && format !== LEGACY_FORMAT) {
       throw new ReleaseError(`${join(dir, name)}: format ${String(format)}; this site reads ${LEGACY_FORMAT} and ${RELEASE_FORMAT}`);
@@ -161,15 +164,16 @@ export async function readRelease(dir: string): Promise<Release> {
   if (info.signgrams.format !== GRAMS_FORMAT) {
     throw new ReleaseError(`release.json: signgrams format ${info.signgrams.format}; this site reads ${GRAMS_FORMAT}`);
   }
-  const bytes = readListedFiles(dir, info);
+  const bytes = readListedFiles(dir, info, contractFile.bytes);
+  bytes.set("release.json", manifest.bytes);
   const tables = {} as Record<string, unknown[]>;
   for (const file of TABLE_FILES) {
-    const rows = await readTable(join(dir, file));
+    const rows = await readTable(join(dir, file), bytes.get(file)!);
     checkRows(file, rows, files[file]!, info.files[file]!.rows);
     tables[file] = rows;
   }
   const { shardBytes, shards } = readShards(info, bytes, files[SHARD_SCHEMA_KEY]!);
-  const release: Release = { dir, info, tables: tables as unknown as Tables, shardBytes, shards };
+  const release: Release = { files: bytes, manifestSha256: sha256(manifest.bytes), info, tables: tables as unknown as Tables, shardBytes, shards };
   checkInvariants(release);
   return release;
 }
