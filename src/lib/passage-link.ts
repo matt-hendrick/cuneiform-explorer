@@ -1,3 +1,4 @@
+import { lineKey, resolveOccurrence } from "./occurrence";
 import type { Witness } from "./concordance";
 import type { Line } from "./release/model";
 import { citationText } from "./seo";
@@ -27,6 +28,26 @@ export function resolvePassage(params: URLSearchParams, identity: PassageIdentit
   return { start, end };
 }
 
+export function selectedPassage(params: URLSearchParams, identity: PassageIdentity, witness: Witness) {
+  const { id, lines } = witness;
+  const { start, end } = resolvePassage(params, identity, lines);
+  if (params.get("tablet") !== id) throw new Error("Tablet mismatch.");
+  const first = lines[start]!;
+  const match = start === end ? resolveOccurrence(params, identity, id, first.line, lineKey(first.signs), first.signs.length) : undefined;
+  if (params.has("hit") && !match) throw new Error("The cited sign range is unavailable.");
+  return { start, end, match };
+}
+
+export function comparisonPath(passage: URLSearchParams) {
+  return `/compare/?${new URLSearchParams({
+    a: passage.get("tablet")!, "start-a": passage.get("from")!, "passage-a": passage.toString(),
+  })}`;
+}
+
+export function signReference({ start, end }: { start: number; end: number }) {
+  return start + 1 === end ? `sign ${end}` : `signs ${start + 1}-${end}`;
+}
+
 export function lineReference(line: Pick<Line, "surface" | "column" | "label">) {
   return [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
 }
@@ -35,14 +56,18 @@ export function photoSource(photo: Witness["photo"]) {
   return [photo.source, photo.credit, photo.page ?? photo.url].filter(Boolean).join(", ");
 }
 
+export function readingSource(witness: Witness) {
+  return `${witness.period}. Automated reading by ${witness.model}. Photo source · ${photoSource(witness.photo)}`;
+}
+
 export function referenceCitation(id: string, span: string, source: string, release: string, date: string, url: string) {
   return citationText({
-    title: `${id}${span ? ", " + span : ""}. Photo source · ${source}`, release, date, url, identifiers: [id], sourceUrl: null,
+    title: `${id}${span ? ", " + span : ""}. ${source}`, release, date, url, identifiers: [id], sourceUrl: null,
   });
 }
 
 export function passageCitation(witness: Witness, first: Line, last: Line, release: string, date: string, url: string, position = "") {
-  const { id, photo } = witness;
+  const { id } = witness;
   const span = first.line === last.line ? lineReference(first) : `${lineReference(first)}–${lineReference(last)}`;
-  return referenceCitation(id, span + position, photoSource(photo), release, date, url);
+  return referenceCitation(id, span + position, readingSource(witness), release, date, url);
 }

@@ -250,6 +250,17 @@ function offerDownload(panel: HTMLDetailsElement, results: Result[], cat: Catalo
   }
 }
 
+function showQueryError(req: Request, keys: SignKeys, error: string, status: HTMLElement, notes: HTMLElement) {
+  const sign = req.mode === "signs" && keys.resolve(req.text);
+  if (!sign) {
+    status.textContent = error;
+    return;
+  }
+  status.replaceChildren(h("a", { href: `/concordance/?sign=${encodeURIComponent(sign)}` },
+    `Find ${signName(sign)} in the sign concordance`));
+  notes.append(h("li", {}, "The concordance searches all photo readings. It excludes edited texts and ignores search filters."));
+}
+
 export function initSearch(): void {
   const form = document.querySelector<HTMLFormElement>("#search-form")!;
   const status = document.querySelector<HTMLElement>("[data-status]")!;
@@ -306,7 +317,7 @@ export function initSearch(): void {
       if (signal.aborted) return;
       notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
       if (!out.ok) {
-        status.textContent = out.error;
+        showQueryError(req, k, out.error, status, notes);
         list.replaceChildren();
         pager.replaceChildren();
         return;

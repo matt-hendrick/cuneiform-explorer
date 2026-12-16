@@ -1,3 +1,5 @@
+import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
+import { lineReference, type PassageIdentity } from "../lib/passage-link";
 import { detail, occurrences, type SignEntry, type Witness } from "../lib/concordance";
 import { count, pct } from "../lib/format";
 import { SignKeys } from "../lib/search/query";
@@ -7,7 +9,7 @@ import { asset } from "./concordance-asset";
 
 const PAGE = 12;
 
-function card({ id, period, provenience, photo, lines }: Witness, name: string) {
+function card({ id, period, provenience, photo, lines }: Witness, name: string, identity: PassageIdentity) {
   const article = element("article", "", "text-sm");
   const title = element("h3", "", "font-semibold");
   title.append(link(id, `/tablets/${id}/`), " · ", [period, provenience].filter(Boolean).join(" · "));
@@ -16,9 +18,10 @@ function card({ id, period, provenience, photo, lines }: Witness, name: string) 
   const draws: ((image: HTMLImageElement) => void)[] = [];
   for (const { line, i, words } of occurrences(lines, name)) {
     const figure = element("figure");
-    const label = [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
+    const label = lineReference(line);
+    const hit = occurrenceKey(identity, id, lineKey(line.signs), { line: line.line, start: i, length: 1 });
     const caption = element("figcaption");
-    caption.append(link(label, `/tablets/${id}/#line-${line.line}`), ` · sign ${i + 1} · ${line.signP ? pct(line.signP[i]!, 0) + " chance right" : "confidence unavailable"}`);
+    caption.append(link(label, tabletPath(id, line.line, hit)), ` · sign ${i + 1} · ${line.signP ? pct(line.signP[i]!, 0) + " chance right" : "confidence unavailable"}`);
     if (!line.included) caption.append(element("strong", " · Below line threshold"));
     const context = element("p", "", "mono my-1");
     line.signs.forEach((value, j) => {
@@ -52,14 +55,14 @@ function card({ id, period, provenience, photo, lines }: Witness, name: string) 
 
 const url = (name: string, page = 1) => `?sign=${encodeURIComponent(name)}&page=${page}`;
 
-async function showResults(entry: SignEntry, params: URLSearchParams, status: HTMLElement) {
+async function showResults(entry: SignEntry, params: URLSearchParams, status: HTMLElement, identity: PassageIdentity) {
   const { name } = entry;
   const keys = await asset<string[]>(entry.key);
   const pages = Math.ceil(keys.length / PAGE);
   const n = Number(params.get("page"));
   const page = Number.isInteger(n) && n >= 1 && n <= pages ? n : 1;
   const results = await Promise.all(keys.slice((page - 1) * PAGE, page * PAGE).map((key) => asset<Witness>(key)));
-  document.querySelector("[data-witnesses]")!.append(...results.map((w) => card(w, name)));
+  document.querySelector("[data-witnesses]")!.append(...results.map((w) => card(w, name, identity)));
   status.textContent = `${signName(name)} · ${count(entry.total)} ${entry.total === 1 ? "occurrence" : "occurrences"} on ${count(keys.length)} ${keys.length === 1 ? "tablet" : "tablets"}`;
   if (pages > 1) {
     const pager = document.querySelector("[data-pages]")!;
@@ -95,7 +98,7 @@ export async function initConcordance() {
       status.textContent = "No such sign in the tablets read here.";
       return;
     }
-    await showResults(entry, params, status);
+    await showResults(entry, params, status, { release: form.dataset.release!, source: form.dataset.source! });
   } catch (error) {
     status.textContent = `Concordance failed: ${(error as Error).message}`;
   }

@@ -1,6 +1,6 @@
-import { lineKey, resolveOccurrence, tabletPath } from "../lib/occurrence";
+import { tabletPath } from "../lib/occurrence";
 import type { Witness } from "../lib/concordance";
-import { lineReference, passageCitation, passagePath, resolvePassage } from "../lib/passage-link";
+import { comparisonPath, lineReference, passageCitation, passagePath, selectedPassage, signReference } from "../lib/passage-link";
 import { asset, fetchWitness } from "./concordance-asset";
 import { copyButton } from "./copy";
 import { rowFor } from "./passage";
@@ -10,10 +10,12 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
   const { release, source, built, site } = root.dataset;
   const identity = { release: release!, source: source! };
   const { lines, id } = witness;
-  const { start, end } = resolvePassage(params, identity, lines);
-  const firstLine = lines[start]!;
-  const occurrence = start === end && resolveOccurrence(params, identity, id, firstLine.line, lineKey(firstLine.signs), firstLine.signs.length);
-  if (params.has("hit") && !occurrence) throw new Error("The cited sign range is unavailable.");
+  const { start, end, match: occurrence } = selectedPassage(params, identity, witness);
+  const { model, periodKey, photo } = witness;
+  root.querySelector("[data-attribution]")!.append(
+    `Automated reading by ${model} · `, link(`Release ${release}`, `/release/#model-${periodKey}`),
+    " · Photo from ", link(photo.source, photo.page ?? photo.url));
+  root.querySelector<HTMLElement>(lines[start]!.signP ? "[data-calibrated]" : "[data-uncalibrated]")!.hidden = false;
   const from = root.querySelector<HTMLSelectElement>('[name="from"]')!;
   const through = root.querySelector<HTMLSelectElement>('[name="through"]')!;
   const selected = root.querySelector<HTMLElement>("[data-lines]")!;
@@ -29,19 +31,16 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
     const b = through.selectedIndex;
     for (const option of through.options) option.disabled = option.index < a;
     const first = lines[a]!, last = lines[b]!;
-    const match = a === start && b === end && occurrence || undefined;
+    const match = a === start && b === end ? occurrence : undefined;
     const path = passagePath(identity, id, first.line, last.line, match?.key);
-    const where = match ? `, signs ${match.start + 1}-${match.end}` : "";
+    const where = match ? `, ${signReference(match)}` : "";
     const tablet = root.querySelector<HTMLAnchorElement>("[data-tablet] a")!;
     tablet.href = tabletPath(id, first.line, match?.key);
     permalink.href = new URL(path, site).href;
     citation.textContent = passageCitation(witness, first, last, identity.release, built!, permalink.href, where);
-    selected.replaceChildren(...lines.slice(a, b + 1).map((line) => rowFor(id, line)));
-    if (match) {
-      selected.querySelector("a")!.href = tablet.href;
-      const signs = selected.querySelectorAll(".sign");
-      for (const i of match.signs) signs[i]!.classList.add("outline-2", "outline-ink");
-    }
+    selected.replaceChildren(...lines.slice(a, b + 1).map((line) => rowFor(id, line, match)));
+    root.querySelector<HTMLAnchorElement>("[data-compare-passage]")!.href = comparisonPath(new URL(permalink.href).searchParams);
+    root.querySelector<HTMLAnchorElement>("[data-save-passage]")!.href = `/collection/#${path}`;
     history.replaceState(null, "", path);
   }
   from.onchange = () => {

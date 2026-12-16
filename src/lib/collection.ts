@@ -1,5 +1,5 @@
 import { resolveOccurrence } from "./occurrence";
-import { passagePath, referenceCitation, type PassageIdentity } from "./passage-link";
+import { passagePath, referenceCitation, signReference, type PassageIdentity } from "./passage-link";
 
 export type CollectionIndex = [id: string, attribution: string, lines: [line: number, label: string, signature: string, count: number][]][];
 export interface Entry extends PassageIdentity {
@@ -108,7 +108,7 @@ export function resolveEntry(cat: Catalogue, entry: Omit<Entry, "citation" | "no
     if (hit !== null) {
       const match = resolveOccurrence(new URLSearchParams({ hit }), cat, tablet, from, first[2], first[3]);
       if (!match) return null;
-      label += `, signs ${match.start + 1}-${match.end}`;
+      label += `, ${signReference(match)}`;
     }
     path = passagePath(cat, tablet, from, to, hit ?? undefined);
   }

@@ -1,6 +1,9 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { getConcordance } from "../lib/release/concordance";
+import { getSite } from "../lib/release/model";
+import { passageIdentity } from "../lib/release/passage";
+const { release, source } = passageIdentity((await getSite()).release.info);
 const { directory } = await getConcordance();
 ---
 
@@ -8,7 +11,7 @@ const { directory } = await getConcordance();
   <p class="mt-8 text-sm"><a href="/search/">Search</a> / Signs</p>
   <h1 class="mt-1">Sign concordance</h1>
   <p class="mt-2 max-w-3xl">Compare a sign across tablets read here. Each match shows the sign in its line and the word it belongs to, where available.</p>
-  <form class="my-5 flex flex-wrap items-end gap-2 text-sm" role="search" data-directory={directory}>
+  <form class="my-5 flex flex-wrap items-end gap-2 text-sm" role="search" data-directory={directory} data-release={release} data-source={source}>
     <label class="font-semibold">Sign name
       <input class="mono mt-1 block w-48 border border-muted px-2 py-1.5 font-normal" name="sign" required list="sign-options" spellcheck="false" autocomplete="off" />
     </label>

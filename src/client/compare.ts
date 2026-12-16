@@ -1,3 +1,4 @@
+import { selectedPassage } from "../lib/passage-link";
 import { asset, fetchWitness } from "./concordance-asset";
 import { passage } from "./passage";
 
@@ -5,20 +6,26 @@ type Side = "a" | "b";
 type Pane = ReturnType<typeof passage>;
 const sides = ["a", "b"] as const;
 
-async function openSide(side: Side, lookup: string, ids: Map<string, number>, params: URLSearchParams) {
+async function openSide(side: Side, form: HTMLFormElement, ids: Map<string, number>, params: URLSearchParams) {
   const section = document.querySelector<HTMLElement>(`[data-side="${side}"]`)!;
   const id = params.get(side)?.trim() ?? "";
   if (!id) return;
   try {
     const tid = ids.get(id);
     if (tid === undefined) throw new Error("Choose a tablet ID read here.");
-    const witness = await fetchWitness(lookup, tid);
+    const { lookup, source, release } = form.dataset;
+    const witness = await fetchWitness(lookup!, tid);
     if (witness.id !== id) throw new Error("Tablet mismatch");
     if (!witness.lines.length) throw new Error("No lines available.");
     const line = params.get(`start-${side}`);
     const first = line === null ? 0 : witness.lines.findIndex((l) => String(l.line) === line);
     if (first < 0) throw new Error("Unknown starting line. Submit the tablet IDs again to reset.");
-    return passage(section, witness, first);
+    const refs = params.getAll(`passage-${side}`);
+    if (refs.length > 1 || params.getAll(side).length > 1 || params.getAll(`start-${side}`).length > 1) {
+      throw new Error("Ambiguous comparison link.");
+    }
+    const selected = refs.length ? selectedPassage(new URLSearchParams(refs[0]), { source: source!, release: release! }, witness) : undefined;
+    return passage(section, witness, first, selected);
   } catch (error) {
     section.querySelector("p")!.textContent = `${id} · ${(error as Error).message}`;
     return;
@@ -61,15 +68,19 @@ export async function initComparison() {
       options.append(...entries.map(([id]) => new Option(id, id)));
     }, { once: true });
     message.textContent = "Opening readings…";
-    const panes = await Promise.all(sides.map((side) => openSide(side, form.dataset.lookup!, ids, params)));
+    const panes = await Promise.all(sides.map((side) => openSide(side, form, ids, params)));
     connect(panes, params);
     // Preserve a selected start when replacing the tablet on the other side.
     form.addEventListener("formdata", ({ formData }) => {
       sides.forEach((side, i) => {
-        const start = params.get(`start-${side}`);
-        if (panes[i] && start !== null && formData.get(side) === params.get(side)) formData.set(`start-${side}`, start);
+        if (!panes[i] || formData.get(side) !== params.get(side)) return;
+        for (const key of [`start-${side}`, `passage-${side}`]) {
+          const value = params.get(key);
+          if (value !== null) formData.set(key, value);
+        }
       });
     });
+    form.querySelector("button")!.disabled = false;
     message.textContent = "";
   } catch (error) {
     message.textContent = `Comparison unavailable: ${(error as Error).message}`;

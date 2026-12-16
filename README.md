@@ -179,7 +179,10 @@ before leaving the tab.
 ### Private research collections
 
 **My collection** opens a temporary workspace in the current tab. From a tablet page its ID is
-prefilled. Add an entire tablet, choose a range or paste a passage link. Follow saved references in
+prefilled. Add an entire tablet, choose a range or paste a passage link. **Save to my collection**
+from a passage previews the exact selection. Restore a browser copy or import a file if desired,
+then confirm with **Add passage**. If another tab holds unsaved work, paste the passage link in
+that tab instead. Follow saved references in
 new tabs to keep the workspace open. Notes are separate from published text. The page loads one
 digest-checked reference index so that importing and checking a file sends no individual lookups.
 Browser recovery starts off. **Start autosave** stores bookmarks and citations in this browser profile.
@@ -193,9 +196,10 @@ autosave. Each tab needs explicit consent to store notes. Browser data is plain 
 time can save, using Web Locks and a check for intervening edits. Other tabs can read and download.
 If local storage is denied, full, cleared or the browser cannot safely lock the copy, use file backups.
 
-**Download collection** writes UTF-8 JSON in the `cuneiform-explorer-collection-1` format. The
+**Download collection** writes UTF-8 JSON in the `cuneiform-explorer-collection-2` format. The
 `entries` array records each tablet, inclusive release line IDs (`from` and `to`, both null for a
-whole tablet), release ID, source digest, citation and plain-text note. Anyone with the file can
+whole tablet), optional sign range key (`hit`), release ID, source digest, citation and plain-text note.
+Version 1 files import with no sign range. Anyone with the file can
 read its contents. Check the download before closing the tab.
 
 Choose **Preview a file** to review changes. Import skips exact duplicates and keeps different
@@ -207,10 +211,10 @@ saved citation and note. Only links reconstructed from the current catalogue can
 
 Choose **Cite a passage** above the tablet text. The selected line or a `#line-…` fragment supplies
 the initial line, otherwise the first line opens. Choose **From** and **Through** in reading order.
-Copy the citation with its tablet ID, surface, column where applicable, line labels, photo source,
+Copy the citation with its tablet ID, surface, column where applicable, line labels, sign range where selected, period, model, photo source,
 release and URL, or copy the URL alone. Both use the configured public origin.
 
-`passagePath(identity, tablet, from, to)` in `src/lib/passage-link.ts` uses inclusive release
+`passagePath(identity, tablet, from, to, hit?)` in `src/lib/passage-link.ts` uses inclusive release
 line numbers. The build derives `passageIdentity(info)` from the release ID and SHA-256 of the
 concatenated tablet, line and word table digests in that order. A changed release, changed data
 or invalid range yields an explicit notice and a link to the tablet if still available.
@@ -218,7 +222,9 @@ Ordinary tablet fragments continue to navigate within the current reading.
 
 ### Comparing passages
 
-Choose **Compare tablets** beside the text on a tablet page. Enter the other tablet's ID and select
+Choose **Compare tablets** on a tablet or passage page. A linked passage sets the starting line
+and keeps its cited lines shaded and selected signs outlined independently of later changes to
+alignment. Enter the other tablet's ID and select
 a starting line in each pane. The URL records both starts using the release's line numbers.
 Each pane scrolls independently until **Scroll together** is checked. Linked scrolling moves by
 line count from the chosen starts and reports when a passage runs out. It makes no inference about
@@ -233,7 +239,7 @@ The readings and links to each line remain available if a source photo fails to 
 Choose **Compare one sign in photos** in Search. The concordance groups occurrences by the released sign name
 and tablet. Repeated signs keep their line positions. Word readings provide context and never determine identity.
 The view includes all released lines on read tablets, labelling those below threshold. Each occurrence links to
-its tablet and line. Edited texts carry no corresponding photo positions in the release.
+its exact sign on the tablet. Edited texts carry no corresponding photo positions in the release.
 
 The page fetches a directory of sign names, the selected sign's list of tablets and up to twelve tablet records
 at a time. Files in `data/concordance/` are addressed and checked by SHA-256. A tablet record includes only

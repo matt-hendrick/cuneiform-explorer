@@ -96,7 +96,7 @@ const facts = period.facts;
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-1.5">
         <div class="flex items-baseline gap-3">
           <h2 id="text-h">Text</h2>
-          <a class="text-sm" href={`/compare/?a=${encodeURIComponent(row.id)}`}>Compare tablets</a>
+          <a class="text-sm" data-compare-passage href={`/compare/?a=${encodeURIComponent(row.id)}`}>Compare tablets</a>
           {lines[0] && <a class="text-sm" data-cite-passage href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite a passage</a>}
         </div>
         <fieldset class="modes flex text-sm">

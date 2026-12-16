@@ -1,5 +1,6 @@
 // Lighting a line's signs at once in the text and on the photo: what the tablet view and the photo overlay share.
 
+import { comparisonPath } from "../lib/passage-link";
 import { resolveOccurrence } from "../lib/occurrence";
 
 const textLine = (line: number) => document.querySelector<HTMLElement>(`.line[data-line="${line}"]`);
@@ -90,7 +91,7 @@ export function initPassageSelection() {
     }
     // Preserve invalid line IDs so the passage resolver reports them instead of citing the first line.
     if (line !== undefined) citeLine(line);
-    else cite.href = initial;
+    else citeLine(new URL(initial).searchParams.get("from")!);
   };
   followFragment();
   window.addEventListener("hashchange", followFragment);
@@ -105,4 +106,6 @@ function citeLine(line: string, hit?: string): void {
   if (hit) url.searchParams.set("hit", hit);
   else url.searchParams.delete("hit");
   cite.href = url.href;
+  const compare = document.querySelector<HTMLAnchorElement>("[data-compare-passage]");
+  if (compare) compare.href = comparisonPath(url.searchParams);
 }

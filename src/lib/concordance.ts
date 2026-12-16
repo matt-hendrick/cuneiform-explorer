@@ -10,6 +10,8 @@ export interface SignEntry {
 export interface Witness {
   id: string;
   period: string;
+  periodKey: string;
+  model: string;
   provenience: string | null;
   photo: PhotoRecord & {
     url: string;
@@ -23,7 +25,7 @@ export interface Witness {
 
 export function witness({ row, period, lines }: Tablet): Witness {
   return {
-    id: row.id, period: period.period, provenience: row.provenience, lines,
+    id: row.id, period: period.period, periodKey: row.period, model: row.model, provenience: row.provenience, lines,
     photo: {
       url: row.photo_url!, source: row.photo_source ?? new URL(row.photo_url!).hostname,
       credit: row.photo_credit, page: row.photo_page_url, bytes: row.photo_bytes,

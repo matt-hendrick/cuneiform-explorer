@@ -215,7 +215,7 @@ test("a single indexed sign compares witnesses and loads only checked photo deta
   await expect(cards.first().locator("mark")).toHaveCount(2);
   await expect(cards.first()).toContainText("Word · mu");
   await expect(cards.first()).toContainText("Below line threshold");
-  await expect(cards.first().locator("figure a").last()).toHaveAttribute("href", "/tablets/P100001/#line-2");
+  await expect(cards.first().locator("figure a").last()).toHaveAttribute("href", /^\/tablets\/P100001\/\?hit=2-2\..+#line-2$/);
   await expect(cards.last()).toContainText("No distinct calibrated position");
   expect(requests).toBe(0);
   const load = page.getByRole("button", { name: "Load photo" });
@@ -272,7 +272,7 @@ test("search strips keep matching lines in place and fetch one source photo only
   await page.locator("[data-cite-passage]").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-citation]")).toContainText("signs 1-2");
-  await expect(page.locator("[data-lines] a")).toHaveAttribute("href", new URL(path!, page.url()).href);
+  await expect(page.locator("[data-lines] a")).toHaveAttribute("href", path!);
   await page.getByLabel("Through").selectOption("2");
   await expect(page.locator("[data-permalink]")).not.toHaveAttribute("href", /hit=/);
 });

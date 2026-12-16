@@ -2,12 +2,15 @@
 import Layout from "../layouts/Layout.astro";
 import { getConcordance } from "../lib/release/concordance";
 
+import { getSite } from "../lib/release/model";
+import { passageIdentity } from "../lib/release/passage";
+const { release, source } = passageIdentity((await getSite()).release.info);
 const { lookup, tabletsById } = await getConcordance();
 ---
 
 <Layout title="Compare tablets" description="Read two photographed tablets side by side from starting lines you choose." wide>
   <h1 class="mt-5">Compare tablets</h1>
-  <form class="my-4 flex flex-wrap items-end gap-2 text-sm" data-ids={tabletsById} data-lookup={lookup}>
+  <form class="my-4 flex flex-wrap items-end gap-2 text-sm" data-release={release} data-source={source} data-ids={tabletsById} data-lookup={lookup}>
     {["a", "b"].map((side) => (
       <label class="min-w-0 font-semibold">Tablet {side.toUpperCase()}
         <input name={side} class="mono mt-1 block w-36 max-w-full border border-muted px-2 py-1.5 font-normal"
@@ -15,7 +18,7 @@ const { lookup, tabletsById } = await getConcordance();
       </label>
     ))}
     <datalist id="tablet-ids"></datalist>
-    <button class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
+    <button disabled class="border border-ink bg-ink px-4 py-1.5 text-white disabled:opacity-60">Compare</button>
     <a class="px-2 py-1.5" href="/search/">Find a tablet</a>
   </form>
   <p class="max-w-3xl text-sm text-muted">

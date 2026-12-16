@@ -2,16 +2,18 @@ import type { Witness } from "../lib/concordance";
 import { confidenceClass } from "../lib/confidence";
 import { pct } from "../lib/format";
 import { lineBounds } from "../lib/line-bounds";
-import { lineReference as label } from "../lib/passage-link";
+import { tabletPath, type resolveOccurrence } from "../lib/occurrence";
+import { lineReference as label, signReference, type selectedPassage } from "../lib/passage-link";
 import { linkedLine } from "../lib/passages";
 import type { Line } from "../lib/release/model";
 import { reading, signName } from "../lib/translit";
 import { element, link, photoControls } from "./photo-controls";
 import { stripCanvas } from "./strip-canvas";
 
-export function rowFor(id: string, line: Line) {
+export function rowFor(id: string, line: Line, match?: ReturnType<typeof resolveOccurrence>) {
   const row = element("div");
-  row.append(link(label(line), `/tablets/${id}/#line-${line.line}`));
+  row.append(link(label(line), tabletPath(id, line.line, match?.key)));
+  if (match) row.append(` · ${signReference(match)}`);
   if (!line.included) row.append(element("span", " · Below line threshold", "text-xs text-muted"));
   if (line.tokens.some((token) => token.reading !== null)) {
     // Leave uncovered signs visible between words, in their original order.
@@ -25,13 +27,16 @@ export function rowFor(id: string, line: Line) {
     const p = line.signP?.[i];
     const sign = element("span", signName(name) + (line.signDoubt?.[i] ? "?" : ""), `sign ${p === undefined ? "" : confidenceClass(p).key}`);
     sign.title = p === undefined ? "Confidence unavailable" : `${pct(p, 0)} chance right`;
+    if (match && i >= match.start && i < match.end) {
+      sign.classList.add("hit");
+    }
     signs.append(sign);
   });
   row.append(signs);
   return row;
 }
 
-function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness, index: number) {
+function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness, index: number, href: string) {
   const line = witness.lines[index]!;
   const { points } = line;
   const region = line.frame === "photo" && points
@@ -39,10 +44,10 @@ function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness,
     : undefined;
   const caption = region ? label(line) : "Full photo · No calibrated strip here";
   const visual = region ? stripCanvas(img, witness.photo.read, region) : img;
-  detail.replaceChildren(visual, link(caption, `/tablets/${witness.id}/#line-${line.line}`));
+  detail.replaceChildren(visual, link(caption, href));
 }
 
-export function passage(section: HTMLElement, witness: Witness, start: number) {
+export function passage(section: HTMLElement, witness: Witness, start: number, selected?: ReturnType<typeof selectedPassage>) {
   const { id, period, provenience, lines, photo } = witness;
   const title = element("h2", "", "flex flex-wrap items-baseline gap-x-3 py-1");
   title.append(link(id, `/tablets/${id}/`), element("span", [period, provenience].filter(Boolean).join(" · "), "text-sm font-normal"));
@@ -61,18 +66,23 @@ export function passage(section: HTMLElement, witness: Witness, start: number) {
   pane.tabIndex = 0;
   pane.role = "region";
   pane.ariaLabel = `Reading of ${id}`;
-  const rows = lines.map((line) => {
+  const rows = lines.map((line, i) => {
     select.add(new Option(label(line), String(line.line)));
-    return rowFor(id, line);
+    const row = rowFor(id, line, selected?.start === i ? selected.match : undefined);
+    if (selected && i >= selected.start && i <= selected.end) row.classList.add("bg-shade");
+    return row;
   });
   pane.append(...rows);
   section.replaceChildren(title, source, controls, detail, pane);
 
   let image: HTMLImageElement | undefined;
   let current = start;
+  function refreshPhoto() {
+    if (image) showPhoto(detail, image, witness, current, rows[current]!.querySelector("a")!.href);
+  }
   source.append(...photoControls(photo, [(img) => {
     image = img;
-    showPhoto(detail, img, witness, current);
+    refreshPhoto();
   }], ""));
   function mark(index: number) {
     rows[start]!.removeAttribute("data-start");
@@ -83,7 +93,7 @@ export function passage(section: HTMLElement, witness: Witness, start: number) {
   function display(index: number) {
     if (index === current) return;
     current = index;
-    if (image) showPhoto(detail, image, witness, index);
+    refreshPhoto();
   }
 
   // Ignore the scroll event produced by moving the follower. Native wheel,

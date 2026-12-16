@@ -29,7 +29,7 @@ test("uncertain locations give line context alone", () => {
 
 test("overlapping hits share one strip, with exact line identity required", () => {
   const witness = {
-    id: "A", lines: [line], period: "Ur III", provenience: null,
+    id: "A", lines: [line], period: "Ur III", periodKey: "ur3", model: "test", provenience: null,
     photo: { read: [600, 400] as const, source: "CDLI", url: "", credit: null, page: null,
       bytes: null, sha256: null, maxSide: null, cors: false },
   };

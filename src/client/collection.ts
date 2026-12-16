@@ -60,14 +60,35 @@ function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry) => void
   input.oninput = populate;
   input.value = new URLSearchParams(location.search).get("tablet") ?? "";
   populate();
+  function entryFor(value: string, start = "", end = "") {
+    const ref = parseReference(value, start, end, cat);
+    const resolved = resolveEntry(cat, ref);
+    if (!resolved && ref.hit !== null) throw new Error("The cited sign range is unavailable.");
+    if (!resolved) throw new Error("Choose a tablet ID or passage available in this release.");
+    return { entry: { ...ref, citation: resolved.citation, note: "" }, label: resolved.label };
+  }
+  // A passage forwarded in the fragment stays local until the reader confirms.
+  if (location.hash.startsWith("#/passage/")) {
+    const pending = element("p", "", "my-3");
+    try {
+      const { entry, label } = entryFor(location.hash.slice(1));
+      const button = element("button", "Add passage");
+      button.type = "button";
+      button.onclick = () => {
+        add(entry);
+        pending.remove();
+        history.replaceState(null, "", location.pathname + location.search);
+      };
+      pending.append(`${entry.tablet} · ${label} `, button);
+    } catch (error) {
+      pending.textContent = (error as Error).message;
+    }
+    form.before(pending);
+  }
   form.onsubmit = (event) => {
     event.preventDefault();
     try {
-      const ref = parseReference(input.value.trim(), from.value, to.value, cat);
-      const resolved = resolveEntry(cat, ref);
-      if (!resolved && ref.hit !== null) throw new Error("The cited sign range is unavailable.");
-      if (!resolved) throw new Error("Choose a tablet ID or passage available in this release.");
-      add({ ...ref, citation: resolved.citation, note: "" });
+      add(entryFor(input.value.trim(), from.value, to.value).entry);
     } catch (error) {
       status.textContent = (error as Error).message;
     }

@@ -1,7 +1,7 @@
 import { lineKey } from "../occurrence";
 import { indexLine, type Match, type Pairs } from "../search/between";
 import { createHash } from "node:crypto";
-import { lineReference, photoSource } from "../passage-link";
+import { lineReference, photoSource, readingSource } from "../passage-link";
 import type { CollectionIndex } from "../collection";
 import { draftChunkOf } from "../search/data";
 import { witness, type SignEntry } from "../concordance";
@@ -32,7 +32,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
     }
     // A single local index lets a reader check an entire private file without
     // sending the selected identifiers to the server, even as asset requests.
-    references.push([record.id, photoSource(record.photo), record.lines.map((l) => [l.line, lineReference(l), lineKey(l.signs), l.signs.length])]);
+    references.push([record.id, readingSource(record), record.lines.map((l) => [l.line, lineReference(l), lineKey(l.signs), l.signs.length])]);
     const tid = tablet.row.tid;
     ids.push([tablet.row.id, tid]);
     (chunks[draftChunkOf(tid)] ??= {})[tid] = key;

@@ -1,5 +1,40 @@
 import { expect, test } from "@playwright/test";
 
+test("a cited reverse sign survives comparison, manual alignment and collection preview", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/search/?mode=signs&q=mu&floor=0.95");
+  await expect(page.locator("[data-notes]")).toContainText("ignores search filters");
+  await page.locator("[data-status] a").press("Enter");
+  const hit = page.locator('[data-witnesses] a[href$="#line-2"]');
+  await hit.press("Enter");
+  const tablet = new URL(page.url());
+  await page.locator("[data-cite-passage]").click();
+  const citation = page.locator("[data-citation]");
+  await expect(citation).toContainText("reverse 1, sign 2. Ur III. Automated reading by the reading model");
+  const savedText = await citation.textContent();
+  const path = new URL(page.url());
+  await page.locator("[data-compare-passage]").click();
+  await expect(page.locator("#start-a")).toHaveValue("2");
+  await page.locator('[name="b"]').fill("P100002");
+  await page.getByRole("button", { name: "Compare" }).click();
+  const left = page.locator('[data-side="a"]');
+  await expect(left.locator("[data-start] a")).toHaveAttribute("href", tablet.pathname + tablet.search + tablet.hash);
+  await expect(left.locator(".sign.hit")).toHaveText(/MU/);
+  await page.locator("#start-a").selectOption("1");
+  await page.reload();
+  await expect(page.locator("#start-a")).toHaveValue("1");
+  await expect(left.locator(".sign.hit")).toHaveCount(1);
+  await page.goto(page.url().replace("hit%3D2-2", "hit%3D2-9"));
+  await expect(left).toContainText("sign range is unavailable");
+  await page.goto(path.href);
+  await page.locator("[data-save-passage]").click();
+  await expect(page.locator("[data-count]")).toHaveText("0 entries");
+  await page.getByRole("button", { name: "Add passage" }).click();
+  await expect(page.locator("[data-entries] a")).toHaveAttribute("href", path.pathname + path.search);
+  await expect(page.locator("[data-entries] details p")).toHaveText(savedText!);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+});
+
 test("a search hit without photo positions clears the previous strip selection", async ({ page }) => {
   await page.route("https://photos.invalid/p.jpg", (r) => r.fulfill({ contentType: "image/svg+xml",
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' }));
