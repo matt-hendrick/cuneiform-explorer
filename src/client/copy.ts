@@ -20,13 +20,22 @@ export function initCopy(): void {
   const cite = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
   if (!cite) return;
   const initial = cite.href;
-  cite.onclick = () => {
-    const line = document.querySelector<HTMLElement>(".line[data-selected]")?.dataset.line ?? /^#line-(\d+)$/.exec(location.hash)?.[1];
-    const url = new URL(initial);
-    if (line) {
-      url.searchParams.set("from", line);
-      url.searchParams.set("to", line);
-    }
-    cite.href = url.href;
+  // Native link actions (copy address, open in new tab) use href without firing click.
+  const followFragment = () => {
+    const line = /^#line-(\d+)$/.exec(location.hash)?.[1];
+    // Preserve invalid line IDs so the passage resolver reports them instead of citing the first line.
+    if (line !== undefined) citeLine(line);
+    else cite.href = initial;
   };
+  followFragment();
+  window.addEventListener("hashchange", followFragment);
+}
+
+export function citeLine(line: string): void {
+  const cite = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
+  if (!cite) return;
+  const url = new URL(cite.href);
+  url.searchParams.set("from", line);
+  url.searchParams.set("to", line);
+  cite.href = url.href;
 }

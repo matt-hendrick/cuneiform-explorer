@@ -1,5 +1,7 @@
 // Lighting a line's signs at once in the text and on the photo: what the tablet view and the photo overlay share.
 
+import { citeLine } from "./copy";
+
 const textLine = (line: number) => document.querySelector<HTMLElement>(`.line[data-line="${line}"]`);
 
 let selected: { line: number; signs: number[] | null } | undefined;
@@ -7,6 +9,7 @@ let selected: { line: number; signs: number[] | null } | undefined;
 export function select(line: number, signs: number[] | null): void {
   document.querySelector(".line[data-selected]")?.removeAttribute("data-selected");
   selected = { line, signs };
+  citeLine(String(line));
   textLine(line)?.setAttribute("data-selected", "");
   light(line, signs);
 }
