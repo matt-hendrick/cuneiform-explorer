@@ -115,7 +115,7 @@ export function defaultParts(): Parts {
     tid, edition: cdli_id ?? id, lines_from: `${source}:${id}`,
     cdli_url: cdli_id ? `https://cdli.invalid/${cdli_id}` : null,
     ebl_ids: source === "ebl" ? [id] : [], ebl_urls: source === "ebl" ? [`https://ebl.invalid/${id}`] : [],
-    designation: null, museum_no: null, period: "Ur III",
+    designation: null, museum_no: null, period: tid === 3 ? "Old Babylonian" : "Ur III",
     provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
     n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
   });

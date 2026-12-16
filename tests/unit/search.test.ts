@@ -53,6 +53,11 @@ async function tids(over: Partial<Request>) {
 }
 
 describe("search", () => {
+  test("an unknown collection cannot match rows without a collection", async () => {
+    const out = await search(req({ facets: { collection: "Absent" } }), keys, source);
+    expect(out).toEqual({ ok: false, error: "Unavailable collection: Absent" });
+  });
+
   test("a sign sequence finds drafts and edited texts, drafts first", async () => {
     expect(await tids({ text: "mu usz sa" })).toEqual([0, 1, 3, 4, 5]);
   });

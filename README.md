@@ -263,7 +263,11 @@ For an edited wildcard match, every adjacent pair across the entire span must oc
 This covers leading, trailing and interior wildcards without crossing gaps. An edition's index slots
 include gaps, so the visible sign count cannot supply the last slot. Word queries match consecutive word
 readings on one line of a read tablet; number queries match P-numbers, museum numbers and eBL numbers. Results mix
-both kinds, read tablets first; an edited text links to its CDLI or eBL page.
+both kinds, read tablets first. Each result shows its period when known. An edited text links to its CDLI or eBL page.
+
+A shared search with an unavailable or repeated setting pauses before searching or offering a download.
+Check the listed settings, adjust the form and choose **Use current form instead** to run a new search.
+**Clear** resets the entire form. A valid search with no results shows **No match**.
 
 For a tablet read here with sign or word hits, open **Photo strips** to inspect every matching line.
 The disclosure fetches the tablet's concordance record through a digest-checked lookup. It shows the source

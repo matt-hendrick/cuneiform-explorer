@@ -91,8 +91,14 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         </fieldset>
       )}
 
+      <div hidden data-link-problems role="alert" class="space-y-2 border-l-2 border-ink pl-3">
+        <p>This link has settings the form cannot apply.</p>
+        <ul class="break-all"></ul>
+        <p>Check the form before continuing. Only the settings shown in the form will apply.</p>
+        <button type="button" data-recover class="border border-ink px-3 py-1.5">Use current form instead</button>
+      </div>
       <div class="flex gap-2">
-        <button class="border border-ink bg-ink px-4 py-1.5 text-white">Search</button>
+        <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white disabled:opacity-50">Search</button>
         <button type="reset" class="border border-muted px-3 py-1.5">Clear</button>
       </div>
     </form>

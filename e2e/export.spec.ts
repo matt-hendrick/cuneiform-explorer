@@ -43,3 +43,53 @@ test("export from page two includes repeated hits and keeps the submitted filter
     expect(text).not.toContain("page=2");
   }
 });
+
+test("a stale link waits for explicit recovery and preserves the surviving scope through history", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (r) => { if (r.url().endsWith("/data/search/catalog.json")) requests.push(r.url()); });
+  await page.goto("/search/?q=MU+USZ&period=Old+Babylonian&year=gone&genre=lost&collection=old");
+  const warning = page.locator("[data-link-problems]");
+  const results = page.locator("[data-results] > li");
+  const panel = page.locator("[data-export]");
+  await expect(warning).toContainText("Unavailable year: gone");
+  await expect(warning).toContainText("Unavailable genre: lost");
+  await expect(warning).toContainText("Unavailable collection: old");
+  await page.locator("#q").press("Enter");
+  await expect(panel).toBeHidden();
+  expect(requests).toEqual([]);
+
+  await page.locator("[data-recover]").click();
+  await expect(results).toHaveCount(1);
+  await expect(results).toContainText("CDLI edition, Old Babylonian");
+  await expect(page).toHaveURL(/q=MU\+USZ&period=Old\+Babylonian$/);
+  await panel.locator("summary").click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download TSV" }).click();
+  const text = await readFile(await (await pending).path(), "utf8");
+  expect(text).toContain("q=MU+USZ&period=Old+Babylonian");
+  expect(text).toContain("\tOld Babylonian\t");
+
+  await page.goBack();
+  await expect(warning).toBeVisible();
+  await expect(results).toHaveCount(0);
+  await expect(panel).toBeHidden();
+  await page.goForward();
+  await expect(results).toHaveCount(1);
+  await page.locator("select[name=texts]").selectOption("drafts");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator("[data-status]")).toHaveText("No match");
+  await expect(warning).toBeHidden();
+  await expect(panel).toBeHidden();
+});
+
+test("repeated or absent periods never become Any until cleared", async ({ page }) => {
+  await page.goto("/search/?q=MU+USZ&period=Ur+III&period=Old+Babylonian&provenience=lost");
+  await expect(page.locator("[data-link-problems]")).toContainText("Repeated period: Ur III, Old Babylonian");
+  await expect(page.locator("[data-link-problems]")).toContainText("Unavailable provenience: lost");
+  await page.goto("/search/?q=MU+USZ&period=obsolete");
+  await expect(page.locator("[data-link-problems]")).toContainText("Unavailable period: obsolete");
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.locator("[data-link-problems]")).toBeHidden();
+  await expect(page.locator("#q")).toHaveValue("");
+  await expect(page.locator("[data-export]")).toBeHidden();
+});

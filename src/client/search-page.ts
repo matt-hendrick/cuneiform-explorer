@@ -94,12 +94,27 @@ function readForm(form: HTMLFormElement): Request {
   };
 }
 
-function fillForm(form: HTMLFormElement, params: URLSearchParams): void {
-  for (const [k, v] of params) {
-    const field = form.elements.namedItem(k);
-    if (field instanceof RadioNodeList) field.value = v;
-    else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = v;
+// Catalogue options come from this release. An absent select (e.g. year) is also unavailable.
+function fillForm(form: HTMLFormElement, params: URLSearchParams): string[] {
+  const problems: string[] = [];
+  for (const key of new Set(params.keys())) {
+    if (key === "page") continue;
+    const values = params.getAll(key);
+    const value = values[0]!;
+    const field = form.elements.namedItem(key);
+    if (values.length > 1) {
+      problems.push(`Repeated ${key}: ${values.join(", ")}`);
+      continue;
+    }
+    if (field instanceof HTMLSelectElement || field instanceof HTMLInputElement || field instanceof RadioNodeList) {
+      const initial = field.value;
+      field.value = value;
+      if (field.value === value || (key === "floor" && value.trim() && Number(field.value) === Number(value))) continue;
+      field.value = initial;
+    }
+    problems.push(`Unavailable ${key}: ${value}`);
   }
+  return problems;
 }
 
 function isEmpty(req: Request): boolean {
@@ -157,11 +172,12 @@ async function renderPage(results: Result[], page: number, cat: Catalog, list: H
       const id = n.id;
       const href = drafted ? `/tablets/${id}/` : n.url!;
       const where = drafted ? "read here" : cat.kind[r.row] === KIND.cdli ? "CDLI edition" : "eBL edition";
-      const facets = [cat.provenience[r.row]!, cat.genre[r.row]!].flatMap((i, k) => (i >= 0 ? [cat.facets[k ? "genre" : "provenience"][i]!] : []));
+      const period = cat.facets.period[cat.period[r.row]!] ?? "Period unknown";
+      const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
       const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
         h("a", { href, className: "mono" }, id),
         h("span", {}, resultLabel(n.designation, n.museum, r.eblRefs)),
-        h("span", { className: "text-sm text-muted" }, [where, ...facets].join(", ")),
+        h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
         ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "edition")] : []));
       const hits = h("ul", { className: "mt-1 space-y-0.5" });
       for (const hit of r.hits.slice(0, 3)) {
@@ -263,8 +279,12 @@ export function initSearch(): void {
   };
   const syncFloor = () => (floorOut.value = `${Math.round(Number((form.elements.namedItem("floor") as HTMLInputElement).value) * 100)}%`);
 
+  const submit = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  const warning = form.querySelector<HTMLElement>("[data-link-problems]")!;
+  const recover = form.querySelector<HTMLButtonElement>("[data-recover]")!;
   let active: AbortController | undefined;
   const go = async (push: boolean, page = 0) => {
+    if (submit.disabled) return;
     const req = readForm(form);
     const query = urlParams(form, 0);
     downloads.hidden = true;
@@ -306,9 +326,18 @@ export function initSearch(): void {
     e.preventDefault();
     void go(true);
   });
+  const clearWarning = () => {
+    submit.disabled = false;
+    warning.hidden = true;
+  };
+  recover.onclick = () => {
+    clearWarning();
+    void go(true);
+  };
   let restoring = false;
   form.addEventListener("reset", () => {
     if (restoring) return;
+    clearWarning();
     active?.abort();
     setTimeout(() => {
       syncMode();
@@ -324,18 +353,27 @@ export function initSearch(): void {
       if (!dl.childElementCount) dl.append(...all.map((n) => h("option", { value: signName(n) })));
     });
   }, { once: true });
-  window.addEventListener("popstate", () => {
+  const restore = () => {
     restoring = true;
     form.reset();
     restoring = false;
-    fillForm(form, new URLSearchParams(location.search));
+    const params = new URLSearchParams(location.search);
+    const problems = fillForm(form, params);
     syncMode();
     syncFloor();
-    void go(false, Number(new URLSearchParams(location.search).get("page") ?? 1) - 1);
-  });
-  const params = new URLSearchParams(location.search);
-  fillForm(form, params);
-  syncMode();
-  syncFloor();
-  void go(false, Math.max(0, Number(params.get("page") ?? 1) - 1));
+    if (problems.length) {
+      active?.abort();
+      downloads.hidden = true;
+      [list, notes, pager].forEach((e) => e.replaceChildren());
+      status.textContent = "Search paused. Check the settings in the form.";
+      warning.querySelector("ul")!.replaceChildren(...problems.map((p) => h("li", {}, p)));
+      warning.hidden = false;
+      submit.disabled = true;
+      return;
+    }
+    clearWarning();
+    void go(false, Math.max(0, Number(params.get("page") ?? 1) - 1));
+  };
+  window.addEventListener("popstate", restore);
+  restore();
 }

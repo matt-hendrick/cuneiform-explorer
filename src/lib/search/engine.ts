@@ -195,11 +195,13 @@ async function wordHits(words: string[], req: Request, load: Loader, keep: (tid:
   return hits;
 }
 
-function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): (row: number) => boolean {
+function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): string | ((row: number) => boolean) {
   const facetIdx = FACETS.flatMap((f) => {
     const v = req.facets[f];
     return v === undefined ? [] : [[f, cat.facets[f].indexOf(v)] as const];
   });
+  // An unknown value would otherwise match rows with missing metadata (index -1).
+  for (const [f, i] of facetIdx) if (i < 0) return `Unavailable ${f}: ${req.facets[f]}`;
   const factTids = Object.entries(req.facts).flatMap(([kind, value]) =>
     value === undefined ? [] : [new Set(facts?.[kind]?.[value] ?? [])],
   );
@@ -235,6 +237,7 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   const facts = Object.values(req.facts).some((v) => v !== undefined) ? await source.facts() : null;
   const rowOf = new Map(cat.tid.map((t, r) => [t, r]));
   const keep = rowFilter(cat, req, facts);
+  if (typeof keep === "string") return { ok: false, error: keep };
   const keepTid = (tid: number) => keep(rowOf.get(tid)!);
   const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
   const notes: string[] = [];
