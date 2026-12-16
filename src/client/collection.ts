@@ -65,6 +65,7 @@ function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry) => void
     try {
       const ref = parseReference(input.value.trim(), from.value, to.value, cat);
       const resolved = resolveEntry(cat, ref);
+      if (!resolved && ref.hit !== null) throw new Error("The cited sign range is unavailable.");
       if (!resolved) throw new Error("Choose a tablet ID or passage available in this release.");
       add({ ...ref, citation: resolved.citation, note: "" });
     } catch (error) {
@@ -76,7 +77,7 @@ function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry) => void
 function parseReference(value: string, start: string, end: string, cat: Catalogue) {
   const { release, source } = cat;
   if (cat.tablets.has(value)) {
-    return { tablet: value, release, source, from: start ? Number(start) : null, to: end ? Number(end) : null };
+    return { tablet: value, release, source, hit: null, from: start ? Number(start) : null, to: end ? Number(end) : null };
   }
   // Read identifiers only. Never follow an address pasted by the user.
   const url = new URL(value, location.origin);
@@ -85,7 +86,8 @@ function parseReference(value: string, start: string, end: string, cat: Catalogu
   if (!info || url.pathname !== "/passage/") throw new Error("Enter a tablet ID or a passage link from this release.");
   const lines = info[2].map(([line]) => ({ line }));
   const range = resolvePassage(url.searchParams, cat, lines);
-  return { tablet, release, source, from: lines[range.start]!.line, to: lines[range.end]!.line };
+  if (url.searchParams.getAll("hit").length > 1) throw new Error("The cited sign range is ambiguous.");
+  return { tablet, release, source, hit: url.searchParams.get("hit"), from: lines[range.start]!.line, to: lines[range.end]!.line };
 }
 
 function setupEditor(root: HTMLElement, cat: Catalogue) {

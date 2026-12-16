@@ -1,3 +1,5 @@
+import { lineKey, occurrenceKey } from "../src/lib/occurrence";
+import { passagePath } from "../src/lib/passage-link";
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -144,3 +146,48 @@ for (const blocked of ["denied", "full"]) {
     expect(parseCollection(await download(page))[0]?.tablet).toBe("P100002");
   });
 }
+
+test("two overlapping sign ranges and a legacy line retain distinct notes", async ({ page }) => {
+  await page.goto("/collection/");
+  const input = page.locator("[data-id]");
+  await expect(input).toBeEnabled();
+  const identity = await page.locator("[data-collection]").evaluate(({ dataset }) => ({
+    source: dataset.source!, release: dataset.release!,
+  }));
+  const tablet = "P100001";
+  const signature = lineKey(["MU", "USZ", "SA", "KI"]);
+  const add = async (path: string) => {
+    await input.fill("https://example.invalid" + path);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+  };
+  const paths = [0, 1].map((start) => passagePath(identity, tablet, 0, 0,
+    occurrenceKey(identity, tablet, signature, { line: 0, start, length: 3 - start })));
+  const notes = page.locator("textarea");
+  for (const path of paths) {
+    await add(path);
+    await notes.last().fill(`private ${await notes.count()}`);
+  }
+  const first = paths[0]!;
+  await add(first);
+  await expect(page.locator("[data-status]")).toContainText("Already");
+  for (const invalid of [first.replace(signature, "wrong"), first + "&hit=", first.replace("to=0", "to=1")]) {
+    await add(invalid);
+    await expect(page.locator("[data-status]")).toContainText("sign range");
+  }
+  const text = await download(page);
+  const entries = parseCollection(text);
+  expect(entries.map((e) => e.note)).toEqual(["private 1", "private 2"]);
+  expect(entries[1]!.citation).toContain("signs 2-3");
+  expect(text.match(/private/g)).toHaveLength(2);
+  await page.reload();
+  const upload = page.locator("[data-file]");
+  await expect(upload).toBeEnabled();
+  await upload.setInputFiles(file(text));
+  await page.locator("[data-merge]").click();
+  const legacy = { tablet, ...identity, from: 0, to: 0, citation: "original citation", note: "whole line" };
+  await upload.setInputFiles(file(JSON.stringify({ format: "cuneiform-explorer-collection-1", entries: [legacy] })));
+  await page.locator("[data-merge]").click();
+  expect(await page.locator("[data-entries] a").evaluateAll((links) => links.map((a) => a.getAttribute("href"))))
+    .toEqual([...paths, passagePath(identity, tablet, 0)]);
+  expect(parseCollection(await download(page))).toEqual([...entries, { ...legacy, hit: null }]);
+});

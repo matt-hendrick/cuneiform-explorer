@@ -5,12 +5,12 @@ import {
 } from "../../src/lib/collection";
 
 const entry: Entry = {
-  tablet: "P100001", from: 0, to: 2, release: "r1", source: "a".repeat(64),
+  hit: null, tablet: "P100001", from: 0, to: 2, release: "r1", source: "a".repeat(64),
   citation: "A saved citation", note: "𒀭 · še\n<reconsider>",
 };
 const cat: Catalogue = {
   site: "https://example.org", built: "2026-12-01", release: entry.release, source: entry.source,
-  tablets: new Map([["P100001", ["P100001", "CDLI", [[0, "obverse 1"], [2, "reverse 1"]]]]]),
+  tablets: new Map([["P100001", ["P100001", "CDLI", [[0, "obverse 1", "abc", 5], [2, "reverse 1", "def", 4]]]]]),
 };
 
 test("versioned files retain notes and distinguish identical entries from conflicts", () => {
