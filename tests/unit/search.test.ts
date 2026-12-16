@@ -116,8 +116,20 @@ describe("search", () => {
     expect(await tids({ text: "usz sa ki" })).toEqual([0]);
   });
 
-  test("words, numbers, facets and facts", async () => {
-    expect(await tids({ mode: "words", text: "udu niga" })).toEqual([1]);
+  test("only candidates needing verification fetch line chunks", async () => {
+    const unexpected = (): never => { throw new Error("Unnecessary line request"); };
+    const noLines = { ...source, drafts: unexpected, editedLines: unexpected };
+    const drafts = await search(req({ text: "mu usz sa *", texts: "drafts" }), keys, { ...source, editedLines: unexpected });
+    expect(drafts.ok && drafts.results.map((r) => r.tid)).toEqual([0]);
+    const disjoint = await search(req({ text: "mu usz *, sze gur" }), keys, noLines);
+    expect(disjoint.ok && disjoint.results).toEqual([]);
+    const words = await search(req({ mode: "words", text: "udu niga" }), keys, noLines);
+    expect(words.ok && words.results.map((r) => r.tid)).toEqual([1]);
+    const filtered = await search(req({ mode: "words", text: "udu", floor: 0.5, edited: "unedited" }), keys, noLines);
+    expect(filtered.ok && filtered.results).toEqual([]);
+  });
+
+  test("numbers, facets and facts", async () => {
     expect(await tids({ mode: "ids", text: "bm 1" })).toEqual([4]);
     expect(await tids({ mode: "ids", text: "P100002" })).toEqual([1, 5]);
     expect(await tids({ mode: "ids", text: "zzz9" })).toEqual([]);

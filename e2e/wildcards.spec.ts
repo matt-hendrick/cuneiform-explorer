@@ -19,3 +19,16 @@ test("edition wildcard spans use pair coverage, while exact hits retain their sl
   await page.goto("/search/?mode=signs&q=MU+USZ&texts=editions");
   await expect(results).toContainText("P200002");
 });
+
+test("clearing a wildcard aborts pending verification and leaves the search empty", async ({ page }) => {
+  const path = "**/data/search/edited-lines/0.json";
+  const pending = page.waitForRequest(path);
+  await page.route(path, () => {});
+  await page.goto("/search/?mode=signs&q=MU+USZ+*&texts=editions");
+  const request = await pending;
+  const aborted = page.waitForEvent("requestfailed", (r) => r === request);
+  await page.getByRole("button", { name: "Clear" }).click();
+  await aborted;
+  await expect(page.locator("[data-status]")).toBeEmpty();
+  await expect(page.locator("[data-results]")).toBeEmpty();
+});

@@ -123,49 +123,74 @@ async function editedKeeps(length: number, place: Place, load: Loader): Promise<
   return coversEditedSpan(line, place.start, length);
 }
 
-async function signHits(seqs: Sequence[], req: Request, load: Loader, isDraft: (tid: number) => boolean, notes: string[]) {
+// Check contiguous ranges concurrently so each worker can reuse a chunk.
+// Concatenating in range order preserves every occurrence, even across chunk boundaries.
+async function checked<T>(items: T[], matches: (item: T) => Promise<boolean>): Promise<T[]> {
+  const width = Math.ceil(items.length / 6);
+  const ranges: Promise<T[]>[] = [];
+  async function checkRange(start: number) {
+    const kept: T[] = [];
+    for (const item of items.slice(start, start + width)) if (await matches(item)) kept.push(item);
+    return kept;
+  }
+  for (let i = 0; i < items.length; i += width) ranges.push(checkRange(i));
+  return (await Promise.all(ranges)).flat();
+}
+
+async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
+  isDraft: (tid: number) => boolean, notes: string[]) {
   const lonely = seqs.some((s) => runs(s.terms).some((r) => r.names.length === 1));
   if (lonely && req.texts !== "drafts") {
     notes.push("A lone sign between wildcards can be checked only on tablets read here; edited texts are left out.");
   }
   const per: Place[][] = [];
   for (const seq of seqs) {
-    // With no wildcard and no floor, the runs lining up is the whole match: the drafted line need not be fetched.
-    const exact = seq.terms.every((t) => t.kind !== "any");
-    const kept: Place[] = [];
-    for (const place of await candidates(seq, load)) {
-      const ok = isDraft(place.tid)
-        ? (exact && req.floor === 0) || (await draftKeeps(seq, place, req.floor, load))
-        : !lonely && (exact || await editedKeeps(seq.terms.length, place, load));
-      if (ok) kept.push(place);
-    }
-    per.push(kept);
+    per.push((await candidates(seq, load)).filter(({ tid }) => keep(tid) && (!lonely || isDraft(tid))));
   }
-  // Several sequences: keep the lines (or texts) where every sequence has a place.
+  // Intersect postings before fetching lines. Intersect again after verification:
+  // a wildcard gap or a low-confidence sign can remove the last match in a unit.
   const unit = (p: Place) => (req.scope === "line" ? `${p.tid}:${p.line}` : `${p.tid}`);
-  const shared = per.map((ps) => new Set(ps.map(unit))).reduce((a, b) => new Set([...a].filter((u) => b.has(u))));
+  function intersect() {
+    if (per.length === 1) return;
+    const shared = per.map((ps) => new Set(ps.map(unit))).reduce((a, b) => new Set([...a].filter((u) => b.has(u))));
+    per.forEach((ps, i) => { per[i] = ps.filter((p) => shared.has(unit(p))); });
+  }
+  intersect();
+  for (const [i, seq] of seqs.entries()) {
+    const exact = seq.terms.every((t) => t.kind !== "any");
+    if (exact && req.floor === 0) continue;
+    per[i] = await checked(per[i]!, async (place) => isDraft(place.tid)
+      ? draftKeeps(seq, place, req.floor, load)
+      : exact || editedKeeps(seq.terms.length, place, load));
+  }
+  intersect();
   const hits = new Map<number, Hit[]>();
   per.forEach((ps, i) => {
-    for (const p of ps.filter((q) => shared.has(unit(q)))) {
+    for (const p of ps) {
       hits.set(p.tid, [...(hits.get(p.tid) ?? []), { line: p.line, start: p.start, length: seqs[i]!.terms.length }]);
     }
   });
   return hits;
 }
 
-async function wordHits(words: string[], req: Request, load: Loader) {
+async function wordHits(words: string[], req: Request, load: Loader, keep: (tid: number) => boolean) {
   const places = await Promise.all(words.map(async (w) => (await load.words(await wordShardOf(w)))[w] ?? []));
   const at = places.map((ps) => new Map(ps.map((p) => [`${p[0]}:${p[1]}:${p[2]}`, p])));
-  const hits = new Map<number, Hit[]>();
+  const spans: { tid: number; hit: Hit }[] = [];
   for (const [tid, line, word, first] of places[0]!) {
+    if (!keep(tid)) continue;
     const span = at.map((m, i) => m.get(`${tid}:${line}:${word + i}`));
     if (span.some((p) => p === undefined)) continue;
     const last = span.at(-1)!;
-    const hit = { line, words, start: first, length: last[3] + last[4] - first };
-    const drafted = await load.draftLine(tid, line);
-    if (!drafted?.p.slice(hit.start, hit.start + hit.length).every((p) => p >= req.floor)) continue;
-    hits.set(tid, [...(hits.get(tid) ?? []), hit]);
+    spans.push({ tid, hit: { line, words, start: first, length: last[3] + last[4] - first } });
   }
+  // Word spans are validated against drafts at build time.
+  const kept = req.floor === 0 ? spans : await checked(spans, async ({ tid, hit }) => {
+    const line = await load.draftLine(tid, hit.line);
+    return line !== undefined && line.p.slice(hit.start, hit.start + hit.length).every((p) => p >= req.floor);
+  });
+  const hits = new Map<number, Hit[]>();
+  for (const { tid, hit } of kept) hits.set(tid, [...(hits.get(tid) ?? []), hit]);
   return hits;
 }
 
@@ -201,6 +226,8 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   const cat = await source.catalog();
   const facts = Object.values(req.facts).some((v) => v !== undefined) ? await source.facts() : null;
   const rowOf = new Map(cat.tid.map((t, r) => [t, r]));
+  const keep = rowFilter(cat, req, facts);
+  const keepTid = (tid: number) => keep(rowOf.get(tid)!);
   const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
   const notes: string[] = [];
   let hits: Map<number, Hit[]> | null = null;
@@ -212,13 +239,12 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   } else if (req.mode === "signs" && req.text.trim() !== "") {
     const parsed = parseSignQuery(req.text, keys);
     if (!parsed.ok) return parsed;
-    hits = await signHits(parsed.value, req, load, isDraft, notes);
+    hits = await signHits(parsed.value, req, load, keepTid, isDraft, notes);
   } else if (req.mode === "words" && req.text.trim() !== "") {
     const parsed = parseWordQuery(req.text);
     if (!parsed.ok) return parsed;
-    hits = await wordHits(parsed.value, req, load);
+    hits = await wordHits(parsed.value, req, load, keepTid);
   }
-  const keep = rowFilter(cat, req, facts);
   const drafted = (r: Result) => (cat.kind[r.row] === KIND.drafted ? 1 : 0);
   const rows = hits === null ? cat.tid.map((_, r) => r) : [...hits.keys()].map((t) => rowOf.get(t)!);
   const results = rows
@@ -232,6 +258,7 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
 export async function resultNames(results: Result[], source: Source): Promise<Map<number, Names>> {
   const chunks = new Map<number, Promise<NamesChunk>>();
   for (const r of results) if (!chunks.has(nameChunkOf(r.tid))) chunks.set(nameChunkOf(r.tid), source.names(nameChunkOf(r.tid)));
+  await Promise.all(chunks.values());
   const out = new Map<number, Names>();
   for (const r of results) {
     const row = (await chunks.get(nameChunkOf(r.tid))!)[String(r.tid)];

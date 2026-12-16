@@ -11,32 +11,35 @@ import { confidenceClass } from "../lib/confidence";
 const PAGE = 50;
 const FACT_KINDS = ["year", "month", "commodity"];
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(path);
+async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(path, { signal: signal ?? null });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }
 
-const source: Source = {
-  async shard(n, hh) {
-    const path = `/data/signgrams/${n}/${hh}.bin`;
-    const res = await fetch(path);
-    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-    return parseShard(new Uint8Array(await res.arrayBuffer()), path);
-  },
-  drafts: (c) => getJson(`/data/search/drafts/${c}.json`),
-  editedLines: (c) => getJson(`/data/search/edited-lines/${c}.json`),
-  words: (s) => getJson(`/data/search/words/${s}.json`),
-  catalog: async () => readCatalog(await getJson<CatalogFile>("/data/search/catalog.json")),
-  facts: () => getJson("/data/search/facts.json"),
-  names: (c) => getJson(`/data/search/names/${c}.json`),
-  ids: (s) => getJson(`/data/search/ids/${s}.json`),
-};
-
+// The catalog and sign keys are shared across queries. Only cancel query-specific fetches.
 let catalog: Promise<Catalog> | undefined;
 let names: Promise<string[]> | undefined;
 let keys: Promise<SignKeys> | undefined;
-const cachedSource: Source = { ...source, catalog: () => (catalog ??= source.catalog()) };
+const getCatalog = () => (catalog ??= getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
+function querySource(signal: AbortSignal): Source {
+  return {
+    async shard(n, hh) {
+      const path = `/data/signgrams/${n}/${hh}.bin`;
+      const res = await fetch(path, { signal });
+      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+      return parseShard(new Uint8Array(await res.arrayBuffer()), path);
+    },
+    drafts: (c) => getJson(`/data/search/drafts/${c}.json`, signal),
+    editedLines: (c) => getJson(`/data/search/edited-lines/${c}.json`, signal),
+    words: (s) => getJson(`/data/search/words/${s}.json`, signal),
+    catalog: getCatalog,
+    facts: () => getJson("/data/search/facts.json", signal),
+    names: (c) => getJson(`/data/search/names/${c}.json`, signal),
+    ids: (s) => getJson(`/data/search/ids/${s}.json`, signal),
+  };
+}
+
 const signNames = () => (names ??= getJson<string[]>("/data/search/signs.json"));
 const signKeys = () => (keys ??= signNames().then((n) => new SignKeys(n)));
 
@@ -134,14 +137,14 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   item.append(panel);
 }
 
-/** Shows a page of RESULTS in LIST, unless a newer search has started meanwhile (STALE). */
-async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement, stale: () => boolean): Promise<void> {
+/** Shows a page of RESULTS in LIST, unless the search was cancelled. */
+async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
   const shown = results.slice(page * PAGE, (page + 1) * PAGE);
   const [lines, names] = await Promise.all([
     hitLines(shown.map((r) => cat.kind[r.row] === KIND.drafted ? r : { ...r, hits: r.hits.slice(0, 3) }), cat, source),
     resultNames(shown, source),
   ]);
-  if (stale()) return;
+  if (signal.aborted) return;
   list.replaceChildren(
     ...shown.map((r) => {
       const drafted = cat.kind[r.row] === KIND.drafted;
@@ -188,7 +191,7 @@ function renderPager(nav: HTMLElement, total: number, page: number, go: (p: numb
   nav.append(btn("Previous", page - 1), h("span", { className: "text-sm" }, `Page ${page + 1} of ${pages}`), btn("Next", page + 1));
 }
 
-function offerDownload(panel: HTMLDetailsElement, results: Result[], cat: Catalog, params: URLSearchParams, stale: () => boolean) {
+function offerDownload(panel: HTMLDetailsElement, results: Result[], cat: Catalog, params: URLSearchParams, source: Source, signal: AbortSignal) {
   if (!results.length) return;
   const buttons = panel.querySelectorAll<HTMLButtonElement>("[data-format]");
   const progress = panel.querySelector<HTMLElement>("[data-progress]")!;
@@ -204,23 +207,23 @@ function offerDownload(panel: HTMLDetailsElement, results: Result[], cat: Catalo
       progress.textContent = "Preparing download…";
       try {
         const { exportResults } = await import("../lib/search/export");
-        if (stale()) return;
+        if (signal.aborted) return;
         const format = button.dataset.format === "csv" ? "csv" : "tsv";
         const { release, source: digest, site } = panel.dataset;
         const query = { params, release: release!, source: digest!, site: site! };
         const file = await exportResults(results, cat, source, query, format, (done) => {
-          if (stale()) throw new Error("Search changed");
+          if (signal.aborted) throw new Error("Search changed");
           progress.textContent = `${done.toLocaleString("en-US")} of ${label}`;
         });
-        if (stale()) return;
+        if (signal.aborted) return;
         const href = URL.createObjectURL(file);
         h("a", { href, download: `explorer-${release}.${format}` }).click();
         setTimeout(() => URL.revokeObjectURL(href), 30000);
         progress.textContent = `Prepared ${label}.`;
       } catch (error) {
-        if (!stale()) progress.textContent = `Export failed: ${(error as Error).message}`;
+        if (!signal.aborted) progress.textContent = `Export failed: ${(error as Error).message}`;
       } finally {
-        if (!stale()) buttons.forEach((b) => b.disabled = false);
+        if (!signal.aborted) buttons.forEach((b) => b.disabled = false);
       }
     };
   }
@@ -255,13 +258,16 @@ export function initSearch(): void {
   };
   const syncFloor = () => (floorOut.value = `${Math.round(Number((form.elements.namedItem("floor") as HTMLInputElement).value) * 100)}%`);
 
-  let run = 0;
+  let active: AbortController | undefined;
   const go = async (push: boolean, page = 0) => {
     const req = readForm(form);
     const query = urlParams(form, 0);
     downloads.hidden = true;
     if (push) history.pushState(null, "", `?${urlParams(form, page)}`);
-    const mine = ++run;
+    active?.abort();
+    active = new AbortController();
+    const { signal } = active;
+    const source = querySource(signal);
     [list, notes, pager].forEach((e) => e.replaceChildren());
     if (isEmpty(req)) {
       status.textContent = "";
@@ -269,9 +275,10 @@ export function initSearch(): void {
     }
     status.textContent = "Searching";
     try {
-      const [cat, k] = await Promise.all([cachedSource.catalog(), signKeys()]);
-      const out = await search(req, k, cachedSource);
-      if (mine !== run) return;
+      const [cat, k] = await Promise.all([source.catalog(), signKeys()]);
+      if (signal.aborted) return;
+      const out = await search(req, k, source);
+      if (signal.aborted) return;
       notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
       if (!out.ok) {
         status.textContent = out.error;
@@ -280,12 +287,12 @@ export function initSearch(): void {
         return;
       }
       status.textContent = summary(out.results, cat);
-      await renderPage(out.results, page, cat, list, () => mine !== run);
-      if (mine !== run) return;
-      offerDownload(downloads, out.results, cat, query, () => mine !== run);
+      await renderPage(out.results, page, cat, list, source, signal);
+      if (signal.aborted) return;
+      offerDownload(downloads, out.results, cat, query, source, signal);
       renderPager(pager, out.results.length, page, (p) => void go(true, p).then(() => status.scrollIntoView({ block: "nearest" })));
     } catch (e) {
-      if (mine !== run) return;
+      if (signal.aborted) return;
       status.textContent = `Search failed: ${(e as Error).message}`;
     }
   };
@@ -295,12 +302,15 @@ export function initSearch(): void {
     void go(true);
   });
   let restoring = false;
-  form.addEventListener("reset", () => setTimeout(() => {
+  form.addEventListener("reset", () => {
     if (restoring) return;
-    syncMode();
-    syncFloor();
-    void go(true);
-  }));
+    active?.abort();
+    setTimeout(() => {
+      syncMode();
+      syncFloor();
+      void go(true);
+    });
+  });
   form.querySelectorAll("input[name='mode']").forEach((r) => r.addEventListener("change", syncMode));
   form.querySelector("#floor")!.addEventListener("input", syncFloor);
   q.addEventListener("focus", () => {
@@ -312,7 +322,7 @@ export function initSearch(): void {
   window.addEventListener("popstate", () => {
     restoring = true;
     form.reset();
-    setTimeout(() => (restoring = false));
+    restoring = false;
     fillForm(form, new URLSearchParams(location.search));
     syncMode();
     syncFloor();
