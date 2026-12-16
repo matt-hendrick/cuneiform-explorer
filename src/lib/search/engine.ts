@@ -56,6 +56,7 @@ export interface Result {
   row: number;
   tid: number;
   hits: Hit[];
+  eblRefs?: string[];
 }
 
 export type Outcome = { ok: true; results: Result[]; notes: string[] } | { ok: false; error: string };
@@ -211,12 +212,19 @@ function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): (row: 
 
 /** The texts one of whose numbers holds ID (normalised, three characters or more): the smallest number shard one of
  * its trigrams falls in holds every such text; each is then checked. */
-async function idTids(id: string, cat: Catalog, source: Source): Promise<Set<number>> {
+async function idMatches(id: string, cat: Catalog, source: Source) {
   const shards = trigrams(id).map(idShardOf);
   const smallest = shards.reduce((a, b) => (cat.idShards[b]! < cat.idShards[a]! ? b : a));
-  if (cat.idShards[smallest] === 0) return new Set();
-  const found = (await source.ids(smallest)).filter(([, text]) => text.includes(id)).map(([tid]) => tid);
-  return new Set(found);
+  const found = new Map<number, string[]>();
+  if (cat.idShards[smallest] === 0) return found;
+  for (const [tid, text, refs] of await source.ids(smallest)) {
+    if (text.includes(id)) found.set(tid, []);
+    else if (refs) {
+      const exact = refs.filter((ref) => normaliseId(ref) === id);
+      if (exact.length) found.set(tid, exact);
+    }
+  }
+  return found;
 }
 
 /** Runs REQ. KEYS resolves sign names. Results: the tablets read here first, then edited texts; within each, most
@@ -230,12 +238,14 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   const keepTid = (tid: number) => keep(rowOf.get(tid)!);
   const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
   const notes: string[] = [];
+  let references: Map<number, string[]> | undefined;
   let hits: Map<number, Hit[]> | null = null;
   if (req.mode === "ids") {
     const id = normaliseId(req.text);
     if (id === "") return { ok: false, error: "Type a P-number, museum number or eBL number." };
     if (id.length < 3) return { ok: false, error: "Type at least three characters of the number." };
-    hits = new Map([...(await idTids(id, cat, source))].map((tid) => [tid, []]));
+    references = await idMatches(id, cat, source);
+    hits = new Map([...references.keys()].map((tid) => [tid, []]));
   } else if (req.mode === "signs" && req.text.trim() !== "") {
     const parsed = parseSignQuery(req.text, keys);
     if (!parsed.ok) return parsed;
@@ -249,7 +259,11 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   const rows = hits === null ? cat.tid.map((_, r) => r) : [...hits.keys()].map((t) => rowOf.get(t)!);
   const results = rows
     .filter(keep)
-    .map((row) => ({ row, tid: cat.tid[row]!, hits: hits?.get(cat.tid[row]!) ?? [] }))
+    .map((row) => {
+      const tid = cat.tid[row]!;
+      const eblRefs = references?.get(tid);
+      return { row, tid, hits: hits?.get(tid) ?? [], ...(eblRefs?.length ? { eblRefs } : {}) };
+    })
     .sort((a, b) => drafted(b) - drafted(a) || b.hits.length - a.hits.length || a.row - b.row);
   return { ok: true, results, notes };
 }

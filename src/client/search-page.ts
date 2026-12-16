@@ -137,6 +137,11 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   item.append(panel);
 }
 
+function resultLabel(designation: string | null, museum: string | null, refs?: string[]): string {
+  if (!refs) return designation ?? museum ?? "";
+  return [designation, `eBL cross-reference ${refs.join(", ")}`, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
+}
+
 /** Shows a page of RESULTS in LIST, unless the search was cancelled. */
 async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
   const shown = results.slice(page * PAGE, (page + 1) * PAGE);
@@ -155,7 +160,7 @@ async function renderPage(results: Result[], page: number, cat: Catalog, list: H
       const facets = [cat.provenience[r.row]!, cat.genre[r.row]!].flatMap((i, k) => (i >= 0 ? [cat.facets[k ? "genre" : "provenience"][i]!] : []));
       const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
         h("a", { href, className: "mono" }, id),
-        h("span", {}, n.designation ?? n.museum ?? ""),
+        h("span", {}, resultLabel(n.designation, n.museum, r.eblRefs)),
         h("span", { className: "text-sm text-muted" }, [where, ...facets].join(", ")),
         ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "edition")] : []));
       const hits = h("ul", { className: "mt-1 space-y-0.5" });

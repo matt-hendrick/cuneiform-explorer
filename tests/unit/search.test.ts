@@ -129,6 +129,33 @@ describe("search", () => {
     expect(filtered.ok && filtered.results).toEqual([]);
   });
 
+  test("exact eBL references retain each matching edition and its own attribution", async () => {
+    const edited = structuredClone(release.tables["edited.parquet"]);
+    for (const [tid, refs] of [[3, ["ISACM-A.30044", "ISACM-A.30044"]], [4, ["ISACM A030044"]]] as const) {
+      const row = edited.find((e) => e.tid === tid)!;
+      row.ebl_ids.push(...refs);
+      row.ebl_urls.push(...refs.map((id) => `https://ebl.invalid/${id}`));
+    }
+    const rows = catalogRows({ ...release, tables: { ...release.tables, "edited.parquet": edited } });
+    const names = buildNameChunks(rows);
+    const ids = buildIdShards(rows);
+    const local: Source = {
+      ...source,
+      catalog: () => Promise.resolve(buildCatalog(rows, ids)),
+      ids: (s) => Promise.resolve(ids.get(s)!),
+      names: (c) => Promise.resolve(names.get(c)!),
+    };
+    const lookup = (text: string) => search(req({ mode: "ids", text }), keys, local);
+    const out = await lookup("isacm.a 30044");
+    expect(out.ok && out.results).toMatchObject([
+      { tid: 3, eblRefs: ["ISACM-A.30044"] }, { tid: 4, eblRefs: ["ISACM A030044"] },
+    ]);
+    const results = await resultNames(out.ok ? out.results : [], local);
+    expect(results.get(3)?.url).toBe("https://cdli.invalid/P200002");
+    expect(results.get(4)?.url).toBe("https://ebl.invalid/BM.1");
+    expect(await lookup("isacm")).toMatchObject({ results: [] });
+  });
+
   test("numbers, facets and facts", async () => {
     expect(await tids({ mode: "ids", text: "bm 1" })).toEqual([4]);
     expect(await tids({ mode: "ids", text: "P100002" })).toEqual([1, 5]);

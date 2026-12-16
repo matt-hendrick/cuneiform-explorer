@@ -85,8 +85,8 @@ export interface Names {
 export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?]>;
 
 /** ids/<shard>.json: [tid, its numbers normalised and joined by "\n"] for every text one of whose numbers holds a
- * trigram of the shard. */
-export type IdShard = [number, string][];
+ * trigram of the shard. Optional third field holds additional eBL references in their original spelling. */
+export type IdShard = [number, string, string[]?][];
 
 export const FACETS = ["period", "provenience", "genre", "collection"] as const;
 export type Facet = (typeof FACETS)[number];

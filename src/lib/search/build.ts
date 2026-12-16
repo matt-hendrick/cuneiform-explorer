@@ -16,6 +16,7 @@ function facetIndex(values: (string | null)[]): { dict: string[]; idx: number[] 
 }
 
 interface CatalogRow extends Names {
+  eblIds?: string[];
   tid: number;
   kind: Kind;
   edited: 0 | 1;
@@ -38,7 +39,7 @@ export function catalogRows(r: Release): CatalogRow[] {
     ...r.tables["edited.parquet"].map((e): CatalogRow => {
       const { source, id, url } = indexedEdition(e);
       return {
-        tid: e.tid, kind: KIND[source], id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id,
+        tid: e.tid, kind: KIND[source], id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id, eblIds: e.ebl_ids,
         url, edited: 1, period: e.period, provenience: e.provenience, genre: e.genre, collection: e.collection,
       };
     }),
@@ -55,9 +56,12 @@ export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
   const out = new Map<number, IdShard>();
   for (const row of rows) {
     const text = idText(row);
-    for (const hh of new Set(text.split("\n").flatMap(trigrams).map(idShardOf))) {
+    // Additional fragment numbers are catalogue references, not necessarily the source of the indexed lines.
+    const refs = [...new Set(row.eblIds)].filter((id) => !text.includes(normaliseId(id)));
+    const numbers = [...text.split("\n"), ...refs.map(normaliseId)];
+    for (const hh of new Set(numbers.flatMap(trigrams).map(idShardOf))) {
       const shard = out.get(hh) ?? [];
-      shard.push([row.tid, text]);
+      shard.push(refs.length ? [row.tid, text, refs] : [row.tid, text]);
       out.set(hh, shard);
     }
   }
