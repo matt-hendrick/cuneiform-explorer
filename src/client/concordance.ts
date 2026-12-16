@@ -18,11 +18,11 @@ function card({ id, period, provenience, photo, lines }: Witness, name: string) 
     const figure = element("figure");
     const label = [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
     const caption = element("figcaption");
-    caption.append(link(label, `/tablets/${id}/#line-${line.line}`), ` · sign ${i + 1} · ${pct(line.signP[i]!, 0)} chance right`);
+    caption.append(link(label, `/tablets/${id}/#line-${line.line}`), ` · sign ${i + 1} · ${line.signP ? pct(line.signP[i]!, 0) + " chance right" : "confidence unavailable"}`);
     if (!line.included) caption.append(element("strong", " · Below line threshold"));
     const context = element("p", "", "mono my-1");
     line.signs.forEach((value, j) => {
-      const text = signName(value) + (line.signDoubt[j] ? "?" : "");
+      const text = signName(value) + (line.signDoubt?.[j] ? "?" : "");
       context.append(j ? " " : "", j === i ? element("mark", text) : text);
     });
     const word = words.length ? "Word · " + words.map(reading).join(", ") : "No word reading";

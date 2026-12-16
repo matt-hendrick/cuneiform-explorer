@@ -54,6 +54,12 @@ Checks (`npm run check` runs them in order):
 
 The release data is not in the repository. Tests use the synthetic fixture.
 
+## Reading coverage
+
+The site accepts release formats 3, 4 and 5. Format 5 can combine periods with calibrated readings and periods with sign readings only. A sign-only period states why word readings, editions from the model and probability estimates are unavailable. Existing scholarly editions remain separate. The sign search includes uncalibrated readings at the default setting. Raising the minimum probability excludes them.
+
+The line table uses null for unavailable sign probabilities, doubt marks and mean probability. All sign-only lines are included for comparison. There is no threshold for these periods. Raw line confidence is a decoder score and cannot be interpreted as the probability of a correct reading.
+
 ## Architecture
 
 ```

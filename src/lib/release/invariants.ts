@@ -11,6 +11,24 @@ class Problems {
   }
 }
 
+function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tables"]["tablets.parquet"]): void {
+  const period = r.info.periods[key]!;
+  const availability = [period.words, period.calibration, period.doubt, period.line_threshold, period.sign_precision];
+  if (period.sign_only_reason != null) {
+    p.add(Boolean(period.sign_only_reason.trim()) && availability.every((v) => v === null)
+      && period.facts === null && period.facts_info === null && period.matching === null
+      && !Object.keys(period.measured).length, () => `period ${key}: inconsistent sign-only evidence`);
+    const ids = new Set(mine.map((t) => t.tid));
+    p.add(mine.every((t) => t.mean_sign_p === null && (t.status === "withheld" || !!t.words_withheld)),
+      () => `period ${key}: sign-only tablets must have no probability or words`);
+    p.add(!r.tables["words.parquet"].some((w) => ids.has(w.tid)) && !r.tables["facts.parquet"].some((f) => ids.has(f.tid)),
+      () => `period ${key}: sign-only tablets have word or fact data`);
+  } else {
+    p.add(availability.every((v) => v !== null) && period.measured.test?.role === "test",
+      () => `period ${key}: missing test measure or calibrated evidence`);
+  }
+}
+
 function checkTablets(r: Release, p: Problems): void {
   const tablets = r.tables["tablets.parquet"];
   const ids = new Set<string>();
@@ -29,6 +47,7 @@ function checkTablets(r: Release, p: Problems): void {
   }
   for (const [key, period] of Object.entries(r.info.periods)) {
     const mine = tablets.filter((t) => t.period === key);
+    checkEvidence(r, p, key, mine);
     const c = period.coverage;
     p.add(mine.length === c.considered, () => `coverage ${key}: ${mine.length} tablets, release.json says ${c.considered} considered`);
     const drafted = mine.filter((t) => t.status === "drafted").length;
@@ -43,11 +62,21 @@ function checkTablets(r: Release, p: Problems): void {
   }
 }
 
-function checkLine(l: LineRow, p: Problems): void {
+function checkSignOnlyLine(l: LineRow, p: Problems): void {
+  const at = `lines: ${l.tid}:${l.line}`;
+  p.add(l.signs.length > 0 && l.included && l.sign_p === null && l.line_p === null && l.sign_doubt === null
+    && l.sign_x === null && l.sign_y === null && l.position_frame === null, () => `${at}: inconsistent sign-only line`);
+}
+
+function checkCalibratedLine(l: LineRow, p: Problems): void {
   const n = l.signs.length;
   const at = `lines: ${l.tid}:${l.line}`;
-  p.add(n > 0 && l.sign_p.length === n, () => `${at} has ${n} signs and ${l.sign_p.length} confidences`);
-  p.add(l.sign_doubt.length === n, () => `${at} has ${n} signs and ${l.sign_doubt.length} doubt marks`);
+  if (!l.sign_p || !l.sign_doubt || l.line_p === null) {
+    p.add(false, () => `${at}: missing calibrated evidence`);
+    return;
+  }
+  p.add(n > 0 && l.sign_p.length === n, () => `${at} has ${n} signs and ${l.sign_p?.length} confidences`);
+  p.add(l.sign_doubt.length === n, () => `${at} has ${n} signs and ${l.sign_doubt?.length} doubt marks`);
   if (l.position_frame !== undefined) {
     p.add((l.position_frame === null) === (l.sign_x === null), () => `${at}: position frame and coordinates disagree`);
   }
@@ -62,7 +91,8 @@ function checkLines(r: Release, p: Problems): void {
   for (const l of r.tables["lines.parquet"]) {
     const t = byTid.get(l.tid);
     p.add(t?.status === "drafted", () => `lines: tid ${l.tid} is not a drafted tablet`);
-    checkLine(l, p);
+    if (t && r.info.periods[t.period]?.sign_only_reason != null) checkSignOnlyLine(l, p);
+    else checkCalibratedLine(l, p);
     const n = l.signs.length;
     const c = counts.get(l.tid) ?? { lines: 0, included: 0, signs: 0 };
     c.lines += 1;
@@ -91,7 +121,7 @@ function checkSpans(r: Release, p: Problems): void {
 /** One draft edition per drafted tablet with words, marking "?" on as many signs as its lines do. */
 function checkEditions(r: Release, p: Problems): void {
   const doubtful = new Map<number, number>();
-  for (const l of r.tables["lines.parquet"]) doubtful.set(l.tid, (doubtful.get(l.tid) ?? 0) + l.sign_doubt.filter(Boolean).length);
+  for (const l of r.tables["lines.parquet"]) doubtful.set(l.tid, (doubtful.get(l.tid) ?? 0) + (l.sign_doubt?.filter(Boolean).length ?? 0));
   const editions = new Map(r.tables["editions.parquet"].map((e) => [e.tid, e]));
   p.add(editions.size === r.tables["editions.parquet"].length, () => "editions: a tablet has two editions");
   for (const t of r.tables["tablets.parquet"]) {

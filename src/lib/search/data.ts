@@ -99,7 +99,7 @@ export interface DraftLine {
   column: string;
   included: boolean;
   signs: string[];
-  p: number[];
+  p: number[] | null;
 }
 
 /** drafts/<chunk>.json: the drafted tablets of a chunk, by tid. */

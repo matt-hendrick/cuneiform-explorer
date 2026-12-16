@@ -22,7 +22,7 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
     if (!line.included) caption.append(element("strong", "Below line threshold"));
     const text = element("span", "", "mono wrap-anywhere");
     line.signs.forEach((s, i) => {
-      const name = signName(s) + (line.signDoubt[i] ? "?" : "");
+      const name = signName(s) + (line.signDoubt?.[i] ? "?" : "");
       text.append(i ? " " : "", selected.has(i) ? element("mark", name, "bg-shade font-semibold underline") : name);
     });
     caption.append(text);

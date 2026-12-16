@@ -7,7 +7,7 @@ import { LEGACY_FORMAT } from "../../src/lib/release/types";
 import { readRelease } from "../../src/lib/release/read";
 import { buildSite } from "../../src/lib/release/model";
 import { schemaDifference } from "../../src/lib/release/validate";
-import { makeRelease, type Parts } from "../fixture";
+import { makeRelease, signOnlySecond, type Parts } from "../fixture";
 
 const fresh = (edit?: (p: Parts) => void) => makeRelease(mkdtempSync(join(tmpdir(), "release-")), edit);
 
@@ -52,6 +52,16 @@ describe("readRelease", () => {
     expect(site.tablets.get("P100002")!.similar[0]!.edited.edition).toBe("P100002");
   });
 
+  test("sign-only and measured readings coexist without synthetic probabilities", async () => {
+    const site = buildSite(await readRelease(await fresh(signOnlySecond)));
+    expect(site.tablets.get("P100001")!.lines[0]!.signP).not.toBeNull();
+    expect(site.tablets.get("P100002")!.lines[0]).toMatchObject({ signP: null, signDoubt: null, p: null, points: null });
+    await expect(readRelease(await fresh((p) => {
+      signOnlySecond(p);
+      p.tables["lines.parquet"].find((l) => l.tid === 1)!.line_p = 0.91;
+    }))).rejects.toThrow(/inconsistent sign-only line/);
+  });
+
   test("keeps raw and legacy points separate from calibrated positions", async () => {
     const first = async (edit?: (p: Parts) => void) =>
       buildSite(await readRelease(await fresh(edit))).tablets.get("P100001")!.lines[0]!;
@@ -59,6 +69,7 @@ describe("readRelease", () => {
     expect(await first((p) => { p.tables["lines.parquet"][0]!.position_frame = "raw"; })).toMatchObject({ frame: "raw", points: null });
     expect(await first((p) => {
       p.info.format = LEGACY_FORMAT;
+      delete p.info.periods.ur3!.sign_only_reason;
       p.schema = JSON.parse(readFileSync(join(import.meta.dirname, "../../contracts/release-3.schema.json"), "utf8")) as Parts["schema"];
       for (const row of p.tables["lines.parquet"]) delete row.position_frame;
     })).toMatchObject({ frame: "unknown", points: null });

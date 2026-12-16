@@ -21,7 +21,7 @@ for (const l of lines) {
   else surfaces.push({ name: l.surface, column: l.column, lines: [l] });
 }
 const multiColumn = new Set(lines.map((l) => l.column)).size > 1;
-const lowest = (l: Line, idx: number[]) => Math.min(...idx.map((i) => l.signP[i]!));
+const lowest = (l: Line, idx: number[]) => Math.min(...idx.map((i) => l.signP![i]!));
 const firstKey = lines[0] ? `${lines[0].line}:0` : "";
 ---
 
@@ -33,7 +33,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
         <ol class="lines">
           {s.lines.map((l) => (
             <li id={`line-${l.line}`} class="line" data-line={l.line} data-frame={l.frame} data-count={l.signs.length} data-line-key={lineKey(l.signs)}>
-              <button type="button" disabled class="label mono" data-line-label title={`${l.included ? "" : "Below line threshold. "}Mean calibrated chance right per sign ${pct(l.p, 0)}`}>
+              <button type="button" disabled class="label mono" data-line-label title={l.p === null ? "Confidence unavailable" : `${l.included ? "" : "Below line threshold. "}Mean calibrated chance right per sign ${pct(l.p, 0)}`}>
                 {SHORT[l.surface] ?? l.surface} {l.label}
               </button>
               <span class="toks">
@@ -45,7 +45,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                       role="group"
                       data-signs={t.signs.join(",")}
                       tabindex={`${l.line}:${k}` === firstKey ? 0 : -1}
-                      aria-label={`${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest chance right ${pct(lowest(l, t.signs), 0)}${l.included ? "" : ", below line threshold"}`}
+                      aria-label={!l.signP ? names + ", confidence unavailable" : `${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest chance right ${pct(lowest(l, t.signs), 0)}${l.included ? "" : ", below line threshold"}`}
                     >
                       {t.reading !== null && (
                         <span class:list={["reading", confidenceClass(lowest(l, t.signs)).key]}>
@@ -54,8 +54,8 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                       )}
                       <span class="signs" aria-hidden="true">
                         {t.signs.map((i) => (
-                          <span class:list={["sign", confidenceClass(l.signP[i]!).key]} data-i={i} title={`${signName(l.signs[i]!)}: ${pct(l.signP[i]!, 0)} chance right${l.signDoubt[i] ? ", marked ? in the draft edition" : ""}`}>
-                            {signName(l.signs[i]!)}{l.signDoubt[i] && <span class="doubt">?</span>}
+                          <span class:list={["sign", l.signP && confidenceClass(l.signP![i]!).key]} data-i={i} title={!l.signP ? signName(l.signs[i]!) : `${signName(l.signs[i]!)}: ${pct(l.signP![i]!, 0)} chance right${l.signDoubt?.[i] ? ", marked ? in the draft edition" : ""}`}>
+                            {signName(l.signs[i]!)}{l.signDoubt?.[i] && <span class="doubt">?</span>}
                           </span>
                         ))}
                       </span>

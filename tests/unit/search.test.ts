@@ -62,6 +62,20 @@ describe("search", () => {
     expect(await tids({ text: "mu usz sa" })).toEqual([0, 1, 3, 4, 5]);
   });
 
+  test("a positive floor excludes uncalibrated sign hits only", async () => {
+    const mixed: Source = { ...source, drafts: async (c) => {
+      const chunk = structuredClone(await source.drafts(c));
+      for (const line of chunk["1"]?.lines ?? []) line.p = null;
+      return chunk;
+    } };
+    for (const floor of [0, 0.05]) {
+      const result = await search(req({ text: "mu usz sa", floor }), keys, mixed);
+      if (!result.ok) throw new Error(result.error);
+      expect(result.results.some((r) => r.tid === 1)).toBe(floor === 0);
+      expect(result.results.some((r) => r.tid === 0)).toBe(true);
+    }
+  });
+
   test("the confidence floor applies to every matched drafted sign", async () => {
     expect(await tids({ text: "mu usz sa", floor: 0.65 })).toEqual([0, 3, 4, 5]);
   });

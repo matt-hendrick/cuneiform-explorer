@@ -22,9 +22,9 @@ export function rowFor(id: string, line: Line) {
   }
   const signs = element("p", "", "mt-1 flex flex-wrap gap-1");
   line.signs.forEach((name, i) => {
-    const p = line.signP[i]!;
-    const sign = element("span", signName(name) + (line.signDoubt[i] ? "?" : ""), `sign ${confidenceClass(p).key}`);
-    sign.title = `${pct(p, 0)} chance right`;
+    const p = line.signP?.[i];
+    const sign = element("span", signName(name) + (line.signDoubt?.[i] ? "?" : ""), `sign ${p === undefined ? "" : confidenceClass(p).key}`);
+    sign.title = p === undefined ? "Confidence unavailable" : `${pct(p, 0)} chance right`;
     signs.append(sign);
   });
   row.append(signs);

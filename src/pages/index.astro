@@ -14,7 +14,7 @@ const drafted = site.tablets.size;
 <Layout title={SITE_NAME} description={`${count(drafted)} cuneiform tablets read sign by sign from their photographs, searchable with ${count(edited)} edited texts from CDLI and eBL.`}>
   <h1 class="mt-8">Cuneiform Explorer</h1>
   <p class="mt-2 max-w-3xl">
-    Sign-by-sign readings of {count(drafted)} photographed tablets that had no edition when they were read, with the chance that each sign is right. Searchable by sign, word and catalogue number together with {count(edited)} edited texts from CDLI and eBL.
+    Sign-by-sign readings of {count(drafted)} photographed tablets that had no edition when they were read, with sign confidence where calibrated. Searchable by sign, word and catalogue number together with {count(edited)} edited texts from CDLI and eBL.
   </p>
 
   <form action="/search/" method="get" class="mt-5 flex max-w-xl gap-2" role="search">
@@ -40,7 +40,7 @@ const drafted = site.tablets.size;
             <td class="r num">{count(p.coverage.considered)}</td>
             <td class="r num">{test ? `${pct(test.ser)} (${ciPct(test.ser_ci)})` : "not measured"}</td>
             <td class="r num">{test ? pct(test.ser_control) : ""}</td>
-            <td class="r num">{pct(p.sign_precision.value)} ({ciPct(p.sign_precision.ci)})</td>
+            <td class="r num">{p.sign_precision ? `${pct(p.sign_precision.value)} (${ciPct(p.sign_precision.ci)})` : "Sign readings only"}</td>
           </tr>
         );
       })}

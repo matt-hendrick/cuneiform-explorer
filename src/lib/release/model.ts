@@ -19,11 +19,11 @@ export interface Line {
   column: string;
   label: string;
   included: boolean;
-  p: number;
+  p: number | null;
   signs: string[];
-  signP: number[];
+  signP: number[] | null;
   /** The signs the draft edition marks "?". */
-  signDoubt: boolean[];
+  signDoubt: boolean[] | null;
   tokens: Token[];
   frame: "photo" | "raw" | "unknown" | null;
   /** Only calibrated coordinates can reach the photo endpoint. */

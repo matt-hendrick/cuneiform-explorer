@@ -119,12 +119,12 @@ export function defaultParts(): Parts {
     provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
     n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
   });
-  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-4.schema.json"), "utf8")) as Record<string, unknown>;
+  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-5.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
     format: RELEASE_FORMAT, release: "t0", built: "2026-12-01T10:00:00",
     periods: {
       ur3: {
-        period: "Ur III", model: "the reading model, version 2026-11-22", drafts_read: null,
+        sign_only_reason: null, period: "Ur III", model: "the reading model, version 2026-11-22", drafts_read: null,
         words: { model: "the word model, version 2026-11-29", model_sha1: "00", written: "2026-12-01" },
         measured: { test: { label: "held-out test tablets", role: "test", why: null, tablets: 10, sign_p: 0.9, sign_r: 0.8, sign_f1: 0.85, ser: 0.3, ser_ci: [0.25, 0.35], ser_control: 1.1, cer: null, cer_ci: null, cer_control: null, cer_missing: "No words." } },
         calibration: { method: "isotonic regression", why: "w", n_signs: 100, edges: [0.5, 1], p: [0.7, 0.95] },
@@ -199,6 +199,26 @@ async function addShards(n: number, texts: [number, number, string[]][], info: R
 }
 
 /** Writes a release into DIR; EDIT may change the parts first. Returns DIR. */
+export function signOnlySecond({ info, tables }: Parts) {
+  const reason = "Sign confidence has not been calibrated for this period.";
+  const first = info.periods.ur3!;
+  first.coverage = { ...first.coverage, considered: 2, drafted: 1, edited_since: 0 };
+  info.periods.oa = {
+    period: "Old Assyrian", model: first.model, drafts_read: null, sign_only_reason: reason,
+    words: null, calibration: null, doubt: null, measured: {}, line_threshold: null, sign_precision: null,
+    facts: null, facts_info: null, matching: null,
+    coverage: { considered: 1, drafted: 1, edited_since: 1, withheld: {}, sample: null },
+  };
+  const t = tables["tablets.parquet"].find((x) => x.tid === 1)!;
+  Object.assign(t, { period: "oa", catalogue_period: "Old Assyrian", n_lines_included: t.n_lines, mean_sign_p: null, words_withheld: "Sign readings only." });
+  for (const l of tables["lines.parquet"]) if (l.tid === 1) {
+    Object.assign(l, { included: true, line_p: null, sign_p: null, sign_doubt: null, sign_x: null, sign_y: null, position_frame: null });
+  }
+  tables["editions.parquet"] = tables["editions.parquet"].filter((e) => e.tid !== 1);
+  tables["words.parquet"] = tables["words.parquet"].filter((w) => w.tid !== 1);
+  tables["facts.parquet"] = tables["facts.parquet"].filter((f) => f.tid !== 1);
+}
+
 export async function makeRelease(dir: string, edit: (p: Parts) => void = () => {}): Promise<string> {
   const parts = defaultParts();
   edit(parts);

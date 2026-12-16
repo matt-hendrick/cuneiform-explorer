@@ -20,7 +20,7 @@ export function matchingStrips(witness: Witness, id: string, result: Result, dra
     const draft = drafts.get(`${result.tid}:${number}`)!;
     const line = witness.lines.find((l) => l.line === number);
     if (!line || line.surface !== draft.surface || line.label !== draft.label ||
-        line.signs.length !== draft.signs.length || line.signs.some((s, i) => s !== draft.signs[i] || line.signP[i] !== draft.p[i])) {
+        line.signs.length !== draft.signs.length || line.signs.some((s, i) => s !== draft.signs[i] || line.signP?.[i] !== draft.p?.[i])) {
       throw new Error("Search line mismatch");
     }
     const size = witness.photo.read;

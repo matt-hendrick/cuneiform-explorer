@@ -1,9 +1,10 @@
-// The release contract, format "cuneiform-explorer-release-4": one type per file, field for field as the release's
-// schema.json states it (contracts/release-4.schema.json is the copy these types were written from; read.ts
+// The release contract, format "cuneiform-explorer-release-5": one type per file, field for field as the release's
+// schema.json states it (contracts/release-5.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
 
 export const LEGACY_FORMAT = "cuneiform-explorer-release-3";
-export const RELEASE_FORMAT = "cuneiform-explorer-release-4";
+export const FRAME_FORMAT = "cuneiform-explorer-release-4";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-5";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
 
 export interface Calibration {
@@ -112,12 +113,13 @@ export interface PeriodInfo {
   /** The reading model, named for readers with its version date. */
   model: string;
   drafts_read: string | null;
-  words: { model: string; model_sha1: string; written: string };
+  sign_only_reason?: string | null;
+  words: null | { model: string; model_sha1: string; written: string };
   measured: Record<string, Measure>;
-  calibration: Calibration;
-  doubt: Doubt;
-  line_threshold: { value: number; applies_to: "line_conf"; source: string };
-  sign_precision: Precision;
+  calibration: Calibration | null;
+  doubt: Doubt | null;
+  line_threshold: null | { value: number; applies_to: "line_conf"; source: string };
+  sign_precision: Precision | null;
   facts: Record<string, Precision> | null;
   facts_info: FactsInfo | null;
   matching: Matching | null;
@@ -139,7 +141,7 @@ export interface FileEntry {
 }
 
 export interface ReleaseInfo {
-  format: typeof RELEASE_FORMAT | typeof LEGACY_FORMAT;
+  format: typeof RELEASE_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
   release: string;
   built: string;
   periods: Record<string, PeriodInfo>;
@@ -214,10 +216,10 @@ export interface LineRow {
   column: string;
   label: string;
   signs: string[];
-  sign_p: number[];
+  sign_p: number[] | null;
   /** The signs the draft edition marks "?". */
-  sign_doubt: boolean[];
-  line_p: number;
+  sign_doubt: boolean[] | null;
+  line_p: number | null;
   line_conf: number;
   included: boolean;
   /** Absent only in format 3, where calibration cannot be verified. */

@@ -15,6 +15,7 @@ const notes = measures.flatMap((m) => [
 ]);
 ---
 
+{period.line_threshold && period.sign_precision ? <>
 <table class="data w-full">
   <thead>
     <tr><th scope="col">Set</th><th scope="col" class="r">Tablets</th><th scope="col" class="r">Sign error rate (95% CI)</th><th scope="col" class="r">Wrong tablet</th><th scope="col" class="r">Precision</th><th scope="col" class="r">Recall</th><th scope="col" class="r">F1</th><th scope="col" class="r">Character error rate</th></tr>
@@ -45,4 +46,5 @@ const notes = measures.flatMap((m) => [
     ))}
   </tbody>
 </table>
+</> : <p class="text-muted">Experimental sign readings. {period.sign_only_reason} No measured test score or calibrated probabilities are available for this release.</p>}
 {notes.length > 0 && <ul class="mt-2 text-sm text-muted">{notes.map((n) => <li>{n}</li>)}</ul>}

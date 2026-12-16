@@ -14,7 +14,7 @@ const { similar, ownEdition } = Astro.props;
 
 {
   similar.length === 0 ? (
-    <p class="mt-2 text-muted">No edited text shares a sign triple with the lines that meet the threshold.</p>
+    <p class="mt-2 text-muted">No edited text shares a sign triple with the lines used for comparison.</p>
   ) : (
     <div class="overflow-x-auto">
       <table class="data mt-1 w-full">

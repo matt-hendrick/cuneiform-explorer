@@ -109,8 +109,8 @@ async function candidates(seq: Sequence, load: Loader): Promise<Place[]> {
 }
 
 function draftMatches(seq: Sequence, line: DraftLine, start: number, floor: number): boolean {
-  if (start + seq.terms.length > line.signs.length) return false;
-  return seq.terms.every((t, i) => t.kind === "any" || (line.signs[start + i] === t.name && line.p[start + i]! >= floor));
+  if (start + seq.terms.length > line.signs.length || (floor > 0 && line.p === null)) return false;
+  return seq.terms.every((t, i) => t.kind === "any" || (line.signs[start + i] === t.name && (floor === 0 || (line.p !== null && line.p[start + i]! >= floor))));
 }
 
 async function draftKeeps(seq: Sequence, place: Place, floor: number, load: Loader): Promise<boolean> {
@@ -188,7 +188,7 @@ async function wordHits(words: string[], req: Request, load: Loader, keep: (tid:
   // Word spans are validated against drafts at build time.
   const kept = req.floor === 0 ? spans : await checked(spans, async ({ tid, hit }) => {
     const line = await load.draftLine(tid, hit.line);
-    return line !== undefined && line.p.slice(hit.start, hit.start + hit.length).every((p) => p >= req.floor);
+    return line !== undefined && line.p !== null && line.p.slice(hit.start, hit.start + hit.length).every((p) => p >= req.floor);
   });
   const hits = new Map<number, Hit[]>();
   for (const { tid, hit } of kept) hits.set(tid, [...(hits.get(tid) ?? []), hit]);
