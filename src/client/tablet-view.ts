@@ -1,6 +1,6 @@
 // The tablet view: the signs-and-words / signs / words switch, lighting a word's (or a line's) signs here and on the
 // photo, and arrow-key movement between words (one tab stop).
-import { clear, light, onHover } from "./highlight";
+import { clear, initPassageSelection, light, onHover } from "./highlight";
 
 function words(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(".tok")];
@@ -77,4 +77,5 @@ export function initTabletView(): void {
     to.focus();
   });
   roving(root);
+  initPassageSelection();
 }

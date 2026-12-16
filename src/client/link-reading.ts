@@ -1,4 +1,4 @@
-import { select } from "./highlight";
+import { linkedOccurrence, select } from "./highlight";
 import type { photoView, Region } from "./photo-view";
 import { lineBounds } from "../lib/line-bounds";
 
@@ -39,9 +39,34 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   let chosen: number[] | null = null;
   prev.onclick = () => inspect(rows[current - 1]!, null, "controls");
   next.onclick = () => inspect(rows[current + 1]!, null, "controls");
-  strip.onclick = () => inspect(rows[Math.max(0, current)]!, chosen, "controls");
+  strip.onclick = () => {
+    const row = rows[Math.max(0, current)]!;
+    const occurrence = linkedOccurrence();
+    const hit = occurrence?.line === Number(row.dataset.line) ? occurrence.hit : undefined;
+    inspect(row, chosen, "controls", hit);
+  };
 
-  function inspect(row: HTMLElement, signs: number[] | null, source: "mark" | "text" | "controls") {
+  // Photo registration can finish long after the reading and its citation are ready.
+  function restore() {
+    const occurrence = linkedOccurrence();
+    const row = occurrence && document.getElementById(`line-${occurrence.line}`);
+    if (row && occurrence && regions.has(row)) {
+      inspect(row, occurrence.signs, "controls", occurrence.hit);
+    } else {
+      if (current !== -1) view.full();
+      current = -1;
+      chosen = null;
+      prev.disabled = true;
+      next.disabled = false;
+      toText.hidden = true;
+      toText.onclick = null;
+      summary.textContent = "";
+    }
+  }
+  restore();
+  window.addEventListener("hashchange", restore);
+
+  function inspect(row: HTMLElement, signs: number[] | null, source: "mark" | "text" | "controls", hit?: string) {
     const region = regions.get(row);
     if (!region) return;
     current = rows.indexOf(row);
@@ -54,7 +79,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     const label = row.querySelector<HTMLElement>("[data-line-label]")!;
     const word = signs && row.querySelector<HTMLElement>(`.sign[data-i="${signs[0]}"]`)?.closest<HTMLElement>(".tok");
     const target = word || label;
-    select(Number(row.dataset.line), signs);
+    select(Number(row.dataset.line), signs, hit);
     const names = [...row.querySelectorAll(signs ? ".sign.lit" : ".sign")].map((s) => s.textContent).join(" ");
     summary.textContent = `${row.closest("section")!.ariaLabel} · ${label.textContent.trim()}${names ? " · " + names : ""}`;
     view.select(region, source !== "mark");
@@ -62,7 +87,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     function showText() {
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: "nearest" });
-      select(Number(row.dataset.line), signs);
+      select(Number(row.dataset.line), signs, hit);
     }
     toText.onclick = showText;
     if (source === "mark") showText();

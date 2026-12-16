@@ -1,3 +1,4 @@
+import { searchOccurrence } from "./search-occurrence";
 import type { DraftLine } from "../lib/search/data";
 import type { Result } from "../lib/search/engine";
 import { matchingStrips } from "../lib/search/strips";
@@ -15,7 +16,8 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
     const figure = element("figure", "", "mt-2");
     const caption = element("figcaption", "", "flex flex-wrap items-baseline gap-2");
     const label = [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
-    const href = `/tablets/${id}/#line-${line.line}`;
+    const hits = result.hits.filter((hit) => hit.line === line.line);
+    const href = hits.length === 1 ? searchOccurrence(id, line.signs, hits[0]!) : `/tablets/${id}/#line-${line.line}`;
     caption.append(link(label, href));
     if (!line.included) caption.append(element("strong", "Below line threshold"));
     const text = element("span", "", "mono wrap-anywhere");
@@ -24,6 +26,11 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
       text.append(i ? " " : "", selected.has(i) ? element("mark", name, "bg-shade font-semibold underline") : name);
     });
     caption.append(text);
+    if (hits.length > 1) {
+      for (const hit of hits) {
+        caption.append(link(`Signs ${hit.start + 1}-${hit.start + hit.length}`, searchOccurrence(id, line.signs, hit)));
+      }
+    }
     figure.append(caption);
     if (!region) {
       figure.append(element("p", "No distinct calibrated positions for this match.", "text-muted"));

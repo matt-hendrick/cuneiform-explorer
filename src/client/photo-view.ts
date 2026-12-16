@@ -98,6 +98,7 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
 
   return {
     plane,
+    full,
     select(line: Region, focus: boolean) {
       region = line;
       if (focus) focusLine();

@@ -264,9 +264,17 @@ test("search strips keep matching lines in place and fetch one source photo only
   expect(await links.allTextContents()).toEqual(order);
   await noViolations(page);
   const open = first.getByRole("link", { name: "Open P100001, obverse 1 on the tablet" });
-  await expect(open).toHaveAttribute("href", "/tablets/P100001/#line-0");
+  const path = await open.getAttribute("href");
+  expect(path).toMatch(/^\/tablets\/P100001\/\?hit=1-2\..+#line-0$/);
   await open.click();
-  await expect(page).toHaveURL(/\/tablets\/P100001\/#line-0$/);
+  await expect(page).toHaveURL(path!);
+  await expect(page.locator("#line-0 .sign.lit")).toHaveCount(2);
+  await page.locator("[data-cite-passage]").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-citation]")).toContainText("signs 1-2");
+  await expect(page.locator("[data-lines] a")).toHaveAttribute("href", new URL(path!, page.url()).href);
+  await page.getByLabel("Through").selectOption("2");
+  await expect(page.locator("[data-permalink]")).not.toHaveAttribute("href", /hit=/);
 });
 
 test("a late preview cannot replace a new search", async ({ page }) => {

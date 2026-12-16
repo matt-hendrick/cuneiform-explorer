@@ -1,3 +1,4 @@
+import { lineKey, resolveOccurrence, tabletPath } from "../lib/occurrence";
 import type { Witness } from "../lib/concordance";
 import { lineReference, passageCitation, passagePath, resolvePassage } from "../lib/passage-link";
 import { asset, fetchWitness } from "./concordance-asset";
@@ -10,6 +11,9 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
   const identity = { release: release!, source: source! };
   const { lines, id } = witness;
   const { start, end } = resolvePassage(params, identity, lines);
+  const firstLine = lines[start]!;
+  const occurrence = start === end && resolveOccurrence(params, identity, id, firstLine.line, lineKey(firstLine.signs), firstLine.signs.length);
+  if (params.has("hit") && !occurrence) throw new Error("The cited sign range is unavailable.");
   const from = root.querySelector<HTMLSelectElement>('[name="from"]')!;
   const through = root.querySelector<HTMLSelectElement>('[name="through"]')!;
   const selected = root.querySelector<HTMLElement>("[data-lines]")!;
@@ -25,10 +29,19 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
     const b = through.selectedIndex;
     for (const option of through.options) option.disabled = option.index < a;
     const first = lines[a]!, last = lines[b]!;
-    const path = passagePath(identity, id, first.line, last.line);
+    const match = a === start && b === end && occurrence || undefined;
+    const path = passagePath(identity, id, first.line, last.line, match?.key);
+    const where = match ? `, signs ${match.start + 1}-${match.end}` : "";
+    const tablet = root.querySelector<HTMLAnchorElement>("[data-tablet] a")!;
+    tablet.href = tabletPath(id, first.line, match?.key);
     permalink.href = new URL(path, site).href;
-    citation.textContent = passageCitation(witness, first, last, identity.release, built!, permalink.href);
+    citation.textContent = passageCitation(witness, first, last, identity.release, built!, permalink.href, where);
     selected.replaceChildren(...lines.slice(a, b + 1).map((line) => rowFor(id, line)));
+    if (match) {
+      selected.querySelector("a")!.href = tablet.href;
+      const signs = selected.querySelectorAll(".sign");
+      for (const i of match.signs) signs[i]!.classList.add("outline-2", "outline-ink");
+    }
     history.replaceState(null, "", path);
   }
   from.onchange = () => {

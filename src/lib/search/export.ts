@@ -1,3 +1,4 @@
+import { lineKey, occurrenceKey } from "../occurrence";
 import { passagePath, type PassageIdentity } from "../passage-link";
 import { reading, signName } from "../translit";
 import { editedChunkOf, FACETS, KIND, type Catalog, type Names } from "./data";
@@ -68,7 +69,7 @@ function occurrence(hit: Hit, tid: number, id: string, lines: Lines, query: Expo
   const signs = d.signs.map(signName);
   const words = hit.words?.map(reading).join(" ") ?? null;
   return [...position, signs.slice(hit.start, end).join(" "), words, signs.join(" "), Number(d.included),
-    new URL(passagePath(query, id, hit.line), query.site).href];
+    new URL(passagePath(query, id, hit.line, hit.line, occurrenceKey(query, id, lineKey(d.signs), hit)), query.site).href];
 }
 
 // Fetch each chunk once per export. A group fits one edited-lines chunk and

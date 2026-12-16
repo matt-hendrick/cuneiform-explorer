@@ -9,9 +9,9 @@ export interface PassageIdentity {
 
 // Both endpoints are inclusive release line numbers, never display labels or
 // array offsets. Use this same path in the UI, copied citations and exports.
-export function passagePath(identity: PassageIdentity, tablet: string, from: number, to = from): string {
+export function passagePath(identity: PassageIdentity, tablet: string, from: number, to = from, hit?: string): string {
   const { release, source } = identity;
-  return `/passage/?${new URLSearchParams({ tablet, release, source, from: String(from), to: String(to) })}`;
+  return `/passage/?${new URLSearchParams({ tablet, release, source, from: String(from), to: String(to), ...(hit && { hit }) })}`;
 }
 
 export function resolvePassage(params: URLSearchParams, identity: PassageIdentity, lines: Pick<Line, "line">[]) {
@@ -41,8 +41,8 @@ export function referenceCitation(id: string, span: string, source: string, rele
   });
 }
 
-export function passageCitation(witness: Witness, first: Line, last: Line, release: string, date: string, url: string) {
+export function passageCitation(witness: Witness, first: Line, last: Line, release: string, date: string, url: string, position = "") {
   const { id, photo } = witness;
   const span = first.line === last.line ? lineReference(first) : `${lineReference(first)}–${lineReference(last)}`;
-  return referenceCitation(id, span, photoSource(photo), release, date, url);
+  return referenceCitation(id, span + position, photoSource(photo), release, date, url);
 }

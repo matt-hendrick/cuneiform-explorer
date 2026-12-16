@@ -1,3 +1,4 @@
+import { lineKey, occurrenceKey, resolveOccurrence, tabletPath } from "../../src/lib/occurrence";
 import { expect, test } from "vitest";
 import { lineReference, passagePath, resolvePassage } from "../../src/lib/passage-link";
 import { passageIdentity } from "../../src/lib/release/passage";
@@ -30,5 +31,25 @@ test("incomplete, duplicate, reversed and stale targets cannot resolve to anothe
   for (const table of Object.keys(files)) {
     const changed = passageIdentity({ release, files: { ...files, [table]: file("d") } });
     expect(() => resolvePassage(parse(1), changed, lines)).toThrow("source data differ");
+  }
+});
+
+test("repeated matches retain their own positions and reject stale or ambiguous targets", () => {
+  const id = "BM.1";
+  const key = lineKey(["MU", "USZ", "SA", "MU", "USZ", "SA"]);
+  for (const start of [0, 3]) {
+    const hit = occurrenceKey(identity, id, key, { start, length: 3, line: 2 });
+    for (const path of [tabletPath(id, 2, hit), passagePath(identity, id, 2, 2, hit)]) {
+      const params = new URL(path, "https://example.org").searchParams;
+      const resolve = (count = 6) => resolveOccurrence(params, identity, id, 2, key, count);
+      expect(resolve()?.signs).toEqual([start, start + 1, start + 2]);
+      expect(resolve(start + 2)).toBeUndefined();
+      expect(resolveOccurrence(params, identity, id, 3, key, 6)).toBeUndefined();
+      expect(resolveOccurrence(params, identity, id, 2, "changed", 6)).toBeUndefined();
+      expect(resolveOccurrence(params, identity, "BM.2", 2, key, 6)).toBeUndefined();
+      expect(resolveOccurrence(params, { ...identity, source: "other" }, id, 2, key, 6)).toBeUndefined();
+      params.append("hit", hit);
+      expect(resolve()).toBeUndefined();
+    }
   }
 });

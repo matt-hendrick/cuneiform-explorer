@@ -2,6 +2,7 @@
 // The reading of a tablet: per surface, its lines; per line, its words with their readings and, under them, the
 // signs, each on its confidence colour. src/client/tablet-view.ts switches between signs and words, signs, and
 // words, lights a word's signs on the photo, and moves focus between words with the arrow keys.
+import { lineKey } from "../lib/occurrence";
 import type { Line } from "../lib/release/model";
 import { confidenceClass } from "../lib/confidence";
 import { pct } from "../lib/format";
@@ -31,7 +32,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
         <h3 class="mt-4 text-sm font-semibold first:mt-0">{s.name}{multiColumn && `, column ${s.column}`}</h3>
         <ol class="lines">
           {s.lines.map((l) => (
-            <li id={`line-${l.line}`} class="line" data-line={l.line} data-frame={l.frame} data-count={l.signs.length}>
+            <li id={`line-${l.line}`} class="line" data-line={l.line} data-frame={l.frame} data-count={l.signs.length} data-line-key={lineKey(l.signs)}>
               <button type="button" disabled class="label mono" data-line-label title={`mean chance right ${pct(l.p, 0)}`}>
                 {SHORT[l.surface] ?? l.surface} {l.label}
               </button>
@@ -70,23 +71,24 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
   }
 </div>
 
-<style>
-  .lines {
+<!-- Scope at the root to avoid repeating an Astro scope attribute on every sign. -->
+<style is:global>
+  .tablet-text .lines {
     list-style: none;
     padding: 0;
     margin: 0;
   }
-  .line {
+  .tablet-text .line {
     display: grid;
     grid-template-columns: 3.2rem 1fr;
     gap: 0.5rem;
     padding: 0.3rem 0;
     border-bottom: 1px solid var(--color-rule);
   }
-  .line.lit-line {
+  .tablet-text .line.lit-line {
     background: var(--color-shade);
   }
-  .label {
+  .tablet-text .label {
     font-size: 0.8rem;
     color: var(--color-muted);
     padding-top: 0.15rem;
@@ -95,60 +97,60 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
     text-align: left;
     min-height: 1.8rem;
   }
-  .label:enabled {
+  .tablet-text .label:enabled {
     color: var(--color-link);
     text-decoration: underline;
     cursor: pointer;
   }
-  .line[data-selected] {
+  .tablet-text .line[data-selected] {
     box-shadow: -3px 0 var(--color-link);
     background: var(--color-shade);
   }
-  .line[data-linked] .tok { cursor: pointer; }
-  .toks {
+  .tablet-text .line[data-linked] .tok { cursor: pointer; }
+  .tablet-text .toks {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem 0.85rem;
   }
-  .tok {
+  .tablet-text .tok {
     display: inline-flex;
     flex-direction: column;
     gap: 0.15rem;
   }
-  .reading {
+  .tablet-text .reading {
     background: none;
     text-decoration: underline 2px var(--mark);
     text-underline-offset: 0.25em;
   }
   /* Braces of a determinative: not shown, but kept when the text is copied. */
-  .brace {
+  .tablet-text .brace {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  sup {
+  .tablet-text sup {
     font-size: 0.7em;
   }
-  .doubt {
+  .tablet-text .doubt {
     font-weight: 600;
   }
-  .signs {
+  .tablet-text .signs {
     display: flex;
     gap: 0.15rem;
   }
-  .tok.lit .sign.lit {
+  .tablet-text .tok.lit .sign.lit {
     outline: 2px solid var(--color-ink);
   }
-  .tok.lit .reading {
+  .tablet-text .tok.lit .reading {
     font-weight: 600;
   }
-  .mode-signs .reading,
-  .mode-words .signs {
+  .tablet-text.mode-signs .reading,
+  .tablet-text.mode-words .signs {
     display: none;
   }
-  .mode-signs .toks {
+  .tablet-text.mode-signs .toks {
     gap: 0.3rem 0.5rem;
   }
 </style>

@@ -1,15 +1,15 @@
 // Lighting a line's signs at once in the text and on the photo: what the tablet view and the photo overlay share.
 
-import { citeLine } from "./copy";
+import { resolveOccurrence } from "../lib/occurrence";
 
 const textLine = (line: number) => document.querySelector<HTMLElement>(`.line[data-line="${line}"]`);
 
-let selected: { line: number; signs: number[] | null } | undefined;
+let selected: { line: number; signs: number[] | null; hit: string | undefined } | undefined;
 
-export function select(line: number, signs: number[] | null): void {
+export function select(line: number, signs: number[] | null, hit?: string): void {
   document.querySelector(".line[data-selected]")?.removeAttribute("data-selected");
-  selected = { line, signs };
-  citeLine(String(line));
+  selected = { line, signs, hit };
+  citeLine(String(line), hit);
   textLine(line)?.setAttribute("data-selected", "");
   light(line, signs);
 }
@@ -61,4 +61,48 @@ export function onHover(root: Element, show: (e: PointerEvent) => void): void {
     last = null;
     clear();
   });
+}
+
+export function linkedOccurrence() {
+  return selected?.hit ? selected : undefined;
+}
+
+export function initPassageSelection() {
+  const cite = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
+  if (!cite) return;
+  const initial = cite.href;
+  // Native link actions (copy address, open in new tab) use href without firing click.
+  const followFragment = () => {
+    selected = undefined;
+    document.querySelector(".line[data-selected]")?.removeAttribute("data-selected");
+    reset();
+    const line = /^#line-(\d+)$/.exec(location.hash)?.[1];
+    const row = line && document.getElementById(`line-${line}`);
+    if (row) {
+      const meta = new URL(initial).searchParams;
+      const identity = { release: meta.get("release")!, source: meta.get("source")! };
+      const hit = resolveOccurrence(new URLSearchParams(location.search), identity,
+        meta.get("tablet")!, Number(line), row.dataset.lineKey!, Number(row.dataset.count));
+      if (hit) {
+        select(Number(line), hit.signs, hit.key);
+        return;
+      }
+    }
+    // Preserve invalid line IDs so the passage resolver reports them instead of citing the first line.
+    if (line !== undefined) citeLine(line);
+    else cite.href = initial;
+  };
+  followFragment();
+  window.addEventListener("hashchange", followFragment);
+}
+
+function citeLine(line: string, hit?: string): void {
+  const cite = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
+  if (!cite) return;
+  const url = new URL(cite.href);
+  url.searchParams.set("from", line);
+  url.searchParams.set("to", line);
+  if (hit) url.searchParams.set("hit", hit);
+  else url.searchParams.delete("hit");
+  cite.href = url.href;
 }

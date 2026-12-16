@@ -1,5 +1,6 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
+import { searchOccurrence } from "./search-occurrence";
 import { signName } from "../lib/translit";
 import { search, hitLines, resultNames, type Request, type Result, type Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
@@ -161,7 +162,7 @@ async function renderPage(results: Result[], page: number, cat: Catalog, list: H
         const e = lines.edited.get(key);
         if (d) {
           hits.append(h("li", { className: "flex items-start gap-3" },
-            h("a", { href: `/tablets/${id}/#line-${hit.line}`, className: "mono inline-block min-h-6 w-12 shrink-0 text-xs leading-6" }, `${d.surface[0]} ${d.label}`),
+            h("a", { href: searchOccurrence(id, d.signs, hit), ariaLabel: `${d.surface[0]} ${d.label}, signs ${hit.start + 1}-${hit.start + hit.length}`, className: "mono inline-block min-h-6 w-12 shrink-0 text-xs leading-6" }, `${d.surface[0]} ${d.label}`),
             signsView(d.signs, d.p, hit.start, hit.length)));
         } else if (e) {
           hits.append(h("li", { className: "mono text-xs text-muted" }, `${e[0][0]} ${e[1] !== "0" ? `${e[1]} ` : ""}${e[2]}, index slot ${hit.start + 1}`));
