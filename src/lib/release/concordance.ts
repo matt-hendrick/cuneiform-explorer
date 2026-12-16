@@ -1,3 +1,4 @@
+import { indexLine, type Match, type Pairs } from "../search/between";
 import { createHash } from "node:crypto";
 import { lineReference, photoSource } from "../passage-link";
 import type { CollectionIndex } from "../collection";
@@ -15,6 +16,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
     files.set(digest, body);
     return digest;
   }
+  const pairs = new Map<string, Match[]>();
   const index = new Map<string, { keys: string[]; total: number }>();
   const editions: [string, string, number, string][] = [];
   const references: CollectionIndex = [];
@@ -33,6 +35,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
     const tid = tablet.row.tid;
     ids.push([tablet.row.id, tid]);
     (chunks[draftChunkOf(tid)] ??= {})[tid] = key;
+    for (const line of tablet.lines) indexLine(pairs, tid, line);
     for (const line of tablet.lines) for (const name of line.signs) {
       const entry = index.get(name) ?? { keys: [], total: 0 };
       if (entry.keys.at(-1) !== key) entry.keys.push(key);
@@ -44,7 +47,15 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
   entries.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   // Search loads only the requested tablet's key chunk, never a corpus-wide witness list.
   const lookup = put(Object.fromEntries(Object.entries(chunks).map(([chunk, keys]) => [chunk, put(keys)])));
-  return { files, directory: put(entries), lookup, tabletsById: put(ids), references: put(references), editions: put(editions) };
+  // Hash each distinct pair once. A query needs one shard, then only the visible witnesses.
+  const buckets: Record<string, Pairs> = {};
+  for (const [pair, hits] of pairs) {
+    const prefix = createHash("sha256").update(pair).digest("hex").slice(0, 2);
+    (buckets[prefix] ??= {})[pair] = hits;
+  }
+  const shards = Object.fromEntries(Object.entries(buckets).map(([prefix, entries]) => [prefix, put(entries)]));
+  const between = put({ names: [...index.keys()], shards });
+  return { files, between, directory: put(entries), lookup, tabletsById: put(ids), references: put(references), editions: put(editions) };
 }
 
 let built: Promise<ReturnType<typeof concordanceFiles>> | undefined;

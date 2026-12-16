@@ -1,0 +1,37 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getConcordance } from "../lib/release/concordance";
+import { getSite } from "../lib/release/model";
+import { passageIdentity } from "../lib/release/passage";
+
+const { between, lookup } = await getConcordance();
+const { release, source } = passageIdentity((await getSite()).release.info);
+---
+
+<Layout title="Between signs" description="Compare the signs read between two named signs in the same line.">
+  <p class="mt-8 text-sm"><a href="/search/">Search</a> / Photo readings</p>
+  <h1 class="mt-1">Between signs</h1>
+  <p class="mt-2">Find two signs in order on the same line, with zero, one or two signs read between them.</p>
+  <div data-between={between} data-lookup={lookup} data-release={release} data-source={source}>
+    <form class="my-5 flex flex-wrap items-end gap-3 text-sm" role="search" action="/between/">
+      {["first", "last"].map((key) => (
+        <label class="font-semibold">{key === "first" ? "First sign" : "Last sign"}
+          <input name={key} required autocomplete="off" spellcheck="false" list="names"
+            class="mono mt-1 block w-36 border border-muted px-2 py-1.5 font-normal"/>
+        </label>
+      ))}
+      <datalist id="names"></datalist>
+      <button class="border border-ink bg-ink px-4 py-1.5 text-white">Find passages</button>
+    </form>
+    <p class="text-sm text-muted">Photo readings in release {release} only. Includes lines below the confidence threshold.
+      Adjacent readings can miss signs visible in the photograph.</p>
+    <p class="mt-5 font-semibold" role="status"></p>
+    <div data-groups class="mt-3"></div>
+    <div data-context class="mt-3"></div>
+  </div>
+</Layout>
+
+<script>
+  import { initBetween } from "../client/between";
+  void initBetween();
+</script>
