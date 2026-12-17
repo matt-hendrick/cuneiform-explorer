@@ -1,7 +1,7 @@
 // Lighting a line's signs at once in the text and on the photo: what the tablet view and the photo overlay share.
 
 import { comparisonPath } from "../lib/passage-link";
-import { resolveOccurrence } from "../lib/occurrence";
+import { occurrenceKey, resolveOccurrence } from "../lib/occurrence";
 
 const textLine = (line: number) => document.querySelector<HTMLElement>(`.line[data-line="${line}"]`);
 
@@ -9,10 +9,23 @@ let selected: { line: number; signs: number[] | null; hit: string | undefined } 
 
 export function select(line: number, signs: number[] | null, hit?: string): void {
   document.querySelector(".line[data-selected]")?.removeAttribute("data-selected");
+  hit ??= selectionKey(line, signs);
   selected = { line, signs, hit };
   citeLine(String(line), hit);
   textLine(line)?.setAttribute("data-selected", "");
   light(line, signs);
+}
+
+// A passage link encodes a single contiguous range. Never imply that
+// intervening signs were selected when marks share a nonadjacent point.
+function selectionKey(line: number, signs: number[] | null) {
+  if (!signs?.length || !signs.every((s, i) => s === signs[0]! + i)) return undefined;
+  const link = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
+  const key = textLine(line)?.dataset.lineKey;
+  if (!link || !key) return undefined;
+  const params = new URL(link.href).searchParams;
+  return occurrenceKey({ release: params.get("release")!, source: params.get("source")! },
+    params.get("tablet")!, key, { line, start: signs[0]!, length: signs.length });
 }
 
 export function clear(): void {

@@ -44,9 +44,11 @@ test("a search hit without photo positions clears the previous strip selection",
   await page.keyboard.press("Enter");
   await expect(page.locator("#line-2").getByText("Below line threshold")).toBeVisible();
   await expect(page.locator("#line-0")).not.toContainText("Below line threshold");
+  await expect(page.locator("#line-1 .tok").first()).toHaveRole("button");
   await page.locator("#line-1 .tok").first().press("ArrowDown");
   await expect(page.locator("#line-2 .tok").first()).toBeFocused();
-  await expect(page.locator("#line-2 .tok").first()).toHaveAccessibleName(/below line threshold/);
+  await expect(page.locator("#line-2 .tok").first()).toHaveAccessibleName(/A/);
+  await expect(page.locator("#line-2 .tok").first()).toHaveAccessibleDescription(/below line threshold/);
   await page.setViewportSize({ width: 360, height: 740 });
   const bar = page.locator("[data-reading-place]");
   await expect(bar).toContainText("P100001");
@@ -78,4 +80,20 @@ test("a search hit without photo positions clears the previous strip selection",
   await expect(cite).toHaveAttribute("href", /from=2&to=2&hit=/);
   await page.locator("[data-strip]").click();
   await expect(cite).toHaveAttribute("href", /from=0&to=0$/);
+});
+
+test("text selection updates both citation links without a photograph", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await page.route("https://photos.invalid/p.jpg", (route) => route.abort());
+  await page.goto("/tablets/P100001/");
+  const cite = page.locator("[data-cite-passage]");
+  const mobile = page.locator("[data-current-cite]");
+  await page.locator("#line-0 .tok").first().press("Enter");
+  await expect(cite).toHaveAttribute("href", /from=0&to=0&hit=1-1\./);
+  await page.locator("#line-2 .sign").first().tap();
+  await expect(cite).toHaveAttribute("href", /from=2&to=2&hit=1-1\./);
+  await expect(mobile).toHaveAttribute("href", (await cite.getAttribute("href"))!);
+  await mobile.tap();
+  await expect(page).toHaveURL(/from=2&to=2&hit=1-1\./);
+  await page.close();
 });

@@ -38,12 +38,6 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     regions.set(row, region);
     row.dataset.linked = "";
     row.querySelectorAll<HTMLElement>(".tok").forEach((tok) => {
-      tok.role = "button";
-      // Let the current view supply the visible button name. Keep the full
-      // reading and confidence available even in words-only or signs-only mode.
-      tok.ariaDescription = tok.ariaLabel;
-      tok.removeAttribute("aria-label");
-      tok.querySelector(".signs")!.removeAttribute("aria-hidden");
       tok.setAttribute("aria-keyshortcuts", "Shift+ArrowLeft Shift+ArrowRight");
     });
     const label = row.querySelector<HTMLButtonElement>("[data-line-label]")!;
@@ -89,6 +83,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   }
   restore();
   window.addEventListener("hashchange", restore);
+  text.addEventListener("unlinked-selection", restore);
 
   function describe(row: HTMLElement, signs: number[] | null, label: HTMLElement) {
     const names = [...row.querySelectorAll(signs ? ".sign.lit" : ".sign")].map((s) => s.textContent).join(" ");

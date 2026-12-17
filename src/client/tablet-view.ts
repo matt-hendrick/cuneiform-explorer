@@ -1,6 +1,6 @@
 // The tablet view: the signs-and-words / signs / words switch, lighting a word's (or a line's) signs here and on the
 // photo, and arrow-key movement between words (one tab stop).
-import { clear, initPassageSelection, light, onHover } from "./highlight";
+import { clear, initPassageSelection, light, onHover, select } from "./highlight";
 
 function words(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(".tok")];
@@ -44,6 +44,35 @@ function roving(root: HTMLElement): void {
   }
 }
 
+// Text selection is available even before an image loads or if it never
+// does. The photo controls take over once a specific row is registered.
+function bindTextSelection(root: HTMLElement) {
+  for (const tok of words(root)) {
+    tok.role = "button";
+    tok.ariaDescription = tok.ariaLabel;
+    tok.removeAttribute("aria-label");
+    tok.querySelector(".signs")!.removeAttribute("aria-hidden");
+  }
+  function activate(target: Element) {
+    const tok = target.closest<HTMLElement>(".line:not([data-linked]) .tok");
+    if (!tok) return;
+    const sign = target.closest<HTMLElement>(".sign");
+    const indices = sign ? [Number(sign.dataset.i)] : tok.dataset.signs!.split(",").map(Number);
+    select(lineOf(tok), indices);
+    root.dispatchEvent(new Event("unlinked-selection"));
+  }
+  root.addEventListener("click", (e) => {
+    if (window.getSelection()?.isCollapsed) activate(e.target as Element);
+  });
+  root.addEventListener("keydown", (e) => {
+    const target = e.target as Element;
+    if ((e.key === "Enter" || e.key === " ") && target.matches(".line:not([data-linked]) .tok")) {
+      e.preventDefault();
+      activate(target);
+    }
+  });
+}
+
 export function initTabletView(): void {
   const root = document.querySelector<HTMLElement>("[data-tablet-text]");
   if (!root) return;
@@ -76,6 +105,7 @@ export function initTabletView(): void {
     to.tabIndex = 0;
     to.focus();
   });
+  bindTextSelection(root);
   roving(root);
   initPassageSelection();
 }
