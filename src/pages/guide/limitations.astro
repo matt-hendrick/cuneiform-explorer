@@ -3,7 +3,7 @@ import GuidePage from "../../components/GuidePage.astro";
 import PeriodNumbers from "../../components/PeriodNumbers.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
-import { count, pct } from "../../lib/format";
+import { count, prop } from "../../lib/format";
 import { coverageRows, evidencePeriods, evidenceRows, listOf, periodSummary, spelled } from "../../lib/guide";
 
 const { release } = await getSite();
@@ -14,7 +14,6 @@ const yes = (b: boolean) => (b ? "yes" : "no");
 const n = periods.length;
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
 const tested = periods.filter((p) => p.test);
-const untested = periods.filter((p) => !p.test).map((p) => p.period);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const has = evidencePeriods(info);
 // Validation evidence for the added periods (one training run of the evaluated reader), shown for the periods this
@@ -204,10 +203,6 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     <a href="/guide/#missing">Guide: what confidence does not cover</a>). It marks no missed column or region. A tablet counted as read under{" "}
     <a href="#coverage">Coverage</a> is a photo the reader returned lines from, not a tablet whose text is covered.
   </p>
-  {has.has("ed3") && <p>
-    In Early Dynastic III, most lines missed on scored tablets were in readings with fewer lines than the published text,
-    almost all of them on objects with several columns.
-  </p>}
   {tested.length > 0 && <>
   <p>
     How much text the readings recover is measured only on scored tablets, as sign recall: of the visible signs of the
@@ -218,12 +213,11 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     <table class="data">
       <thead><tr><th scope="col">Period</th><th scope="col" class="r">Test tablets</th><th scope="col" class="r">Sign recall</th></tr></thead>
       <tbody>
-        {tested.map((p) => <tr><th scope="row"><a href={`#test-${p.key}`}>{p.period}</a></th><td class="r num">{count(p.test!.tablets)}</td><td class="r num">{pct(p.test!.sign_r)}</td></tr>)}
+        {tested.map((p) => <tr><th scope="row"><a href={`#test-${p.key}`}>{p.period}</a></th><td class="r num">{count(p.test!.tablets)}</td><td class="r num">{prop(p.test!.sign_r)}</td></tr>)}
       </tbody>
     </table>
   </TableScroll>
   </>}
-  {untested.length > 0 && <p>{listOf(untested)} {untested.length === 1 ? "has" : "have"} no test figures, and so no measured recall, in this release.</p>}
 
   <h2 id="biases">Biases</h2>
   <ul>
@@ -253,7 +247,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </TableScroll>
   <p>
     {coverage.rows.some((r) => r.sample) && "A period marked (sample) counts a sample of its candidates; the Release page describes it. "}The{" "}
-    <a href="/release/">Release</a> page gives the reasons for withholding and lists the tablets;{" "}
+    <a href="/release/">Release</a> page gives the reasons for withholding and links to the lists of tablets;{" "}
     <a href="/guide/#photo-check">Guide: photo check</a> says how to look at their photos.
     Some candidates may be further records of objects already published under another number; such matches are flagged
     for checking, and a reading here is not a claim that a text is unpublished.

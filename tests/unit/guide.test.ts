@@ -23,8 +23,8 @@ function files(dir: string): string[] {
 
 test("the guide's period summary and coverage come from release.json", async () => {
   const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")), signOnlySecond));
-  expect(periodSummary(info).map(({ key, words, calibrated, doubtMarks, test }) => [key, words, calibrated, doubtMarks, test?.tablets]))
-    .toEqual([["ur3", true, true, true, info.periods.ur3!.measured.test!.tablets], ["oa", false, false, false, undefined]]);
+  expect(periodSummary(info).map(({ key, words, calibrated, test }) => [key, words, calibrated, test?.tablets]))
+    .toEqual([["ur3", true, true, info.periods.ur3!.measured.test!.tablets], ["oa", false, false, undefined]]);
   const { rows, total } = coverageRows(info);
   expect(rows.map((r) => [r.key, r.considered, r.read, r.withheld, r.edited])).toEqual([
     ["ur3", 2, 1, Object.values(info.periods.ur3!.coverage.withheld).reduce((a, b) => a + b, 0), 0],
@@ -41,8 +41,13 @@ test("the guide points to Photo coverage and inspectable withheld photos only wh
     coverageExample: "P100001",
     inspectLists: [{ href: "/withheld/no-lines/", text: site.release.info.withheld_reasons.no_lines, tablets: 1 }],
   });
+  // A tablet with a surface that returned nothing is preferred to one whose surfaces all returned text.
+  const [first, second] = [site.tablets.get("P100001")!.row, site.tablets.get("P100002")!.row];
+  second.surface_coverage = first.surface_coverage ?? null;
+  first.surface_coverage = { edges: "recorded", surfaces: [{ surface: "obverse", state: "text", lines: 2 }] };
+  expect(photoGuide(site).coverageExample).toBe("P100002");
   for (const t of site.tablets.values()) t.row.surface_coverage = null;
-  site.withheld[0]!.photo_url = null;
+  site.withheld.find((t) => t.id === "P100003")!.photo_url = null;
   expect(photoGuide(site)).toEqual({ coverageExample: null, inspectLists: [] });
 });
 

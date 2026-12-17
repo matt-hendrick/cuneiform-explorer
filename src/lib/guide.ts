@@ -46,8 +46,6 @@ export interface PeriodSummary {
   period: string;
   words: boolean;
   calibrated: boolean;
-  /** The release states a doubt threshold, so its signs can carry "?". */
-  doubtMarks: boolean;
   test: Measure | null;
 }
 
@@ -58,7 +56,6 @@ export function periodSummary(info: ReleaseInfo): PeriodSummary[] {
     period: p.period,
     words: p.words !== null,
     calibrated: p.calibration !== null,
-    doubtMarks: p.doubt !== null,
     test: p.measured.test ?? null,
   }));
 }
