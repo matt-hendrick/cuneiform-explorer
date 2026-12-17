@@ -32,68 +32,83 @@ const drafts = site.tablets.size;
 const facetLabel: Record<string, string> = { period: "Period", provenience: "Provenience", genre: "Genre", collection: "Collection" };
 ---
 
-<Layout title="Search" description={`Search ${count(drafts)} tablets read from their photographs and ${count(total - drafts)} edited texts by sign sequence, word, number and catalogue.`} wide>
-  <div class="mt-8 flex items-baseline justify-between">
+<Layout title="Search" description={`Search ${count(drafts)} tablets read from their photographs and ${count(total - drafts)} edited texts by sign sequence, word or catalogue ID.`} wide>
+  <div class="mt-4 lg:mt-8 flex items-baseline justify-between">
     <h1>Search</h1>
     <button hidden data-jump type="button" class="py-1 text-sm text-link underline lg:hidden">Jump to results</button>
   </div>
 
-  <div class="mt-4 grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
-    <form id="search-form" class="space-y-4 text-sm" role="search" aria-label="Search">
+  <div class="mt-3 grid gap-4 lg:gap-8 lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <form id="search-form" class="min-w-0 space-y-2 lg:space-y-4 text-sm" role="search" aria-label="Search">
       <fieldset class="modes flex">
         <legend class="sr-only">Search by</legend>
-        {[["signs", "Signs"], ["words", "Words"], ["ids", "Number"]].map(([v, l], i) => (
+        {[["signs", "Signs"], ["words", "Words"], ["ids", "Catalogue ID"]].map(([v, l], i) => (
           <label><input type="radio" name="mode" value={v} checked={i === 0} class="sr-only" /><span>{l}</span></label>
         ))}
       </fieldset>
 
       <div>
         <label for="q" class="sr-only" data-q-label>Signs</label>
-        <input id="q" name="q" autocomplete="off" spellcheck="false" list="sign-names" class="mono w-full border border-muted px-2 py-1.5" aria-describedby="q-help" />
+        <input id="q" name="q" autocomplete="off" spellcheck="false" list="sign-names" class="mono w-full text-base border border-muted px-2 py-1.5" aria-describedby="q-help" />
         <datalist id="sign-names"></datalist>
         <p id="q-help" class="mt-1 text-xs text-muted" data-q-help></p>
       </div>
 
-      <fieldset data-sign-options>
-        <legend class="font-semibold">Sequences in the same</legend>
-        <label class="mr-3"><input type="radio" name="scope" value="line" checked /> line</label>
-        <label><input type="radio" name="scope" value="text" /> text</label>
-        <p class="mt-2"><a href="/concordance/" data-compare>Compare one sign in photos</a></p>
-        <p class="mt-2"><a href="/between/">Find what’s read between two signs</a></p>
-      </fieldset>
-      <div data-floor-controls>
-        <label for="floor" class="font-semibold"><span data-floor-label>Minimum confidence for named signs</span> <output for="floor" class="num" data-floor-out>0%</output></label>
-        <p class="text-sm text-muted" data-floor-help>Applies to photo readings only. Wildcards and edited texts are exempt.</p>
-        <input id="floor" name="floor" type="range" min="0" max="0.95" step="0.05" value="0" class="mt-1 w-full" />
-      </div>
+      <details data-filters>
+        <summary class="cursor-pointer py-1 font-semibold text-link">
+          Search filters
+          <span data-filter-summary class="block text-sm font-normal text-ink wrap-anywhere"></span>
+        </summary>
+        <div class="space-y-4 pt-2">
+          <fieldset data-sign-options>
+            <legend class="font-semibold">Sequences in the same</legend>
+            <label class="mr-3"><input type="radio" name="scope" value="line" checked /> line</label>
+            <label><input type="radio" name="scope" value="text" /> text</label>
+            <p class="mt-2"><a href="/concordance/" data-compare>Compare one sign in photos</a></p>
+            <p class="mt-2"><a href="/between/">Find what’s read between two signs</a></p>
+          </fieldset>
+          <div data-floor-controls>
+            <label for="floor" class="font-semibold"><span data-floor-label>Minimum confidence per named sign</span> <output for="floor" class="num" data-floor-out>0%</output></label>
+            <p class="text-sm text-muted" data-floor-help>Applies to photo readings only. Wildcards and edited texts are exempt.</p>
+            <input id="floor" name="floor" type="range" min="0" max="0.95" step="0.05" value="0" class="mt-1 w-full" />
+          </div>
 
-      <fieldset class="space-y-2">
-        <legend class="font-semibold">Catalogue</legend>
-        <div class="grid grid-cols-2 gap-2">
-          <label class="block">Texts
-            <select name="texts" class="field"><option value="all">All</option><option value="drafts">Read here</option><option value="editions">Edited texts</option></select>
-          </label>
-          <label class="block">Edited
-            <select name="edited" class="field"><option value="any">Either</option><option value="edited">Yes</option><option value="unedited">No</option></select>
-          </label>
-        </div>
-        {facetOptions.map((f) => (
-          <label class="block">{facetLabel[f.name]}
-            <select name={f.name} class="field"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
-          </label>
-        ))}
-      </fieldset>
-
-      {factOptions.length > 0 && (
-        <fieldset class="space-y-2">
-          <legend class="font-semibold">Ur III facts</legend>
-          {factOptions.map((f) => (
-            <label class="block">{f.kind[0]!.toUpperCase() + f.kind.slice(1)}
-              <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+          <fieldset class="space-y-2">
+            <legend class="font-semibold">Source and catalogue</legend>
+            <label class="block">Match source
+              <select name="texts" class="field">
+                <option value="all">Photo readings and edited texts</option>
+                <option value="drafts">Photo readings only</option>
+                <option value="editions">Edited texts only</option>
+              </select>
             </label>
-          ))}
-        </fieldset>
-      )}
+            <label class="block">Edition status
+              <select name="edited" class="field" aria-describedby="edition-help">
+                <option value="any">Any</option>
+                <option value="edited">With edition</option>
+                <option value="unedited">Without edition</option>
+              </select>
+            </label>
+            <p id="edition-help" class="text-xs text-muted">Photo readings can have a linked edition. All edited texts count as “With edition”.</p>
+            {facetOptions.map((f) => (
+              <label class="block">{facetLabel[f.name]}
+                <select name={f.name} class="field"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+              </label>
+            ))}
+          </fieldset>
+
+          {factOptions.length > 0 && (
+            <fieldset class="space-y-2">
+              <legend class="font-semibold">Ur III facts</legend>
+              {factOptions.map((f) => (
+                <label class="block">{f.kind[0]!.toUpperCase() + f.kind.slice(1)}
+                  <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </div>
+      </details>
 
       <div hidden data-link-problems role="alert" class="space-y-2 border-l-2 border-ink pl-3">
         <p>This link has settings the form cannot apply.</p>
@@ -125,7 +140,7 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
       <ul data-notes class="mt-1 text-sm"></ul>
       <details hidden class="my-2 text-sm" data-export data-manifest={site.release.manifestSha256} data-release={identity.release} data-source={identity.source} data-site={Astro.site!.origin}>
         <summary class="cursor-pointer text-link">Download results · <span data-total></span></summary>
-        <p class="mt-2 max-w-2xl text-muted">All pages, in search order. One row per match or one per text for catalogue and number searches.
+        <p class="mt-2 max-w-2xl text-muted">All pages, in search order. One row per match or one per text for catalogue searches.
           Positions start at one. They count signs in photo readings and index slots including gaps in editions.
           Edition text is unavailable in this release.</p>
         <div class="mt-2 flex flex-wrap items-baseline gap-2">
@@ -142,9 +157,15 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
 </Layout>
 
 <style>
+  details[open] [data-filter-summary] {
+    display: none;
+  }
+  fieldset {
+    min-width: 0;
+  }
   .modes span {
     display: inline-block;
-    padding: 0.15rem 0.7rem;
+    padding: 0.3rem 0.55rem;
     border: 1px solid var(--color-rule);
     margin-left: -1px;
     cursor: pointer;

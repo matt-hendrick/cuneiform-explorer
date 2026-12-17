@@ -1,7 +1,7 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { assetPath } from "./asset-path";
-import { fillForm, searchScope, syncFloorHelp } from "./search-scope";
+import { fillForm, searchScope, syncFilters } from "./search-scope";
 import { bindJump, rememberResult, restoreResult } from "./search-history";
 import { pageSource } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
@@ -62,8 +62,8 @@ const signKeys = () => (keys ??= signNames().then((n) => new SignKeys(n)));
 
 const HELP: Record<string, [string, string]> = {
   signs: ["Sign names", "* one visible sign, never a gap; a comma starts another sequence; š or sz, ₂ or 2."],
-  words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line, on tablets read here."],
-  ids: ["Number", "P-number, museum number or eBL number: P105641, CBS 11188, BM.130101."],
+  words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Only photo readings have a word index."],
+  ids: ["Catalogue ID", "P-number, museum number or eBL number: P105641, CBS 11188, BM.130101."],
 };
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
@@ -272,7 +272,6 @@ export function initSearch(): void {
   const syncMode = () => {
     syncCompare();
     const mode = (form.elements.namedItem("mode") as RadioNodeList).value;
-    syncFloorHelp(form, mode);
     const [label, help] = HELP[mode]!;
     form.querySelector("[data-q-label]")!.textContent = label;
     form.querySelector("[data-q-help]")!.textContent = help;
@@ -297,6 +296,11 @@ export function initSearch(): void {
       if (!signal.aborted) loading.textContent = `Only the first ${FIRST} results on this page loaded: ${(e as Error).message}`;
     }
   };
+  const filters = form.querySelector<HTMLDetailsElement>("[data-filters]")!;
+  filters.open = window.matchMedia("(min-width: 64rem)").matches;
+  const updateFilters = () => syncFilters(form, readForm(form));
+  form.addEventListener("input", updateFilters);
+  form.addEventListener("change", updateFilters);
   const scope = searchScope(form, status, pager, () => urlParams(form, 0).toString());
   const clearResults = () => {
     scope.clear();
@@ -308,6 +312,7 @@ export function initSearch(): void {
   const go = async (push: boolean, page = 0, fromPager = false) => {
     if (submit.disabled) return;
     const req = readForm(form);
+    syncFilters(form, req);
     const query = urlParams(form, 0);
     clearResults();
     if (push) history.pushState(null, "", `?${urlParams(form, page)}`);
@@ -383,6 +388,7 @@ export function initSearch(): void {
     syncMode();
     syncFloor();
     if (problems.length) {
+      updateFilters();
       clearResults();
       status.textContent = "Search paused. Check the settings in the form.";
       warning.querySelector("ul")!.replaceChildren(...problems.map((p) => h("li", {}, p)));

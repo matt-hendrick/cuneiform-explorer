@@ -35,7 +35,7 @@ const pair = sample?.line.signs.slice(sample.start, sample.start + 2).join(" ");
 const search = (q: string) => "/search/?" + new URLSearchParams({ mode: "signs", q });
 ---
 
-<Layout title={SITE_NAME} description={`Search automated readings of ${count(drafted)} photographed tablets and ${count(edited)} edited texts by sign, word or catalogue number.`}>
+<Layout title={SITE_NAME} description={`Search automated readings of ${count(drafted)} photographed tablets and ${count(edited)} edited texts by sign, word or catalogue ID.`}>
   <div class="grid grid-cols-1 items-center gap-7 py-7 md:grid-cols-2 md:gap-10 md:py-14">
     <section aria-labelledby="find">
       <h1 id="find" class="text-3xl tracking-tight sm:text-4xl">Search cuneiform texts</h1>
@@ -45,7 +45,7 @@ const search = (q: string) => "/search/?" + new URLSearchParams({ mode: "signs",
       <form action="/search/" method="get" class="mt-6" role="search">
         <fieldset class="flex min-w-0 flex-wrap gap-x-2 text-sm sm:gap-x-4 sm:text-base gap-y-1">
           <legend class="sr-only">Search by</legend>
-          {[["signs", "Signs"], ["words", "Words"], ["ids", "Catalogue number"]].map(([value, label], i) =>
+          {[["signs", "Signs"], ["words", "Words"], ["ids", "Catalogue ID"]].map(([value, label], i) =>
             <label class="flex items-center gap-1.5 py-1"><input type="radio" name="mode" value={value} checked={i === 0} />{label}</label>
           )}
         </fieldset>

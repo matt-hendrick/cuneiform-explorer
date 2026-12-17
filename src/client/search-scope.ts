@@ -1,9 +1,11 @@
 import type { Request } from "../lib/search/engine";
 
-export function syncFloorHelp(form: HTMLFormElement, mode: string) {
-  form.querySelector<HTMLElement>("[data-floor-controls]")!.hidden = mode === "ids";
+export function syncFilters(form: HTMLFormElement, req: Request) {
+  const { mode, texts } = req;
+  form.querySelector<HTMLElement>("[data-filter-summary]")!.textContent = filterLabels(req).join(" · ");
+  form.querySelector<HTMLElement>("[data-floor-controls]")!.hidden = mode === "ids" || texts === "editions";
   form.querySelector<HTMLElement>("[data-floor-label]")!.textContent =
-    mode === "words" ? "Minimum confidence per sign in the word" : "Minimum confidence for named signs";
+    mode === "words" ? "Minimum confidence per sign in the word" : "Minimum confidence per named sign";
   form.querySelector<HTMLElement>("[data-floor-help]")!.textContent = mode === "words"
     ? "Only photo readings have word matches. A minimum above zero excludes uncalibrated signs."
     : "Applies to photo readings only. Wildcards and edited texts are exempt.";
@@ -15,11 +17,14 @@ function sourceLabel(req: Request, words: boolean) {
 }
 
 function describe(req: Request) {
-  const by = { ids: "Number", signs: "Signs", words: "Words" }[req.mode];
+  const by = { ids: "Catalogue ID", signs: "Signs", words: "Words" }[req.mode];
   const label = req.text.trim() ? by + " “" + req.text.trim() + "”" : "Catalogue";
-  const words = req.mode === "words" && !!req.text.trim();
-  const corpus = sourceLabel(req, words);
-  const filters = [label, corpus];
+  return [label, ...filterLabels(req)].join(" · ");
+}
+
+function filterLabels(req: Request) {
+  const words = req.mode === "words" && !!req.text.trim() && req.texts !== "editions";
+  const filters = [sourceLabel(req, words)];
   if (req.edited !== "any") filters.push(req.edited === "edited" ? "With edition" : "Without edition");
   if (req.mode === "signs" && req.scope === "text") filters.push("Across lines");
   if (req.floor > 0 && req.mode !== "ids" && req.text.trim() && req.texts !== "editions") {
@@ -28,7 +33,7 @@ function describe(req: Request) {
   for (const [key, value] of Object.entries({ ...req.facets, ...req.facts })) {
     if (value) filters.push(key + " " + value);
   }
-  return filters.join(" · ");
+  return filters;
 }
 
 function conflict(req: Request) {
