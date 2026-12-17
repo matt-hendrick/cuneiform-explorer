@@ -3,13 +3,14 @@ import TableScroll from "../components/TableScroll.astro";
 import Layout from "../layouts/Layout.astro";
 import PeriodNumbers from "../components/PeriodNumbers.astro";
 import { getSite } from "../lib/release/model";
-import { isEvidenceCode } from "../lib/guide";
+import { isEvidenceCode, searchCoverage } from "../lib/guide";
 import { bytes, count, day, pct } from "../lib/format";
 import { DOWNLOADS } from "../lib/downloads";
 import { slugify } from "../lib/slug";
 
 const site = await getSite();
 const info = site.release.info;
+const scope = searchCoverage(site.release);
 const withheld = Object.entries(info.withheld_reasons)
   .map(([key, text]) => ({ key, text, n: site.withheld.filter((t) => t.withheld === key).length }))
   .filter((r) => r.n > 0);
@@ -35,7 +36,7 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
               <tr><th scope="row">Photographed tablets considered</th><td class="r num">{count(c.considered)}</td><td class="text-muted">{c.sample && <>sample of {count(c.sample.n)} of {count(c.sample.of)} (seed <span class="mono">{c.sample.seed}</span>; {c.sample.proveniences.join("; ")})</>}</td></tr>
               <tr><th scope="row">Read</th><td class="r num">{count(c.drafted)}</td><td class="text-muted">{pct(c.drafted / c.considered, 0)}</td></tr>
               {Object.entries(c.withheld).map(([r, n]) => <tr><th scope="row">Withheld</th><td class="r num">{count(n)}</td><td class="text-muted">{info.withheld_reasons[r]}</td></tr>)}
-              <tr><th scope="row">With an edition in the source snapshots</th><td class="r num">{count(c.edited_since)}</td><td></td></tr>
+              <tr><th scope="row">Linked to a <a href="#h-edited">source text record</a></th><td class="r num">{count(c.edited_since)}</td><td></td></tr>
             </tbody>
           </table>
 
@@ -75,8 +76,12 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
   }
 
   <section aria-labelledby="h-edited" class="mt-8">
-    <h2 id="h-edited" class="border-b border-ink pb-1">Edited texts</h2>
-    <p class="mt-2">Indexed by single signs, pairs and triples, without their text: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}.</p>
+    <h2 id="h-edited" class="border-b border-ink pb-1">Search coverage</h2>
+    <p class="mt-2">Source text records: {count(scope.records)} total, {count(scope.withSigns)} with indexed signs and
+      {" "}{count(scope.withPairs)} with an adjacent pair, the minimum for a sign query. A record may contain only notes.</p>
+    <p class="mt-2">Photo readings: {count(scope.drafts)} total, {count(scope.draftPairs)} with an indexed sign pair and
+      {" "}{count(scope.draftWords)} with searchable words. Word search excludes source text records.</p>
+    <p class="mt-2">Source records by collection: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}.</p>
     <ul class="mt-1 text-sm text-muted">
       {Object.entries(info.edited.scope).map(([k, s]) => (
         <li>{info.periods[k]?.period ?? k}: CDLI {s.cdli_periods.join(", ")} from {s.cdli_proveniences.join("; ") || "any provenience"}; eBL {s.ebl_periods.join(", ")} from {s.ebl_sites.join(", ") || "any site"}.</li>

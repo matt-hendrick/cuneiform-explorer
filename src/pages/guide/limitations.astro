@@ -198,7 +198,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
 
   <h2 id="biases">Biases</h2>
   <ul>
-    <li><strong>Which tablets were measured.</strong> Validation and test tablets have published transliterations. Of the {count(coverage.total.considered)} tablets considered for this release, {count(coverage.total.edited)} {coverage.total.edited === 1 ? "has" : "have"} an edition in the source snapshots (see <a href="#coverage">Coverage</a>). Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so unpublished tablets may read worse than the figures suggest.</li>
+    <li><strong>Which tablets were measured.</strong> Validation and test tablets have published transliterations. Of the {count(coverage.total.considered)} tablets considered for this release, {count(coverage.total.edited)} {coverage.total.edited === 1 ? "has" : "have"} a linked text record in the source snapshots (see <a href="#coverage">Coverage</a>). Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so unpublished tablets may read worse than the figures suggest.</li>
     <li><strong>Formulaic text.</strong> Readers and their language models learn frequent formulae. They read formulaic text better and may push unusual text toward a formula, as in the <a href="/guide/#example">worked example</a>. The wrong-tablet control shows how much a set rewards formula.</li>
     <li><strong>Training data by period.</strong> Periods differ greatly in how many transliterated texts and photographs were available for training (see the language model sizes on <a href="/guide/methods/#training">Methods</a>).</li>
     <li><strong>Photo sources.</strong> Most photographs come from CDLI; eBL supplies others, with different layouts and views. A reader trained mostly on one kind of photograph may read the other less well.</li>
@@ -206,10 +206,10 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </ul>
 
   <h2 id="coverage">Coverage of this release</h2>
-  <p>Photographed tablets considered for reading, by period, and how many of them have an edition in the source snapshots:</p>
+  <p>Photographed tablets considered for reading, by period. A linked CDLI or eBL text record may contain only notes.</p>
   <TableScroll label="Coverage by period">
     <table class="data">
-      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th><th scope="col" class="r">Withheld</th><th scope="col" class="r">With an edition</th></tr></thead>
+      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th><th scope="col" class="r">Withheld</th><th scope="col" class="r">With text record</th></tr></thead>
       <tbody>
         {coverage.rows.map((r) => (
           <tr><th scope="row"><a href={`/release/#coverage-${r.key}`}>{r.period}</a>{r.sample && " (sample)"}</th><td class="r num">{count(r.considered)}</td><td class="r num">{count(r.read)}</td><td class="r num">{count(r.withheld)}</td><td class="r num">{count(r.edited)}</td></tr>
@@ -227,7 +227,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
 
   <h2 id="search">Search coverage</h2>
   <ul>
-    <li><strong>Sign search</strong> covers the readings of every period and the edited texts in the index. <strong>Word search</strong> covers only periods with a word model{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
+    <li><strong>Sign search</strong> requires an indexed pair of adjacent signs in a photo reading or source text record. See <a href="/release/#h-edited">search coverage</a>. <strong>Word search</strong> covers only photo readings with words in these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
     <li>The edited index holds the CDLI and eBL snapshots named on the <a href="/release/">Release</a> page, for the periods and places listed there. Where CDLI and eBL hold the same object, one source’s lines are indexed.</li>
     <li>A search with no match does not show that a text is unpublished. See <a href="/guide/#search-coverage">Guide: searching</a>.</li>
   </ul>

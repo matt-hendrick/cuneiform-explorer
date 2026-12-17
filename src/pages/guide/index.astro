@@ -212,8 +212,8 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <h2 id="search-coverage">Searching: readings and editions</h2>
   <p>Search covers two kinds of text, and covers them differently.</p>
   <ul>
-    <li><strong>Machine readings</strong> of photographed tablets in this release. Sign search covers every reading. Word search covers only periods with a word model{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}. Sign readings without calibrated chances are included at the default minimum probability and left out when you raise it.</li>
-    <li><strong>Edited texts</strong> from snapshots of CDLI and eBL, indexed by sign pairs and triples without their text. Search can tell you that an edited text contains a sign sequence and link to it. It cannot show the edited text itself.</li>
+    <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}. Sign readings without calibrated chances are included at the default minimum probability and left out when you raise it.</li>
+    <li><strong>Text records</strong> from CDLI and eBL include records with notes alone. Only records with an indexed pair of adjacent signs can match a sign query. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
   </ul>
   <p>
     Where CDLI and eBL both hold a record of the same object, the index keeps them as one group and indexes the lines of
@@ -223,7 +223,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <p>
     <strong>No match does not mean no edition.</strong> The index covers only the CDLI and eBL snapshots named on the{" "}
     <a href="/release/">Release</a> page, only the periods and places listed there, and only signs that can be indexed.
-    Editions in other databases or in print are not included. A tablet with no edition link here may still be published.
+    Editions in other databases or in print are not included. A tablet with no text record link here may still be published.
   </p>
   <p>
     The site says which sources each search covered. Each tablet page credits its photo and, where the source has one,

@@ -88,7 +88,7 @@ function summary(results: Result[], cat: Catalog): string {
   if (n === 0) return "No match";
   const read = results.filter((r) => cat.kind[r.row] === KIND.drafted).length;
   const f = (x: number) => x.toLocaleString("en-US");
-  return `${f(n)} ${n === 1 ? "text" : "texts"}: ${f(read)} read here, ${f(n - read)} editions`;
+  return `${f(n)} ${n === 1 ? "text" : "texts"}: ${f(read)} read here, ${f(n - read)} text records`;
 }
 
 function readForm(form: HTMLFormElement): Request {
@@ -158,14 +158,14 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
       const n = names.get(r.tid)!;
       const id = n.id;
       const href = drafted ? `/tablets/${id}/` : n.url!;
-      const where = drafted ? "read here" : cat.kind[r.row] === KIND.cdli ? "CDLI edition" : "eBL edition";
+      const where = drafted ? "read here" : cat.kind[r.row] === KIND.cdli ? "CDLI text record" : "eBL text record";
       const period = cat.facets.period[cat.period[r.row]!] ?? "Period unknown";
       const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
       const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
         h("a", { href, className: "mono" }, id),
         h("span", {}, resultLabel(n.designation, n.museum, r.eblRefs)),
         h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
-        ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "edition")] : []));
+        ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
       const hits = h("ul", { className: "mt-1 space-y-0.5" });
       for (const hit of r.hits.slice(0, 3)) {
         const key = `${r.tid}:${hit.line}`;

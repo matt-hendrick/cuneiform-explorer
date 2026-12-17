@@ -1,5 +1,33 @@
 // The guide pages, and the figures they take from release.json so that their prose cannot drift from the release.
 import type { Measure, ReleaseInfo } from "./release/types";
+import type { Release } from "./release/read";
+
+/** Count records once per search capability. A query needs a pair even if single signs are indexed. */
+export function searchCoverage(release: Release) {
+  const records = release.tables["edited.parquet"];
+  const drafts = release.tables["tablets.parquet"].filter((t) => t.status === "drafted");
+  function indexed(n: 1 | 2) {
+    const ids = new Set<number>();
+    for (const shard of release.shards[n]!.values()) {
+      for (const gram of Object.keys(shard.head.grams)) {
+        for (const hit of shard.postings(gram)) ids.add(hit.tid);
+      }
+    }
+    return ids;
+  }
+  const signs = indexed(1);
+  const pairs = indexed(2);
+  const words = new Set<number>();
+  for (const word of release.tables["words.parquet"]) words.add(word.tid);
+  return {
+    records: records.length,
+    withSigns: records.filter((r) => signs.has(r.tid)).length,
+    withPairs: records.filter((r) => pairs.has(r.tid)).length,
+    drafts: drafts.length,
+    draftPairs: drafts.filter((d) => pairs.has(d.tid)).length,
+    draftWords: drafts.filter((d) => words.has(d.tid)).length,
+  };
+}
 
 export const GUIDE_PAGES = [
   { href: "/guide/", label: "Reading and checking" },

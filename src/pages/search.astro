@@ -32,7 +32,7 @@ const drafts = site.tablets.size;
 const facetLabel: Record<string, string> = { period: "Period", provenience: "Provenience", genre: "Genre", collection: "Collection" };
 ---
 
-<Layout title="Search" description={`Search ${count(drafts)} tablets read from their photographs and ${count(total - drafts)} edited texts by sign sequence, word or catalogue ID.`} wide>
+<Layout title="Search" description={`Search ${count(drafts)} photo readings and ${count(total - drafts)} source text records by catalogue ID or indexed sign sequence. Word search covers photo readings with word splits.`} wide>
   <div class="mt-4 lg:mt-8 flex items-baseline justify-between">
     <h1>Search</h1>
     <button hidden data-jump type="button" class="py-1 text-sm text-link underline lg:hidden">Jump to results</button>
@@ -69,7 +69,7 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
           </fieldset>
           <div data-floor-controls>
             <label for="floor" class="font-semibold"><span data-floor-label>Minimum confidence per named sign</span> <output for="floor" class="num" data-floor-out>0%</output></label>
-            <p class="text-sm text-muted" data-floor-help>Applies to photo readings only. Wildcards and edited texts are exempt.</p>
+            <p class="text-sm text-muted" data-floor-help>Applies to photo readings only. Wildcards and text records are exempt.</p>
             <input id="floor" name="floor" type="range" min="0" max="0.95" step="0.05" value="0" class="mt-1 w-full" />
           </div>
 
@@ -77,19 +77,19 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
             <legend class="font-semibold">Source and catalogue</legend>
             <label class="block">Match source
               <select name="texts" class="field">
-                <option value="all">Photo readings and edited texts</option>
+                <option value="all">Photo readings and text records</option>
                 <option value="drafts">Photo readings only</option>
-                <option value="editions">Edited texts only</option>
+                <option value="editions">Text records only</option>
               </select>
             </label>
-            <label class="block">Edition status
+            <label class="block">Text record link
               <select name="edited" class="field" aria-describedby="edition-help">
                 <option value="any">Any</option>
-                <option value="edited">With edition</option>
-                <option value="unedited">Without edition</option>
+                <option value="edited">With text record</option>
+                <option value="unedited">Without text record</option>
               </select>
             </label>
-            <p id="edition-help" class="text-xs text-muted">Photo readings can have a linked edition. All edited texts count as “With edition”.</p>
+            <p id="edition-help" class="text-xs text-muted">A linked CDLI or eBL record may contain only notes. All source records count as “With text record”. <a href="/release/#h-edited">Search coverage</a>.</p>
             {facetOptions.map((f) => (
               <label class="block">{facetLabel[f.name]}
                 <select name={f.name} class="field"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>

@@ -127,7 +127,7 @@ test("a stale link waits for explicit recovery and preserves the surviving scope
 
   await page.locator("[data-recover]").click();
   await expect(results).toHaveCount(1);
-  await expect(results).toContainText("CDLI edition, Old Babylonian");
+  await expect(results).toContainText("CDLI text record, Old Babylonian");
   await expect(page).toHaveURL(/q=MU\+USZ&period=Old\+Babylonian$/);
   await panel.locator("summary").click();
   const pending = page.waitForEvent("download");
@@ -174,10 +174,10 @@ test("unsearchable scopes offer a correction without changing the query silently
   await expect(page.locator("select[name=edited]")).toHaveValue("any");
   await expect(page.locator("[data-pending]")).toBeHidden();
   await page.goto("/search/?mode=signs&q=MU+USZ&texts=editions&edited=unedited");
-  await expect(status).toContainText("exclude editions");
-  await page.getByRole("button", { name: "Include editions" }).click();
+  await expect(status).toContainText("exclude text records");
+  await page.getByRole("button", { name: "Include text records" }).click();
   await expect(page.locator("[data-results] > li").first()).toBeVisible();
-  await expect(page.locator("[data-floor-help]")).toContainText("Wildcards and edited texts are exempt");
+  await expect(page.locator("[data-floor-help]")).toContainText("Wildcards and text records are exempt");
 });
 
 test("mobile filters show the pending scope while the results retain the submitted scope", async ({ page }) => {
@@ -190,10 +190,10 @@ test("mobile filters show the pending scope while the results retain the submitt
   await summary.click();
   await page.getByLabel("Match source").selectOption("editions");
   await expect(page.locator("[data-floor-controls]")).toBeHidden();
-  await page.getByLabel("Edition status").selectOption("edited");
+  await page.getByLabel("Text record link").selectOption("edited");
   await summary.click();
-  await expect(summary).toContainText("Edited texts only");
-  await expect(summary).toContainText("With edition");
+  await expect(summary).toContainText("Text records only");
+  await expect(summary).toContainText("With text record");
   await expect(summary).not.toContainText("50%");
   await expect(page.locator("[data-applied]")).toContainText("50%");
   await page.getByRole("button", { name: "Restore search" }).click();

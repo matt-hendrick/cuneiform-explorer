@@ -8,12 +8,12 @@ export function syncFilters(form: HTMLFormElement, req: Request) {
     mode === "words" ? "Minimum confidence per sign in the word" : "Minimum confidence per named sign";
   form.querySelector<HTMLElement>("[data-floor-help]")!.textContent = mode === "words"
     ? "Only photo readings have word matches. A minimum above zero excludes uncalibrated signs."
-    : "Applies to photo readings only. Wildcards and edited texts are exempt.";
+    : "Applies to photo readings only. Wildcards and text records are exempt.";
 }
 
 function sourceLabel(req: Request, words: boolean) {
   if (words || req.texts === "drafts") return "Photo readings only";
-  return req.texts === "editions" ? "Edited texts only" : "Photo readings and edited texts";
+  return req.texts === "editions" ? "Text records only" : "Photo readings and text records";
 }
 
 function describe(req: Request) {
@@ -25,7 +25,7 @@ function describe(req: Request) {
 function filterLabels(req: Request) {
   const words = req.mode === "words" && !!req.text.trim() && req.texts !== "editions";
   const filters = [sourceLabel(req, words)];
-  if (req.edited !== "any") filters.push(req.edited === "edited" ? "With edition" : "Without edition");
+  if (req.edited !== "any") filters.push(req.edited === "edited" ? "With text record" : "Without text record");
   if (req.mode === "signs" && req.scope === "text") filters.push("Across lines");
   if (req.floor > 0 && req.mode !== "ids" && req.text.trim() && req.texts !== "editions") {
     filters.push(Math.round(req.floor * 100) + "% minimum on " + (words ? "word signs" : "named photo signs"));
@@ -39,12 +39,12 @@ function filterLabels(req: Request) {
 function conflict(req: Request) {
   if (req.texts !== "editions") return undefined;
   if (req.mode === "words" && req.text.trim()) return {
-    message: "Edited texts have no word index. Search their signs or look up words in photo readings.",
+    message: "Source text records have no word index. Search their signs or look up words in photo readings.",
     action: "Search words in photo readings", field: "texts", value: "drafts",
   };
   if (req.edited === "unedited") return {
-    message: "Edited texts cannot be filtered to exclude editions.",
-    action: "Include editions", field: "edited", value: "any",
+    message: "The selected source contains only text records. You cannot exclude text records here.",
+    action: "Include text records", field: "edited", value: "any",
   };
   return undefined;
 }

@@ -3,11 +3,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { findBrokenLinks } from "../../scripts/check-links.mjs";
-import { coverageRows, evidenceRows, listOf, periodSummary, spelled } from "../../src/lib/guide";
+import { coverageRows, evidenceRows, listOf, periodSummary, searchCoverage, spelled } from "../../src/lib/guide";
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease, signOnlySecond } from "../fixture";
 
 const SRC = join(import.meta.dirname, "../../src");
+
+test("links survive even when the record has no searchable pair and the photo has no words", async () => {
+  const release = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "scope-")), signOnlySecond));
+  expect(searchCoverage(release)).toEqual({ records: 3, withSigns: 3, withPairs: 3, drafts: 2, draftPairs: 2, draftWords: 1 });
+  release.shards[2]!.clear();
+  expect(searchCoverage(release)).toMatchObject({ records: 3, withSigns: 3, withPairs: 0, draftPairs: 0, draftWords: 1 });
+});
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : [join(dir, n)]));
