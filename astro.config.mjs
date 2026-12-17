@@ -32,5 +32,7 @@ export default defineConfig({
   integrations: [sitemap(), pinFiles(prefix), linkCheck(), devRelease(release, mode)],
   vite: {
     plugins: [tailwindcss()],
+    // Nested checkouts can produce thousands of build events and restart the parent preview.
+    server: { watch: { ignored: ["**/.claude/worktrees/**"] } },
   },
 });

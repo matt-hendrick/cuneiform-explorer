@@ -3,7 +3,7 @@ import eslintPluginAstro from "eslint-plugin-astro";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: ["dist/**", ".astro/**", "playwright-report/**", "test-results/**", "coverage/**"] },
+  { ignores: ["dist/**", ".claude/worktrees/**", ".astro/**", "playwright-report/**", "test-results/**", "coverage/**"] },
   ...tseslint.configs.recommended,
   ...eslintPluginAstro.configs.recommended,
   // Type-aware rules for .ts files (astro-eslint-parser cannot use projectService; .astro files keep the
