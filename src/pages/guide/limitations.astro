@@ -5,7 +5,7 @@ import TableScroll from "../../components/TableScroll.astro";
 import Tbd from "../../components/Tbd.astro";
 import { getSite } from "../../lib/release/model";
 import { count } from "../../lib/format";
-import { coverageRows, listOf, periodSummary } from "../../lib/guide";
+import { coverageRows, listOf, periodSummary, spelled } from "../../lib/guide";
 
 const { release } = await getSite();
 const info = release.info;
@@ -19,7 +19,7 @@ const withWords = periods.filter((p) => p.words).map((p) => p.period);
 <GuidePage title="Limitations" description="For each period: what the readings include, how well they did on tablets with published transliterations, and where they fail.">
   <h1>Limitations</h1>
   <p>
-    The release covers {n === 1 ? "one period" : `${count(n)} periods. That does not mean ${count(n)} equally good readers`}. This page gives, for each period, what
+    The release covers {n === 1 ? "one period" : `${spelled(n)} periods. That does not mean ${spelled(n)} equally good readers`}. This page gives, for each period, what
     the readings include, how well they did on tablets with published transliterations, and where they fail. Terms are
     defined on <a href="/guide/methods/#metrics">Methods</a>. <em>The first five periods</em> are Ur III, Old Babylonian,
     Middle Babylonian, Neo-Babylonian and Neo-Assyrian; <em>the added periods</em> are Old Akkadian, Early Dynastic III,
@@ -40,7 +40,7 @@ const withWords = periods.filter((p) => p.words).map((p) => p.period);
   </p>
 
   <h2 id="periods">Summary by period</h2>
-  <p>What each period of release {info.release} includes, and how many test tablets its figures on the <a href="/release/">Release</a> page come from:</p>
+  <p>What each period of release {info.release} includes, and the number of test tablets behind its figures on the <a href="/release/">Release</a> page:</p>
   <TableScroll label="Summary by period">
     <table class="data min-w-[40rem] w-full">
       <thead>
@@ -53,8 +53,8 @@ const withWords = periods.filter((p) => p.words).map((p) => p.period);
             <td>yes</td>
             <td>{yes(p.words)}</td>
             <td>{yes(p.calibrated)}</td>
-            <td>{yes(p.editions)}</td>
-            <td class="r num">{p.test ? count(p.test.tablets) : <Tbd>not in release.json for sign-only periods</Tbd>}</td>
+            <td>{yes(p.words)}</td>
+            <td class="r num">{p.test ? count(p.test.tablets) : ""}</td>
           </tr>
         ))}
       </tbody>
@@ -200,20 +200,21 @@ const withWords = periods.filter((p) => p.words).map((p) => p.period);
   </ul>
 
   <h2 id="coverage">Coverage of this release</h2>
-  <p>Photographed tablets with no transliteration in the CDLI or eBL snapshots used, considered for reading, by period:</p>
+  <p>Photographed tablets considered for reading, by period, and how many of them have an edition in the source snapshots:</p>
   <TableScroll label="Coverage by period">
     <table class="data">
-      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th><th scope="col" class="r">Withheld</th></tr></thead>
+      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th><th scope="col" class="r">Withheld</th><th scope="col" class="r">With an edition</th></tr></thead>
       <tbody>
         {coverage.rows.map((r) => (
-          <tr><th scope="row"><a href={`/release/#coverage-${r.key}`}>{r.period}</a></th><td class="r num">{count(r.considered)}</td><td class="r num">{count(r.read)}</td><td class="r num">{count(r.withheld)}</td></tr>
+          <tr><th scope="row"><a href={`/release/#coverage-${r.key}`}>{r.period}</a>{r.sample && " (sample)"}</th><td class="r num">{count(r.considered)}</td><td class="r num">{count(r.read)}</td><td class="r num">{count(r.withheld)}</td><td class="r num">{count(r.edited)}</td></tr>
         ))}
-        <tr class="font-semibold"><th scope="row">Total</th><td class="r num">{count(coverage.total.considered)}</td><td class="r num">{count(coverage.total.read)}</td><td class="r num">{count(coverage.total.withheld)}</td></tr>
+        <tr class="font-semibold"><th scope="row">Total</th><td class="r num">{count(coverage.total.considered)}</td><td class="r num">{count(coverage.total.read)}</td><td class="r num">{count(coverage.total.withheld)}</td><td class="r num">{count(coverage.total.edited)}</td></tr>
       </tbody>
     </table>
   </TableScroll>
   <p>
-    The <a href="/release/">Release</a> page gives the reasons for withholding.
+    {coverage.rows.some((r) => r.sample) && "A period marked (sample) counts a sample of its candidates; the Release page describes it. "}The
+    <a href="/release/">Release</a> page gives the reasons for withholding.
     <Tbd>14 Neo-Assyrian candidates are flagged as possible further records of objects used in training; decision pending.</Tbd>
     Some candidates may be further records of objects already published under another number; such matches are flagged
     for checking, and a reading here is not a claim that a text is unpublished.

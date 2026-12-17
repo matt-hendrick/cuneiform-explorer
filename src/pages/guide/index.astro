@@ -3,7 +3,7 @@ import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import Tbd from "../../components/Tbd.astro";
 import { getSite } from "../../lib/release/model";
-import { CONFIDENCE_CLASSES } from "../../lib/confidence";
+import { CONFIDENCE_CLASSES, type ConfidenceClass } from "../../lib/confidence";
 import { listOf, periodSummary } from "../../lib/guide";
 
 const { release } = await getSite();
@@ -11,7 +11,7 @@ const periods = periodSummary(release.info);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
 // The legend's classes, in CONFIDENCE_CLASSES order, with the range and reading this page gives each.
-const CLASS_TEXT: Record<string, [string, string]> = {
+const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   c4: ["at least 0.95", "fewer than 1 in 20 such signs wrong"],
   c3: ["0.90 to 0.95", "1 in 20 to 1 in 10 wrong"],
   c2: ["0.80 to 0.90", "1 in 10 to 1 in 5 wrong"],
@@ -64,8 +64,8 @@ const CLASS_TEXT: Record<string, [string, string]> = {
         {CONFIDENCE_CLASSES.map((c) => (
           <tr>
             <td class:list={["whitespace-nowrap", c.key]}><span class="swatch" aria-hidden="true" /> {c.label}</td>
-            <td>{CLASS_TEXT[c.key]![0]}</td>
-            <td>{CLASS_TEXT[c.key]![1]}</td>
+            <td>{CLASS_TEXT[c.key][0]}</td>
+            <td>{CLASS_TEXT[c.key][1]}</td>
           </tr>
         ))}
       </tbody>

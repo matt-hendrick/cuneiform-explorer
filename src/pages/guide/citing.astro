@@ -23,7 +23,7 @@ const passage = referenceCitation(
   "[Period]. Automated reading by [the period’s reading model, version YYYY-MM-DD]. Photo source · [source, credit, photo page]",
   info.release,
   info.built,
-  "[passage URL]",
+  "",
 );
 const PROVENANCE: [string, string][] = [
   ["Which release is this?", "Release ID and build time in every page footer; `release.json` (`release`, `built`) and its SHA-256 on the Release page"],
@@ -67,7 +67,7 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
   <p><strong>A whole tablet:</strong></p>
   <blockquote><p>{tablet}</p></blockquote>
   <p><strong>A passage</strong> (choose <strong>Cite a passage</strong>, then <strong>From</strong> and <strong>Through</strong>):</p>
-  <blockquote><p>{passage}</p></blockquote>
+  <blockquote><p>{passage}<Tbd>passage URL</Tbd></p></blockquote>
   <p>
     The examples use a placeholder tablet number. Copy real citations from the page. A passage citation adds the column
     where the tablet has columns, and the sign range when you selected signs.

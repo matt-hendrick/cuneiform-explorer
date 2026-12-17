@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const ATTR = /\s(?:href|src)="([^"]*)"|\ssrcset="([^"]*)"/g;
 const ORIGIN = "http://site.invalid";
 
-function htmlFiles(dir) {
+export function htmlFiles(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);

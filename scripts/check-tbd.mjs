@@ -1,21 +1,12 @@
 // Lists the facts still to be supplied in a built site: every <mark data-tbd> (src/components/Tbd.astro). The build
 // reports them (astro.config.mjs); `npm run check:tbd` fails while any remain, so a release cannot ship with one
 // unnoticed. Run after `astro build`: node scripts/check-tbd.mjs [dist]
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { htmlFiles } from "./check-links.mjs";
 
 const MARK = /<mark\b[^>]*\sdata-tbd\b[^>]*>([\s\S]*?)<\/mark>/g;
-
-function htmlFiles(dir) {
-  const out = [];
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) out.push(...htmlFiles(path));
-    else if (name.endsWith(".html")) out.push(path);
-  }
-  return out;
-}
 
 /** [page, text] for every placeholder in the built site in ROOT, in page order. */
 export function findPlaceholders(root) {

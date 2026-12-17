@@ -5,3 +5,11 @@ const note = Astro.slots.has("default");
 ---
 
 <mark class="tbd" data-tbd>[TBD{note && ": "}<slot />]</mark>
+
+<style>
+  .tbd {
+    background: #fff1b8;
+    color: var(--color-ink);
+    padding: 0 0.15em;
+  }
+</style>

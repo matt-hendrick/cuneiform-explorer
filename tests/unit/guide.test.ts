@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { findBrokenLinks } from "../../scripts/check-links.mjs";
 import { findPlaceholders } from "../../scripts/check-tbd.mjs";
-import { coverageRows, GUIDE_PAGES, listOf, periodSummary } from "../../src/lib/guide";
+import { coverageRows, listOf, periodSummary, spelled } from "../../src/lib/guide";
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease, signOnlySecond } from "../fixture";
 
@@ -16,23 +16,16 @@ function files(dir: string): string[] {
 
 test("the guide's period summary and coverage come from release.json", async () => {
   const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")), signOnlySecond));
-  expect(periodSummary(info).map(({ key, words, calibrated, editions, test }) => [key, words, calibrated, editions, test?.tablets]))
-    .toEqual([["ur3", true, true, true, info.periods.ur3!.measured.test!.tablets], ["oa", false, false, false, undefined]]);
+  expect(periodSummary(info).map(({ key, words, calibrated, test }) => [key, words, calibrated, test?.tablets]))
+    .toEqual([["ur3", true, true, info.periods.ur3!.measured.test!.tablets], ["oa", false, false, undefined]]);
   const { rows, total } = coverageRows(info);
-  expect(rows.map((r) => [r.key, r.considered, r.read, r.withheld])).toEqual([
-    ["ur3", 2, 1, Object.values(info.periods.ur3!.coverage.withheld).reduce((a, b) => a + b, 0)],
-    ["oa", 1, 1, 0],
+  expect(rows.map((r) => [r.key, r.considered, r.read, r.withheld, r.edited])).toEqual([
+    ["ur3", 2, 1, Object.values(info.periods.ur3!.coverage.withheld).reduce((a, b) => a + b, 0), 0],
+    ["oa", 1, 1, 0, 1],
   ]);
   expect(total.considered).toBe(3);
   expect(listOf(["A", "B", "C"])).toBe("A, B and C");
-});
-
-test("every guide page and nav item is a page of the site", () => {
-  const pages = new Set(files(join(SRC, "pages")).map((f) => f.slice(join(SRC, "pages").length).replaceAll("\\", "/")));
-  const header = readFileSync(join(SRC, "components/SiteHeader.astro"), "utf8");
-  const hrefs = [...GUIDE_PAGES.map((p) => p.href), ...[...header.matchAll(/href: "([^"]+)"/g)].map((m) => m[1]!)];
-  expect(hrefs).toContain("/guide/");
-  for (const href of hrefs) expect([`${href}index.astro`, `${href.slice(0, -1)}.astro`].some((p) => pages.has(p)), href).toBe(true);
+  expect([spelled(10), spelled(11)]).toEqual(["ten", "11"]);
 });
 
 test("the link check follows fragments to other pages, and the placeholder check lists every TBD", () => {

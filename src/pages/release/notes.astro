@@ -1,6 +1,11 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
 import Tbd from "../../components/Tbd.astro";
+import { getSite } from "../../lib/release/model";
+import { listOf, periodSummary, spelled } from "../../lib/guide";
+
+const { release } = await getSite();
+const periods = periodSummary(release.info).map((p) => p.period);
 ---
 
 <GuidePage title="Release notes" description="What each Cuneiform Explorer release contains and what changed, with known issues.">
@@ -12,8 +17,7 @@ import Tbd from "../../components/Tbd.astro";
 
   <h2 id="current">Release <Tbd>v1 release ID</Tbd> (<Tbd>date</Tbd>)</h2>
   <p>
-    <strong>Periods.</strong> Readings in ten periods: Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian,
-    Neo-Assyrian, Old Akkadian, Early Dynastic III, Old Assyrian, Late Babylonian and Achaemenid.
+    <strong>Periods.</strong> Readings in {periods.length === 1 ? "one period" : `${spelled(periods.length)} periods`}: {listOf(periods)}.
   </p>
   <h3 id="new">What is new</h3>
   <ul>
@@ -26,12 +30,10 @@ import Tbd from "../../components/Tbd.astro";
     <li>A downloadable reader runs the release’s models on your own photograph. <Tbd>local reader walkthrough link; supported systems; whether readings reproduce the site’s exactly.</Tbd></li>
   </ul>
   <p>
-    <strong>Coverage.</strong> <Tbd>per period, tablets considered, read and withheld by reason, and edited texts indexed.</Tbd>
-    The <a href="/release/">Release</a> page gives the final counts.
+    <strong>Coverage.</strong> <Tbd>per period, tablets considered, read and withheld by reason, and edited texts indexed. The Release page gives the final counts.</Tbd>
   </p>
   <p>
-    <strong>Measured quality.</strong> <Tbd>per period, the test figures and where to find them.</Tbd> Early Dynastic III
-    line recovery remains very limited; see <a href="/guide/limitations/#ed3">Limitations</a>.
+    <strong>Measured quality.</strong> <Tbd>per period, the test figures and where to find them. Early Dynastic III line recovery remains very limited; see Limitations.</Tbd>
   </p>
   <h3 id="known-issues">Known issues</h3>
   <ul>
