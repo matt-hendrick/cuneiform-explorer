@@ -6,7 +6,7 @@ import { getSite, type Line } from "../lib/release/model";
 import type { TabletRow } from "../lib/release/types";
 import { positionAsset } from "../lib/release/position-asset";
 import { bytes } from "../lib/format";
-import { coverageCue, SURFACE_STATE_TEXT } from "../lib/photo-coverage";
+import { coverageCue, SURFACE_STATE_TEXT, zoomable } from "../lib/photo-coverage";
 import { photoLink } from "../lib/photo-check";
 
 interface Props {
@@ -61,7 +61,7 @@ const layers = [
             <dt class="font-medium">{surface.charAt(0).toUpperCase() + surface.slice(1)}</dt>
             <dd class="flex flex-wrap items-center gap-2">
               {SURFACE_STATE_TEXT[state]}{count > 0 && ` \u00b7 ${count} ${count === 1 ? "line" : "lines"}`}
-              <button type="button" hidden data-face-zoom={surface} aria-label={`Zoom to ${surface}`} class="cursor-pointer px-1 py-1 underline">Zoom</button>
+              {zoomable(surface) && <button type="button" hidden data-face-zoom={surface} aria-label={`Zoom to ${surface}`} class="cursor-pointer px-1 py-1 underline">Zoom</button>}
             </dd>
           </div>
         ))}

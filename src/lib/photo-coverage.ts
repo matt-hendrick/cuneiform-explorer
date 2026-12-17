@@ -15,6 +15,12 @@ export const SURFACE_STATE_TEXT: Record<SurfaceState, string> = {
   catalogue: "Catalogue mention only",
 };
 
+/** The heading of a photo region the reader assigned to no surface: listed as skipped, with no face box to zoom to. */
+export const UNASSIGNED_REGION = "Unassigned photo region";
+
+/** Whether a coverage entry can have a Zoom: only a named surface, which may have a face box. */
+export const zoomable = (surface: string): boolean => surface !== UNASSIGNED_REGION;
+
 /** The cue on the folded Photo coverage list where the release records a view not read or only partly read; null
  * otherwise. It says what the reader did, not whether the view has writing. */
 export function coverageCue(coverage: TabletRow["surface_coverage"]): string | null {

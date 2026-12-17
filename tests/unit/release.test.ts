@@ -84,6 +84,16 @@ describe("readRelease", () => {
     expect(line.points !== null).toBe(version !== 3);
   });
 
+  test("reads an unassigned photo region as a skipped coverage entry", async () => {
+    const site = buildSite(await readRelease(await fresh((p) => {
+      p.tables["tablets.parquet"][0]!.surface_coverage = { edges: "recorded", surfaces: [
+        { surface: "obverse", state: "text", lines: 2 }, { surface: "reverse", state: "text", lines: 1 },
+        { surface: "Unassigned photo region", state: "skipped", lines: 0 },
+      ] };
+    })));
+    expect(site.tablets.get("P100001")!.row.surface_coverage!.surfaces.at(-1)).toEqual({ surface: "Unassigned photo region", state: "skipped", lines: 0 });
+  });
+
   test.each<[string, (p: Parts) => void, RegExp]>([
     ["empty surface with recorded lines", (p) => {
       p.tables["tablets.parquet"][0]!.surface_coverage = {
