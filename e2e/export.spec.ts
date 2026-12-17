@@ -179,3 +179,25 @@ test("unsearchable scopes offer a correction without changing the query silently
   await expect(page.locator("[data-results] > li").first()).toBeVisible();
   await expect(page.locator("[data-floor-help]")).toContainText("Wildcards and edited texts are exempt");
 });
+
+test("mobile filters show the pending scope while the results retain the submitted scope", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/search/?mode=signs&q=MU+USZ&period=Old+Babylonian&floor=0.5");
+  const summary = page.locator("[data-filters] summary");
+  await expect(summary).toContainText("50% minimum on named photo signs");
+  await expect(summary).toContainText("Old Babylonian");
+  await expect(page.locator("[data-results] > li").first()).toBeInViewport();
+  await summary.click();
+  await page.getByLabel("Match source").selectOption("editions");
+  await expect(page.locator("[data-floor-controls]")).toBeHidden();
+  await page.getByLabel("Edition status").selectOption("edited");
+  await summary.click();
+  await expect(summary).toContainText("Edited texts only");
+  await expect(summary).toContainText("With edition");
+  await expect(summary).not.toContainText("50%");
+  await expect(page.locator("[data-applied]")).toContainText("50%");
+  await page.getByRole("button", { name: "Restore search" }).click();
+  await expect(summary).toContainText("50%");
+  await page.getByText("Catalogue ID", { exact: true }).click();
+  await expect(summary).not.toContainText("50%");
+});
