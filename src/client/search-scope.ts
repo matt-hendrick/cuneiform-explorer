@@ -1,0 +1,118 @@
+import type { Request } from "../lib/search/engine";
+
+export function syncFloorHelp(form: HTMLFormElement, mode: string) {
+  form.querySelector<HTMLElement>("[data-floor-controls]")!.hidden = mode === "ids";
+  form.querySelector<HTMLElement>("[data-floor-label]")!.textContent =
+    mode === "words" ? "Minimum confidence per sign in the word" : "Minimum confidence for named signs";
+  form.querySelector<HTMLElement>("[data-floor-help]")!.textContent = mode === "words"
+    ? "Only photo readings have word matches. A minimum above zero excludes uncalibrated signs."
+    : "Applies to photo readings only. Wildcards and edited texts are exempt.";
+}
+
+function sourceLabel(req: Request, words: boolean) {
+  if (words || req.texts === "drafts") return "Photo readings only";
+  return req.texts === "editions" ? "Edited texts only" : "Photo readings and edited texts";
+}
+
+function describe(req: Request) {
+  const by = { ids: "Number", signs: "Signs", words: "Words" }[req.mode];
+  const label = req.text.trim() ? by + " “" + req.text.trim() + "”" : "Catalogue";
+  const words = req.mode === "words" && !!req.text.trim();
+  const corpus = sourceLabel(req, words);
+  const filters = [label, corpus];
+  if (req.edited !== "any") filters.push(req.edited === "edited" ? "With edition" : "Without edition");
+  if (req.mode === "signs" && req.scope === "text") filters.push("Across lines");
+  if (req.floor > 0 && req.mode !== "ids" && req.text.trim() && req.texts !== "editions") {
+    filters.push(Math.round(req.floor * 100) + "% minimum on " + (words ? "word signs" : "named photo signs"));
+  }
+  for (const [key, value] of Object.entries({ ...req.facets, ...req.facts })) {
+    if (value) filters.push(key + " " + value);
+  }
+  return filters.join(" · ");
+}
+
+function conflict(req: Request) {
+  if (req.texts !== "editions") return undefined;
+  if (req.mode === "words" && req.text.trim()) return {
+    message: "Edited texts have no word index. Search their signs or look up words in photo readings.",
+    action: "Search words in photo readings", field: "texts", value: "drafts",
+  };
+  if (req.edited === "unedited") return {
+    message: "Edited texts cannot be filtered to exclude editions.",
+    action: "Include editions", field: "edited", value: "any",
+  };
+  return undefined;
+}
+
+export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: HTMLElement, state: () => string) {
+  const applied = document.querySelector<HTMLElement>("[data-applied]")!;
+  const pending = document.querySelector<HTMLElement>("[data-pending]")!;
+  const fix = document.querySelector<HTMLButtonElement>("[data-fix-scope]")!;
+  let submitted: string | undefined;
+  const update = () => {
+    const changed = submitted !== undefined && submitted !== state();
+    pending.hidden = !changed || !!fix.onclick;
+    // Paging would otherwise submit the unsent edits on a later result page.
+    pager.hidden = !pending.hidden;
+    fix.hidden = changed || !fix.onclick;
+  };
+  form.addEventListener("input", update);
+  form.addEventListener("change", update);
+  return {
+    restore: pending.querySelector("button")!,
+    clear() {
+      submitted = undefined;
+      fix.onclick = null;
+      applied.textContent = "";
+      update();
+    },
+    apply(req: Request) {
+      if (isEmpty(req)) {
+        status.textContent = "";
+        return false;
+      }
+      submitted = state();
+      const problem = conflict(req);
+      if (!problem) {
+        applied.textContent = describe(req);
+        return true;
+      }
+      status.textContent = problem.message;
+      fix.textContent = problem.action;
+      fix.hidden = false;
+      fix.onclick = () => {
+        form.querySelector<HTMLSelectElement>(`select[name=${problem.field}]`)!.value = problem.value;
+        form.requestSubmit();
+      };
+      return false;
+    },
+  };
+}
+
+// Catalogue options come from this release. An absent select (e.g. year) is also unavailable.
+export function fillForm(form: HTMLFormElement, params: URLSearchParams): string[] {
+  const problems: string[] = [];
+  for (const key of new Set(params.keys())) {
+    if (key === "page") continue;
+    const values = params.getAll(key);
+    const value = values[0]!;
+    const field = form.elements.namedItem(key);
+    if (values.length > 1) {
+      problems.push(`Repeated ${key}: ${values.join(", ")}`);
+      continue;
+    }
+    if (field instanceof HTMLSelectElement || field instanceof HTMLInputElement || field instanceof RadioNodeList) {
+      const initial = field.value;
+      field.value = value;
+      if (field.value === value || (key === "floor" && value.trim() && Number(field.value) === Number(value))) continue;
+      field.value = initial;
+    }
+    problems.push(`Unavailable ${key}: ${value}`);
+  }
+  return problems;
+}
+
+function isEmpty(req: Request): boolean {
+  return req.text.trim() === "" && !Object.keys(req.facets).length && !Object.keys(req.facts).length &&
+    req.texts === "all" && req.edited === "any";
+}

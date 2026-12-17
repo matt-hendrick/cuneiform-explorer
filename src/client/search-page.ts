@@ -1,6 +1,7 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { assetPath } from "./asset-path";
+import { fillForm, searchScope, syncFloorHelp } from "./search-scope";
 import { bindJump, rememberResult, restoreResult } from "./search-history";
 import { pageSource } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
@@ -108,34 +109,6 @@ function readForm(form: HTMLFormElement): Request {
     edited: s("edited") as Request["edited"],
     facts: pick(FACT_KINDS),
   };
-}
-
-// Catalogue options come from this release. An absent select (e.g. year) is also unavailable.
-function fillForm(form: HTMLFormElement, params: URLSearchParams): string[] {
-  const problems: string[] = [];
-  for (const key of new Set(params.keys())) {
-    if (key === "page") continue;
-    const values = params.getAll(key);
-    const value = values[0]!;
-    const field = form.elements.namedItem(key);
-    if (values.length > 1) {
-      problems.push(`Repeated ${key}: ${values.join(", ")}`);
-      continue;
-    }
-    if (field instanceof HTMLSelectElement || field instanceof HTMLInputElement || field instanceof RadioNodeList) {
-      const initial = field.value;
-      field.value = value;
-      if (field.value === value || (key === "floor" && value.trim() && Number(field.value) === Number(value))) continue;
-      field.value = initial;
-    }
-    problems.push(`Unavailable ${key}: ${value}`);
-  }
-  return problems;
-}
-
-function isEmpty(req: Request): boolean {
-  return req.text.trim() === "" && !Object.keys(req.facets).length && !Object.keys(req.facts).length &&
-    req.texts === "all" && req.edited === "any";
 }
 
 function signsView(signs: string[], p: number[] | null, start: number, length: number): HTMLElement {
@@ -299,6 +272,7 @@ export function initSearch(): void {
   const syncMode = () => {
     syncCompare();
     const mode = (form.elements.namedItem("mode") as RadioNodeList).value;
+    syncFloorHelp(form, mode);
     const [label, help] = HELP[mode]!;
     form.querySelector("[data-q-label]")!.textContent = label;
     form.querySelector("[data-q-help]")!.textContent = help;
@@ -323,7 +297,9 @@ export function initSearch(): void {
       if (!signal.aborted) loading.textContent = `Only the first ${FIRST} results on this page loaded: ${(e as Error).message}`;
     }
   };
+  const scope = searchScope(form, status, pager, () => urlParams(form, 0).toString());
   const clearResults = () => {
+    scope.clear();
     active?.abort();
     downloads.hidden = true;
     jump.hidden = true;
@@ -338,10 +314,7 @@ export function initSearch(): void {
     active = new AbortController();
     const { signal } = active;
     const source = querySource(signal, downloads.dataset.manifest!);
-    if (isEmpty(req)) {
-      status.textContent = "";
-      return;
-    }
+    if (!scope.apply(req)) return;
     jump.hidden = false;
     status.textContent = "Searching";
     if (fromPager) status.focus();
@@ -420,6 +393,7 @@ export function initSearch(): void {
     clearWarning();
     void go(false, Math.max(0, Number(params.get("page") ?? 1) - 1));
   };
+  scope.restore.onclick = restore;
   window.addEventListener("popstate", restore);
   restore();
 }

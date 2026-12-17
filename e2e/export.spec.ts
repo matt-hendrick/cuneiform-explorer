@@ -87,6 +87,9 @@ test("export from page two includes repeated hits and keeps the submitted filter
   await expect(page.locator("[data-results] > li")).toHaveCount(1);
   await expect(page.locator("[data-total]")).toHaveText("54 rows");
   await page.locator("#q").fill("unsubmitted");
+  await expect(page.locator("[data-applied]")).toContainText("sze");
+  await expect(page.locator("[data-pending]")).toBeVisible();
+  await expect(page.locator("[data-pager]")).toBeHidden();
   await page.locator("[data-export] summary").click();
   for (const format of ["CSV", "TSV"]) {
     const pending = page.waitForEvent("download");
@@ -156,4 +159,23 @@ test("repeated or absent periods never become Any until cleared", async ({ page 
   await expect(page.locator("[data-link-problems]")).toBeHidden();
   await expect(page.locator("#q")).toHaveValue("");
   await expect(page.locator("[data-export]")).toBeHidden();
+});
+
+test("unsearchable scopes offer a correction without changing the query silently", async ({ page }) => {
+  await page.goto("/search/?mode=words&q=niga&texts=editions");
+  const status = page.locator("[data-status]");
+  await expect(status).toContainText("no word index");
+  await expect(page.locator("[data-export]")).toBeHidden();
+  await page.getByRole("button", { name: "Search words in photo readings" }).click();
+  await expect(page.locator("[data-results]")).toContainText("P100002");
+  await expect(page.locator("#q")).toHaveValue("niga");
+  await page.locator("select[name=edited]").selectOption("edited");
+  await page.getByRole("button", { name: "Restore search" }).click();
+  await expect(page.locator("select[name=edited]")).toHaveValue("any");
+  await expect(page.locator("[data-pending]")).toBeHidden();
+  await page.goto("/search/?mode=signs&q=MU+USZ&texts=editions&edited=unedited");
+  await expect(status).toContainText("exclude editions");
+  await page.getByRole("button", { name: "Include editions" }).click();
+  await expect(page.locator("[data-results] > li").first()).toBeVisible();
+  await expect(page.locator("[data-floor-help]")).toContainText("Wildcards and edited texts are exempt");
 });
