@@ -64,20 +64,21 @@ async function chooseFirst(page: Page) {
 async function compareAndReturn(page: Page, a: string) {
   const results = page.url();
   const status = await page.locator("[data-status]").textContent();
-  const open = page.getByRole("link", { name: /^Compare B · / }).nth(1);
-  const b = (await label(open, "Compare B")).replace(` with A · ${a}`, "");
+  const open = page.getByRole("link", { name: /^Compare with A · B / }).nth(1);
+  const b = (await label(open, "Compare with A")).replace(/^B /, "").replace(` · A ${a}`, "");
   await press(open);
   await expectComparison(page, a, b);
   await page.goBack();
   expect(page.url()).toBe(results);
   await expect(page.locator("[data-status]")).toHaveText(status!);
   await expect(page.locator("[data-pair-note]")).toContainText(`A · ${a}`);
-  await expect(page.getByRole("link", { name: `Compare B · ${b} with A · ${a}` })).toBeFocused();
+  await expect(page.getByRole("link", { name: `Compare with A · B ${b} · A ${a}` })).toBeFocused();
 }
 
 test("desktop: choose A and B by keyboard, compare, come Back to the same results and cancel", async ({ page }) => {
   const { toggle, a } = await chooseFirst(page);
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .options({ rules: { "label-content-name-mismatch": { enabled: true } } }).analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   await compareAndReturn(page, a);
   await press(toggle);
@@ -85,16 +86,30 @@ test("desktop: choose A and B by keyboard, compare, come Back to the same result
   expect(new URL(page.url()).searchParams.has("compare")).toBe(false);
 });
 
-test("A stays chosen on the next result page, and B there opens the comparison", async ({ page }) => {
+test("A stays chosen on the next result page and after browser Back to the first", async ({ page }) => {
   const { a } = await chooseFirst(page);
   const next = page.getByRole("button", { name: "Next" });
   test.skip(!(await next.isVisible()), "This release has a single result page for the query.");
+  const note = page.locator("[data-pair-note]");
   const choice = new URL(page.url()).searchParams.get("compare");
   await press(next);
   await expect(page).toHaveURL(/[?&]page=2(&|$)/);
   expect(new URL(page.url()).searchParams.get("compare")).toBe(choice);
-  await expect(page.locator("[data-pair-note]")).toContainText(`A · ${a}. Choose B`);
-  await compareAndReturn(page, a);
+  await expect(note).toContainText(`A · ${a}. Choose B`);
+  // A new A on page 2 is the choice on page 1 after Back, and again after Forward.
+  const replace = page.getByRole("button", { name: /^Use as A · / }).first();
+  const a2 = await label(replace, "Use as A");
+  await press(replace);
+  const latest = new URL(page.url()).searchParams.get("compare");
+  await page.goBack();
+  await expect(page).not.toHaveURL(/[?&]page=2(&|$)/);
+  expect(new URL(page.url()).searchParams.get("compare")).toBe(latest);
+  await expect(note).toContainText(`A · ${a2}. Choose B`);
+  await page.goForward();
+  await expect(page).toHaveURL(/[?&]page=2(&|$)/);
+  await expect(note).toContainText(`A · ${a2}. Choose B`);
+  await page.goBack();
+  await compareAndReturn(page, a2);
 });
 
 test("mobile: replace and clear A, then compare and return, without overflowing the screen", async ({ browser }) => {
@@ -116,8 +131,8 @@ test("mobile: replace and clear A, then compare and return, without overflowing 
   expect(new URL(page.url()).searchParams.get("compare")).toBe(replaced);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const results = page.url();
-  const open = page.getByRole("link", { name: /^Compare B · / }).first();
-  const b = (await label(open, "Compare B")).replace(` with A · ${a}`, "");
+  const open = page.getByRole("link", { name: /^Compare with A · B / }).first();
+  const b = (await label(open, "Compare with A")).replace(/^B /, "").replace(` · A ${a}`, "");
   await press(open);
   await expectComparison(page, a, b);
   await page.goBack();
@@ -142,11 +157,11 @@ test("a first choice from other data or another tablet is reported, and A can be
     await page.goto(`${SEARCH}&compare=${encodeURIComponent(value)}`);
     await expect(note).toHaveText(message);
     await expect(page.locator(".pair-action").first()).toHaveText("Choose as A");
-    await expect(page.getByRole("link", { name: /^Compare B/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Compare with A/ })).toHaveCount(0);
   }
   // A comparison link whose B cites another release names the problem on that side.
   await press(page.locator(".pair-action").nth(0));
-  const open = page.getByRole("link", { name: /^Compare B · / }).first();
+  const open = page.getByRole("link", { name: /^Compare with A · / }).first();
   const href = new URL((await open.getAttribute("href"))!, "https://x.invalid");
   const passage = new URLSearchParams(href.searchParams.get("passage-b")!);
   passage.set("release", "older");
@@ -154,4 +169,12 @@ test("a first choice from other data or another tablet is reported, and A can be
   await page.goto(href.pathname + href.search);
   await expect(page.locator('[data-side="b"]')).toContainText(`This link cites release older. This site serves ${release}.`);
   await expect(page.locator('[data-side="a"] .sign.hit').first()).toBeVisible();
+});
+
+test("cancelling where no line can be compared keeps focus on the results", async ({ page }) => {
+  await page.goto("/search/?mode=signs&q=mu+usz&texts=editions&compare=choose");
+  await expect(page.locator("[data-pair-note]")).toContainText("No line on this page can be compared.");
+  await press(page.locator("[data-pair-toggle]"));
+  await expect(page.locator("[data-pair]")).toBeHidden();
+  await expect(page.locator("[data-status]")).toBeFocused();
 });

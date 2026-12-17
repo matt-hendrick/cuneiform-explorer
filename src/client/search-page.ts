@@ -2,7 +2,7 @@
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { assetPath } from "./asset-path";
 import { fillForm, searchScope, syncFilters } from "./search-scope";
-import { bindJump, rememberResult, restoreResult } from "./search-history";
+import { bindJump, onHistory, rememberResult, restoreResult } from "./search-history";
 import { pageSource } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
 import { pairSlot, searchOccurrence } from "./search-occurrence";
@@ -423,6 +423,6 @@ export function initSearch(): void {
     void go(false, Math.max(0, Number(params.get("page") ?? 1) - 1));
   };
   scope.restore.onclick = restore;
-  window.addEventListener("popstate", restore);
+  onHistory(restore);
   restore();
 }

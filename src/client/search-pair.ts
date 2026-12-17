@@ -15,7 +15,10 @@ const resolved = new Map<string, Promise<Status>>();
 async function resolveChoice(first: Choice, identity: PassageIdentity, digests: DOMStringMap): Promise<Status> {
   const stale = staleChoice(first, identity);
   if (stale) return { ok: false, problem: stale };
-  ids ??= asset<[string, number][]>(digests.ids!).then((entries) => new Map(entries));
+  ids ??= asset<[string, number][]>(digests.ids!).then((entries) => new Map(entries), (error: unknown) => {
+    ids = undefined;
+    throw error;
+  });
   const tid = (await ids).get(first.tablet);
   if (tid === undefined) return { ok: false, problem: `${first.tablet} has no photo reading in this release.` };
   const witness = await fetchWitness(digests.lookup!, tid);
@@ -79,8 +82,9 @@ function fillSlot(slot: HTMLElement, chosen: Chosen, set: Update, list: HTMLElem
   const second = parseChoice(key);
   if (!second) throw new Error(`Invalid occurrence key on ${where}`);
   const open = link("Compare with A", pairPath(chosen.first, second));
+  // The accessible name starts with the visible text (WCAG 2.5.3).
   open.className = "mr-3 inline-block leading-7";
-  open.ariaLabel = `Compare B · ${where} with A · ${chosen.label}`;
+  open.ariaLabel = `Compare with A · B ${where} · A ${chosen.label}`;
   slot.replaceChildren(open, choose);
 }
 
@@ -95,12 +99,16 @@ export async function renderPair(list: HTMLElement, identity: PassageIdentity) {
   const pair = readPair(new URLSearchParams(location.search));
   const set: Update = (value, focus) => {
     history.replaceState(history.state, "", `?${writePair(new URLSearchParams(location.search), value)}`);
+    window.dispatchEvent(new Event("pairchange"));
     void renderPair(list, identity).then(() => focus?.()?.focus());
   };
   toggle.onclick = () => set(pair.state === "off" ? CHOOSE : null);
 
   if (pair.state === "off") {
+    const focused = bar.contains(document.activeElement);
     bar.hidden = !list.querySelector("[data-pair-key]");
+    // Cancelling on a page with nothing to compare hides the bar: keep focus on the results.
+    if (bar.hidden && focused) document.querySelector<HTMLElement>("[data-status]")!.focus();
     toggle.textContent = "Compare two occurrences";
     note.textContent = "";
     slots.forEach((slot) => {
@@ -116,7 +124,7 @@ export async function renderPair(list: HTMLElement, identity: PassageIdentity) {
   if (run !== rendering) return;
   note.textContent = chosen.first ? `A · ${chosen.label}. Choose B to open the comparison, or choose another A.`
     : chosen.problem ? `A is unavailable. ${chosen.problem} Choose another A or cancel.`
-      : "Choose A, then B. Only photo readings can be compared. Edition text is unavailable in this release.";
+      : `${list.querySelector("[data-pair-key]") ? "Choose A, then B." : "No line on this page can be compared."} Only photo readings can be compared. Edition text is unavailable in this release.`;
   slots.forEach((slot) => fillSlot(slot, chosen, set, list));
   // Back to a page whose links only appear here: finish focus restoration now.
   restoreResult(list);

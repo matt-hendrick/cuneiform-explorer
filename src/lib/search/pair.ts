@@ -50,6 +50,20 @@ export function keepPair(from: URLSearchParams, to: URLSearchParams): URLSearchP
   return to;
 }
 
+/**
+ * Back or Forward to an entry made during this comparison shows the latest choice, not the one that
+ * entry was made with: choosing A only rewrites the current entry. Entries from before the comparison
+ * started (no parameter) stay as they are. Returns the query to put in place, or undefined to keep it.
+ */
+export function carryPair(restored: URLSearchParams, latest: string[]): URLSearchParams | undefined {
+  const values = restored.getAll(PAIR);
+  if (!values.length || values.join("\n") === latest.join("\n")) return undefined;
+  const out = new URLSearchParams(restored);
+  out.delete(PAIR);
+  for (const value of latest) out.append(PAIR, value);
+  return out;
+}
+
 /** A first choice from another release or other source data, before any tablet is fetched. */
 export function staleChoice(first: Choice, identity: PassageIdentity): string | undefined {
   if (first.release !== identity.release) return `A cites release ${first.release}. This site serves ${identity.release}.`;

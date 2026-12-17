@@ -1,3 +1,5 @@
+import { PAIR, carryPair } from "../lib/search/pair";
+
 // A jump during search can only scroll as far as the empty list. Finish
 // the scroll when the first batch arrives if focus is still on results.
 export function bindJump(jump: HTMLButtonElement, status: HTMLElement) {
@@ -36,4 +38,17 @@ export function restoreResult(list: HTMLElement) {
     link.focus({ preventScroll: true });
     link.scrollIntoView({ block: "center" });
   }
+}
+
+// Back and Forward restore the search; within a comparison they keep its latest choice (carryPair).
+export function onHistory(restore: () => void) {
+  const current = () => new URLSearchParams(location.search).getAll(PAIR);
+  let latest = current();
+  window.addEventListener("pairchange", () => (latest = current()));
+  window.addEventListener("popstate", () => {
+    const carried = carryPair(new URLSearchParams(location.search), latest);
+    if (carried) history.replaceState(history.state, "", `?${carried}`);
+    latest = current();
+    restore();
+  });
 }

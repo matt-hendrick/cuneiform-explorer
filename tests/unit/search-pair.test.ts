@@ -4,7 +4,7 @@ import { fillForm } from "../../src/client/search-scope";
 import { lineKey, occurrenceKey } from "../../src/lib/occurrence";
 import { resolvePassage } from "../../src/lib/passage-link";
 import { passageIdentity } from "../../src/lib/release/passage";
-import { CHOOSE, PAIR, choicePassage, keepPair, pairEligibility, pairPath, parseChoice, readPair, staleChoice, writePair } from "../../src/lib/search/pair";
+import { CHOOSE, PAIR, carryPair, choicePassage, keepPair, pairEligibility, pairPath, parseChoice, readPair, staleChoice, writePair } from "../../src/lib/search/pair";
 
 const file = (sha256: string) => ({ bytes: 1, rows: 1, sha256 });
 const identity = passageIdentity({ release: "Ur III v0.1 #2", files: { "tablets.parquet": file("a"), "lines.parquet": file("b"), "words.parquet": file("c") } });
@@ -39,12 +39,18 @@ test("cancel and replace leave one choice; repeated or malformed choices are rep
   }
 });
 
-test("the choice is carried unchanged to another result page, and is not a form setting", () => {
+test("the choice is carried to other result pages and Back, and is not a form setting", () => {
   const current = writePair(search, key("P1", 2, 0));
   current.append(PAIR, "kept as written");
   const page2 = keepPair(current, new URLSearchParams({ mode: "signs", q: "mu", page: "2" }));
   expect(page2.getAll(PAIR)).toEqual(current.getAll(PAIR));
   document.body.innerHTML = '<form><input name="q"><input type="radio" name="mode" value="signs"></form>';
+  // Back to an earlier page of the same comparison shows the latest choice; a page from before it stays off.
+  const page1 = writePair(search, CHOOSE);
+  expect(carryPair(page1, page2.getAll(PAIR))?.getAll(PAIR)).toEqual(page2.getAll(PAIR));
+  expect(carryPair(page1, [])?.has(PAIR)).toBe(false);
+  expect(carryPair(search, page2.getAll(PAIR))).toBeUndefined();
+  expect(carryPair(page2, page2.getAll(PAIR))).toBeUndefined();
   expect(fillForm(document.querySelector("form")!, writePair(search, key("P1", 2, 0)))).toEqual([]);
 });
 
