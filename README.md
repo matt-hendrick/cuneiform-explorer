@@ -112,7 +112,9 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
 - `/tablets/<id>.atf`: the tablet's draft edition as the release writes it (`editions.parquet`): C-ATF, readings
   from the word layer, ? after each sign the release marks, a header of `#` comment lines. A tablet whose words are
   withheld has none.
-- `/search/`: the search page.
+- `/search/`: the search page. **Compare two occurrences** offers each matched line of a photo reading as A, then
+  as B. The URL holds the choice (`compare=choose`, then A's occurrence key with its release and source digest), so
+  later result pages, Back, reload and shared links keep it. B opens `/compare/` with both exact passages.
 - `/guide/`: reading and checking a reading; `/guide/methods/`, `/guide/limitations/`, `/guide/citing/`,
   `/guide/reporting-errors/`; `/release/notes/`. Prose is fixed; the period summary, test figures, coverage table,
   sign-only and word-search period lists, release notes and example citations come from `release.json`

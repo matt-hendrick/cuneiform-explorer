@@ -1,4 +1,5 @@
 import type { Request } from "../lib/search/engine";
+import { PAIR } from "../lib/search/pair";
 
 export function syncFilters(form: HTMLFormElement, req: Request) {
   const { mode, texts } = req;
@@ -98,7 +99,8 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
 export function fillForm(form: HTMLFormElement, params: URLSearchParams): string[] {
   const problems: string[] = [];
   for (const key of new Set(params.keys())) {
-    if (key === "page") continue;
+    // The page and the comparison are not form settings.
+    if (key === "page" || key === PAIR) continue;
     const values = params.getAll(key);
     const value = values[0]!;
     const field = form.elements.namedItem(key);

@@ -38,9 +38,10 @@ export function selectedPassage(params: URLSearchParams, identity: PassageIdenti
   return { start, end, match };
 }
 
-export function comparisonPath(passage: URLSearchParams) {
+export function comparisonPath(passage: URLSearchParams, second?: URLSearchParams) {
   return `/compare/?${new URLSearchParams({
     a: passage.get("tablet")!, "start-a": passage.get("from")!, "passage-a": passage.toString(),
+    ...(second && { b: second.get("tablet")!, "start-b": second.get("from")!, "passage-b": second.toString() }),
   })}`;
 }
 

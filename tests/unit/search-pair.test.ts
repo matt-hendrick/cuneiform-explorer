@@ -1,0 +1,68 @@
+// @vitest-environment happy-dom
+import { expect, test } from "vitest";
+import { fillForm } from "../../src/client/search-scope";
+import { lineKey, occurrenceKey } from "../../src/lib/occurrence";
+import { resolvePassage } from "../../src/lib/passage-link";
+import { passageIdentity } from "../../src/lib/release/passage";
+import { CHOOSE, PAIR, choicePassage, keepPair, pairEligibility, pairPath, parseChoice, readPair, staleChoice, writePair } from "../../src/lib/search/pair";
+
+const file = (sha256: string) => ({ bytes: 1, rows: 1, sha256 });
+const identity = passageIdentity({ release: "Ur III v0.1 #2", files: { "tablets.parquet": file("a"), "lines.parquet": file("b"), "words.parquet": file("c") } });
+const key = (tablet: string, line: number, start: number, id = identity) =>
+  occurrenceKey(id, tablet, lineKey(["MU", "USZ"]), { line, start, length: 1 });
+const search = new URLSearchParams({ mode: "signs", q: "mu" });
+const problem = (params: URLSearchParams) => {
+  const pair = readPair(params);
+  return pair.state === "invalid" ? pair.problem : pair.state;
+};
+
+test("a first choice survives the URL with its tablet, line, span and release identity", () => {
+  const a = key("BM.130101", 0, 1);
+  const url = new URL(`https://x.invalid/search/?${writePair(search, a)}`);
+  const pair = readPair(url.searchParams);
+  expect(pair).toEqual({ state: "chosen", first: { key: a, tablet: "BM.130101", line: 0, ...identity } });
+  expect(url.searchParams.get("q")).toBe("mu");
+  expect(readPair(writePair(search, CHOOSE))).toEqual({ state: "choosing" });
+  expect(readPair(search)).toEqual({ state: "off" });
+});
+
+test("cancel and replace leave one choice; repeated or malformed choices are reported", () => {
+  const replaced = writePair(writePair(search, key("P1", 2, 0)), key("P2", 3, 1));
+  expect(replaced.getAll(PAIR)).toEqual([key("P2", 3, 1)]);
+  expect(readPair(writePair(replaced, CHOOSE))).toEqual({ state: "choosing" });
+  expect(writePair(replaced, null).toString()).toBe(search.toString());
+  const repeated = new URLSearchParams(replaced);
+  repeated.append(PAIR, key("P1", 2, 0));
+  expect(problem(repeated)).toMatch(/more than one/);
+  for (const bad of ["", "P1", key("P1", 2, 0).replace(identity.source, "abc")]) {
+    expect(problem(new URLSearchParams({ [PAIR]: bad }))).toMatch(/malformed/);
+  }
+});
+
+test("the choice is carried unchanged to another result page, and is not a form setting", () => {
+  const current = writePair(search, key("P1", 2, 0));
+  current.append(PAIR, "kept as written");
+  const page2 = keepPair(current, new URLSearchParams({ mode: "signs", q: "mu", page: "2" }));
+  expect(page2.getAll(PAIR)).toEqual(current.getAll(PAIR));
+  document.body.innerHTML = '<form><input name="q"><input type="radio" name="mode" value="signs"></form>';
+  expect(fillForm(document.querySelector("form")!, writePair(search, key("P1", 2, 0)))).toEqual([]);
+});
+
+test("the comparison link cites both exact occurrences in this release", () => {
+  const a = parseChoice(key("P1", 2, 0))!;
+  const b = parseChoice(key("BM.130101", 5, 1))!;
+  const params = new URL(pairPath(a, b), "https://x.invalid").searchParams;
+  expect([params.get("a"), params.get("start-a"), params.get("b"), params.get("start-b")]).toEqual(["P1", "2", "BM.130101", "5"]);
+  const passageB = new URLSearchParams(params.get("passage-b")!);
+  expect(passageB.toString()).toBe(choicePassage(b).toString());
+  expect(passageB.get("hit")).toBe(b.key);
+  expect(resolvePassage(passageB, identity, [{ line: 4 }, { line: 5 }])).toEqual({ start: 1, end: 1 });
+});
+
+test("only photo readings with a photo are candidates; choices from other data are stale", () => {
+  expect([pairEligibility(true, true), pairEligibility(true, false), pairEligibility(false, false)]).toEqual(["eligible", "no-photo", "ineligible"]);
+  const a = parseChoice(key("P1", 2, 0))!;
+  expect(staleChoice(a, identity)).toBeUndefined();
+  expect(staleChoice(a, { ...identity, release: "v2" })).toBe("A cites release Ur III v0.1 #2. This site serves v2.");
+  expect(staleChoice(a, { ...identity, source: "f".repeat(64) })).toMatch(/source data that differ/);
+});

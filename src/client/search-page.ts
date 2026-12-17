@@ -5,9 +5,11 @@ import { fillForm, searchScope, syncFilters } from "./search-scope";
 import { bindJump, rememberResult, restoreResult } from "./search-history";
 import { pageSource } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
-import { searchOccurrence } from "./search-occurrence";
+import { pairSlot, searchOccurrence } from "./search-occurrence";
+import { keepPair, pairEligibility } from "../lib/search/pair";
+import { lineReference, signReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
-import { search, hitLines, resultNames, type Request, type Result, type Source } from "../lib/search/engine";
+import { search, hitLines, resultNames, type Hit, type Request, type Result, type Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
 import { FACETS, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
 import { parseShard } from "../lib/release/shards";
@@ -141,9 +143,29 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   item.append(panel);
 }
 
+// A matched line of a photo reading, with its comparison slot when it is a candidate.
+function draftHit(id: string, d: DraftLine, hit: Hit, eligible: ReturnType<typeof pairEligibility>) {
+  const href = searchOccurrence(id, d.signs, hit);
+  const where = `${id} ${lineReference(d)}, ${signReference({ start: hit.start, end: hit.start + hit.length })}`;
+  const view = signsView(d.signs, d.p, hit.start, hit.length);
+  return h("li", { className: "flex items-start gap-3" },
+    h("a", { href, ariaLabel: `${d.surface[0]} ${d.label}, signs ${hit.start + 1}-${hit.start + hit.length}`, className: "mono inline-block min-h-6 w-12 shrink-0 text-xs leading-6" }, `${d.surface[0]} ${d.label}`),
+    eligible === "ineligible" ? view : h("div", { className: "min-w-0" }, view, pairSlot(href, where, eligible === "eligible")));
+}
+
 function resultLabel(designation: string | null, museum: string | null, refs?: string[]): string {
   if (!refs) return designation ?? museum ?? "";
   return [designation, `eBL cross-reference ${refs.join(", ")}`, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
+}
+
+// Comparison controls load after the results, outside the page's first download.
+function showPair(list: HTMLElement) {
+  const { release, source } = document.querySelector<HTMLElement>("[data-export]")!.dataset;
+  import("./search-pair").then((m) => m.renderPair(list, { release: release!, source: source! })).catch((error: unknown) => {
+    const bar = document.querySelector<HTMLElement>("[data-pair]")!;
+    bar.hidden = false;
+    bar.querySelector("[data-pair-note]")!.textContent = `Comparison unavailable: ${(error as Error).message}`;
+  });
 }
 
 async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
@@ -172,9 +194,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         const d = lines.drafts.get(key);
         const e = lines.edited.get(key);
         if (d) {
-          hits.append(h("li", { className: "flex items-start gap-3" },
-            h("a", { href: searchOccurrence(id, d.signs, hit), ariaLabel: `${d.surface[0]} ${d.label}, signs ${hit.start + 1}-${hit.start + hit.length}`, className: "mono inline-block min-h-6 w-12 shrink-0 text-xs leading-6" }, `${d.surface[0]} ${d.label}`),
-            signsView(d.signs, d.p, hit.start, hit.length)));
+          hits.append(draftHit(id, d, hit, pairEligibility(drafted, !!n.photo)));
         } else if (e) {
           hits.append(h("li", { className: "mono text-xs text-muted" }, `${e[0][0]} ${e[1] !== "0" ? `${e[1]} ` : ""}${e[2]}, index slot ${hit.start + 1}`));
         }
@@ -186,6 +206,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
     }),
   );
   restoreResult(list);
+  showPair(list);
 }
 
 function renderPager(nav: HTMLElement, total: number, page: number, go: (p: number) => void): void {
@@ -308,6 +329,7 @@ export function initSearch(): void {
     downloads.hidden = true;
     jump.hidden = true;
     [list, notes, pager, loading].forEach((e) => e.replaceChildren());
+    showPair(list);
   };
   const go = async (push: boolean, page = 0, fromPager = false) => {
     if (submit.disabled) return;
@@ -315,7 +337,8 @@ export function initSearch(): void {
     syncFilters(form, req);
     const query = urlParams(form, 0);
     clearResults();
-    if (push) history.pushState(null, "", `?${urlParams(form, page)}`);
+    // A comparison in progress stays on later pages and new searches until cancelled.
+    if (push) history.pushState(null, "", `?${keepPair(new URLSearchParams(location.search), urlParams(form, page))}`);
     active = new AbortController();
     const { signal } = active;
     const source = querySource(signal, downloads.dataset.manifest!);

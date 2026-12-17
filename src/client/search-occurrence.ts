@@ -9,3 +9,12 @@ export function searchOccurrence(id: string, signs: string[], hit: Hit) {
   const { release, source } = document.querySelector<HTMLElement>("[data-export]")!.dataset;
   return tabletPath(id, hit.line, occurrenceKey({ release: release!, source: source! }, id, lineKey(signs), hit));
 }
+
+// A result line's comparison slot: its occurrence key (when it can be compared) and label.
+// src/client/search-pair.ts fills it from the URL.
+export function pairSlot(href: string, label: string, eligible: boolean) {
+  const slot = Object.assign(document.createElement("span"), { className: "pair-slot block text-xs" });
+  if (eligible) slot.dataset.pairKey = new URL(href, location.origin).searchParams.get("hit")!;
+  slot.dataset.label = label;
+  return slot;
+}

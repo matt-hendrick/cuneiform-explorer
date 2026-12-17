@@ -11,7 +11,7 @@ import { CONFIDENCE_CLASSES } from "../lib/confidence";
 const site = await getSite();
 const identity = passageIdentity(site.release.info);
 const files = await searchFiles();
-const { lookup } = await getConcordance();
+const { lookup, tabletsById } = await getConcordance();
 const cat = files.catalog;
 const facetOptions = FACETS.map((f) => {
   const counts = cat.facets[f].map(() => 0);
@@ -150,7 +150,11 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
           <span data-progress aria-live="polite"></span>
         </div>
       </details>
-      <ol data-results data-lookup={lookup}></ol>
+      <div hidden data-pair class="my-2 flex flex-wrap items-baseline gap-x-3 text-sm">
+        <button type="button" data-pair-toggle class="min-h-7 underline text-link">Compare two occurrences</button>
+        <span data-pair-note aria-live="polite"></span>
+      </div>
+      <ol data-results data-lookup={lookup} data-ids={tabletsById}></ol>
       <p data-loading role="status" class="text-sm text-muted"></p>
       <nav data-pager aria-label="Result pages" class="mt-4 flex items-center gap-3 text-sm"></nav>
     </section>
