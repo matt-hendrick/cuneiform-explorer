@@ -90,9 +90,17 @@ const facts = period.facts;
 
     <aside class="photo" aria-label="Photo">
       <div class="lg:sticky lg:top-4"><PhotoPanel row={row} lines={lines} /></div>
+      <button class="mt-2 text-sm underline lg:hidden" data-return-line hidden>Return to selected line</button>
     </aside>
 
     <section class="text" aria-labelledby="text-h">
+      <nav data-reading-place hidden aria-label="Selected passage" class="lg:hidden">
+        <div class="flex items-center gap-3 border-b border-muted bg-white py-2 text-sm">
+          <span class="min-w-0 flex-1 break-words">{row.id} ? <strong data-current-line></strong></span>
+          <button type="button" class="underline" data-show-source>Show photo</button>
+          <a data-current-cite>Cite</a>
+        </div>
+      </nav>
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-1.5">
         <div class="flex items-baseline gap-3">
           <h2 id="text-h">Text</h2>
@@ -173,6 +181,10 @@ const facts = period.facts;
   .head { grid-area: head; }
   .photo { grid-area: photo; }
   .text { grid-area: text; }
+  @media (max-width: 1023px) {
+    [data-reading-place] { position: sticky; top: 0; z-index: 2; }
+    .text :global(.line), .text :global(.tok) { scroll-margin-top: 5rem; }
+  }
   .rest { grid-area: rest; }
 
   .meta {
