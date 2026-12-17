@@ -418,8 +418,10 @@ to bypass caching under the rewritten /pages/ prefix and make /assets/, /_astro/
 /data/tablets/, /data/concordance/ and /downloads/ eligible, respecting origin headers
 at edge and browser and bypassing cache when headers are absent. Check for
 [negative caching](https://developers.cloudflare.com/r2/reference/consistency/) before cutover.
-Keep old objects so earlier tabs can still fetch their dependencies. Switch both page
-rewrite expressions together. Roll back by restoring the previous expressions. Rule
+Keep every staged build: never delete or overwrite its objects, so earlier tabs and rollbacks can
+still fetch their dependencies. Staging stays private and each build ID is immutable. The release
+step is one change that sets both page rewrite expressions to the new ID; never change one without
+the other. Roll back by restoring both previous expressions in one change. Rule
 propagation can overlap. Verify root, slash redirects, deep links with query and fragment,
 sitemap origin, native 404 status, cache headers, ATF downloads, fonts, worker scripts
 and negotiated compression on the actual domain. The local test cannot validate CDN behavior.

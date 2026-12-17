@@ -66,7 +66,7 @@ const layers = [
           </div>
         ))}
       </dl>
-      {coverage.edges !== "recorded" && <p class="mt-1">{coverage.edges === "unknown" ? "Edge coverage unknown." : "Edges were not assessed."}</p>}
+      {coverage.edges !== "recorded" && <p class="mt-1">{coverage.edges === "unknown" ? "Edge coverage unknown." : "The reader did not check individual edges."}</p>}
     </details>
   )}
   {layers.length > 0 && (
