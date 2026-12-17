@@ -68,12 +68,15 @@ describe("readRelease", () => {
     expect(await first((p) => { p.tables["lines.parquet"][0]!.position_frame = "raw"; })).toMatchObject({ frame: "raw", points: null });
   });
 
-  test.each([3, 4, 5])("reads format %i without a positions_withheld column", async (version) => {
+  test.each([3, 4, 5, 6])("reads format %i without surface coverage", async (version) => {
     const site = buildSite(await readRelease(await fresh((p) => {
       p.schema = JSON.parse(readFileSync(join(import.meta.dirname, `../../contracts/release-${version}.schema.json`), "utf8")) as Parts["schema"];
       p.info.format = p.schema.format as typeof p.info.format;
       if (version < 5) delete p.info.periods.ur3!.sign_only_reason;
-      for (const row of p.tables["tablets.parquet"]) delete row.positions_withheld;
+      for (const row of p.tables["tablets.parquet"]) {
+        delete row.surface_coverage;
+        if (version < 6) delete row.positions_withheld;
+      }
       if (version === 3) for (const row of p.tables["lines.parquet"]) delete row.position_frame;
     })));
     const line = site.tablets.get("P100001")!.lines[0]!;
@@ -82,6 +85,11 @@ describe("readRelease", () => {
   });
 
   test.each<[string, (p: Parts) => void, RegExp]>([
+    ["empty surface with recorded lines", (p) => {
+      p.tables["tablets.parquet"][0]!.surface_coverage = {
+        edges: "unknown", surfaces: [{ surface: "obverse", lines: 0, state: "empty" }],
+      };
+    }, /invalid surface coverage/],
     ["withheld positions with coordinates", (p) => (p.tables["tablets.parquet"][0]!.positions_withheld = "Unknown photo."), /coordinates despite withheld positions/],
     ["withheld positions with faces", (p) => (p.tables["tablets.parquet"][1]!.faces = [{ surface: "obverse", x: 0, y: 0, w: 30, h: 40 }]), /face regions despite withheld positions/],
     ["a blank positions reason", (p) => (p.tables["tablets.parquet"][1]!.positions_withheld = " "), /blank positions_withheld/],

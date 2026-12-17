@@ -1,11 +1,12 @@
-// The release contract, format "cuneiform-explorer-release-6": one type per file, field for field as the release's
-// schema.json states it (contracts/release-6.schema.json is the copy these types were written from; read.ts
+// The release contract, format "cuneiform-explorer-release-7": one type per file, field for field as the release's
+// schema.json states it (contracts/release-7.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
 
 export const LEGACY_FORMAT = "cuneiform-explorer-release-3";
 export const FRAME_FORMAT = "cuneiform-explorer-release-4";
 export const SIGN_ONLY_FORMAT = "cuneiform-explorer-release-5";
-export const RELEASE_FORMAT = "cuneiform-explorer-release-6";
+export const PHOTO_FORMAT = "cuneiform-explorer-release-6";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-7";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
 
 export interface Calibration {
@@ -142,7 +143,7 @@ export interface FileEntry {
 }
 
 export interface ReleaseInfo {
-  format: typeof RELEASE_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
+  format: typeof RELEASE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
   release: string;
   built: string;
   periods: Record<string, PeriodInfo>;
@@ -201,6 +202,14 @@ export interface TabletRow {
   faces: Face[] | null;
   /** Format 6 can retain text when the reading photo cannot be identified. */
   positions_withheld?: string | null;
+  surface_coverage?: {
+    edges: "recorded" | "not_assessed" | "unknown";
+    surfaces: {
+      surface: string;
+      state: "text" | "empty" | "skipped" | "unavailable" | "catalogue" | "partial";
+      lines: number;
+    }[];
+  } | null;
   edited: boolean;
   edition: string | null;
   cdli_url: string | null;

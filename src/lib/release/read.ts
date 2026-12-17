@@ -6,7 +6,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import contract from "../../../contracts/release-6.schema.json";
+import contract from "../../../contracts/release-7.schema.json";
+import photoContract from "../../../contracts/release-6.schema.json";
 import signOnlyContract from "../../../contracts/release-5.schema.json";
 import frameContract from "../../../contracts/release-4.schema.json";
 import legacyContract from "../../../contracts/release-3.schema.json";
@@ -15,7 +16,7 @@ import { parseShard, type Shard } from "./shards";
 import {
   GRAM_SIZES,
   GRAMS_FORMAT,
-  RELEASE_FORMAT,
+  PHOTO_FORMAT, RELEASE_FORMAT,
   LEGACY_FORMAT, FRAME_FORMAT, SIGN_ONLY_FORMAT,
   SHARD_SCHEMA_KEY,
   TABLE_FILES,
@@ -28,7 +29,7 @@ export { ReleaseError };
 
 const contracts = new Map<string, object>([
   [LEGACY_FORMAT, legacyContract], [FRAME_FORMAT, frameContract],
-  [SIGN_ONLY_FORMAT, signOnlyContract], [RELEASE_FORMAT, contract],
+  [SIGN_ONLY_FORMAT, signOnlyContract], [PHOTO_FORMAT, photoContract], [RELEASE_FORMAT, contract],
 ]);
 
 export interface Release {

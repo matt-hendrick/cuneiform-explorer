@@ -88,6 +88,19 @@ function overlay(pos: Positions, natural: [number, number], scale: readonly [num
   return svg;
 }
 
+function enableFaceZoom(fig: HTMLElement, pos: Positions, view: ReturnType<typeof photoView>,
+                        natural: readonly [number, number], scale: readonly [number, number]) {
+  const [sx, sy] = scale;
+  for (const button of fig.querySelectorAll<HTMLButtonElement>("[data-face-zoom]")) {
+    const matches = pos.faces?.filter((f) => f.surface === button.dataset.faceZoom);
+    if (matches?.length !== 1) continue;
+    const { x, y, w, h } = matches[0]!;
+    if (!(w > 0 && h > 0 && x >= 0 && y >= 0 && (x + w) * sx <= natural[0] && (y + h) * sy <= natural[1])) continue;
+    button.onclick = () => view.focusFace({ x: (x + w / 2) * sx, y: (y + h / 2) * sy, width: w * sx, height: h * sy });
+    button.hidden = false;
+  }
+}
+
 async function load(fig: HTMLElement): Promise<void> {
   if (fig.dataset.state) return;
   fig.dataset.state = "loading";
@@ -120,10 +133,12 @@ async function load(fig: HTMLElement): Promise<void> {
     return;
   }
   try {
-    const svg = overlay(await positions(fig), natural, check.scale);
+    const pos = await positions(fig);
+    const svg = overlay(pos, natural, check.scale);
     view.plane.append(svg);
     applyLayers(fig);
     linkReading(fig, view, natural);
+    if (check.how === "sha256") enableFaceZoom(fig, pos, view, natural, check.scale);
   } catch (error) {
     view.plane.querySelector(".overlay")?.remove();
     fig.querySelector<HTMLElement>("[data-layers]")!.hidden = true;

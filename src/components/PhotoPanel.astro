@@ -22,6 +22,15 @@ if (!row.photo_url || row.photo_read_width === null || row.photo_read_height ===
 }
 const source = row.photo_source ?? new URL(row.photo_url).hostname;
 const size = row.photo_bytes === null ? "size not recorded" : bytes(row.photo_bytes);
+const coverage = row.surface_coverage;
+const stateText = {
+  empty: "Checked, no lines found",
+  unavailable: "View unavailable",
+  skipped: "Not read",
+  catalogue: "Catalogue mention only",
+  partial: "Partly read",
+  text: "Read",
+};
 const layers = [
   ...(calibrated ? [["dots", "Sign positions"], ["paths", "Line traces"]] : []),
   ...(row.faces?.length ? [["faces", "Face boxes"]] : []),
@@ -46,6 +55,25 @@ const layers = [
   {row.positions_withheld && <p class="mb-2 text-sm">
     <strong>Reference photo only.</strong> {row.positions_withheld}
   </p>}
+  {coverage && (
+    <details class="coverage mb-2 text-sm">
+      <summary class="cursor-pointer font-medium">Photo coverage</summary>
+      <p class="mt-1 text-muted">Surface names are inferred. Views may overlap.</p>
+      <dl>
+        {coverage.surfaces.map(({surface, state, lines: count}) => (
+          <div class="flex flex-wrap items-center justify-between gap-x-3 border-b border-rule py-1">
+            <dt class="font-medium">{surface.charAt(0).toUpperCase() + surface.slice(1)}</dt>
+            <dd class="flex flex-wrap items-center gap-2">
+              {stateText[state]}{count > 0 && ` \u00b7 ${count} ${count === 1 ? "line" : "lines"}`}
+              <button type="button" hidden data-face-zoom={surface} aria-label={`Zoom to ${surface}`} class="cursor-pointer px-1 py-1 underline">Zoom</button>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {coverage.edges !== "recorded" && <p class="mt-1">{coverage.edges === "unknown" ? "Edge coverage unknown." : "Edges were not assessed."}</p>}
+      <p class="mt-1 text-muted">Other areas may contain writing. Check the full photo for details.</p>
+    </details>
+  )}
   <div class="mb-1.5 text-sm">
     <fieldset class="flex flex-wrap gap-x-4" data-layers>
       <legend class="sr-only">Show on the photo</legend>
@@ -81,6 +109,9 @@ const layers = [
 </figure>
 
 <style>
+  .coverage summary { padding-block: 0.35rem; }
+  .coverage dl { margin-block: 0.35rem; }
+  .coverage dl > div { border-color: var(--color-rule); }
   [data-tools][hidden], [data-layers][hidden],
   [data-photo]:not([data-linked]) [data-help] { display: none; }
   [data-lines]:not([hidden]) { display: inline-flex; gap: 0.2rem; }

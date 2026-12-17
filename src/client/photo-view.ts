@@ -24,6 +24,7 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
   const zoomOut = fig.querySelector<HTMLButtonElement>("[data-out]")!;
   fig.querySelector<HTMLElement>("[data-tools]")!.hidden = false;
   let region: Region | undefined;
+  let face: Region | undefined;
   let scale = 1;
   let inStrip = false;
 
@@ -49,6 +50,7 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
   }
 
   function full() {
+    face = undefined;
     inStrip = false;
     stage.style.width = "";
     stage.style.height = "";
@@ -56,6 +58,7 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
   }
 
   function focusLine() {
+    face = undefined;
     if (!region) return;
     inStrip = true;
     stage.style.width = "100%";
@@ -71,7 +74,13 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
     else render(scale / 1.6, center());
   };
   fig.querySelector<HTMLButtonElement>("[data-fit]")!.onclick = full;
-  window.addEventListener("resize", () => inStrip ? focusLine() : full());
+  function focusFace(box: Region) {
+    full();
+    face = box;
+    render(Math.min(stage.clientWidth / box.width, stage.clientHeight / box.height) * 0.96, box);
+    stage.focus({ preventScroll: true });
+  }
+  window.addEventListener("resize", () => face ? focusFace(face) : inStrip ? focusLine() : full());
   full();
 
   // Touch and keyboard panning are native. Capture a mouse only after movement
@@ -99,6 +108,7 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
   return {
     plane,
     full,
+    focusFace,
     select(line: Region, focus: boolean) {
       region = line;
       if (focus) focusLine();

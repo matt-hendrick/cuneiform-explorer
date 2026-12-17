@@ -93,7 +93,30 @@ function checkCalibratedLine(l: LineRow, p: Problems): void {
   p.add(l.sign_p.every((v) => v >= 0 && v <= 1), () => `${at}: a confidence outside [0, 1]`);
 }
 
+function checkCoverage(r: Release, p: Problems): void {
+  const counts = new Map<number, Map<string, number>>();
+  for (const line of r.tables["lines.parquet"]) {
+    const surfaces = counts.get(line.tid) ?? new Map<string, number>();
+    surfaces.set(line.surface, (surfaces.get(line.surface) ?? 0) + 1);
+    counts.set(line.tid, surfaces);
+  }
+  for (const t of r.tables["tablets.parquet"]) {
+    if (!t.surface_coverage) continue;
+    const remaining = counts.get(t.tid) ?? new Map<string, number>();
+    const seen = new Set<string>();
+    for (const { surface, lines, state } of t.surface_coverage.surfaces) {
+      const read = state === "text" || state === "partial";
+      p.add(!seen.has(surface) && !!surface.trim() && read === (lines > 0)
+        && lines === (remaining.get(surface) ?? 0), () => `tablets: ${t.id} invalid surface coverage for ${surface}`);
+      seen.add(surface);
+      remaining.delete(surface);
+    }
+    p.add(!remaining.size, () => `tablets: ${t.id} missing surface coverage for recorded lines`);
+  }
+}
+
 function checkLines(r: Release, p: Problems): void {
+  checkCoverage(r, p);
   const byTid = new Map(r.tables["tablets.parquet"].map((t) => [t.tid, t]));
   const counts = new Map<number, { lines: number; included: number; signs: number }>();
   for (const l of r.tables["lines.parquet"]) {
