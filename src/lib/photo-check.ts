@@ -1,4 +1,4 @@
-// Is the photo the browser received the one the run read? Positions are drawn only on that photo. The rule is the
+// Check the photo against the recorded dimensions and, when possible, its checksum. The rule is the
 // release's photo rule, written for this site:
 // the received size, brought down to max_side on its long side as the pipeline keeps the source's photos, must be
 // the read size to within a pixel; where the source lets the browser read the bytes and a SHA-256 was recorded, the
@@ -51,7 +51,9 @@ export function photoLink(page: string | null, url: string): { href: string; tex
   return page ? { href: page, text: "Photo page" } : { href: url, text: "Photo file" };
 }
 
-/** The one line shown under the photo. */
+const sizeWarning = "A size check alone cannot confirm photo identity.";
+
+/** What the browser could verify about the loaded photo. */
 export function checkMessage(c: PhotoCheck, rec: PhotoRecord): string {
   const [W, H] = rec.read;
   const [w, h] = c.received;
@@ -59,12 +61,12 @@ export function checkMessage(c: PhotoCheck, rec: PhotoRecord): string {
     if (!c.ok && c.why === "not-loaded") return "The photo did not load.";
     if (!c.ok) return "The image does not match the release record.";
     if (c.how === "sha256") return "Photo matches the release checksum.";
-    return `Photo size matches the release record (${W}×${H} px).`;
+    return `Photo size matches the release record (${W}×${H} px). ${sizeWarning}`;
   }
   if (c.ok) {
     return c.how === "sha256"
       ? "The photo the model read: SHA-256 checked."
-      : `Photo size checked (${w}×${h} px).`;
+      : `Photo size checked (${w}×${h} px). ${sizeWarning}`;
   }
   if (c.why === "not-loaded") return "The photo did not load.";
   return c.why === "sha256"

@@ -46,6 +46,6 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
     });
     return figure;
   });
-  const note = "Strips show estimated line positions. A size check alone cannot confirm photo identity.";
+  const note = "Strips show estimated line positions.";
   content.replaceChildren(...photoControls(photo, draws, note), ...figures);
 }

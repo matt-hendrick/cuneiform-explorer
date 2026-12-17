@@ -69,6 +69,7 @@ const layers = [
       {coverage.edges !== "recorded" && <p class="mt-1">{coverage.edges === "unknown" ? "Edge coverage unknown." : "The reader did not check individual edges."}</p>}
     </details>
   )}
+  <p data-photo-status aria-live="polite" class="text-sm font-medium not-empty:mb-2"></p>
   {layers.length > 0 && (
     <fieldset class="mb-1.5 flex flex-wrap gap-x-4 text-sm" data-layers hidden>
       <legend class="sr-only">Show on the photo</legend>
@@ -98,7 +99,6 @@ const layers = [
     {!row.positions_withheld && !calibrated && !raw && !unknown && <p>No sign positions are available for this tablet.</p>}
     {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
-    <p data-photo-status aria-live="polite"></p>
     {!row.positions_withheld && (coverage || lines.length > 0) && <p class="text-muted">The reading can leave out writing elsewhere on the photo. Check the edges and any separate fragments.</p>}
     <p class="text-muted">{row.photo_credit ?? `Photo: ${source}`}. <a href={link.href}>{link.text}</a></p>
   </figcaption>

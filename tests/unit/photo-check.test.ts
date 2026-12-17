@@ -23,6 +23,8 @@ describe("photoCheck", () => {
   test("the SHA-256 decides where both sides have one", () => {
     const r = rec({ sha256: "AA", cors: true });
     expect(checksBytes(r)).toBe(true);
+    expect(checkMessage(photoCheck(r, r.read, "aa"), r)).toBe("The photo the model read: SHA-256 checked.");
+    expect(checkMessage(photoCheck(r, r.read, "bb"), r)).toContain("No positions are drawn.");
     expect(photoCheck(r, [2400, 1600], "aa")).toMatchObject({ ok: true, how: "sha256" });
     expect(photoCheck(r, [2400, 1600], "bb")).toMatchObject({ ok: false, why: "sha256" });
     expect(checksBytes(rec({ sha256: "AA" }))).toBe(false);
@@ -35,10 +37,11 @@ describe("photoCheck", () => {
     expect(checkMessage(photoCheck(r, [0, 0], null), r)).toBe("The photo did not load.");
   });
 
-  test("a size check names the release record's size for a reference photo, the received size otherwise", () => {
+  test("size alone leaves identity unconfirmed for both reference and reading photos", () => {
     const sized = rec({ maxSide: 2400, positionsWithheld: "Unknown photo." });
-    expect(checkMessage(photoCheck(sized, [4800, 3200], null), sized)).toBe("Photo size matches the release record (2400×1600 px).");
-    expect(checkMessage(photoCheck(rec(), [2400, 1600], null), rec())).toBe("Photo size checked (2400×1600 px).");
+    expect(checkMessage(photoCheck(sized, [4800, 3200], null), sized)).toBe("Photo size matches the release record (2400×1600 px). A size check alone cannot confirm photo identity.");
+    const opaque = rec({ sha256: "aa" });
+    expect(checkMessage(photoCheck(opaque, opaque.read, null), opaque)).toBe("Photo size checked (2400×1600 px). A size check alone cannot confirm photo identity.");
   });
 
   test("a photo links to its page, else to the photo file", () => {
