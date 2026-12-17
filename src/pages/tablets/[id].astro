@@ -10,7 +10,7 @@ import { passageIdentity } from "../../lib/release/passage";
 import { passagePath } from "../../lib/passage-link";
 import { getSite, type Tablet } from "../../lib/release/model";
 import { citationMeta, citationText, coins, serializeJsonLd, tabletJsonLd, type Citation } from "../../lib/seo";
-import { ciPct, count, pct } from "../../lib/format";
+import { ciPct, count, counted, pct } from "../../lib/format";
 import { slugify } from "../../lib/slug";
 import { shown } from "../../lib/format";
 import { reading, signName } from "../../lib/translit";
@@ -56,7 +56,7 @@ const describe = [
   place && `from ${place}`,
 ].filter(Boolean).join(", ");
 const firstWords = lines.flatMap((l) => l.tokens.map((t) => (t.reading === null ? signName(l.signs[t.signs[0]!]!) : reading(t.reading)))).slice(0, 14).join(" ");
-const description = `${describe}: ${count(lines.length)} lines, ${count(row.n_signs)} signs. ${firstWords}`;
+const description = `${describe}: ${counted(lines.length, "line")}, ${counted(row.n_signs, "sign")}. ${firstWords}`;
 const crumbs = [
   { name: "Browse", url: new URL("/browse/", Astro.site).href },
   ...(row.provenience ? [{ name: row.provenience, url: new URL(`/proveniences/${slugify(row.provenience)}/`, Astro.site).href }] : []),
@@ -132,7 +132,7 @@ const facts = period.facts;
       {tablet.edition && (
         <p class="mt-2 text-sm">
           <a href={`${process.env.EXPLORER_ASSET_PREFIX}/tablets/${row.id}.atf`} download>Draft edition (ATF)</a>
-          <span class="text-muted">: {count(tablet.edition.lines)} lines, {count(tablet.edition.doubtful)} signs marked ? (<a href={`/release/#doubt-${row.period}`} class="text-muted">why</a>)</span>
+          <span class="text-muted">: {counted(tablet.edition.lines, "line")}, {counted(tablet.edition.doubtful, "sign")} marked ? (<a href={`/release/#doubt-${row.period}`} class="text-muted">why</a>)</span>
           <a class="ml-2" href={`/edit/?tablet=${encodeURIComponent(row.id)}`}>Edit a private copy</a>
         </p>
       )}

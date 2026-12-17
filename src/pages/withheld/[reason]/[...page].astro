@@ -5,7 +5,7 @@ import Layout from "../../../layouts/Layout.astro";
 import ListPager from "../../../components/ListPager.astro";
 import { getSite } from "../../../lib/release/model";
 import { listPages, type ListPage } from "../../../lib/paging";
-import { count, shown } from "../../../lib/format";
+import { counted, shown } from "../../../lib/format";
 import { slugify } from "../../../lib/slug";
 import { inspectable } from "../../../lib/photo-coverage";
 
@@ -24,11 +24,11 @@ const { text, list } = Astro.props as { text: string; list: ListPage };
 const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
 ---
 
-<Layout title={`Withheld: ${text.replace(/\.$/, "")}${of}`} description={`${count(list.total)} tablets of release ${site.release.info.release} withheld. ${text}${of ? ` Page ${list.page + 1} of ${list.pages}.` : ""}`} wide>
+<Layout title={`Withheld: ${text.replace(/\.$/, "")}${of}`} description={`${counted(list.total, "tablet")} of release ${site.release.info.release} withheld. ${text}${of ? ` Page ${list.page + 1} of ${list.pages}.` : ""}`} wide>
   <p class="mt-4 text-sm text-muted"><a href="/release/">Release {site.release.info.release}</a> / Withheld tablets</p>
   <h1 class="mt-1">Withheld tablets</h1>
   <p class="mt-1">{text}</p>
-  <p class="mt-1 text-muted">{count(list.total)} tablets. A photo can include writing outside the areas the reader checked. Look at the edges and any separate fragments.</p>
+  <p class="mt-1 text-muted">{counted(list.total, "tablet")}. A photo can include writing outside the areas the reader checked. Look at the edges and any separate fragments.</p>
   <ListPager list={list} />
   <ul class="divide-y divide-rule">
     {list.rows.map((t) => {

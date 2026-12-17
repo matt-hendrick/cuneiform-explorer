@@ -7,6 +7,7 @@ import type { TabletRow } from "../lib/release/types";
 import { positionAsset } from "../lib/release/position-asset";
 import { bytes } from "../lib/format";
 import { SURFACE_STATE_TEXT } from "../lib/photo-coverage";
+import { photoLink } from "../lib/photo-check";
 
 interface Props {
   row: TabletRow;
@@ -24,6 +25,7 @@ if (!row.photo_url || row.photo_read_width === null || row.photo_read_height ===
 const source = row.photo_source ?? new URL(row.photo_url).hostname;
 const size = row.photo_bytes === null ? "size not recorded" : bytes(row.photo_bytes);
 const coverage = row.surface_coverage;
+const link = photoLink(row.photo_page_url, row.photo_url);
 const layers = [
   ...(calibrated ? [["dots", "Sign positions"], ["paths", "Line traces"]] : []),
   ...(row.faces?.length ? [["faces", "Face boxes"]] : []),
@@ -64,11 +66,10 @@ const layers = [
         ))}
       </dl>
       {coverage.edges !== "recorded" && <p class="mt-1">{coverage.edges === "unknown" ? "Edge coverage unknown." : "Edges were not assessed."}</p>}
-      <p class="mt-1 text-muted">Other areas may contain writing. Check the full photo for details.</p>
     </details>
   )}
   <div class="mb-1.5 text-sm">
-    <fieldset class="flex flex-wrap gap-x-4" data-layers>
+    <fieldset class="flex flex-wrap gap-x-4" data-layers hidden>
       <legend class="sr-only">Show on the photo</legend>
       {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
     </fieldset>
@@ -97,7 +98,8 @@ const layers = [
     {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
     <p data-photo-status aria-live="polite"></p>
-    <p class="text-muted">{row.photo_credit ?? `Photo: ${source}`}. {row.photo_page_url && <a href={row.photo_page_url}>Photo page</a>}</p>
+    {(coverage || lines.length > 0) && <p class="text-muted">Other areas of the photo may contain writing. Check the full photo for details.</p>}
+    <p class="text-muted">{row.photo_credit ?? `Photo: ${source}`}. <a href={link.href}>{link.text}</a></p>
   </figcaption>
 </figure>
 

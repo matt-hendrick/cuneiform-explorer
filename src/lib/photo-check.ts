@@ -46,6 +46,11 @@ export function photoCheck(rec: PhotoRecord, natural: readonly [number, number],
 /** Whether the browser should fetch the bytes to check their SHA-256 (else it loads the image and checks the size). */
 export const checksBytes = (rec: PhotoRecord): boolean => rec.cors && rec.sha256 !== null;
 
+/** The link to a photo at its source: its page where the release has one, else the photo file itself. */
+export function photoLink(page: string | null, url: string): { href: string; text: "Photo page" | "Original photo" } {
+  return page ? { href: page, text: "Photo page" } : { href: url, text: "Original photo" };
+}
+
 /** The one line shown under the photo. */
 export function checkMessage(c: PhotoCheck, rec: PhotoRecord): string {
   const [W, H] = rec.read;
@@ -53,6 +58,7 @@ export function checkMessage(c: PhotoCheck, rec: PhotoRecord): string {
   if (rec.positionsWithheld) {
     if (!c.ok) return "The image does not match the release record.";
     if (c.how === "sha256") return "Photo matches the release checksum.";
+    return `Photo size matches the release record (${w}×${h} px).`;
   }
   if (c.ok) {
     return c.how === "sha256"

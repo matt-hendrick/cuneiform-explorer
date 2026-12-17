@@ -14,6 +14,9 @@ export const prop = (x: number, digits = 3): string => x.toFixed(digits).replace
 
 export const count = (n: number): string => n.toLocaleString("en-US");
 
+/** N and its noun, singular for one: "1 line", "2 lines". */
+export const counted = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
+
 /** 7544997 -> "7.5 MB". */
 export function bytes(n: number): string {
   if (n < 1000) return `${n} B`;

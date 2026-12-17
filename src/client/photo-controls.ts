@@ -1,6 +1,6 @@
 import type { Witness } from "../lib/concordance";
 import { bytes } from "../lib/format";
-import { checkMessage } from "../lib/photo-check";
+import { checkMessage, photoLink } from "../lib/photo-check";
 import { loadPhoto } from "./load-photo";
 
 export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = "") {
@@ -12,9 +12,10 @@ export function link(text: string, href: string) {
 
 export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImageElement) => void)[], note: string) {
   const source = element("p", "", "text-muted");
-  source.append(photo.page ? link(photo.source, photo.page) : photo.source,
-    " · ", photo.bytes === null ? "size not recorded" : bytes(photo.bytes));
+  const at = photoLink(photo.page, photo.url);
+  source.append(photo.source, " · ", photo.bytes === null ? "size not recorded" : bytes(photo.bytes));
   if (photo.credit) source.append(" · ", photo.credit);
+  source.append(" · ", link(at.text, at.href));
   if (photo.positionsWithheld) source.append(" ", photo.positionsWithheld);
   const control = element("div", "", "mt-2");
   const status = element("p", "", "text-muted");

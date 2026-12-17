@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shown } from "../../src/lib/format";
+import { counted, shown } from "../../src/lib/format";
 
 describe("shown", () => {
   it("leaves out missing and placeholder catalogue values", () => {
@@ -8,5 +8,12 @@ describe("shown", () => {
   it("keeps real values, dashes inside included", () => {
     expect(shown("BM 105360")).toBe("BM 105360");
     expect(shown("U.18857-a")).toBe("U.18857-a");
+  });
+});
+
+describe("counted", () => {
+  it("is singular for one only", () => {
+    expect([0, 1, 2, 1200].map((n) => counted(n, "line"))).toEqual(["0 lines", "1 line", "2 lines", "1,200 lines"]);
+    expect(counted(2, "entry", "entries")).toBe("2 entries");
   });
 });

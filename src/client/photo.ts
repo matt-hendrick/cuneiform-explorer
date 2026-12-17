@@ -128,14 +128,13 @@ async function load(fig: HTMLElement): Promise<void> {
   status.textContent = checkMessage(check, rec);
   fig.dataset.state = check.ok ? "checked" : "changed";
   const view = photoView(fig, img);
-  if (!check.ok || rec.positionsWithheld) {
-    fig.querySelector<HTMLElement>("[data-layers]")!.hidden = true;
-    return;
-  }
+  // The layer switches stay hidden unless an overlay is drawn.
+  if (!check.ok || rec.positionsWithheld) return;
   try {
     const pos = await positions(fig);
     const svg = overlay(pos, natural, check.scale);
     view.plane.append(svg);
+    fig.querySelector<HTMLElement>("[data-layers]")!.hidden = false;
     applyLayers(fig);
     linkReading(fig, view, natural);
     if (check.how === "sha256") enableFaceZoom(fig, pos, view, natural, check.scale);
