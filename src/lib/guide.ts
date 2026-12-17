@@ -75,7 +75,7 @@ export const EVIDENCE_PERIODS = {
 } as const;
 export type EvidenceCode = keyof typeof EVIDENCE_PERIODS;
 
-const isEvidenceCode = (code: string): code is EvidenceCode => Object.hasOwn(EVIDENCE_PERIODS, code);
+export const isEvidenceCode = (code: string): code is EvidenceCode => Object.hasOwn(EVIDENCE_PERIODS, code);
 
 /**
  * The evidence periods the release has. A release period with no evidence gets no section; a release period named

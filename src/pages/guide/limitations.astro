@@ -99,12 +99,13 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   {signOnly.length > 0 && <p>{listOf(signOnly)} {signOnly.length === 1 ? "has" : "have"} sign readings only and no test figures in this release.</p>}
 
   {VALIDATION.length > 0 && <>
-  <h3 id="validation-added">Validation results for the added periods</h3>
+  <h3 id="validation-added">Decoder study on validation tablets, 16 December 2026</h3>
   <p>
-    These figures are from validation tablets, which were used to choose the decoder, so they are selection evidence
-    rather than an independent test. They come from one training run of the evaluated reader. <em>Simple</em> decoding
-    takes the most likely sign at each step; <em>with language model</em> adds the period’s sign language model and a
-    search over alternatives.
+    <strong>These figures helped select the decoder. They do not establish the accuracy of this release.</strong>
+    We used the same visual predictions from one training run of a ten-period candidate reader for both readings,
+    including edge views where available. <em>Simple</em> decoding takes the most likely sign at each step.
+    <em>With language model</em> searches alternatives using sequences of up to four signs from the period.
+    The <a href="/guide/methods/#metrics">exact-line counts</a> cover fully visible reference lines of at least four signs.
   </p>
   <TableScroll label="Validation results for the added periods">
     <table class="data min-w-[52rem] w-full">
@@ -113,7 +114,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
       </thead>
       <tbody>
         {VALIDATION.map((v) => (
-          <tr><th scope="row">{v.period}</th><td class="r num">{v.tablets}</td><td class="r num">{v.f1}</td><td class="r num">{v.exact}</td><td class="r num">{v.changed}</td><td class="r num">{v.better}</td></tr>
+          <tr id={`decoder-${v.code}`} class="scroll-mt-72 target:bg-shade"><th scope="row">{v.period}</th><td class="r num">{v.tablets}</td><td class="r num">{v.f1}</td><td class="r num">{v.exact}</td><td class="r num">{v.changed}</td><td class="r num">{v.better}</td></tr>
         ))}
       </tbody>
     </table>
