@@ -1,4 +1,5 @@
 ---
+import TableScroll from "../components/TableScroll.astro";
 import Layout from "../layouts/Layout.astro";
 import PeriodNumbers from "../components/PeriodNumbers.astro";
 import { getSite } from "../lib/release/model";
@@ -51,13 +52,15 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
               </> : <tr><th scope="row">Sign readings only</th><td>{p.sign_only_reason}</td></tr>}
             </tbody>
           </table>
-          {p.calibration && <table class="data mt-3">
-            <caption class="pb-1 text-left text-sm text-muted">Calibration bins: model confidence up to the bin's edge, and the share of signs right in the bin</caption>
-            <tbody>
-              <tr><th scope="row">Confidence up to</th>{p.calibration.edges.map((e) => <td class="r num">{e.toFixed(3)}</td>)}</tr>
-              <tr><th scope="row">Right</th>{p.calibration.p.map((v) => <td class="r num">{pct(v, 0)}</td>)}</tr>
-            </tbody>
-          </table>}
+          {p.calibration && <TableScroll label={`${p.period} calibration bins`}>
+            <table class="data mt-3">
+              <caption class="pb-1 text-left text-sm text-muted">Calibration bins: model confidence up to the bin's edge, and the share of signs right in the bin</caption>
+              <tbody>
+                <tr><th scope="row">Confidence up to</th>{p.calibration.edges.map((e) => <td class="r num">{e.toFixed(3)}</td>)}</tr>
+                <tr><th scope="row">Right</th>{p.calibration.p.map((v) => <td class="r num">{pct(v, 0)}</td>)}</tr>
+              </tbody>
+            </table>
+          </TableScroll>}
         </section>
       );
     })
@@ -75,19 +78,21 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
 
   <section aria-labelledby="h-sources" class="mt-8">
     <h2 id="h-sources" class="border-b border-ink pb-1">Source snapshots</h2>
-    <table class="data mt-1 w-full">
-      <thead><tr><th scope="col">Snapshot</th><th scope="col">Taken</th><th scope="col" class="r">Texts</th><th scope="col">Files</th></tr></thead>
-      <tbody>
-        {info.sources.map((s) => (
-          <tr>
-            <td class="mono">{s.name}</td>
-            <td>{day(s.date)}</td>
-            <td class="r num">{count(s.texts)}</td>
-            <td>{s.files.length} files, {bytes(s.files.reduce((a, f) => a + f.bytes, 0))}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <TableScroll label="Source snapshots">
+      <table class="data min-w-[32rem] mt-1 w-full">
+        <thead><tr><th scope="col">Snapshot</th><th scope="col">Taken</th><th scope="col" class="r">Texts</th><th scope="col">Files</th></tr></thead>
+        <tbody>
+          {info.sources.map((s) => (
+            <tr>
+              <td class="mono">{s.name}</td>
+              <td>{day(s.date)}</td>
+              <td class="r num">{count(s.texts)}</td>
+              <td>{s.files.length} files, {bytes(s.files.reduce((a, f) => a + f.bytes, 0))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
   </section>
 
   <section aria-labelledby="h-withheld" class="mt-8">
@@ -102,22 +107,24 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
 
   <section aria-labelledby="h-downloads" class="mt-8" id="downloads">
     <h2 id="h-downloads" class="border-b border-ink pb-1">Files</h2>
-    <table class="data mt-1 w-full">
-      <thead><tr><th scope="col">File</th><th scope="col" class="r">Rows</th><th scope="col" class="r">Size</th><th scope="col">SHA-256</th></tr></thead>
-      <tbody>
-        {DOWNLOADS.map((f) => {
-          const e = f === "release.json" ? null : info.files[f]!;
-          return (
-            <tr>
-              <td><a class="mono" href={`/downloads/${info.release}/${f}`}>{f}</a></td>
-              <td class="r num">{e?.rows == null ? "" : count(e.rows)}</td>
-              <td class="r num">{e ? bytes(e.bytes) : ""}</td>
-              <td class="mono text-xs break-all">{e?.sha256 ?? "holds the others' SHA-256"}</td>
-            </tr>
-          );
-        })}
-        <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} shards per gram size; postings counted</td></tr>
-      </tbody>
-    </table>
+    <TableScroll label="Release files">
+      <table class="data min-w-[42rem] mt-1 w-full">
+        <thead><tr><th scope="col">File</th><th scope="col" class="r">Rows</th><th scope="col" class="r">Size</th><th scope="col">SHA-256</th></tr></thead>
+        <tbody>
+          {DOWNLOADS.map((f) => {
+            const e = f === "release.json" ? null : info.files[f]!;
+            return (
+              <tr>
+                <td><a class="mono" href={`/downloads/${info.release}/${f}`}>{f}</a></td>
+                <td class="r num">{e?.rows == null ? "" : count(e.rows)}</td>
+                <td class="r num">{e ? bytes(e.bytes) : ""}</td>
+                <td class="mono text-xs break-all">{e?.sha256 ?? "holds the others' SHA-256"}</td>
+              </tr>
+            );
+          })}
+          <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} shards per gram size; postings counted</td></tr>
+        </tbody>
+      </table>
+    </TableScroll>
   </section>
 </Layout>

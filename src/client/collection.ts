@@ -31,7 +31,7 @@ function describe(cat: Catalogue, entry: Entry) {
   return item;
 }
 
-function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry) => void) {
+function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry, passage?: string) => void) {
   const form = root.querySelector("form")!;
   const input = root.querySelector<HTMLInputElement>("[data-id]")!;
   const from = root.querySelector<HTMLSelectElement>("[data-from]")!;
@@ -69,21 +69,24 @@ function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry) => void
   }
   // A passage forwarded in the fragment stays local until the reader confirms.
   if (location.hash.startsWith("#/passage/")) {
-    const pending = element("p", "", "my-3");
+    const pending = root.querySelector<HTMLElement>("[data-pending]")!;
+    pending.hidden = false;
     try {
       const { entry, label } = entryFor(location.hash.slice(1));
-      const button = element("button", "Add passage");
+      const passage = `${entry.tablet} · ${label}`;
+      const button = element("button", "Add passage", "mt-2");
       button.type = "button";
       button.onclick = () => {
-        add(entry);
-        pending.remove();
+        add(entry, passage);
+        pending.hidden = true;
+        status.focus();
         history.replaceState(null, "", location.pathname + location.search);
       };
-      pending.append(`${entry.tablet} · ${label} `, button);
+      pending.append(element("h2", "Passage to add"), element("p", passage, "mt-1 font-semibold"),
+        element("p", "Confirm to add this passage to the collection in this tab."), button);
     } catch (error) {
       pending.textContent = (error as Error).message;
     }
-    form.before(pending);
   }
   form.onsubmit = (event) => {
     event.preventDefault();
@@ -155,16 +158,18 @@ function setupEditor(root: HTMLElement, cat: Catalogue) {
     item.append(label, actions);
     list.append(item);
   }
-  setupAdd(root, cat, (entry) => {
+  setupAdd(root, cat, (entry, passage) => {
     const existing = entries.findIndex((other) => sameReference(entry, other));
     if (existing >= 0) {
-      status.textContent = "Already in this collection.";
-      list.children[existing]!.querySelector("textarea")!.focus();
+      status.textContent = "Already in this collection." + (dirty ? " Download to keep a copy." : "");
+      if (!passage) list.children[existing]!.querySelector("textarea")!.focus();
       return;
     }
     append(entry);
     changed();
-    list.lastElementChild!.querySelector("textarea")!.focus();
+    if (passage) {
+      status.textContent = `Added ${passage} to this tab. ` + (dirty ? "Download to keep a copy." : "Saved in this browser.");
+    } else list.lastElementChild!.querySelector("textarea")!.focus();
   });
   download.onclick = () => {
     const blob = new Blob([serializeCollection(entries)], { type: "application/json" });
@@ -192,8 +197,9 @@ function setupImport(root: HTMLElement, cat: Catalogue, entries: Entry[], merge:
   const cancel = root.querySelector<HTMLButtonElement>("[data-cancel]")!;
   const editor = root.querySelector<HTMLFieldSetElement>("[data-editor]")!;
   const recovery = root.querySelector<HTMLElement>("[data-recovery]")!;
+  const pending = root.querySelector<HTMLElement>("[data-pending]")!;
   function close() {
-    recovery.inert = false;
+    pending.inert = recovery.inert = false;
     editor.disabled = file.disabled = false;
     preview.hidden = true;
     proposed.replaceChildren();
@@ -209,7 +215,7 @@ function setupImport(root: HTMLElement, cat: Catalogue, entries: Entry[], merge:
   file.onchange = async () => {
     const selected = file.files?.[0];
     if (!selected) return;
-    recovery.inert = true;
+    pending.inert = recovery.inert = true;
     file.disabled = editor.disabled = true;
     try {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());

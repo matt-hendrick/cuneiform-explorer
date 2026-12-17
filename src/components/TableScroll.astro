@@ -1,0 +1,26 @@
+---
+interface Props {
+  label: string;
+  pinNumber?: boolean;
+}
+const { label, pinNumber } = Astro.props;
+---
+
+<div role="region" aria-label={label} tabindex="0" class:list={["overflow-x-auto", { "pin-number": pinNumber }]}>
+  <slot />
+</div>
+
+<style>
+  /* Keep the tablet number beside the counts and links when scrolling a long list. */
+  .pin-number {
+    scroll-padding-inline-start: 6rem;
+  }
+  .pin-number :global(tr > :first-child) {
+    position: sticky;
+    left: 0;
+    background: white;
+  }
+  div :global(a:focus-visible) {
+    outline-offset: 0;
+  }
+</style>

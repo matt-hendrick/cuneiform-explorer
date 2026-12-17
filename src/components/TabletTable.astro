@@ -1,6 +1,7 @@
 ---
 // A list of read tablets, in the order given: number, designation, museum number, provenience, lines, signs, mean
 // chance per sign, edition.
+import TableScroll from "./TableScroll.astro";
 import type { TabletRow } from "../lib/release/types";
 import { confidenceClass } from "../lib/confidence";
 import { count, prop, shown } from "../lib/format";
@@ -12,28 +13,30 @@ interface Props {
 const { tablets, showPlace = true } = Astro.props;
 ---
 
-<table class="data w-full">
-  <thead>
-    <tr>
-      <th scope="col">Number</th><th scope="col">Designation</th><th scope="col">Museum no.</th>
-      {showPlace && <th scope="col">Provenience</th>}
-      <th scope="col" class="r">Lines</th><th scope="col" class="r">Signs</th><th scope="col" class="r">Mean chance</th><th scope="col">Edition</th>
-    </tr>
-  </thead>
-  <tbody>
-    {
-      tablets.map((t) => (
-        <tr>
-          <td><a class="mono" href={`/tablets/${t.id}/`}>{t.id}</a></td>
-          <td>{shown(t.designation) ?? ""}</td>
-          <td>{shown(t.museum_no) ?? ""}</td>
-          {showPlace && <td>{t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? ""}</td>}
-          <td class="r num">{count(t.n_lines)}</td>
-          <td class="r num">{count(t.n_signs)}</td>
-          <td class="r num">{t.mean_sign_p === null ? "" : <span class:list={["sign", confidenceClass(t.mean_sign_p).key]}>{prop(t.mean_sign_p, 2)}</span>}</td>
-          <td>{t.cdli_url && <a href={t.cdli_url}>CDLI</a>}{t.ebl_url && <a href={t.ebl_url}>eBL</a>}</td>
-        </tr>
-      ))
-    }
-  </tbody>
-</table>
+<TableScroll label="Tablets" pinNumber>
+  <table class="data min-w-[44rem] w-full">
+    <thead>
+      <tr>
+        <th scope="col">Number</th><th scope="col">Designation</th><th scope="col">Museum no.</th>
+        {showPlace && <th scope="col">Provenience</th>}
+        <th scope="col" class="r">Lines</th><th scope="col" class="r">Signs</th><th scope="col" class="r">Mean chance</th><th scope="col">Edition</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        tablets.map((t) => (
+          <tr>
+            <td><a class="mono" href={`/tablets/${t.id}/`}>{t.id}</a></td>
+            <td>{shown(t.designation) ?? ""}</td>
+            <td>{shown(t.museum_no) ?? ""}</td>
+            {showPlace && <td>{t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? ""}</td>}
+            <td class="r num">{count(t.n_lines)}</td>
+            <td class="r num">{count(t.n_signs)}</td>
+            <td class="r num">{t.mean_sign_p === null ? "" : <span class:list={["sign", confidenceClass(t.mean_sign_p).key]}>{prop(t.mean_sign_p, 2)}</span>}</td>
+            <td>{t.cdli_url && <a href={t.cdli_url}>CDLI</a>}{t.ebl_url && <a href={t.ebl_url}>eBL</a>}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</TableScroll>

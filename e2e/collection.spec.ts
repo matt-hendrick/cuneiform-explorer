@@ -13,6 +13,29 @@ async function download(page: Page) {
 
 const file = (text: string) => ({ name: "collection.json", mimeType: "application/json", buffer: Buffer.from(text) });
 
+for (const width of [360, 1280]) {
+  test(`passage confirmation and download stay in view at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto("/collection/");
+    const identity = await page.locator("[data-collection]").evaluate(({ dataset }) => ({
+      source: dataset.source!, release: dataset.release!,
+    }));
+    const path = passagePath(identity, "P100001", 0);
+    await page.goto(path);
+    await page.getByRole("link", { name: "Review in my collection" }).click();
+    const confirm = page.getByRole("button", { name: "Add passage" });
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("[data-pending]")).toContainText("P100001 · obverse 1");
+    await expect(page.locator("[data-download]")).toBeDisabled();
+    await confirm.click();
+    await expect(page.locator("[data-status]")).toBeFocused();
+    await expect(page.locator("[data-status]")).toContainText("Added P100001 · obverse 1 to this tab. Download");
+    await expect(page.locator("[data-download]")).toBeInViewport({ ratio: 1 });
+    expect(new URL(page.url()).hash).toBe("");
+    expect(parseCollection(await download(page))).toMatchObject([{ tablet: "P100001", from: 0, to: 0 }]);
+  });
+}
+
 test("a tablet and a passage survive a private collection file round trip in a fresh context", async ({ page, browser }) => {
   await page.route("https://photos.invalid/**", (r) => r.abort());
   await page.goto("/tablets/P100001/");
