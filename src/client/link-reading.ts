@@ -2,6 +2,29 @@ import { linkedOccurrence, select } from "./highlight";
 import type { photoView, Region } from "./photo-view";
 import { lineBounds } from "../lib/line-bounds";
 
+// Coordinates can be shared when one reading expands into multiple signs.
+// Keep each text index independently selectable, but never pick an arbitrary
+// topmost sign when the pointer identifies only the shared position.
+export function markSigns(mark: SVGElement): number[] | null {
+  if (mark.dataset.i === undefined) return null;
+  return (mark.dataset.shared ?? mark.dataset.i).split(",").map(Number);
+}
+
+export function groupPositions(dots: Iterable<SVGCircleElement>) {
+  const groups = new Map<string, SVGCircleElement[]>();
+  for (const dot of dots) {
+    const key = [dot.getAttribute("cx"), dot.getAttribute("cy")].join(",");
+    const group = groups.get(key);
+    if (group) group.push(dot);
+    else groups.set(key, [dot]);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const indices = group.map((dot) => dot.dataset.i).join(",");
+    for (const dot of group) dot.dataset.shared = indices;
+  }
+}
+
 export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>, natural: [number, number]) {
   const text = document.querySelector<HTMLElement>("[data-tablet-text]")!;
   const summary = fig.querySelector<HTMLElement>("[data-selection]")!;
@@ -11,6 +34,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     const dots = view.plane.querySelectorAll<SVGCircleElement>(`.dot[data-line="${row.dataset.line}"]`);
     const region = lineBounds([...dots].map((d) => [d.cx.baseVal.value, d.cy.baseVal.value]), natural);
     if (!region) continue;
+    groupPositions(dots);
     regions.set(row, region);
     row.dataset.linked = "";
     row.querySelectorAll<HTMLElement>(".tok").forEach((tok) => {
@@ -66,6 +90,14 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   restore();
   window.addEventListener("hashchange", restore);
 
+  function describe(row: HTMLElement, signs: number[] | null, label: HTMLElement) {
+    const names = [...row.querySelectorAll(signs ? ".sign.lit" : ".sign")].map((s) => s.textContent).join(" ");
+    summary.textContent = `${row.closest("section")!.ariaLabel} · ${label.textContent.trim()}${names ? " · " + names : ""}`;
+    if (signs && view.plane.querySelector(`.dot.lit[data-line="${row.dataset.line}"][data-shared]`)) {
+      summary.textContent += " (shared estimated position)";
+    }
+  }
+
   function inspect(row: HTMLElement, signs: number[] | null, source: "mark" | "text" | "controls", hit?: string) {
     const region = regions.get(row);
     if (!region) return;
@@ -80,8 +112,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     const word = signs && row.querySelector<HTMLElement>(`.sign[data-i="${signs[0]}"]`)?.closest<HTMLElement>(".tok");
     const target = word || label;
     select(Number(row.dataset.line), signs, hit);
-    const names = [...row.querySelectorAll(signs ? ".sign.lit" : ".sign")].map((s) => s.textContent).join(" ");
-    summary.textContent = `${row.closest("section")!.ariaLabel} · ${label.textContent.trim()}${names ? " · " + names : ""}`;
+    describe(row, signs, label);
     view.select(region, source !== "mark");
     toText.hidden = false;
     function showText() {
@@ -101,7 +132,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     const mark = (event.target as Element).closest<SVGElement>(".dot, .path");
     if (!mark) return;
     const row = document.getElementById(`line-${mark.dataset.line}`)!;
-    inspect(row, mark.dataset.i === undefined ? null : [Number(mark.dataset.i)], "mark");
+    inspect(row, markSigns(mark), "mark");
   });
   function activate(target: Element) {
     const row = target.closest<HTMLElement>(".line[data-linked]");

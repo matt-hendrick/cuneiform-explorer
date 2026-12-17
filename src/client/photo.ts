@@ -4,7 +4,7 @@ import { checkMessage, type PhotoRecord } from "../lib/photo-check";
 import { confidenceClass } from "../lib/confidence";
 import { loadPhoto, sha256Hex } from "./load-photo";
 import { photoView } from "./photo-view";
-import { linkReading } from "./link-reading";
+import { linkReading, markSigns } from "./link-reading";
 import { clear, light, onHover } from "./highlight";
 import { traceRuns, traceScale } from "../lib/trace";
 
@@ -80,7 +80,7 @@ function overlay(pos: Positions, natural: [number, number], scale: readonly [num
   }
   onHover(svg, (e) => {
     const t = e.target as SVGElement;
-    if (t.classList.contains("dot")) light(Number(t.dataset.line), [Number(t.dataset.i)]);
+    if (t.classList.contains("dot")) light(Number(t.dataset.line), markSigns(t));
     else if (t.classList.contains("path")) light(Number(t.dataset.line), null);
     else clear();
   });

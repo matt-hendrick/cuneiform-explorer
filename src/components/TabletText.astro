@@ -20,6 +20,7 @@ for (const l of lines) {
   if (last && last.name === l.surface && last.column === l.column) last.lines.push(l);
   else surfaces.push({ name: l.surface, column: l.column, lines: [l] });
 }
+const hasPhotoLines = lines.some((l) => l.frame === "photo");
 const multiColumn = new Set(lines.map((l) => l.column)).size > 1;
 const lowest = (l: Line, idx: number[]) => Math.min(...idx.map((i) => l.signP![i]!));
 const firstKey = lines[0] ? `${lines[0].line}:0` : "";
@@ -63,6 +64,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                   );
                 })}
               </span>
+              {hasPhotoLines && l.frame !== "photo" && <span class="unlocated text-xs text-muted select-none">Photo position unavailable</span>}
               {!l.included && <span class="below text-xs font-semibold select-none">Below line threshold</span>}
             </li>
           ))}
@@ -86,6 +88,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
     padding: 0.3rem 0;
     border-bottom: 1px solid var(--color-rule);
   }
+  .tablet-text .unlocated { grid-column: 2; }
   .tablet-text .below {
     grid-column: 2;
     margin-top: 0.15rem;

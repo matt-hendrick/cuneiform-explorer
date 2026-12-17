@@ -125,6 +125,8 @@ for (const width of [375, 1366]) {
     await fig.getByRole("button", { name: "Load photo" }).click();
     await expect(label).toBeEnabled();
     await expect(page.locator("#line-2 [data-line-label]")).toBeDisabled();
+    await expect(page.locator("#line-2 .unlocated")).toBeVisible();
+    await expect(line.locator(".unlocated")).toHaveCount(0);
     const cite = page.locator("[data-cite-passage]");
     await page.evaluate(() => { location.hash = "line-2"; });
     await expect(cite).toHaveAttribute("href", /&from=2&to=2$/);
