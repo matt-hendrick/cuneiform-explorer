@@ -94,6 +94,10 @@ function checkCalibratedLine(l: LineRow, p: Problems): void {
   p.add(l.sign_p.every((v) => v >= 0 && v <= 1), () => `${at}: a confidence outside [0, 1]`);
 }
 
+function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
+  return [items.filter(test), items.filter((item) => !test(item))];
+}
+
 function checkCoverage(r: Release, p: Problems): void {
   const counts = new Map<number, Map<string, number>>();
   for (const line of r.tables["lines.parquet"]) {
@@ -105,11 +109,9 @@ function checkCoverage(r: Release, p: Problems): void {
     if (!t.surface_coverage) continue;
     const remaining = counts.get(t.tid) ?? new Map<string, number>();
     const seen = new Set<string>();
-    for (const { surface, lines, state } of t.surface_coverage.surfaces) {
-      if (surface === EDGE_CANDIDATE) {
-        p.add(state === "skipped" && lines === 0, () => `tablets: ${t.id} an edge candidate region that is not skipped with no lines`);
-        continue;
-      }
+    const [edges, surfaces] = partition(t.surface_coverage.surfaces, (s) => s.surface === EDGE_CANDIDATE);
+    p.add(edges.every((s) => s.state === "skipped" && s.lines === 0), () => `tablets: ${t.id} an edge candidate region that is not skipped with no lines`);
+    for (const { surface, lines, state } of surfaces) {
       const read = state === "text" || state === "partial";
       p.add(!seen.has(surface) && !!surface.trim() && read === (lines > 0)
         && lines === (remaining.get(surface) ?? 0), () => `tablets: ${t.id} invalid surface coverage for ${surface}`);
