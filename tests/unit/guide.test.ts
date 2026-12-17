@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { findBrokenLinks } from "../../scripts/check-links.mjs";
-import { coverageRows, listOf, periodSummary, present, spelled } from "../../src/lib/guide";
+import { coverageRows, evidenceRows, listOf, periodSummary, spelled } from "../../src/lib/guide";
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease, signOnlySecond } from "../fixture";
 
@@ -25,7 +25,15 @@ test("the guide's period summary and coverage come from release.json", async () 
   expect(total.considered).toBe(3);
   expect(listOf(["A", "B", "C"])).toBe("A, B and C");
   expect([spelled(10), spelled(11)]).toEqual(["ten", "11"]);
-  expect(present(info, [{ period: "Old Assyrian" }, { period: "Achaemenid" }])).toEqual([{ period: "Old Assyrian" }]);
+});
+
+test("evidence is keyed by period code: absent periods drop out, unknown or moved codes stop the build", async () => {
+  const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")), signOnlySecond));
+  info.periods.oa!.period = "Old Assyrian (renamed)";
+  expect(evidenceRows(info, [{ code: "oa" }, { code: "ach" }])).toEqual([{ code: "oa", period: "Old Assyrian (renamed)" }]);
+  expect(() => evidenceRows(info, [{ code: "oass" }])).toThrow(/unknown period codes: oass/);
+  info.periods.oa!.period = "Achaemenid";
+  expect(() => evidenceRows(info, [{ code: "oa" }])).toThrow(/period oa is "Achaemenid", which the guide's evidence keys as ach/);
 });
 
 test("the link check follows fragments to other pages", () => {

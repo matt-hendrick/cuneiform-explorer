@@ -11,7 +11,7 @@ import TableScroll from "../../components/TableScroll.astro";
   </p>
   <p>
     The reader was first built for five periods: Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and
-    Neo-Assyrian (<em>the first five periods</em> below). Old Akkadian, Early Dynastic III, Old Assyrian, Late Babylonian
+    Neo-Assyrian. Old Akkadian, Early Dynastic III, Old Assyrian, Late Babylonian
     and Achaemenid were added later (<em>the added periods</em>). The evidence available differs between the two groups.
   </p>
 
@@ -20,7 +20,7 @@ import TableScroll from "../../components/TableScroll.astro";
     <li><strong>Views.</strong> The photo is split into its views. Each view is named by its place in the photo: on a typical CDLI photo the obverse is the largest view at the top and the reverse the largest below it. Edges are read as surfaces of their own in the periods where this was tested. An envelope is read where the source has a photo of it. Seals are not read.</li>
     <li><strong>Scale.</strong> A sign detector estimates the size of the signs, so that each view is scaled to a standard line height before reading.</li>
     <li><strong>Reading.</strong> An image model reads each whole view and writes a sequence of sign names with line breaks. It does not cut the view into lines first. Each sign keeps the model’s confidence and an estimated position on the photo. The <a href="/release/">Release</a> page names the reading model of each period.</li>
-    <li><strong>Decoding.</strong> The model’s output is turned into lines of signs, either by taking the most likely sign at each step or by a search that also weighs a <em>sign language model</em>: a table of how often four-sign sequences occur in the period’s transliterated texts, built with the evaluation tablets left out. Each draft edition’s header records how its lines were decoded.</li>
+    <li><strong>Decoding.</strong> The model’s output is turned into lines of signs, either by taking the most likely sign at each step or by a search that also weighs a <em>sign language model</em>: a table of how often four-sign sequences occur in the period’s transliterated texts, built with the validation tablets left out. Each draft edition’s header records how its lines were decoded; periods with sign readings only have no draft edition.</li>
     <li><strong>Words.</strong> In periods with a word model, a second model turns sign names into readings and word boundaries (<code>LU</code> to <code>udu</code>, determinatives marked). A word counts as right only if every sign, value and boundary in it is right.</li>
     <li><strong>Confidence.</strong> In periods with calibrated readings, each sign’s confidence is mapped to a chance of being right by a monotone fit on scored tablets (isotonic regression). The bins are listed on the Release page, which also states for each period the tablets the calibration was fitted on.</li>
     <li><strong>Draft edition.</strong> The reading is written as C-ATF with a header of <code>#</code> comment lines that records its provenance (see <a href="/guide/citing/#atf-header">Citing</a>).</li>
@@ -58,15 +58,15 @@ import TableScroll from "../../components/TableScroll.astro";
   <p>Each period has two fixed sets of tablets with published transliterations, frozen before the models were trained:</p>
   <ul>
     <li><strong>Validation tablets</strong> are used to choose: which model, which decoder, which settings. A number measured on the tablets it was chosen on tends to flatter the choice.</li>
-    <li><strong>Test tablets</strong> are read after every choice is fixed, to report how the chosen model does. They are not used to choose models or settings. Where a period’s calibration was fitted on its test tablets, the calibration and the reported precision come from the same tablets; the Release page states the calibration tablets for each period.</li>
+    <li><strong>Test tablets</strong> are read after every choice is fixed, to report how the chosen model does. They are not used to choose models or settings. Where a period’s calibration was fitted on its test tablets, the calibration, the <code>?</code> cutoff and the reported precision come from the same tablets; the Release page states the calibration tablets for each period.</li>
   </ul>
   <p>
     A gain seen in one training run may not repeat in another run with a different random start. The decoder figures for
     the added periods come from one training run.
   </p>
   <p>
-    The figures on <a href="/guide/limitations/">Limitations</a> say which kind they are. The validation figures for the
-    added periods are selection evidence. The test figures of each period with calibrated readings are on the{" "}
+    The figures on <a href="/guide/limitations/">Limitations</a> say which kind they are. Validation figures, where
+    Limitations shows them, are selection evidence. The test figures of each period with calibrated readings are on the{" "}
     <a href="/release/">Release</a> page and under <a href="/guide/limitations/#measured">Limitations: measured quality</a>.
   </p>
   <p>

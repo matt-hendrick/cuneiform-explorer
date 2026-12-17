@@ -3,14 +3,16 @@ import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
 import { CONFIDENCE_CLASSES, type ConfidenceClass } from "../../lib/confidence";
-import { listOf, periodSummary } from "../../lib/guide";
+import { evidencePeriods, listOf, periodSummary } from "../../lib/guide";
 
 const { release } = await getSite();
 const periods = periodSummary(release.info);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
-const lateBabylonianSignOnly = signOnly.includes("Late Babylonian");
-const hasEd3 = periods.some((p) => p.period === "Early Dynastic III");
+const evidence = evidencePeriods(release.info);
+const hasEd3 = evidence.has("ed3");
+const hasLateBabylonian = evidence.has("lb");
+const lateBabylonianSignOnly = hasLateBabylonian && release.info.periods.lb!.sign_only_reason != null;
 // The legend's classes, in CONFIDENCE_CLASSES order, with the range and reading this page gives each.
 const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   c4: ["at least 0.95", "fewer than 1 in 20 such signs wrong"],
@@ -112,7 +114,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li>A numeral in the reading is a sign the model saw. It is not a verified amount. The model does not check that a total adds up, and it does not read units of measure as such.</li>
     <li>One cluster of wedges can be read as two numeral signs at one position. On the photo both then share one dot. Selecting the dot selects both.</li>
-    <li>Validation shows numerals recovered unevenly across periods. In Late Babylonian, decoding with the sign language model found more numeral signs but also wrote more numeral signs that the published transliterations do not have. See <a href="/guide/limitations/#numerals">Limitations: numerals</a>.</li>
+    <li>Validation shows numerals recovered unevenly across periods. In Late Babylonian, decoding with the sign language model found more numeral signs but also wrote more numeral signs that the published transliterations do not have.{hasLateBabylonian && <> See <a href="/guide/limitations/#numerals">Limitations: numerals</a>.</>}</li>
   </ul>
   <p>Before using any quantity, read the numeral on the photo yourself.</p>
 
@@ -196,7 +198,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li>A complete-looking line is not evidence of a correct line. Check each sign against the photo, especially where the reading matches a common formula.</li>
     {lateBabylonianSignOnly && <li>Late Babylonian readings in this release are sign-only, so this line would carry no colour or <code>?</code>. The only guides are the period’s validation figures on <a href="/guide/limitations/">Limitations</a> and the photo.</li>}
-    <li>Over all 149 Late Babylonian validation tablets the same change gained more exact lines than it lost: 59 lines became exact and 4 stopped being exact. Numeral signs matching nothing in the published transliterations rose at the same time (see <a href="/guide/limitations/#numerals">Limitations: numerals</a>). On this tablet it lost sign matches. Aggregate gains do not protect any one tablet.</li>
+    <li>Over all 149 Late Babylonian validation tablets the same change gained more exact lines than it lost: 59 lines became exact and 4 stopped being exact. Numeral signs matching nothing in the published transliterations rose at the same time{hasLateBabylonian && <> (see <a href="/guide/limitations/#numerals">Limitations: numerals</a>)</>}. On this tablet it lost sign matches. Aggregate gains do not protect any one tablet.</li>
   </ul>
 
   <h2 id="failures">Known failures</h2>

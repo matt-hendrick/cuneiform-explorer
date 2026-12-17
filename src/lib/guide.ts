@@ -65,11 +65,36 @@ export function listOf(items: readonly string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)!}`;
 }
 
-/** The release's period names, to show evidence about a period only when the release has it. */
-export const periodNames = (info: ReleaseInfo): Set<string> => new Set(Object.values(info.periods).map((p) => p.period));
+/** The periods the guide's fixed evidence describes, by release period code, with the name it was written for. */
+export const EVIDENCE_PERIODS = {
+  oakk: "Old Akkadian",
+  ed3: "Early Dynastic III",
+  oa: "Old Assyrian",
+  lb: "Late Babylonian",
+  ach: "Achaemenid",
+} as const;
+export type EvidenceCode = keyof typeof EVIDENCE_PERIODS;
 
-/** Rows of a fixed evidence table, keeping those whose period the release has. */
-export function present<T extends { period: string }>(info: ReleaseInfo, rows: readonly T[]): T[] {
-  const names = periodNames(info);
-  return rows.filter((r) => names.has(r.period));
+const isEvidenceCode = (code: string): code is EvidenceCode => Object.hasOwn(EVIDENCE_PERIODS, code);
+
+/**
+ * The evidence periods the release has. A release period with no evidence gets no section; a release period named
+ * like an evidence period under another code stops the build, so a changed code cannot silently drop its evidence.
+ */
+export function evidencePeriods(info: ReleaseInfo): Set<EvidenceCode> {
+  for (const [key, p] of Object.entries(info.periods)) {
+    for (const [code, name] of Object.entries(EVIDENCE_PERIODS)) {
+      if (p.period === name && key !== code) throw new Error(`release.json period ${key} is "${name}", which the guide's evidence keys as ${code}`);
+    }
+  }
+  return new Set(Object.keys(info.periods).filter(isEvidenceCode));
+}
+
+/** Rows of a fixed evidence table for the periods the release has, named as the release names them. A row keyed
+ * to a code the guide does not know stops the build. */
+export function evidenceRows<T extends { code: string }>(info: ReleaseInfo, rows: readonly T[]): (T & { period: string })[] {
+  const unknown = rows.filter((r) => !isEvidenceCode(r.code)).map((r) => r.code);
+  if (unknown.length) throw new Error(`guide evidence keyed to unknown period codes: ${unknown.join(", ")}`);
+  const has = evidencePeriods(info);
+  return rows.filter((r) => has.has(r.code as EvidenceCode)).map((r) => ({ ...r, period: info.periods[r.code]!.period }));
 }

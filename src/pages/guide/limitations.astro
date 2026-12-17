@@ -4,7 +4,7 @@ import PeriodNumbers from "../../components/PeriodNumbers.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
 import { count } from "../../lib/format";
-import { coverageRows, listOf, periodNames, periodSummary, present, spelled } from "../../lib/guide";
+import { coverageRows, evidencePeriods, evidenceRows, listOf, periodSummary, spelled } from "../../lib/guide";
 
 const { release } = await getSite();
 const info = release.info;
@@ -15,24 +15,25 @@ const n = periods.length;
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
 const tested = periods.filter((p) => p.test);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
-const names = periodNames(info);
+const has = evidencePeriods(info);
 // Validation evidence for the added periods (one training run of the evaluated reader), shown for the periods this
 // release has.
-const VALIDATION = present(info, [
-  { period: "Old Akkadian", tablets: 150, test: 150, f1: "49.4% / 52.5%", exact: "76 / 136 of 993 (7.7% / 13.7%)", changed: "65 / 5", better: "112 / 28", gain: "+3.1", ci: "[2.5, 3.8]", margin: "2.46" },
-  { period: "Early Dynastic III", tablets: 150, test: 150, f1: "16.3% / 19.5%", exact: "4 / 19 of 2,407 (0.2% / 0.8%)", changed: "15 / 0", better: "113 / 26", gain: "+3.2", ci: "[2.7, 3.8]", margin: "2.31" },
-  { period: "Old Assyrian", tablets: 150, test: 150, f1: "70.7% / 74.9%", exact: "514 / 851 of 2,835 (18.1% / 30.0%)", changed: "361 / 24", better: "142 / 7", gain: "+4.3", ci: "[3.8, 4.8]", margin: "3.85" },
-  { period: "Late Babylonian", tablets: 149, test: 150, f1: "56.1% / 60.8%", exact: "77 / 132 of 1,005 (7.7% / 13.1%)", changed: "59 / 4", better: "131 / 14", gain: "+4.7", ci: "[3.9, 5.7]", margin: "4.02" },
-  { period: "Achaemenid", tablets: 75, test: 75, f1: "74.1% / 78.8%", exact: "168 / 307 of 1,041 (16.1% / 29.5%)", changed: "146 / 7", better: "72 / 2", gain: "+4.7", ci: "[4.1, 5.2]", margin: "3.49" },
+const VALIDATION = evidenceRows(info, [
+  { code: "oakk", tablets: 150, test: 150, f1: "49.4% / 52.5%", exact: "76 / 136 of 993 (7.7% / 13.7%)", changed: "65 / 5", better: "112 / 28", gain: "+3.1", ci: "[2.5, 3.8]", margin: "2.46" },
+  { code: "ed3", tablets: 150, test: 150, f1: "16.3% / 19.5%", exact: "4 / 19 of 2,407 (0.2% / 0.8%)", changed: "15 / 0", better: "113 / 26", gain: "+3.2", ci: "[2.7, 3.8]", margin: "2.31" },
+  { code: "oa", tablets: 150, test: 150, f1: "70.7% / 74.9%", exact: "514 / 851 of 2,835 (18.1% / 30.0%)", changed: "361 / 24", better: "142 / 7", gain: "+4.3", ci: "[3.8, 4.8]", margin: "3.85" },
+  { code: "lb", tablets: 149, test: 150, f1: "56.1% / 60.8%", exact: "77 / 132 of 1,005 (7.7% / 13.1%)", changed: "59 / 4", better: "131 / 14", gain: "+4.7", ci: "[3.9, 5.7]", margin: "4.02" },
+  { code: "ach", tablets: 75, test: 75, f1: "74.1% / 78.8%", exact: "168 / 307 of 1,041 (16.1% / 29.5%)", changed: "146 / 7", better: "72 / 2", gain: "+4.7", ci: "[4.1, 5.2]", margin: "3.49" },
 ]);
-const NUMERALS = present(info, [
-  { period: "Old Akkadian", found: "503 of 1,542 (32.6%)", right: "42.9%" },
-  { period: "Early Dynastic III", found: "267 of 4,064 (6.6%)", right: "30.5%" },
-  { period: "Old Assyrian", found: "584 of 1,033 (56.5%)", right: "69.4%" },
-  { period: "Late Babylonian", found: "3,416 of 6,030 (56.7%)", right: "71.1%" },
-  { period: "Achaemenid", found: "963 of 1,435 (67.1%)", right: "80.7%" },
+const NUMERALS = evidenceRows(info, [
+  { code: "oakk", found: "503 of 1,542 (32.6%)", right: "42.9%" },
+  { code: "ed3", found: "267 of 4,064 (6.6%)", right: "30.5%" },
+  { code: "oa", found: "584 of 1,033 (56.5%)", right: "69.4%" },
+  { code: "lb", found: "3,416 of 6,030 (56.7%)", right: "71.1%" },
+  { code: "ach", found: "963 of 1,435 (67.1%)", right: "80.7%" },
 ]);
-const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n) => names.has(n));
+const addedShown = VALIDATION.length > 0;
+const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).map((c) => info.periods[c]!.period);
 ---
 
 <GuidePage title="Limitations" description="For each period: what the readings include, how well they did on tablets with published transliterations, and where they fail.">
@@ -40,13 +41,13 @@ const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n
   <p>
     The release covers {n === 1 ? "one period" : `${spelled(n)} periods. That does not mean ${spelled(n)} equally good readers`}. This page gives, for each period, what
     the readings include, how well they did on tablets with published transliterations, and where they fail. Terms are
-    defined on <a href="/guide/methods/#metrics">Methods</a>. <em>The first five periods</em> are Ur III, Old Babylonian,
-    Middle Babylonian, Neo-Babylonian and Neo-Assyrian; <em>the added periods</em> are Old Akkadian, Early Dynastic III,
-    Old Assyrian, Late Babylonian and Achaemenid. The figures below come from readers evaluated for this release, which
-    are not necessarily the released ones; each figure says which.
+    defined on <a href="/guide/methods/#metrics">Methods</a>.{addedShown && <> <em>The added periods</em> are Old Akkadian, Early
+    Dynastic III, Old Assyrian, Late Babylonian and Achaemenid, added to the reader after its first five periods. Their
+    validation figures below come from readers evaluated for this release, which are not necessarily
+    the released ones; each figure says which.</>}
   </p>
 
-  {names.has("Early Dynastic III") && <>
+  {has.has("ed3") && <>
   <h2 id="ed3">Early Dynastic III: very limited line recovery</h2>
   <p>
     On 150 Early Dynastic III validation tablets, the evaluated reader, decoded with the sign language model, read{" "}
@@ -78,7 +79,7 @@ const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n
       </tbody>
     </table>
   </TableScroll>
-  {VALIDATION.length > 0 && <p>Validation and test tablets: {listOf(VALIDATION.map((v) => `${v.period} ${v.tablets} and ${v.test}`))}.{names.has("Late Babylonian") && " One Late Babylonian validation tablet is left out, so 149 of 150 are scored."}</p>}
+  {VALIDATION.length > 0 && <p>Validation and test sets: {listOf(VALIDATION.map((v) => `${v.period} ${v.tablets} validation and ${v.test} test tablets`))}.{has.has("lb") && " One Late Babylonian validation tablet is left out, so 149 of 150 are scored."}</p>}
   <p>
     A period without words has no word search, no word view and no draft edition. A period without calibrated chances
     shows signs without colours or <code>?</code> marks. See <a href="/guide/#sign-only">Guide: sign readings only</a>.
@@ -125,11 +126,11 @@ const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n
     Part of each gain comes from formula rather than from the photo. Scored against the wrong tablet, the language model
     also gained, so the margin of the right tablet over the wrong one grew by less than the raw gain:{" "}
     {listOf(VALIDATION.map((v, i) => `${i === 0 ? "by " : ""}${v.margin}${i === 0 ? " points" : ""} in ${v.period}`))}.{" "}
-    {names.has("Achaemenid") && " For Achaemenid the wrong-tablet sign F1 was 17.6% against 78.8% on the right tablet."}
+    {has.has("ach") && " For Achaemenid the wrong-tablet sign F1 was 17.6% against 78.8% on the right tablet."}
   </p>
   <p>
     <strong>Errors that rose as well.</strong> Lines in the reading that pair with no reference line rose even where
-    omissions fell{names.has("Achaemenid") ? ": in Achaemenid from 166 to 214" : ""}.{" "}
+    omissions fell{has.has("ach") ? ": in Achaemenid from 166 to 214" : ""}.{" "}
     {edgeUnpaired.length > 0 && ` In ${listOf(edgeUnpaired)}, edge surfaces supplied most of the additional unpaired lines.`}{" "}
     These counts are diagnostic: an unpaired line may be invented, or may be real text the reference does not include.
   </p>
@@ -146,8 +147,8 @@ const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n
       </tbody>
     </table>
   </TableScroll>
-  {names.has("Late Babylonian") && <p>
-    In every added period the language model found more numeral signs. In four periods the share of written numeral
+  {has.has("lb") && <p>
+    In each of the five added periods evaluated, the language model found more numeral signs. In four of them the share of written numeral
     signs that were right also rose. In Late Babylonian it did not rise (71.14% before, 71.08% after), and numeral signs
     that match no reference numeral rose from 516 to 560. Two long tablets accounted for most of that rise.
   </p>}
@@ -157,11 +158,11 @@ const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n
     here checks units, totals or commodities. Read every quantity on the photo.
   </p>
 
-  {names.has("Old Assyrian") && <>
+  {has.has("oa") && <>
   <h2 id="oa">Old Assyrian</h2>
   <p>
-    Old Assyrian has the highest exact-line rate among the added periods on validation (30.0%). Most of the exact lines
-    gained by the language model among the added periods were Old Assyrian (337 of 606 net). These results come from
+    Old Assyrian has the highest exact-line rate of the five added periods evaluated on validation (30.0%). Most of the
+    exact lines gained by the language model across those five periods were Old Assyrian (337 of 606 net). These results come from
     150 validation tablets. They should not be taken to describe Old Assyrian texts in general: other archives, genres,
     object types or photo sources may read worse.
   </p>
@@ -170,7 +171,7 @@ const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n
   <h2 id="languages">Languages and scripts</h2>
   <p>A period label says when a tablet was written. It does not say which languages or scripts the reader can read.</p>
   <ul>
-    {names.has("Achaemenid") && (
+    {has.has("ach") && (
     <li>
       <strong>Achaemenid.</strong> The validation tablets contained no visible sign outside the reader’s sign inventory,
       so the validation figures cannot show how the reader handles signs it does not know. The reader can only write signs
@@ -178,9 +179,8 @@ const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n
       sign occurrences, are outside that inventory. Ten records hold most of them; records whose catalogue language lists
       all three of Akkadian, Elamite and Persian account for 6,426 occurrences, and records listed as Persian alone for
       1,226. <strong>The release makes no claim to read Old Persian</strong>: the reader lacks many of the signs in
-      Persian-labelled texts, and no validation tablet tests it. Of 2,304 photographed Achaemenid tablets without a
-      transliteration in the source snapshots, the catalogue lists 1,098 as Akkadian, 560 as Elamite, 10 as Akkadian and Aramaic, 4 as Akkadian
-      and Sumerian, 3 under other labels and 629 with no language; none has a catalogue language that includes Persian.
+      Persian-labelled texts, and no validation tablet tests it. Of 2,304 photographed Achaemenid candidate tablets, the catalogue lists 1,098 as Akkadian, 560 as Elamite, 10 as Akkadian and Aramaic, 4 as Akkadian
+      and Sumerian, 3 under other labels and 629 with no language; none of the named languages in these groups is Persian.
     </li>
     )}
     <li><strong>Multilingual tablets.</strong> The catalogue’s language belongs to the object, not to a line. On a tablet in several languages or scripts, a reading may cover only some of them, and the figures above do not show which.</li>
@@ -197,7 +197,7 @@ const edgeUnpaired = ["Achaemenid", "Old Assyrian", "Late Babylonian"].filter((n
 
   <h2 id="biases">Biases</h2>
   <ul>
-    <li><strong>Which tablets were measured.</strong> Validation and test tablets have published transliterations. Of the {count(coverage.total.considered)} tablets considered for this release, {count(coverage.total.edited)} have an edition in the source snapshots (see <a href="#coverage">Coverage</a>). Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so unpublished tablets may read worse than the figures suggest.</li>
+    <li><strong>Which tablets were measured.</strong> Validation and test tablets have published transliterations. Of the {count(coverage.total.considered)} tablets considered for this release, {count(coverage.total.edited)} {coverage.total.edited === 1 ? "has" : "have"} an edition in the source snapshots (see <a href="#coverage">Coverage</a>). Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so unpublished tablets may read worse than the figures suggest.</li>
     <li><strong>Formulaic text.</strong> Readers and their language models learn frequent formulae. They read formulaic text better and may push unusual text toward a formula, as in the <a href="/guide/#example">worked example</a>. The wrong-tablet control shows how much a set rewards formula.</li>
     <li><strong>Training data by period.</strong> Periods differ greatly in how many transliterated texts and photographs were available for training (see the language model sizes on <a href="/guide/methods/#training">Methods</a>).</li>
     <li><strong>Photo sources.</strong> Most photographs come from CDLI; eBL supplies others, with different layouts and views. A reader trained mostly on one kind of photograph may read the other less well.</li>

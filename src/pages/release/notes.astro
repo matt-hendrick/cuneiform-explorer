@@ -2,12 +2,12 @@
 import GuidePage from "../../components/GuidePage.astro";
 import { getSite } from "../../lib/release/model";
 import { ciPct, count, day, pct } from "../../lib/format";
-import { coverageRows, listOf, periodNames, periodSummary, spelled } from "../../lib/guide";
+import { coverageRows, evidencePeriods, listOf, periodSummary, spelled } from "../../lib/guide";
 
 const { release } = await getSite();
 const info = release.info;
 const periods = periodSummary(info);
-const names = periodNames(info);
+const has = evidencePeriods(info);
 const coverage = coverageRows(info).total;
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const snapshots = info.sources.map((s) => `${s.kind === "cdli" ? "CDLI" : "eBL"} as of ${day(s.date)}`);
@@ -50,9 +50,9 @@ const edited = Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${
   )}
   <h3 id="known-issues">Known issues</h3>
   <ul>
-    {names.has("Early Dynastic III") && <li>Early Dynastic III readings recover very few whole lines. See <a href="/guide/limitations/#ed3">Limitations</a>.</li>}
-    <li>The release makes no claim to read Old Persian or every language of a multilingual tablet. See <a href="/guide/limitations/#languages">Limitations: languages and scripts</a>.</li>
-    <li>Numeral signs are not verified amounts.{names.has("Late Babylonian") && " In Late Babylonian, decoding with the sign language model writes more numeral signs that the published transliterations do not have."} See <a href="/guide/limitations/#numerals">Limitations: numerals</a>.</li>
+    {has.has("ed3") && <li>Early Dynastic III readings recover very few whole lines. See <a href="/guide/limitations/#ed3">Limitations</a>.</li>}
+    <li>The release makes no claim to read {has.has("ach") && "Old Persian or "}every language of a multilingual tablet. See <a href="/guide/limitations/#languages">Limitations: languages and scripts</a>.</li>
+    <li>Numeral signs are not verified amounts.{has.has("lb") && " In Late Babylonian, decoding with the sign language model writes more numeral signs that the published transliterations do not have."} See <a href="/guide/limitations/#numerals">Limitations: numerals</a>.</li>
     <li>Surface names can be wrong when a photo shows the reverse on top.</li>
   </ul>
 </GuidePage>
