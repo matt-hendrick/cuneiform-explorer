@@ -1,5 +1,26 @@
 import { expect, test } from "@playwright/test";
 
+test("a reference photo keeps the reading available without loading positions", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (req) => { if (req.url().includes("/data/tablets/")) requests.push(req.url()); });
+  await page.route("https://photos.invalid/p.jpg", (r) => r.fulfill({ contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' }));
+  await page.goto("/tablets/P100002/");
+  const fig = page.locator("[data-photo]");
+  await expect(fig).toContainText("The photo used for this reading could not be identified.");
+  await expect(fig.locator(".stage img")).toBeVisible();
+  await expect(fig.locator(".overlay, [data-layer]")).toHaveCount(0);
+  await expect(fig).not.toHaveAttribute("data-positions");
+  await page.locator("#line-0 .tok").first().press("Enter");
+  await page.locator("[data-cite-passage]").click();
+  await expect(page.locator("[data-citation]")).toContainText("The photo used for this reading could not be identified.");
+  expect(requests).toEqual([]);
+  await page.goto("/compare/?a=P100001&b=P100002");
+  const second = page.locator('[data-side="b"]');
+  await expect(second).toContainText("The photo used for this reading could not be identified.");
+  await expect(second.locator("canvas")).toHaveCount(0);
+});
+
 test("a cited reverse sign survives comparison, manual alignment and collection preview", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/search/?mode=signs&q=mu&floor=0.95");

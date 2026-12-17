@@ -51,6 +51,7 @@ function record(fig: HTMLElement): PhotoRecord {
     maxSide: d.maxSide ? Number(d.maxSide) : null,
     sha256: d.sha256 || null,
     cors: d.cors === "1",
+    positionsWithheld: d.positionsWithheld ?? null,
   };
 }
 
@@ -114,7 +115,7 @@ async function load(fig: HTMLElement): Promise<void> {
   status.textContent = checkMessage(check, rec);
   fig.dataset.state = check.ok ? "checked" : "changed";
   const view = photoView(fig, img);
-  if (!check.ok) {
+  if (!check.ok || rec.positionsWithheld) {
     fig.querySelector<HTMLElement>("[data-layers]")!.hidden = true;
     return;
   }

@@ -5,7 +5,7 @@ import { positionAsset } from "../../../lib/release/position-asset";
 
 export const getStaticPaths = (async () => {
   const site = await getSite();
-  return [...site.tablets.values()].map(({ row, lines }) => {
+  return [...site.tablets.values()].filter(({ row }) => !row.positions_withheld).map(({ row, lines }) => {
     const { key, body } = positionAsset(site.release.info, row, lines);
     return { params: { id: key }, props: { body } };
   });

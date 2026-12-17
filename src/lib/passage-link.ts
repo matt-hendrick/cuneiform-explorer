@@ -54,7 +54,8 @@ export function lineReference(line: Pick<Line, "surface" | "column" | "label">) 
 }
 
 export function photoSource(photo: Witness["photo"]) {
-  return [photo.source, photo.credit, photo.page ?? photo.url].filter(Boolean).join(", ");
+  const source = [photo.source, photo.credit, photo.page ?? photo.url].filter(Boolean).join(", ");
+  return photo.positionsWithheld ? `${source}. ${photo.positionsWithheld.replace(/\.$/, "")}` : source;
 }
 
 export function readingSource(witness: Witness) {

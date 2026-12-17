@@ -27,6 +27,7 @@ export function witness({ row, period, lines }: Tablet): Witness {
   return {
     id: row.id, period: period.period, periodKey: row.period, model: row.model, provenience: row.provenience, lines,
     photo: {
+      positionsWithheld: row.positions_withheld ?? null,
       url: row.photo_url!, source: row.photo_source ?? new URL(row.photo_url!).hostname,
       credit: row.photo_credit, page: row.photo_page_url, bytes: row.photo_bytes,
       read: [row.photo_read_width!, row.photo_read_height!], sha256: row.photo_sha256,

@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { releaseChanged } from "../../scripts/dev-release.mjs";
-import { LEGACY_FORMAT } from "../../src/lib/release/types";
 import { readRelease } from "../../src/lib/release/read";
 import { buildSite } from "../../src/lib/release/model";
 import { schemaDifference } from "../../src/lib/release/validate";
@@ -62,20 +61,30 @@ describe("readRelease", () => {
     }))).rejects.toThrow(/inconsistent sign-only line/);
   });
 
-  test("keeps raw and legacy points separate from calibrated positions", async () => {
+  test("keeps raw points separate from calibrated positions", async () => {
     const first = async (edit?: (p: Parts) => void) =>
       buildSite(await readRelease(await fresh(edit))).tablets.get("P100001")!.lines[0]!;
     expect((await first()).points).toEqual([[300, 400, 500, 600], [1200, 1200, 1200, 1200]]);
     expect(await first((p) => { p.tables["lines.parquet"][0]!.position_frame = "raw"; })).toMatchObject({ frame: "raw", points: null });
-    expect(await first((p) => {
-      p.info.format = LEGACY_FORMAT;
-      delete p.info.periods.ur3!.sign_only_reason;
-      p.schema = JSON.parse(readFileSync(join(import.meta.dirname, "../../contracts/release-3.schema.json"), "utf8")) as Parts["schema"];
-      for (const row of p.tables["lines.parquet"]) delete row.position_frame;
-    })).toMatchObject({ frame: "unknown", points: null });
+  });
+
+  test.each([3, 4, 5])("reads format %i without a positions_withheld column", async (version) => {
+    const site = buildSite(await readRelease(await fresh((p) => {
+      p.schema = JSON.parse(readFileSync(join(import.meta.dirname, `../../contracts/release-${version}.schema.json`), "utf8")) as Parts["schema"];
+      p.info.format = p.schema.format as typeof p.info.format;
+      if (version < 5) delete p.info.periods.ur3!.sign_only_reason;
+      for (const row of p.tables["tablets.parquet"]) delete row.positions_withheld;
+      if (version === 3) for (const row of p.tables["lines.parquet"]) delete row.position_frame;
+    })));
+    const line = site.tablets.get("P100001")!.lines[0]!;
+    expect(line.frame).toBe(version === 3 ? "unknown" : "photo");
+    expect(line.points !== null).toBe(version !== 3);
   });
 
   test.each<[string, (p: Parts) => void, RegExp]>([
+    ["withheld positions with coordinates", (p) => (p.tables["tablets.parquet"][0]!.positions_withheld = "Unknown photo."), /coordinates despite withheld positions/],
+    ["withheld positions with faces", (p) => (p.tables["tablets.parquet"][1]!.faces = [{ surface: "obverse", x: 0, y: 0, w: 30, h: 40 }]), /face regions despite withheld positions/],
+    ["a blank positions reason", (p) => (p.tables["tablets.parquet"][1]!.positions_withheld = " "), /blank positions_withheld/],
     ["coordinates without a frame", (p) => (p.tables["lines.parquet"][0]!.position_frame = null), /position frame and coordinates disagree/],
     ["an unknown format", (p) => ((p.info as { format: string }).format = "cuneiform-explorer-release-1"), /this site reads cuneiform-explorer-release-3/],
     ["a schema that is not the contract", (p) => delete (p.schema.files as Record<string, unknown>)["facts.parquet"], /not the contract.*facts\.parquet/],

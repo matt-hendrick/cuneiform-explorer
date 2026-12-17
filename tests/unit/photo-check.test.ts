@@ -28,6 +28,12 @@ describe("photoCheck", () => {
     expect(checksBytes(rec({ sha256: "AA" }))).toBe(false);
   });
 
+  test("a checksum confirms a reference photo only against the release", () => {
+    const r = rec({ sha256: "aa", cors: true, positionsWithheld: "Unknown photo." });
+    expect(checkMessage(photoCheck(r, r.read, "aa"), r)).toBe("Photo matches the release checksum.");
+    expect(checkMessage(photoCheck(r, r.read, "bb"), r)).toBe("The image does not match the release record.");
+  });
+
   test("a photo that did not load is not checked", () => {
     expect(photoCheck(rec(), [0, 0], null)).toMatchObject({ ok: false, why: "not-loaded" });
   });

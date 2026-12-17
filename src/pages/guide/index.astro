@@ -140,7 +140,11 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="photo-check">Photo check</h2>
   <p>
-    When the photo arrives, the site compares it with the photo the model read: by SHA-256 where the source allows, or
+    A photo marked <strong>Reference photo only</strong> cannot be tied to the reading. It has no face boxes,
+    line traces or sign positions. You can still read and cite the text.
+  </p>
+  <p>
+    For other photos the site checks the image against the one the model read by SHA-256 where the source allows, or
     otherwise by pixel size. If they differ, the page shows <strong>Photo changed at the source</strong> and draws no
     overlay. The reading may then refer to a different image than the one you see. A size match alone cannot prove the
     image is identical.

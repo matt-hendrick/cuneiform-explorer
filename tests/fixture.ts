@@ -16,7 +16,7 @@ const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
     designation: "string", museum_no: "string", catalogue_period: "string", provenience: "string",
     genre: "string", collection: "string", object_type: "string", dates_referenced: "string", photo_url: "string",
     photo_page_url: "string", photo_source: "string", photo_credit: "string", photo_cors: "bool", photo_sha256: "string",
-    photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces",
+    photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces", positions_withheld: "string",
     edited: "bool", edition: "string", cdli_url: "string", ebl_url: "string", n_lines: "int", n_lines_included: "int", n_signs: "int",
     mean_sign_p: "double", words_withheld: "string",
   },
@@ -63,7 +63,7 @@ function schemaOf(name: string, col: Col): object[] {
 }
 
 function parquet(file: keyof Tables, rows: Record<string, unknown>[]): Uint8Array {
-  const cols = Object.entries(COLUMNS[file]).filter(([name]) => name !== "position_frame" || rows.some((row) => name in row));
+  const cols = Object.entries(COLUMNS[file]).filter(([name]) => !["position_frame", "positions_withheld"].includes(name) || rows.some((row) => name in row));
   const big = (v: unknown, col: Col): unknown =>
     v === null ? null : col === "int" ? BigInt(v as number) : col === "int[]" ? (v as number[]).map(BigInt) : v;
   return new Uint8Array(
@@ -80,7 +80,7 @@ const tablet = (over: Record<string, unknown>) => ({
   collection: "Penn Museum", object_type: "tablet", dates_referenced: null, photo_url: "https://photos.invalid/p.jpg",
   photo_page_url: "https://photos.invalid/p", photo_source: "CDLI", photo_credit: null, photo_cors: false,
   photo_sha256: "ab", photo_bytes: 1000, photo_read_width: 1000, photo_read_height: 2000, photo_max_side: null,
-  faces: null, edited: false, edition: null, cdli_url: null, ebl_url: null, words_withheld: null, ...over,
+  faces: null, positions_withheld: null, edited: false, edition: null, cdli_url: null, ebl_url: null, words_withheld: null, ...over,
 });
 
 /** The edited texts' signs: the release carries only their n-grams, so the fixture keeps them here. */
@@ -108,7 +108,7 @@ export function defaultParts(): Parts {
   const signsOf = (tid: number) => lines.filter((l) => l.tid === tid).flatMap((l) => l.signs).length;
   const tablets = [
     tablet({ tid: 0, id: "P100001", n_lines: 3, n_lines_included: 2, n_signs: signsOf(0), mean_sign_p: 0.85 }),
-    tablet({ tid: 1, id: "P100002", edited: true, edition: "P100002", cdli_url: "https://cdli.invalid/P100002", n_lines: 2, n_lines_included: 2, n_signs: signsOf(1), mean_sign_p: 0.86 }),
+    tablet({ tid: 1, id: "P100002", positions_withheld: "The photo used for this reading could not be identified.", edited: true, edition: "P100002", cdli_url: "https://cdli.invalid/P100002", n_lines: 2, n_lines_included: 2, n_signs: signsOf(1), mean_sign_p: 0.86 }),
     tablet({ tid: 2, id: "P100003", status: "withheld", withheld: "no_lines", n_lines: 0, n_lines_included: 0, n_signs: 0, mean_sign_p: null }),
   ];
   const ed = (tid: number, source: string, id: string, cdli_id: string | null) => ({
@@ -119,7 +119,7 @@ export function defaultParts(): Parts {
     provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
     n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
   });
-  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-5.schema.json"), "utf8")) as Record<string, unknown>;
+  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-6.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
     format: RELEASE_FORMAT, release: "t0", built: "2026-12-01T10:00:00",
     periods: {

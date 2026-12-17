@@ -6,7 +6,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import contract from "../../../contracts/release-5.schema.json";
+import contract from "../../../contracts/release-6.schema.json";
+import signOnlyContract from "../../../contracts/release-5.schema.json";
 import frameContract from "../../../contracts/release-4.schema.json";
 import legacyContract from "../../../contracts/release-3.schema.json";
 import { checkInvariants } from "./invariants";
@@ -15,7 +16,7 @@ import {
   GRAM_SIZES,
   GRAMS_FORMAT,
   RELEASE_FORMAT,
-  LEGACY_FORMAT, FRAME_FORMAT,
+  LEGACY_FORMAT, FRAME_FORMAT, SIGN_ONLY_FORMAT,
   SHARD_SCHEMA_KEY,
   TABLE_FILES,
   type ReleaseInfo,
@@ -24,6 +25,11 @@ import {
 import { schemaDifference, validator, ReleaseError } from "./validate";
 
 export { ReleaseError };
+
+const contracts = new Map<string, object>([
+  [LEGACY_FORMAT, legacyContract], [FRAME_FORMAT, frameContract],
+  [SIGN_ONLY_FORMAT, signOnlyContract], [RELEASE_FORMAT, contract],
+]);
 
 export interface Release {
   /** Exact input bytes, including the manifest used to validate the other files. */
@@ -147,12 +153,12 @@ export async function readRelease(dir: string): Promise<Release> {
   const manifest = readJson(join(dir, "release.json"));
   const raw = manifest.value as { format?: unknown };
   for (const [name, format] of [["schema.json", schema.format], ["release.json", raw.format]] as const) {
-    if (format !== RELEASE_FORMAT && format !== FRAME_FORMAT && format !== LEGACY_FORMAT) {
-      throw new ReleaseError(`${join(dir, name)}: format ${String(format)}; this site reads ${LEGACY_FORMAT}, ${FRAME_FORMAT} and ${RELEASE_FORMAT}`);
+    if (typeof format !== "string" || !contracts.has(format)) {
+      throw new ReleaseError(`${join(dir, name)}: format ${String(format)}; this site reads ${[...contracts.keys()].join(", ")}`);
     }
   }
   if (schema.format !== raw.format) throw new ReleaseError("schema.json and release.json formats disagree");
-  const diff = schemaDifference(schema.format === LEGACY_FORMAT ? legacyContract : schema.format === FRAME_FORMAT ? frameContract : contract, schema);
+  const diff = schemaDifference(contracts.get(String(schema.format))!, schema);
   if (diff) {
     throw new ReleaseError(
       `${join(dir, "schema.json")} is not the contract this site was written for (${String(schema.format)}): ${diff}`,

@@ -56,7 +56,7 @@ The release data is not in the repository. Tests use the synthetic fixture.
 
 ## Reading coverage
 
-The site accepts release formats 3, 4 and 5. Format 5 can combine periods with calibrated readings and periods with sign readings only. A sign-only period states why word readings, editions from the model and probability estimates are unavailable. Existing scholarly editions remain separate. The sign search includes uncalibrated readings at the default setting. Raising the minimum probability excludes them.
+The site accepts release formats 3, 4, 5 and 6. Format 6 adds `positions_withheld` to `tablets.parquet`. When this field gives a reason, the reading remains available and the photo is for reference only. No face boxes, position frames or sign coordinates may accompany that reading. Formats 5 and 6 can combine periods with calibrated readings and periods with sign readings only. A sign-only period states why word readings, editions from the model and probability estimates are unavailable. Existing scholarly editions remain separate. The sign search includes uncalibrated readings at the default setting. Raising the minimum probability excludes them.
 
 The line table uses null for unavailable sign probabilities, doubt marks and mean probability. All sign-only lines are included for comparison. There is no threshold for these periods. Raw line confidence is a decoder score and cannot be interpreted as the probability of a correct reading.
 
@@ -82,7 +82,7 @@ contracts/         the release schema the site's types were written for
 The build reads the folder once (`readRelease`) and stops with a message naming the file and field on any of:
 
 - an unknown `format` in `release.json`, `schema.json` or the signgrams;
-- a `schema.json` that differs from its pinned format 3 or 4 contract in `contracts/` (titles, descriptions and the withheld reasons' sentences aside);
+- a `schema.json` that differs from its pinned contract for formats 3 through 6 in `contracts/` (titles, descriptions and the withheld reasons' sentences aside);
 - a `release.json` or a table row that fails the schema, a row count or SHA-256 that differs from `release.json`, a
   listed file that is missing;
 - a shard whose head, sizes or postings disagree with `release.json`;
@@ -329,7 +329,7 @@ constructor already takes extra keys; the query parser resolves through it.
   ([parquet-wasm](https://unpkg.com/parquet-wasm/README.md)), but both ship megabytes of WebAssembly before the first
   result. The release's shards already are an index; a query here fetches a few shards and data chunks, and the
   whole search page with its code weighs about 60 kB gzip.
-- **The contract is pinned.** Formats 3 and 4 each have a pinned schema. Format 4 identifies calibrated positions with `position_frame: photo`. Raw emissions and format 3 coordinates lack confirmed calibration and stay out of the overlay.
+- **The contract is pinned.** Each supported format has its own schema. Formats 4 through 6 identify calibrated positions with `position_frame: photo`. Raw emissions and format 3 coordinates lack confirmed calibration and stay out of the overlay.
 - **Link check in the build** rather than a separate crawler such as
   [lychee](https://github.com/lycheeverse/lychee-action): internal links are known at build time, and a broken one
   fails the build ([OpenTelemetry's approach](https://opentelemetry.io/blog/2025/link-checking/)).

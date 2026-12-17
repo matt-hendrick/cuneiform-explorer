@@ -42,6 +42,10 @@ function checkTablets(r: Release, p: Problems): void {
     p.add(t.withheld === null || t.withheld in r.info.withheld_reasons, () => `tablets: ${t.id}: unknown reason ${t.withheld}`);
     p.add(!withheld || t.n_lines === 0, () => `tablets: withheld ${t.id} has ${t.n_lines} lines`);
     p.add(t.edited === (t.cdli_url !== null || t.ebl_url !== null), () => `tablets: ${t.id}: edited ${t.edited} disagrees with its links`);
+    if (t.positions_withheld != null) {
+      p.add(!!t.positions_withheld.trim(), () => `tablets: ${t.id} has a blank positions_withheld reason`);
+      p.add(t.faces === null, () => `tablets: ${t.id} has face regions despite withheld positions`);
+    }
     const photo = [t.photo_url, t.photo_read_width, t.photo_read_height];
     p.add(withheld || photo.every((v) => v !== null), () => `tablets: drafted ${t.id} lacks its photo URL or read size`);
   }
@@ -62,10 +66,14 @@ function checkTablets(r: Release, p: Problems): void {
   }
 }
 
+function noPositions(l: LineRow): boolean {
+  return l.position_frame === null && l.sign_x === null && l.sign_y === null;
+}
+
 function checkSignOnlyLine(l: LineRow, p: Problems): void {
   const at = `lines: ${l.tid}:${l.line}`;
   p.add(l.signs.length > 0 && l.included && l.sign_p === null && l.line_p === null && l.sign_doubt === null
-    && l.sign_x === null && l.sign_y === null && l.position_frame === null, () => `${at}: inconsistent sign-only line`);
+    && noPositions(l), () => `${at}: inconsistent sign-only line`);
 }
 
 function checkCalibratedLine(l: LineRow, p: Problems): void {
@@ -91,6 +99,10 @@ function checkLines(r: Release, p: Problems): void {
   for (const l of r.tables["lines.parquet"]) {
     const t = byTid.get(l.tid);
     p.add(t?.status === "drafted", () => `lines: tid ${l.tid} is not a drafted tablet`);
+    if (t?.positions_withheld != null) {
+      p.add(noPositions(l),
+        () => `lines: ${t.id} line ${l.line} has a frame or coordinates despite withheld positions`);
+    }
     if (t && r.info.periods[t.period]?.sign_only_reason != null) checkSignOnlyLine(l, p);
     else checkCalibratedLine(l, p);
     const n = l.signs.length;

@@ -40,8 +40,12 @@ const layers = [
   data-cors={row.photo_cors ? "1" : "0"}
   data-tablet={row.id}
   data-release={info.release}
-  data-positions={`/data/tablets/${key}.json`}
+  data-positions-withheld={row.positions_withheld}
+  data-positions={row.positions_withheld ? undefined : `/data/tablets/${key}.json`}
 >
+  {row.positions_withheld && <p class="mb-2 text-sm">
+    <strong>Reference photo only.</strong> {row.positions_withheld}
+  </p>}
   <div class="mb-1.5 text-sm">
     <fieldset class="flex flex-wrap gap-x-4" data-layers>
       <legend class="sr-only">Show on the photo</legend>
@@ -68,7 +72,7 @@ const layers = [
   <p data-selection class="mt-2 text-sm font-semibold" aria-live="polite"></p>
   <figcaption class="mt-1 text-sm">
     {calibrated && <p data-help>Dots estimate sign positions from calibrated readings. Choose a dot, word or underlined line number. Enter selects a word. Shift + ← or → selects a sign within it.</p>}
-    {!calibrated && !raw && !unknown && <p>No sign positions are available for this tablet.</p>}
+    {!row.positions_withheld && !calibrated && !raw && !unknown && <p>No sign positions are available for this tablet.</p>}
     {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
     <p data-photo-status aria-live="polite"></p>

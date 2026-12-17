@@ -5,7 +5,9 @@
 // bytes' SHA-256 must match too. Marks then scale by received / read on each axis.
 
 export interface PhotoRecord {
-  /** The size the run read, [width, height]. */
+  /** A reference photo can be checked against the release but not tied to the reading. */
+  positionsWithheld?: string | null;
+  /** Size recorded in the release, [width, height]. */
   read: readonly [number, number];
   /** The long side the pipeline keeps the source's photos at; null: as served. */
   maxSide: number | null;
@@ -48,6 +50,10 @@ export const checksBytes = (rec: PhotoRecord): boolean => rec.cors && rec.sha256
 export function checkMessage(c: PhotoCheck, rec: PhotoRecord): string {
   const [W, H] = rec.read;
   const [w, h] = c.received;
+  if (rec.positionsWithheld) {
+    if (!c.ok) return "The image does not match the release record.";
+    if (c.how === "sha256") return "Photo matches the release checksum.";
+  }
   if (c.ok) {
     return c.how === "sha256"
       ? "The photo the model read: SHA-256 checked."
