@@ -6,7 +6,7 @@ import { getSite, type Line } from "../lib/release/model";
 import type { TabletRow } from "../lib/release/types";
 import { positionAsset } from "../lib/release/position-asset";
 import { bytes } from "../lib/format";
-import { SURFACE_STATE_TEXT } from "../lib/photo-coverage";
+import { coverageCue, SURFACE_STATE_TEXT } from "../lib/photo-coverage";
 import { photoLink } from "../lib/photo-check";
 
 interface Props {
@@ -25,6 +25,7 @@ if (!row.photo_url || row.photo_read_width === null || row.photo_read_height ===
 const source = row.photo_source ?? new URL(row.photo_url).hostname;
 const size = row.photo_bytes === null ? "size not recorded" : bytes(row.photo_bytes);
 const coverage = row.surface_coverage;
+const cue = coverageCue(coverage);
 const link = photoLink(row.photo_page_url, row.photo_url);
 const layers = [
   ...(calibrated ? [["dots", "Sign positions"], ["paths", "Line traces"]] : []),
@@ -52,7 +53,7 @@ const layers = [
   </p>}
   {coverage && (
     <details class="coverage mb-2 text-sm">
-      <summary class="cursor-pointer font-medium">Photo coverage</summary>
+      <summary class="cursor-pointer font-medium">Photo coverage{cue && <> · <strong class="font-semibold">{cue}</strong></>}</summary>
       <p class="mt-1 text-muted">Surface names are inferred. Views may overlap.</p>
       <dl>
         {coverage.surfaces.map(({surface, state, lines: count}) => (
