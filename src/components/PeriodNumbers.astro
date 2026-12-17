@@ -51,5 +51,5 @@ const notes = measures.flatMap((m) => [
     </tbody>
   </table>
 </TableScroll>
-</> : <p class="text-muted">Experimental sign readings. {period.sign_only_reason} No measured test score or calibrated probabilities are available for this release.</p>}
+</> : <p class="text-muted"><a href="/guide/#sign-only">Sign readings only</a>. {period.sign_only_reason} No measured test score or calibrated probabilities are available for this release.</p>}
 {notes.length > 0 && <ul class="mt-2 text-sm text-muted">{notes.map((n) => <li>{n}</li>)}</ul>}

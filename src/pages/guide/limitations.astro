@@ -1,0 +1,228 @@
+---
+import GuidePage from "../../components/GuidePage.astro";
+import PeriodNumbers from "../../components/PeriodNumbers.astro";
+import TableScroll from "../../components/TableScroll.astro";
+import Tbd from "../../components/Tbd.astro";
+import { getSite } from "../../lib/release/model";
+import { count } from "../../lib/format";
+import { coverageRows, listOf, periodSummary } from "../../lib/guide";
+
+const { release } = await getSite();
+const info = release.info;
+const periods = periodSummary(info);
+const coverage = coverageRows(info);
+const yes = (b: boolean) => (b ? "yes" : "no");
+const n = periods.length;
+const withWords = periods.filter((p) => p.words).map((p) => p.period);
+---
+
+<GuidePage title="Limitations" description="For each period: what the readings include, how well they did on tablets with published transliterations, and where they fail.">
+  <h1>Limitations</h1>
+  <p>
+    The release covers {n === 1 ? "one period" : `${count(n)} periods. That does not mean ${count(n)} equally good readers`}. This page gives, for each period, what
+    the readings include, how well they did on tablets with published transliterations, and where they fail. Terms are
+    defined on <a href="/guide/methods/#metrics">Methods</a>. <em>The first five periods</em> are Ur III, Old Babylonian,
+    Middle Babylonian, Neo-Babylonian and Neo-Assyrian; <em>the added periods</em> are Old Akkadian, Early Dynastic III,
+    Old Assyrian, Late Babylonian and Achaemenid. The figures below come from readers evaluated for this release, which
+    are not necessarily the released ones; each figure says which.
+  </p>
+
+  <h2 id="ed3">Early Dynastic III: very limited line recovery</h2>
+  <p>
+    On 150 Early Dynastic III validation tablets, the evaluated reader, decoded with the sign language model, read
+    <strong>19 of 2,407 eligible lines exactly (0.8%)</strong>. Its sign F1 was 19.5%. It found 267 of 4,064 visible
+    numeral signs (6.6%), and 30.5% of the numeral signs it wrote were right. On one tablet with 52 eligible lines, two
+    training runs with simple decoding missed 49 and 51 of them.
+  </p>
+  <p>
+    Use Early Dynastic III readings to locate signs and compare tablets, not as text. Check every sign on the photo.
+    <Tbd>final ED III validation and test figures for the v1 reader.</Tbd>
+  </p>
+
+  <h2 id="periods">Summary by period</h2>
+  <p>What each period of release {info.release} includes, and how many test tablets its figures on the <a href="/release/">Release</a> page come from:</p>
+  <TableScroll label="Summary by period">
+    <table class="data min-w-[40rem] w-full">
+      <thead>
+        <tr><th scope="col">Period</th><th scope="col">Signs</th><th scope="col">Words</th><th scope="col">Chance right (colours)</th><th scope="col">Draft edition (ATF)</th><th scope="col" class="r">Test tablets</th></tr>
+      </thead>
+      <tbody>
+        {periods.map((p) => (
+          <tr>
+            <th scope="row"><a href={`/release/#h-${p.key}`}>{p.period}</a></th>
+            <td>yes</td>
+            <td>{yes(p.words)}</td>
+            <td>{yes(p.calibrated)}</td>
+            <td>{yes(p.editions)}</td>
+            <td class="r num">{p.test ? count(p.test.tablets) : <Tbd>not in release.json for sign-only periods</Tbd>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </TableScroll>
+  <p>
+    Validation tablets: 150 each in Old Akkadian, Early Dynastic III and Old Assyrian, 149 in Late Babylonian and 75 in
+    Achaemenid. Test tablets: 150 each in Old Akkadian, Early Dynastic III, Old Assyrian and Late Babylonian, 75 in
+    Achaemenid. <Tbd>one Late Babylonian test tablet was seen in training by an earlier model; confirm how v1 reports it.</Tbd>
+    <Tbd>validation and test tablets for Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and Neo-Assyrian.</Tbd>
+  </p>
+  <p>
+    A period without words has no word search, no word view and no draft edition. A period without calibrated chances
+    shows signs without colours or <code>?</code> marks. See <a href="/guide/#sign-only">Guide: sign readings only</a>.
+  </p>
+
+  <h2 id="measured">Measured quality</h2>
+  <h3 id="test">Test results</h3>
+  <p>
+    Per period, the test figures of release {info.release}. These are the figures to cite.
+    <Tbd>exact lines of eligible lines, omitted lines, unmatched output lines, numeral sign matches and numeral precision, by photo source where the set has more than one; release.json does not carry these.</Tbd>
+  </p>
+  {periods.map((p) => (
+    <section aria-labelledby={`test-${p.key}`}>
+      <h4 id={`test-${p.key}`}>{p.period}</h4>
+      {p.test ? (
+        <div class="mt-1"><PeriodNumbers period={info.periods[p.key]!} /></div>
+      ) : (
+        <p><Tbd>{p.period} test figures; release.json carries no measured figures for a period with sign readings only.</Tbd></p>
+      )}
+    </section>
+  ))}
+
+  <h3 id="validation-added">Validation results for the added periods</h3>
+  <p>
+    These figures are from validation tablets, which were used to choose the decoder, so they are selection evidence
+    rather than an independent test. They come from one training run of the evaluated reader. <em>Simple</em> decoding
+    takes the most likely sign at each step; <em>with language model</em> adds the period’s sign language model and a
+    search over alternatives. <Tbd>replace or confirm with the v1 reader; add the figures from independent training runs.</Tbd>
+  </p>
+  <TableScroll label="Validation results for the added periods">
+    <table class="data min-w-[52rem] w-full">
+      <thead>
+        <tr><th scope="col">Period</th><th scope="col" class="r">Validation tablets</th><th scope="col" class="r">Sign F1, simple / with language model</th><th scope="col" class="r">Exact lines, simple / with language model, of eligible</th><th scope="col" class="r">Lines that became exact / stopped being exact</th><th scope="col" class="r">Tablets better / worse in sign F1</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Old Akkadian</th><td class="r num">150</td><td class="r num">49.4% / 52.5%</td><td class="r num">76 / 136 of 993 (7.7% / 13.7%)</td><td class="r num">65 / 5</td><td class="r num">112 / 28</td></tr>
+        <tr><th scope="row">Early Dynastic III</th><td class="r num">150</td><td class="r num">16.3% / 19.5%</td><td class="r num">4 / 19 of 2,407 (0.2% / 0.8%)</td><td class="r num">15 / 0</td><td class="r num">113 / 26</td></tr>
+        <tr><th scope="row">Old Assyrian</th><td class="r num">150</td><td class="r num">70.7% / 74.9%</td><td class="r num">514 / 851 of 2,835 (18.1% / 30.0%)</td><td class="r num">361 / 24</td><td class="r num">142 / 7</td></tr>
+        <tr><th scope="row">Late Babylonian</th><td class="r num">149</td><td class="r num">56.1% / 60.8%</td><td class="r num">77 / 132 of 1,005 (7.7% / 13.1%)</td><td class="r num">59 / 4</td><td class="r num">131 / 14</td></tr>
+        <tr><th scope="row">Achaemenid</th><td class="r num">75</td><td class="r num">74.1% / 78.8%</td><td class="r num">168 / 307 of 1,041 (16.1% / 29.5%)</td><td class="r num">146 / 7</td><td class="r num">72 / 2</td></tr>
+      </tbody>
+    </table>
+  </TableScroll>
+  <p>
+    The gain in sign F1 from the language model, with 95% paired intervals over tablets: Old Akkadian +3.1 points
+    [2.5, 3.8], Early Dynastic III +3.2 [2.7, 3.8], Old Assyrian +4.3 [3.8, 4.8], Late Babylonian +4.7 [3.9, 5.7],
+    Achaemenid +4.7 [4.1, 5.2].
+  </p>
+  <p>
+    Part of each gain comes from formula rather than from the photo. Scored against the wrong tablet, the language model
+    also gained, so the margin of the right tablet over the wrong one grew by less than the raw gain: by 2.46 points in
+    Old Akkadian, 2.31 in Early Dynastic III, 3.85 in Old Assyrian, 4.02 in Late Babylonian and 3.49 in Achaemenid. For
+    Achaemenid the wrong-tablet sign F1 was 17.6% against 78.8% on the right tablet. <Tbd>wrong-tablet sign F1 for the other four added periods.</Tbd>
+  </p>
+  <p>
+    <strong>Errors that rose as well.</strong> Lines in the reading that pair with no reference line rose even where
+    omissions fell: in Achaemenid from 166 to 214. In Achaemenid, Old Assyrian and Late Babylonian, edge surfaces
+    supplied most of the additional unpaired lines. These counts are diagnostic: an unpaired line may be invented, or may
+    be real text the reference does not include.
+  </p>
+
+  <h3 id="validation-earlier">The first five periods</h3>
+  <p><Tbd>validation and test figures for Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and Neo-Assyrian with the v1 readers, by photo source where the sets allow. Neo-Babylonian in particular has separate eBL and CDLI photo sets.</Tbd></p>
+
+  <h2 id="numerals">Numerals</h2>
+  <p>Numeral signs on validation tablets of the added periods, with the period’s sign language model:</p>
+  <TableScroll label="Numeral signs on validation tablets">
+    <table class="data">
+      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Visible numeral signs found</th><th scope="col" class="r">Of numeral signs written, share right</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Old Akkadian</th><td class="r num">503 of 1,542 (32.6%)</td><td class="r num">42.9%</td></tr>
+        <tr><th scope="row">Early Dynastic III</th><td class="r num">267 of 4,064 (6.6%)</td><td class="r num">30.5%</td></tr>
+        <tr><th scope="row">Old Assyrian</th><td class="r num">584 of 1,033 (56.5%)</td><td class="r num">69.4%</td></tr>
+        <tr><th scope="row">Late Babylonian</th><td class="r num">3,416 of 6,030 (56.7%)</td><td class="r num">71.1%</td></tr>
+        <tr><th scope="row">Achaemenid</th><td class="r num">963 of 1,435 (67.1%)</td><td class="r num">80.7%</td></tr>
+      </tbody>
+    </table>
+  </TableScroll>
+  <p>
+    In every added period the language model found more numeral signs. In four periods the share of written numeral
+    signs that were right also rose. In Late Babylonian it did not rise (71.14% before, 71.08% after), and numeral signs
+    that match no reference numeral rose from 516 to 560. Two long tablets accounted for most of that rise.
+  </p>
+  <p>
+    These counts are of signs. A numeral sign can match while the quantity it belongs to is still wrong, and no figure
+    here checks units, totals or commodities. Read every quantity on the photo.
+  </p>
+  <p><Tbd>numeral figures for the first five periods and for the v1 readers.</Tbd></p>
+
+  <h2 id="oa">Old Assyrian</h2>
+  <p>
+    Old Assyrian has the highest exact-line rate among the added periods on validation (30.0%). Most of the exact lines
+    gained by the language model among the added periods were Old Assyrian (337 of 606 net). These results come from
+    150 validation tablets. They should not be taken to describe Old Assyrian texts in general: other archives, genres,
+    object types or photo sources may read worse. <Tbd>composition of the Old Assyrian validation and test sets by provenience, genre and photo source.</Tbd>
+  </p>
+
+  <h2 id="languages">Languages and scripts</h2>
+  <p>A period label says when a tablet was written. It does not say which languages or scripts the reader can read.</p>
+  <ul>
+    <li>
+      <strong>Achaemenid.</strong> The validation tablets contained no visible sign outside the reader’s sign inventory,
+      so the validation figures cannot show how the reader handles signs it does not know. The reader can only write signs
+      in its inventory. In the Achaemenid texts used for its language model, 139 of 677 sign types, and 8,639 of 341,084
+      sign occurrences, are outside that inventory. Ten records hold most of them; records whose catalogue language lists
+      all three of Akkadian, Elamite and Persian account for 6,426 occurrences, and records listed as Persian alone for
+      1,226. <strong>The release makes no claim to read Old Persian</strong>: the reader lacks many of the signs in
+      Persian-labelled texts, and no validation tablet tests it. Of the 2,304 photographed Achaemenid tablets considered
+      for this release, the catalogue lists 1,098 as Akkadian, 560 as Elamite, 10 as Akkadian and Aramaic, 4 as Akkadian
+      and Sumerian, 3 under other labels and 629 with no language; none has a catalogue language that includes Persian.
+      <Tbd>confirm against the 3 other labels.</Tbd> <Tbd>language mix of the Achaemenid validation and test tablets.</Tbd>
+    </li>
+    <li><strong>Multilingual tablets.</strong> The catalogue’s language belongs to the object, not to a line. On a tablet in several languages or scripts, a reading may cover only some of them, and the figures above do not show which.</li>
+    <li><strong>Other periods.</strong> <Tbd>which languages and scripts the validation and test tablets of each period contain, from catalogue metadata. Until this is filled in, take each period’s figures to describe its validation tablets only.</Tbd></li>
+  </ul>
+
+  <h2 id="surfaces">Surfaces and positions</h2>
+  <ul>
+    <li>Surface names come from the layout of the photo. On some photos the reverse is shown on top and the names swap. In one earlier Neo-Babylonian validation set, 8 of 57 tablets with two faces were swapped. On one Old Akkadian validation tablet the reference has all its text on the reverse, and both decoders placed their lines on the obverse.</li>
+    <li>Reading edges adds real text but can also add unpaired lines. In validation, reading the bottom, left and top edges in Old Assyrian, and the bottom and top edges in Achaemenid, raised sign F1 (Old Assyrian +3.1 points [2.6, 3.5], Achaemenid +0.7 [0.2, 1.3]) and lost no exact line. Still, 23 Old Assyrian and 19 Achaemenid tablets scored lower, and part of the gain came from signs matched on a different surface from the reference. These results support reading the whole object; they do not show that each sign is placed on the right surface.</li>
+    <li>Objects that are not flat tablets (cones, prisms, barrels, cylinders, bricks) are often read poorly: the two largest views can be a blank side, and the inscribed sides are missed.</li>
+    <li>Sign positions on the photo are estimates. Some lines have none. One numeral cluster can be read as two signs at one position.</li>
+  </ul>
+
+  <h2 id="biases">Biases</h2>
+  <ul>
+    <li><strong>Which tablets were measured.</strong> Validation and test tablets have published transliterations. The tablets read in this release have none. Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so the release’s tablets may read worse than the figures suggest. <Tbd>any comparison of the read tablets’ properties with the validation tablets’.</Tbd></li>
+    <li><strong>Formulaic text.</strong> Readers and their language models learn frequent formulae. They read formulaic text better and may push unusual text toward a formula, as in the <a href="/guide/#example">worked example</a>. The wrong-tablet control shows how much a set rewards formula.</li>
+    <li><strong>Training data by period.</strong> Periods differ greatly in how many transliterated texts and photographs were available for training (see the language model sizes on <a href="/guide/methods/#training">Methods</a>). <Tbd>training tablets per period.</Tbd></li>
+    <li><strong>Photo sources.</strong> Most photographs come from CDLI; eBL supplies others, with different layouts and views. A reader trained mostly on one kind of photograph may read the other less well. <Tbd>per-source figures.</Tbd></li>
+    <li><strong>Collections and proveniences.</strong> The release reads what has been photographed and published online, so some archives and collections are much better represented than others.</li>
+  </ul>
+
+  <h2 id="coverage">Coverage of this release</h2>
+  <p>Photographed tablets with no transliteration in the CDLI or eBL snapshots used, considered for reading, by period:</p>
+  <TableScroll label="Coverage by period">
+    <table class="data">
+      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th><th scope="col" class="r">Withheld</th></tr></thead>
+      <tbody>
+        {coverage.rows.map((r) => (
+          <tr><th scope="row"><a href={`/release/#coverage-${r.key}`}>{r.period}</a></th><td class="r num">{count(r.considered)}</td><td class="r num">{count(r.read)}</td><td class="r num">{count(r.withheld)}</td></tr>
+        ))}
+        <tr class="font-semibold"><th scope="row">Total</th><td class="r num">{count(coverage.total.considered)}</td><td class="r num">{count(coverage.total.read)}</td><td class="r num">{count(coverage.total.withheld)}</td></tr>
+      </tbody>
+    </table>
+  </TableScroll>
+  <p>
+    The <a href="/release/">Release</a> page gives the reasons for withholding.
+    <Tbd>14 Neo-Assyrian candidates are flagged as possible further records of objects used in training; decision pending.</Tbd>
+    Some candidates may be further records of objects already published under another number; such matches are flagged
+    for checking, and a reading here is not a claim that a text is unpublished.
+  </p>
+
+  <h2 id="search">Search coverage</h2>
+  <ul>
+    <li><strong>Sign search</strong> covers the readings of every period and the edited texts in the index. <strong>Word search</strong> covers only periods with a word model{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
+    <li>The edited index holds the CDLI and eBL snapshots named on the <a href="/release/">Release</a> page, for the periods and places listed there. Where CDLI and eBL hold the same object, one source’s lines are indexed.</li>
+    <li>A search with no match does not show that a text is unpublished. See <a href="/guide/#search-coverage">Guide: searching</a>.</li>
+  </ul>
+</GuidePage>

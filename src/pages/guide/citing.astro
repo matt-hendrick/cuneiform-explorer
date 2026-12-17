@@ -1,0 +1,128 @@
+---
+import GuidePage from "../../components/GuidePage.astro";
+import TableScroll from "../../components/TableScroll.astro";
+import Tbd from "../../components/Tbd.astro";
+import { getSite } from "../../lib/release/model";
+import { citationText } from "../../lib/seo";
+import { referenceCitation } from "../../lib/passage-link";
+
+const { release } = await getSite();
+const info = release.info;
+// The tablet page's and the passage's own citation formats, filled with a placeholder tablet and this release.
+const tablet = citationText({
+  title: "P123456 (Designation): reading of the signs",
+  release: info.release,
+  date: info.built,
+  url: new URL("/tablets/P123456/", Astro.site).href,
+  identifiers: ["P123456"],
+  sourceUrl: null,
+});
+const passage = referenceCitation(
+  "P123456",
+  "obverse 3–obverse 5",
+  "[Period]. Automated reading by [the period’s reading model, version YYYY-MM-DD]. Photo source · [source, credit, photo page]",
+  info.release,
+  info.built,
+  "[passage URL]",
+);
+const PROVENANCE: [string, string][] = [
+  ["Which release is this?", "Release ID and build time in every page footer; `release.json` (`release`, `built`) and its SHA-256 on the Release page"],
+  ["Which model read the tablet?", "`tablets.parquet` (`model`, `release`); per period in `release.json` (`periods.<period>.model`, with the word model’s name and SHA-1 where there is one)"],
+  ["Which photo was read?", "`tablets.parquet`: `photo_url`, `photo_page_url`, `photo_source`, `photo_credit`, `photo_sha256` where the source allows, `photo_bytes`, the pixel size read (`photo_read_width`, `photo_read_height`) and `photo_max_side`"],
+  ["Which source texts were used?", "`release.json` `sources`: each CDLI and eBL snapshot with its date, text count and the SHA-256 of each file"],
+  ["How confident is each sign?", "`lines.parquet`: `sign_p` (calibrated chance right; empty in sign-only periods), `sign_doubt` (the `?` marks), `line_conf` (the model’s own mean confidence), `included` (meets the line threshold)"],
+  ["How was confidence fitted?", "`release.json` per period: `calibration` (method, bins, number of signs, which tablets), `doubt` (the `?` rule), `line_threshold`"],
+  ["Where on the photo is each sign?", "`lines.parquet`: `sign_x`, `sign_y` and `position_frame` (`photo` for calibrated positions; empty where positions are unavailable)"],
+  ["How good is the period’s reader?", "`release.json` per period: `measured` (tablets, sign precision, recall, F1, sign error rate with 95% interval, wrong-tablet control, character error rate), `sign_precision`"],
+  ["Why is a tablet missing?", "`tablets.parquet` `withheld`, explained in `release.json` `withheld_reasons`"],
+  ["Does the tablet have an edition?", "`tablets.parquet` `edited`, `edition`, `cdli_url`, `ebl_url`"],
+];
+const HEADER: [string, string][] = [
+  ["# reader:", "the reading model’s public name and version"],
+  ["# decode:", "how the lines were decoded"],
+  ["# words:", "the word model’s name and the start of its SHA-1"],
+  ["# photo:", "the photo that was read, or that it has no public source"],
+  ["# read:", "when the tablet was read"],
+  ["# written:", "the release, its date and the version of the edition writer"],
+  ["# doubt:", "the rule for `?` marks"],
+  ["# unread:", "what the `$` lines mark: rows seen with no sign read, edges not read, and seals, envelopes and other sides the catalogue records"],
+];
+/** Text with `code` spans, as the cells above write field names. */
+const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 }));
+---
+
+<GuidePage title="Citing a reading" description="What to cite for a machine reading on Cuneiform Explorer, and where the provenance of each reading is recorded.">
+  <h1>Citing a reading</h1>
+  <p>
+    Readings change between releases when the models change. A citation therefore names the release, and a passage link
+    checks that the release’s data are the ones you cited. <Tbd>whether earlier releases and their files remain available, and where.</Tbd>
+    This page shows what to cite and where the provenance of each reading is recorded.
+  </p>
+
+  <h2 id="what">What to cite</h2>
+  <p>
+    Cite the release, the tablet and, where it matters, the lines. Every tablet page has a <strong>Cite</strong> section
+    and a <strong>Cite a passage</strong> button that produce these for you.
+  </p>
+  <p><strong>A whole tablet:</strong></p>
+  <blockquote><p>{tablet}</p></blockquote>
+  <p><strong>A passage</strong> (choose <strong>Cite a passage</strong>, then <strong>From</strong> and <strong>Through</strong>):</p>
+  <blockquote><p>{passage}</p></blockquote>
+  <p>
+    The examples use a placeholder tablet number. Copy real citations from the page. A passage citation adds the column
+    where the tablet has columns, and the sign range when you selected signs.
+  </p>
+  <p>When you rely on a reading:</p>
+  <ul>
+    <li><strong>Say it is a machine reading,</strong> naming the model as the citation does, and keep it apart from any edition you cite.</li>
+    <li><strong>Say what you checked.</strong> If you collated the reading against the photo or the object, say so and give your own reading where it differs.</li>
+    <li><strong>Keep the release ID.</strong> A plain tablet URL can show a newer reading later. A passage link carries the release and a fingerprint of its data. If that data changes, the link says so and offers the tablet instead.</li>
+  </ul>
+
+  <h2 id="provenance">Provenance you can check</h2>
+  <p>
+    Each part of a reading can be traced to a file of the release. The files and their SHA-256 hashes are listed on the
+    <a href="/release/#downloads">Release</a> page, and <code>release.json</code> holds the hashes of all the others.
+  </p>
+  <TableScroll label="Where provenance is recorded">
+    <table class="data min-w-[40rem]">
+      <thead><tr><th scope="col">Question</th><th scope="col">Where it is recorded</th></tr></thead>
+      <tbody>
+        {PROVENANCE.map(([q, where]) => (
+          <tr><th scope="row">{q}</th><td>{parts(where).map((p) => (p.code ? <code>{p.t}</code> : p.t))}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </TableScroll>
+  <p><code>schema.json</code> in the release describes every field in plain words.</p>
+
+  <h2 id="atf-header">The draft edition’s header</h2>
+  <p>Each draft edition (<code>/tablets/&lt;number&gt;.atf</code>) begins with <code>#</code> comment lines:</p>
+  <TableScroll label="Draft edition header lines">
+    <table class="data">
+      <thead><tr><th scope="col">Line</th><th scope="col">What it records</th></tr></thead>
+      <tbody>
+        {HEADER.map(([line, what]) => (
+          <tr><td class="whitespace-nowrap"><code>{line}</code></td><td>{parts(what).map((p) => (p.code ? <code>{p.t}</code> : p.t))}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </TableScroll>
+  <p>Periods with sign readings only have no draft edition.</p>
+
+  <h2 id="exports">Files you make on the site</h2>
+  <ul>
+    <li><strong>Search results</strong> (CSV or TSV) give <code>tid</code> and <code>line_id</code> for the release’s text and line, and <code>position_start</code> and <code>position_end</code> counted from one. <code>position_unit</code> says whether the positions count signs of a reading or index slots of an edition. Readings include a passage URL for the release.</li>
+    <li><strong>Edited draft editions</strong> from <strong>Edit a private copy</strong>. An unchanged download is byte-identical to the release file. A changed one adds comment lines naming the release, the original URL, its SHA-256, the photo source and the original readings. <strong>Download change record</strong> writes a separate JSON file (<code>cuneiform-explorer-atf-changes-1</code>) listing each change with its line label and before and after text.</li>
+    <li><strong>My collection</strong> files (<code>cuneiform-explorer-collection-2</code>) record each tablet or line range with its release ID, data fingerprint, citation and your note.</li>
+  </ul>
+
+  <h2 id="local">Readings from the local reader</h2>
+  <p><Tbd>what a reading made with the downloadable reader records about the model, its files’ checksums and the photo, and how to cite it. Link to the local reader walkthrough.</Tbd></p>
+
+  <h2 id="photographs">Photographs and source texts</h2>
+  <p>
+    Photographs load from CDLI and eBL and are credited on each page. For the terms that apply to photographs, source
+    texts and this release’s files, see <Tbd>rights page</Tbd>.
+  </p>
+</GuidePage>

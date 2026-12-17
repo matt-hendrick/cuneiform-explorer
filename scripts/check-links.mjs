@@ -1,5 +1,5 @@
 // Checks that every internal link and asset reference in a built site points at a file that exists, and that every
-// fragment link names an id on its page. Runs at the end of `astro build` (astro.config.mjs) and on its own:
+// fragment link names an id on the page it points to. Runs at the end of `astro build` (astro.config.mjs) and on its own:
 // node scripts/check-links.mjs [dist]. (After the owner's blog, matthendrick-dev scripts/check-links.mjs.)
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -24,25 +24,36 @@ function targetExists(root, pathname) {
   return existsSync(file) && statSync(file).isFile();
 }
 
+const idsOf = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+
+/** Whether URL, a link on PAGE (whose ids are IDS), resolves; OTHER(file) gives another page's ids. */
+function resolves(root, page, ids, url, other) {
+  if (url.startsWith("#")) return url.length === 1 || ids.has(decodeURIComponent(url.slice(1)));
+  const resolved = new URL(url, ORIGIN + page);
+  if (resolved.origin !== ORIGIN) return true;
+  if (!targetExists(root, resolved.pathname)) return false;
+  if (resolved.hash.length <= 1 || !resolved.pathname.endsWith("/")) return true;
+  return other(join(root, decodeURIComponent(resolved.pathname), "index.html")).has(decodeURIComponent(resolved.hash.slice(1)));
+}
+
 /** "page: link" for every link of the built site in ROOT that does not resolve. */
 export function findBrokenLinks(root) {
   const broken = [];
+  const pageIds = new Map(); // other pages' ids, read when a link names a fragment on them
+  const other = (file) => {
+    if (!pageIds.has(file)) pageIds.set(file, idsOf(readFileSync(file, "utf8")));
+    return pageIds.get(file);
+  };
   for (const file of htmlFiles(root)) {
     const html = readFileSync(file, "utf8");
     const page = "/" + relative(root, file).replaceAll("\\", "/").replace(/index\.html$/, "");
-    const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+    const ids = idsOf(html);
     for (const match of html.matchAll(ATTR)) {
       const urls = match[1] !== undefined ? [match[1]] : match[2].split(",").map((s) => s.trim().split(/\s+/)[0]);
       for (const raw of urls) {
         const url = raw.replaceAll("&amp;", "&");
         if (!url || /^(?:mailto:|tel:|data:|javascript:)/i.test(url)) continue;
-        if (url.startsWith("#")) {
-          if (url.length > 1 && !ids.has(decodeURIComponent(url.slice(1)))) broken.push(`${page}: ${url}`);
-          continue;
-        }
-        const resolved = new URL(url, ORIGIN + page);
-        if (resolved.origin !== ORIGIN) continue;
-        if (!targetExists(root, resolved.pathname)) broken.push(`${page}: ${url}`);
+        if (!resolves(root, page, ids, url, other)) broken.push(`${page}: ${url}`);
       }
     }
   }

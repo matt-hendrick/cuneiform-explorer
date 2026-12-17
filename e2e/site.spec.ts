@@ -17,7 +17,7 @@ async function noViolations(page: Page) {
   expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
 }
 
-for (const path of ["/", "/release/", "/browse/", "/periods/ur3/", "/search/?mode=signs&q=MU+USZ+SA"]) {
+for (const path of ["/", "/release/", "/browse/", "/periods/ur3/", "/search/?mode=signs&q=MU+USZ+SA", "/guide/", "/guide/limitations/", "/guide/citing/"]) {
   test(`${path} has no accessibility violations`, async ({ page }) => {
     await page.goto(path);
     if (path.startsWith("/search")) await expect(page.locator("[data-results] > li").first()).toBeVisible();

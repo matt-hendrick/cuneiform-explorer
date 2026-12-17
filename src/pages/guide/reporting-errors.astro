@@ -1,0 +1,52 @@
+---
+import GuidePage from "../../components/GuidePage.astro";
+import Tbd from "../../components/Tbd.astro";
+---
+
+<GuidePage title="Reporting errors" description="How to report an error in a reading on Cuneiform Explorer, and what to include.">
+  <h1>Reporting errors</h1>
+  <p>
+    Corrections from people who check readings against photographs or tablets show where the readers fail and keep the
+    record accurate.
+  </p>
+
+  <h2 id="where">Where to send a report</h2>
+  <p><Tbd>reporting channel.</Tbd></p>
+
+  <h2 id="include">What to include</h2>
+  <ol>
+    <li><strong>The release ID</strong> (in the page footer) and <strong>the tablet number</strong>.</li>
+    <li><strong>The passage link</strong> from <strong>Cite a passage</strong>, or the surface, column and line labels.</li>
+    <li>
+      <strong>What is wrong</strong>, as one of:
+      <ul>
+        <li>a sign read wrongly, missed or added;</li>
+        <li>a line missed, added, split or merged;</li>
+        <li>a surface named wrongly (obverse and reverse swapped, an edge read as a face);</li>
+        <li>a numeral or quantity;</li>
+        <li>a word reading or word boundary;</li>
+        <li>a sign position on the photo;</li>
+        <li>the photo: a different object, or <strong>Photo changed at the source</strong>;</li>
+        <li>catalogue facts: number, period, provenience, museum number;</li>
+        <li>an edition link that is missing or points to the wrong text;</li>
+        <li>a problem with the site, a download or a citation.</li>
+      </ul>
+    </li>
+    <li><strong>Your reading,</strong> and whether it is based on the photograph, the object, or a published edition (with its reference). Keep what you see apart from what you restore.</li>
+  </ol>
+
+  <h2 id="whole-tablet">Corrections to a whole tablet</h2>
+  <p>
+    Choose <strong>Edit a private copy</strong> beside the draft edition on the tablet page, make your changes, then
+    choose <strong>Download change record</strong>. The change record is a JSON file that lists each change with the
+    release, the original file’s SHA-256, the photo source, the line label and the text before and after. Send it with
+    your report. The site itself sends nothing you edit to a server.
+  </p>
+  <p>
+    Periods with sign readings only have no draft edition. For these, give the passage link and your reading of the
+    signs.
+  </p>
+
+  <h2 id="after">What happens to a report</h2>
+  <p><Tbd>how reports are acknowledged, whether and how corrections appear in later releases, and how contributors are credited, if at all.</Tbd></p>
+</GuidePage>

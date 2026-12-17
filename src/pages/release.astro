@@ -19,6 +19,7 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
   <h1 class="mt-8">Release {info.release}</h1>
   <p class="mt-1 text-muted">Built <time datetime={info.built}>{info.built}</time>.</p>
   <p class="mt-1 text-sm text-muted">SHA-256 of release.json <span class="mono break-all">{site.release.manifestSha256}</span></p>
+  <p class="mt-1 text-sm"><a href="/release/notes/">Release notes</a></p>
 
   {
     Object.entries(info.periods).map(([key, p]) => {
@@ -38,6 +39,7 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
           </table>
 
           <h3 class="mt-6 font-semibold" id={`measured-${key}`}>Measured</h3>
+          <p class="text-sm"><a href={`/guide/limitations/#test-${key}`}>Limitations of the {p.period} readings</a></p>
           <div class="mt-1"><PeriodNumbers period={p} /></div>
 
           <h3 class="mt-6 font-semibold" id={`model-${key}`}>Model and calibration</h3>

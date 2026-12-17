@@ -1,0 +1,7 @@
+---
+// A fact still to be supplied before publication. Every one renders as <mark data-tbd>: the build lists them and
+// `npm run check:tbd` (scripts/check-tbd.mjs) fails while any remain.
+const note = Astro.slots.has("default");
+---
+
+<mark class="tbd" data-tbd>[TBD{note && ": "}<slot />]</mark>

@@ -85,7 +85,7 @@ const facts = period.facts;
         {row.genre && <div><dt>Genre</dt><dd>{row.genre}{row.object_type && `, ${row.object_type}`}</dd></div>}
         {row.collection && <div class="wide"><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></div>}
       </dl>
-      <p class="mt-3 text-sm text-muted">Read from the photo by {row.model}, <a href={`/release/#h-${row.period}`}>release {row.release}</a>. {test ? <>Sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(test.tablets)} held-out {period.period} tablets.</> : <>Experimental sign readings. {period.sign_only_reason}</>}</p>
+      <p class="mt-3 text-sm text-muted">Read from the photo by {row.model}, <a href={`/release/#h-${row.period}`}>release {row.release}</a>. {test ? <>Sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(test.tablets)} held-out {period.period} tablets.</> : <><a href="/guide/#sign-only">Sign readings only</a>. {period.sign_only_reason}</>}</p>
     </header>
 
     <aside class="photo" aria-label="Photo">
@@ -152,6 +152,7 @@ const facts = period.facts;
 
       <section aria-labelledby="cite-h">
         <h2 id="cite-h" class="border-b border-ink pb-1.5">Cite</h2>
+        <p class="mt-2 text-sm"><a href="/guide/citing/">What to cite and where provenance is recorded</a></p>
         <p class="mt-2" data-citation>{citationText(citation)}</p>
         <button type="button" class="mt-2 border border-muted px-2 py-0.5 text-sm" data-copy-citation>Copy</button>
         <span class="Z3988" title={coins(citation)}></span>

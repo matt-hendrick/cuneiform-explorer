@@ -1,0 +1,111 @@
+---
+import GuidePage from "../../components/GuidePage.astro";
+import TableScroll from "../../components/TableScroll.astro";
+import Tbd from "../../components/Tbd.astro";
+---
+
+<GuidePage title="Methods" description="How the readings are made, what the models learned from, how the models were chosen and how the published numbers are measured.">
+  <h1>Methods</h1>
+  <p>
+    How the readings in this release are made, what the models learned from, how the models were chosen and how the
+    numbers on <a href="/release/">Release</a> and <a href="/guide/limitations/">Limitations</a> are measured.
+  </p>
+  <p>
+    The reader was first built for five periods: Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and
+    Neo-Assyrian (<em>the first five periods</em> below). Old Akkadian, Early Dynastic III, Old Assyrian, Late Babylonian
+    and Achaemenid were added later (<em>the added periods</em>). The evidence available differs between the two groups.
+  </p>
+
+  <h2 id="reading">From photograph to reading</h2>
+  <ol>
+    <li><strong>Views.</strong> The photo is split into its views. Each view is named by its place in the photo: on a typical CDLI photo the obverse is the largest view at the top and the reverse the largest below it. Edges are read as surfaces of their own in the periods where this was tested <Tbd>edge surfaces read per period in v1</Tbd>. An envelope is read where the source has a photo of it. Seals are not read.</li>
+    <li><strong>Scale.</strong> A sign detector estimates the size of the signs, so that each view is scaled to a standard line height before reading.</li>
+    <li><strong>Reading.</strong> An image model reads each whole view and writes a sequence of sign names with line breaks. It does not cut the view into lines first. Each sign keeps the model’s confidence and an estimated position on the photo. <Tbd>v1 reading model per period, its architecture and its training run.</Tbd></li>
+    <li><strong>Decoding.</strong> The model’s output is turned into lines of signs, either by taking the most likely sign at each step or by a search that also weighs a <em>sign language model</em>: a table of how often four-sign sequences occur in the period’s transliterated texts, built with the evaluation tablets left out <Tbd>confirm that the test tablets, not only the validation tablets, were checked against each v1 language model</Tbd>. <Tbd>decoder per period in v1.</Tbd></li>
+    <li><strong>Words.</strong> In periods with a word model, a second model turns sign names into readings and word boundaries (<code>LU</code> to <code>udu</code>, determinatives marked). A word counts as right only if every sign, value and boundary in it is right.</li>
+    <li><strong>Confidence.</strong> In periods with calibrated readings, each sign’s confidence is mapped to a chance of being right by a monotone fit on scored tablets (isotonic regression). The bins and the tablets they were fitted on are listed on the Release page. <Tbd>v1 calibration set per period. In the earlier Ur III pilot release the calibration was fitted on the same held-out test tablets that give the reported error rate.</Tbd></li>
+    <li><strong>Draft edition.</strong> The reading is written as C-ATF with a header of <code>#</code> comment lines that records its provenance (see <a href="/guide/citing/#atf-header">Citing</a>).</li>
+  </ol>
+
+  <h2 id="training">What the models learned from</h2>
+  <ul>
+    <li><strong>Photographs and transliterations</strong> from the Cuneiform Digital Library Initiative (CDLI) and the electronic Babylonian Library (eBL). The snapshots the release used are listed with their dates and file hashes on the Release page. <Tbd>number of training tablets and faces per period for the v1 reading model.</Tbd></li>
+    <li>
+      <strong>Sign language models</strong> for the added periods <Tbd>confirm adoption for v1</Tbd> were fitted on sign sequences from transliterated texts of each period. Old Akkadian, Early Dynastic III and Old Assyrian use CDLI texts. Late Babylonian and Achaemenid add eBL texts to CDLI texts:
+      <TableScroll label="Sign language model sizes">
+        <table class="data">
+          <thead><tr><th scope="col">Period</th><th scope="col" class="r">Texts eligible for the sign language model</th><th scope="col">Sources</th></tr></thead>
+          <tbody>
+            <tr><td>Old Akkadian</td><td class="r num">8,124</td><td>CDLI</td></tr>
+            <tr><td>Early Dynastic III</td><td class="r num">5,701</td><td>CDLI</td></tr>
+            <tr><td>Old Assyrian</td><td class="r num">4,663</td><td>CDLI</td></tr>
+            <tr><td>Late Babylonian</td><td class="r num">3,075</td><td>3,025 eBL, 50 CDLI</td></tr>
+            <tr><td>Achaemenid</td><td class="r num">1,546</td><td>1,259 eBL, 287 CDLI</td></tr>
+          </tbody>
+        </table>
+      </TableScroll>
+      <p>Some eligible texts contribute no readable signs. <Tbd>confirm these counts and the language models of the first five periods for v1.</Tbd></p>
+    </li>
+  </ul>
+  <p>
+    <strong>Kept out of training.</strong> Under the current rules, no validation or test tablet, no other record of the
+    same object and no near-verbatim copy of its text trains a reading model or a language model. Models built before
+    these rules have known exceptions. Other manuscripts of the same composition and recurring formulae may train: they
+    are knowledge a scholar would also bring. Records of one object in CDLI and eBL are matched by their catalogue and
+    museum numbers and treated as one object. <Tbd>which v1 models were built before the current rules, and their known exceptions by period and set.</Tbd>
+  </p>
+
+  <h2 id="selection">Choosing models, then testing them</h2>
+  <p>Each period has two fixed sets of tablets with published transliterations, frozen before the models were trained:</p>
+  <ul>
+    <li><strong>Validation tablets</strong> are used to choose: which model, which decoder, which settings. A number measured on the tablets it was chosen on tends to flatter the choice.</li>
+    <li><strong>Test tablets</strong> are read after every choice is fixed, to report how the chosen model does. They are not used to choose models or settings. <Tbd>whether v1 calibration is fitted on test tablets. In the Ur III pilot release it was, so there the calibration and the reported precision come from the same tablets.</Tbd></li>
+  </ul>
+  <p>
+    A gain seen in one training run may not repeat in another run with a different random start. The decoder figures for
+    the added periods come from one training run. <Tbd>number of independent training runs behind each v1 choice, and whether the gains repeated.</Tbd>
+  </p>
+  <p>
+    The figures on <a href="/guide/limitations/">Limitations</a> say which kind they are. The validation figures for the
+    added periods are selection evidence. <Tbd>test-set figures for all ten periods once the v1 models are fixed.</Tbd>
+  </p>
+  <p>
+    The added periods have 150 validation and 150 test tablets each, except Achaemenid with 75 of each. One Late
+    Babylonian validation tablet is left out, so 149 are scored. <Tbd>validation and test set sizes for the first five periods as scored for v1, and any tablets an earlier model trained on that must be reported apart.</Tbd>
+  </p>
+
+  <h2 id="metrics">How readings are scored</h2>
+  <p>
+    A reading is scored against the tablet’s published transliteration (the <em>reference</em>). The scorer first pairs
+    the reading’s lines with the reference lines, so that a line split in two or two lines merged into one still pair up,
+    then pairs the signs within each line. Each reference sign can be matched once. Only the reference’s
+    <em>visible</em> signs are targets: signs the edition marks as restored, and signs read as <code>x</code>, are not.
+  </p>
+  <dl class="mt-3 space-y-2">
+    <div><dt class="inline font-semibold">Sign precision.</dt> <dd class="inline">Of the signs the model wrote, the share that match a reference sign.</dd></div>
+    <div><dt class="inline font-semibold">Sign recall.</dt> <dd class="inline">Of the reference’s visible signs, the share the model found.</dd></div>
+    <div><dt class="inline font-semibold">Sign F1.</dt> <dd class="inline">One number combining precision and recall (their harmonic mean), pooled over all tablets of a set. 1.0 (or 100%) is perfect. It rewards a reading that is both accurate and complete.</dd></div>
+    <div><dt class="inline font-semibold">Sign error rate.</dt> <dd class="inline">The signs that would have to be changed, removed or added, per 100 signs of the reference. Lower is better. It can exceed 100% when a reading has many extra signs.</dd></div>
+    <div><dt class="inline font-semibold">Character error rate.</dt> <dd class="inline">The same idea counted in characters of the transliteration.</dd></div>
+    <div><dt class="inline font-semibold">Eligible line.</dt> <dd class="inline">A reference line of at least four signs, all visible, with no <code>x</code> and nothing omitted. Only these lines are counted in the line measures, because a damaged line cannot be read exactly from a photo.</dd></div>
+    <div><dt class="inline font-semibold">Exact line.</dt> <dd class="inline">An eligible line whose reading has exactly the reference’s signs, in order. This is the strictest measure. It shows how often a line can be used as read.</dd></div>
+    <div><dt class="inline font-semibold">Omitted line.</dt> <dd class="inline">An eligible line with no paired line in the reading.</dd></div>
+    <div><dt class="inline font-semibold">Unmatched output line.</dt> <dd class="inline">A line in the reading paired with no reference line. It may be invented text, a repeated formula, an edge the reference does not transliterate or text the reference omits. On its own it does not prove an invention.</dd></div>
+    <div><dt class="inline font-semibold">Numeral sign matches.</dt> <dd class="inline">Visible numeral signs of the reference (<code>5(DISZ)</code>, <code>1(U)</code>) matched by the same numeral sign. This counts signs, not amounts. It does not check that a quantity or its unit is right.</dd></div>
+    <div><dt class="inline font-semibold">Numeral precision.</dt> <dd class="inline">Of the numeral signs the model wrote, the share that match a visible reference numeral.</dd></div>
+  </dl>
+
+  <h3 id="controls">Controls</h3>
+  <ul>
+    <li><strong>Wrong-tablet control.</strong> The same readings scored against other tablets’ references. Much cuneiform text is formulaic, so a reading can score some points without reading the tablet at all. A real result sits far above its control. Where a change in decoding raises the control as well, part of its gain comes from formula, not from the photo.</li>
+    <li><strong>Paired intervals.</strong> When two readers or decoders are compared on the same tablets, the 95% interval comes from resampling tablets (a paired bootstrap). It describes the uncertainty from which tablets happened to be in the set. It does not include the variation between training runs unless stated.</li>
+  </ul>
+
+  <h2 id="reproducing">Reproducing a reading</h2>
+  <p>
+    Each reading names the model by its public label and version. The draft edition records the decoder, the photo and
+    the date. The release files carry SHA-256 hashes, listed on the <a href="/release/#downloads">Release</a> page, and
+    each source snapshot carries the hashes of its files. To run the same reader on a photograph yourself, see
+    <Tbd>local reader walkthrough link</Tbd>. <Tbd>whether the reader download reproduces the published readings exactly, and on which systems this was checked.</Tbd>
+  </p>
+</GuidePage>
