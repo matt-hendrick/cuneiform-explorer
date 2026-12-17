@@ -1,6 +1,5 @@
 ---
-// The tablets withheld for one reason: no line of text is shown for them, so each links to its photo at the source.
-import TableScroll from "../../../components/TableScroll.astro";
+import PhotoPanel from "../../../components/PhotoPanel.astro";
 import type { GetStaticPaths } from "astro";
 import Layout from "../../../layouts/Layout.astro";
 import ListPager from "../../../components/ListPager.astro";
@@ -28,29 +27,52 @@ const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
   <p class="mt-4 text-sm text-muted"><a href="/release/">Release {site.release.info.release}</a> / Withheld tablets</p>
   <h1 class="mt-1">Withheld tablets</h1>
   <p class="mt-1">{text}</p>
-  <p class="mt-1 text-muted">{count(list.total)} tablets. No reading of them is shown; each number links to its photo at the source.</p>
+  <p class="mt-1 text-muted">{count(list.total)} tablets. A photo can include writing outside the areas the reader checked. Look at the edges and any separate fragments.</p>
   <ListPager list={list} />
-  <TableScroll label="Withheld tablets" pinNumber>
-    <table class="data min-w-[32rem] mt-4 w-full">
-      <thead>
-        <tr><th scope="col">Number</th><th scope="col">Designation</th><th scope="col">Museum no.</th><th scope="col">Provenience</th></tr>
-      </thead>
-      <tbody>
-        {
-          list.rows.map((t) => {
-            const href = t.photo_page_url ?? t.photo_url;
-            return (
-              <tr>
-                <td class="mono">{href ? <a href={href}>{t.id}</a> : t.id}</td>
-                <td>{shown(t.designation) ?? ""}</td>
-                <td>{shown(t.museum_no) ?? ""}</td>
-                <td>{t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? ""}</td>
-              </tr>
-            );
-          })
-        }
-      </tbody>
-    </table>
-  </TableScroll>
+  <ul class="divide-y divide-rule">
+    {list.rows.map((t) => {
+      const source = t.photo_page_url ?? t.photo_url;
+      const inspect = t.withheld && ["photo_small", "few_signs_detected", "no_lines"].includes(t.withheld)
+        && t.photo_url && t.photo_read_width && t.photo_read_height;
+      const label = [shown(t.designation), shown(t.museum_no) ? "Museum no. " + t.museum_no : null, t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "")].filter(Boolean).join(" \u00b7 ");
+      return (
+        <li id={t.id} class="scroll-mt-4 py-2">
+          <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <a class="mono font-medium" href={`#${t.id}`}>{t.id}</a>
+            <span class="min-w-0 flex-1 basis-48">{label}</span>
+            {source && <a class="text-sm" href={source} aria-label={`Source for ${t.id}`}>{t.photo_page_url ? "Source record" : "Original photo"}</a>}
+          </div>
+          {inspect && (
+            <details class="mt-1" name="inspect">
+              <summary class="cursor-pointer py-1 font-medium" aria-label={`Inspect photo of ${t.id}`}>Inspect photo</summary>
+              <PhotoPanel row={{...t, positions_withheld: t.positions_withheld ?? "No lines were returned for this tablet."}} lines={[]} />
+            </details>
+          )}
+        </li>
+      );
+    })}
+  </ul>
   <ListPager list={list} end />
 </Layout>
+
+<script>
+  import { initPhoto } from "../../../client/photo";
+
+  initPhoto();
+  function reveal() {
+    const row = document.getElementById(location.hash.slice(1));
+    const details = row?.querySelector<HTMLDetailsElement>('details[name="inspect"]');
+    if (!row || !details) return;
+    details.open = true;
+    row.scrollIntoView();
+  }
+  for (const details of document.querySelectorAll<HTMLDetailsElement>('details[name="inspect"]')) {
+    details.addEventListener("toggle", () => {
+      const hash = "#" + details.closest("li")!.id;
+      if (details.open) history.replaceState(null, "", hash);
+      else if (location.hash === hash) history.replaceState(null, "", location.pathname + location.search);
+    });
+  }
+  window.addEventListener("hashchange", reveal);
+  reveal();
+</script>
