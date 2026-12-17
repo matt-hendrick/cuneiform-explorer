@@ -37,7 +37,12 @@ function filterLabels(req: Request) {
   return filters;
 }
 
-function conflict(req: Request) {
+export function scopeConflict(req: Request, signOnly: ReadonlySet<string>) {
+  const period = req.facets.period;
+  if (req.mode === "words" && req.text.trim() && req.texts !== "editions" && period && signOnly.has(period)) return {
+    message: period + " photo readings have signs only. Choose Signs, enter two or more sign names and set the minimum confidence to 0%.",
+    action: "Search words across all periods", field: "period", value: "",
+  };
   if (req.texts !== "editions") return undefined;
   if (req.mode === "words" && req.text.trim()) return {
     message: "Source text records have no word index. Search their signs or look up words in photo readings.",
@@ -54,6 +59,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   const applied = document.querySelector<HTMLElement>("[data-applied]")!;
   const pending = document.querySelector<HTMLElement>("[data-pending]")!;
   const fix = document.querySelector<HTMLButtonElement>("[data-fix-scope]")!;
+  const signOnly = new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-sign-only]"), (o) => o.value));
   let submitted: string | undefined;
   const update = () => {
     const changed = submitted !== undefined && submitted !== state();
@@ -78,7 +84,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
         return false;
       }
       submitted = state();
-      const problem = conflict(req);
+      const problem = scopeConflict(req, signOnly);
       if (!problem) {
         applied.textContent = describe(req);
         return true;

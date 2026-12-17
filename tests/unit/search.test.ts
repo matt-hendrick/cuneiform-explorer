@@ -6,13 +6,14 @@ import { encodeShard, parseShard, type Posting } from "../../src/lib/release/sha
 import { readRelease, type Release } from "../../src/lib/release/read";
 import {
   buildCatalog, buildDraftChunks, buildPairChecks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
-  signNames,
+  signNames, signOnlyPeriods,
 } from "../../src/lib/search/build";
 import { exportResults, record } from "../../src/lib/search/export";
 import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
 import { SignKeys } from "../../src/lib/search/query";
 import { readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
-import { EDITED_SIGNS, makeRelease } from "../fixture";
+import { scopeConflict } from "../../src/client/search-scope";
+import { EDITED_SIGNS, makeRelease, signOnlySecond } from "../fixture";
 
 let release: Release;
 let source: Source;
@@ -54,6 +55,24 @@ async function tids(over: Partial<Request>) {
 }
 
 describe("search", () => {
+  test("word scope distinguishes a sign-only period from a word index with no hits", async () => {
+    const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "words-")), signOnlySecond));
+    const only = signOnlyPeriods(info);
+    const words = req({ mode: "words", text: "sze", facets: { period: "Old Assyrian" } });
+    for (const floor of [0, 0.5]) {
+      const problem = scopeConflict({ ...words, floor }, only);
+      expect(problem?.message).toContain("Choose Signs");
+      expect(problem).toMatchObject({ field: "period", value: "" });
+    }
+    expect(scopeConflict({ ...words, text: " " }, only)).toBeUndefined();
+    expect(scopeConflict({ ...words, mode: "signs" }, only)).toBeUndefined();
+    expect(scopeConflict({ ...words, facets: {} }, only)).toBeUndefined();
+    expect(scopeConflict({ ...words, facets: { period: "Ur III" } }, only)).toBeUndefined();
+    expect(scopeConflict({ ...words, texts: "editions" }, only)?.field).toBe("texts");
+    info.periods.ur3!.period = "Old Assyrian";
+    expect(signOnlyPeriods(info).size).toBe(0);
+  });
+
   test("an unknown collection cannot match rows without a collection", async () => {
     const out = await search(req({ facets: { collection: "Absent" } }), keys, source);
     expect(out).toEqual({ ok: false, error: "Unavailable collection: Absent" });

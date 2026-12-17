@@ -4,6 +4,7 @@ import { getConcordance } from "../lib/release/concordance";
 import { passageIdentity } from "../lib/release/passage";
 import { getSite } from "../lib/release/model";
 import { searchFiles } from "../lib/search/files";
+import { signOnlyPeriods } from "../lib/search/build";
 import { FACETS } from "../lib/search/data";
 import { count } from "../lib/format";
 import { CONFIDENCE_CLASSES } from "../lib/confidence";
@@ -13,6 +14,7 @@ const identity = passageIdentity(site.release.info);
 const files = await searchFiles();
 const { lookup, tabletsById } = await getConcordance();
 const cat = files.catalog;
+const signOnly = signOnlyPeriods(site.release.info);
 const facetOptions = FACETS.map((f) => {
   const counts = cat.facets[f].map(() => 0);
   cat[f].forEach((i) => {
@@ -92,7 +94,12 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
             <p id="edition-help" class="text-xs text-muted">A linked CDLI or eBL record may contain only notes. All source records count as “With text record”. <a href="/release/#h-edited">Search coverage</a>.</p>
             {facetOptions.map((f) => (
               <label class="block">{facetLabel[f.name]}
-                <select name={f.name} class="field"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+                <select name={f.name} class="field">
+                  <option value="">Any</option>
+                  {f.options.map((o) => (
+                    <option value={o.v} data-sign-only={f.name === "period" && signOnly.has(o.v) ? "" : undefined}>{o.v} ({count(o.n)})</option>
+                  ))}
+                </select>
               </label>
             ))}
           </fieldset>

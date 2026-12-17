@@ -63,7 +63,7 @@ const signKeys = () => (keys ??= signNames().then((n) => new SignKeys(n)));
 
 const HELP: Record<string, [string, string]> = {
   signs: ["Sign names", "* one visible sign, never a gap; a comma starts another sequence; š or sz, ₂ or 2."],
-  words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Only photo readings have a word index."],
+  words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Word search covers only photo readings with word splits."],
   ids: ["Catalogue ID", "P-number, museum number or eBL number: P105641, CBS 11188, BM.130101."],
 };
 

@@ -10,6 +10,14 @@ import {
   type NamesChunk, type WordShard,
 } from "./data";
 
+/** A period filter uses the display name. If several periods share it, one word index suffices. */
+export function signOnlyPeriods(info: Release["info"]) {
+  const periods = Object.values(info.periods);
+  const names = new Set(periods.map((p) => p.period));
+  for (const p of periods) if (p.words !== null) names.delete(p.period);
+  return names;
+}
+
 function facetIndex(values: (string | null)[]): { dict: string[]; idx: number[] } {
   const dict = [...new Set(values.filter((v): v is string => v !== null))].sort();
   const at = new Map(dict.map((v, i) => [v, i]));
