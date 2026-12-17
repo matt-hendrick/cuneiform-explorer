@@ -11,10 +11,12 @@ const { release, source } = passageIdentity(info);
 
 <Layout title="My collection" description="Collect tablet readings, citations and private notes in a portable file.">
   <h1 class="mt-6">My collection</h1>
-  <p class="mt-2 max-w-3xl">Keep tablets and passages together with your notes. <strong>Download a file before leaving.</strong>
-    Browser recovery is off by default. The file includes your private notes in plain text.</p>
   <div data-collection data-index={references} data-release={release} data-source={source}
     data-site={Astro.site!.origin} data-built={info.built} class="mt-5 text-sm">
+    <div data-pending hidden class="mb-3 border-l-4 border-ink pl-3 wrap-anywhere"></div>
+    <p data-status role="status" tabindex="-1" class="my-2 font-semibold">Loading tablet references…</p>
+    <p class="mb-3 max-w-3xl">Download a copy before leaving. The file includes private notes in plain text.
+      Browser recovery is off by default.</p>
     <div class="flex flex-wrap items-center gap-3 border-y border-rule py-3">
       <button type="button" data-download disabled>Download collection</button>
       <label class="min-w-0">Preview a file
@@ -37,7 +39,6 @@ const { release, source } = passageIdentity(info);
       </fieldset>
       <p class="mt-1 text-muted" role="status" data-recovery-status></p>
     </section>
-    <p data-status role="status" class="my-2 font-semibold">Loading tablet references…</p>
     <section data-preview hidden aria-labelledby="preview-h" class="my-4 border border-muted p-4">
       <h2 id="preview-h">Import preview</h2>
       <p class="mb-3">Exact duplicates are skipped. If notes or citations differ for the same reference,
@@ -81,7 +82,7 @@ const { release, source } = passageIdentity(info);
   [data-collection] :is(select, [data-id]) { display: block; margin-top: 0.25rem; }
   [data-collection] :is(button, input, select):disabled { opacity: 0.6; }
   [data-collection] button:enabled { cursor: pointer; }
-  [data-collection] :is([type=submit], [data-merge], [data-download]) { background: var(--color-ink); color: white; }
+  [data-collection] :is([data-pending] button, [type=submit], [data-merge], [data-download]) { background: var(--color-ink); color: white; }
   [data-collection] li { padding-block: 0.9rem; overflow-wrap: anywhere; }
   [data-collection] textarea { display: block; width: 100%; margin-top: 0.3rem; }
 </style>
