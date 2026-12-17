@@ -1,25 +1,89 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("export from page two includes repeated hits and keeps the submitted filters", async ({ page }) => {
+async function manyReadings(page: Page) {
   // 51 photo readings, with four separate occurrences in the first reading.
   const tids = Array.from({ length: 51 }, (_, i) => i);
+  // The first ten readings end at a chunk boundary.
   const id = (tid: number) => `P${100001 + tid}`;
   await page.route("**/data/search/catalog.json", (r) => r.fulfill({ json: {
-    tidRuns: [[0, 51]], kind: tids.map(() => 0), edited: tids.map(() => 0),
+    tidRuns: [[54, 51]], kind: tids.map(() => 0), edited: tids.map(() => 0),
     period: tids.map(() => 0), genre: tids.map(() => -1), provenience: tids.map(() => -1), collection: tids.map(() => -1),
     facets: { period: ["Ur III"], genre: [], provenience: [], collection: [] }, idShards: [],
   } }));
-  await page.route("**/data/search/names/0.json", (r) => r.fulfill({ json: Object.fromEntries(tids.map((tid) =>
-    [tid, [id(tid), tid === 0 ? "=1+2" : null, "ŠE", null, null, ["CDLI", "https://photos.invalid/p", null]]])) }));
+  await page.route("**/data/search/names/*.json", (r) => r.fulfill({ json: Object.fromEntries(tids.map((tid) =>
+    [tid + 54, [id(tid), tid === 0 ? "=1+2" : null, "ŠE", null, null, ["CDLI", "https://photos.invalid/p", null]]])) }));
   await page.route("**/data/search/words/*.json", (r) => r.fulfill({ json: {
-    sze: tids.flatMap((tid) => (tid === 0 ? [0, 1, 2, 3] : [0]).map((i) => [tid, 0, i, i, 1])),
+    sze: tids.flatMap((tid) => (tid === 0 ? [0, 1, 2, 3] : [0]).map((i) => [tid + 54, 0, i, i, 1])),
   } }));
-  await page.route("**/data/search/drafts/0.json", (r) => r.fulfill({ json: Object.fromEntries(tids.map((tid) => [tid, {
+  await page.route("**/data/search/drafts/*.json", (r) => r.fulfill({ json: Object.fromEntries(tids.map((tid) => [tid + 54, {
     id: id(tid), lines: [{ line: 0, label: "1", column: "0", surface: "obverse", included: true,
       signs: ["SZE", "SZE", "SZE", "SZE"], p: [1, 1, 1, 1] }],
   }])) }));
-  await page.goto("/search/?mode=words&q=sze&texts=drafts&page=2");
+  return tids.map(id);
+}
+
+const query = "/search/?mode=words&q=sze&texts=drafts";
+
+test("first results stay usable during loading, export and page navigation", async ({ page }) => {
+  const ids = await manyReadings(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const initial = Promise.withResolvers<void>();
+  await page.route("**/data/search/names/0.json", async (route) => {
+    await initial.promise;
+    await route.fallback();
+  }, { times: 1 });
+  const gate = Promise.withResolvers<void>();
+  await page.route("**/data/search/names/1.json", async (route) => {
+    await gate.promise;
+    await route.abort();
+  }, { times: 1 });
+  await page.goto(query);
+  const links = page.locator("[data-results] p > a.mono");
+  await page.getByRole("button", { name: "Jump to results" }).click();
+  await expect(page.locator("[data-status]")).toBeFocused();
+  initial.resolve();
+  await expect(links).toHaveText(ids.slice(0, 10));
+  await expect(links.first()).toBeInViewport();
+  await page.locator("[data-export] summary").click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download CSV" }).click();
+  const csv = await readFile(await (await pending).path(), "utf8");
+  expect(csv.trimEnd().split("\r\n")).toHaveLength(55);
+  expect(csv).toContain(ids[50]!);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page).toHaveURL(/&page=2$/);
+  await expect(links).toHaveText(ids.slice(50));
+  gate.resolve();
+  await page.goBack();
+  await expect(links).toHaveText(ids.slice(0, 50));
+  await expect(page.locator("[data-loading]")).toHaveText("Page loaded.");
+});
+
+test("Back restores the selected result beyond the first ten", async ({ page }) => {
+  await manyReadings(page);
+  await page.route("**/tablets/P100037/", (route) => route.fulfill({ contentType: "text/html", body: "Reading" }));
+  await page.goto(query);
+  const selected = page.getByRole("link", { name: "P100037" });
+  await selected.click();
+  await expect(page).toHaveURL(/tablets\/P100037\/$/);
+  await page.goBack();
+  await expect(selected).toBeInViewport();
+  await expect(selected).toBeFocused();
+});
+
+test("a missing later chunk marks the page as incomplete", async ({ page }) => {
+  const ids = await manyReadings(page);
+  await page.route("**/data/search/names/1.json", (r) => r.fulfill({ status: 503 }));
+  await page.goto(query);
+  await expect(page.locator("[data-loading]")).toContainText("Only the first 10");
+  await expect(page.locator("[data-loading]")).toContainText("HTTP 503");
+  await expect(page.locator("[data-results] p > a.mono")).toHaveText(ids.slice(0, 10));
+});
+
+test("export from page two includes repeated hits and keeps the submitted filters", async ({ page }) => {
+  const ids = await manyReadings(page);
+  await page.goto(query + "&page=2");
   await expect(page.locator("[data-results] > li")).toHaveCount(1);
   await expect(page.locator("[data-total]")).toHaveText("54 rows");
   await page.locator("#q").fill("unsubmitted");
@@ -33,7 +97,7 @@ test("export from page two includes repeated hits and keeps the submitted filter
     const separator = format === "CSV" ? "," : "\t";
     const column = (key: string) => data.map((row) => row.split(separator)[header!.split(separator).indexOf(key)]);
     expect(data).toHaveLength(54);
-    expect(column("text_id")).toEqual(["P100001", "P100001", "P100001", ...tids.map(id)]);
+    expect(column("text_id")).toEqual(["P100001", "P100001", "P100001", ...ids]);
     expect(column("position_start").slice(0, 4)).toEqual(["1", "2", "3", "4"]);
     expect(column("designation")[0]).toBe("'=1+2");
     expect(column("matched_words")[0]).toBe("še");
