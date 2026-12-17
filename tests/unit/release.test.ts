@@ -105,6 +105,16 @@ describe("readRelease", () => {
         edges: "recorded", surfaces: [{ surface: "obverse", lines: 2, state: "text" }, { surface: "Candidate region in edge selection", lines: 0, state: "text" }],
       };
     }, /edge candidate region that is not skipped/],
+    ["an edge candidate region with lines", (p) => {
+      p.tables["tablets.parquet"][1]!.surface_coverage = {
+        edges: "recorded", surfaces: [{ surface: "obverse", lines: 2, state: "text" }, { surface: "Candidate region in edge selection", lines: 3, state: "skipped" }],
+      };
+    }, /edge candidate region that is not skipped/],
+    ["a repeated named surface", (p) => {
+      p.tables["tablets.parquet"][1]!.surface_coverage = {
+        edges: "recorded", surfaces: [{ surface: "obverse", lines: 2, state: "text" }, { surface: "obverse", lines: 0, state: "skipped" }],
+      };
+    }, /invalid surface coverage/],
     ["withheld positions with coordinates", (p) => (p.tables["tablets.parquet"][0]!.positions_withheld = "Unknown photo."), /coordinates despite withheld positions/],
     ["withheld positions with faces", (p) => (p.tables["tablets.parquet"][1]!.faces = [{ surface: "obverse", x: 0, y: 0, w: 30, h: 40 }]), /face regions despite withheld positions/],
     ["a blank positions reason", (p) => (p.tables["tablets.parquet"][1]!.positions_withheld = " "), /blank positions_withheld/],
