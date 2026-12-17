@@ -47,6 +47,16 @@ test("a search hit without photo positions clears the previous strip selection",
   await page.locator("#line-1 .tok").first().press("ArrowDown");
   await expect(page.locator("#line-2 .tok").first()).toBeFocused();
   await expect(page.locator("#line-2 .tok").first()).toHaveAccessibleName(/below line threshold/);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const bar = page.locator("[data-reading-place]");
+  await expect(bar).toContainText("P100001");
+  await expect(bar.locator("a")).toHaveAttribute("href", /from=2&to=2&hit=/);
+  await bar.getByRole("button", { name: "Show photo" }).click();
+  await expect(page.locator("[data-photo]")).toBeInViewport();
+  await page.locator("[data-return-line]").click();
+  await expect(page.locator("#line-2")).toBeInViewport();
+  await expect(page.locator("#line-2 .sign.lit")).toHaveCount(2);
+  await page.setViewportSize({ width: 1280, height: 800 });
   const copy = await page.locator("[data-tablet-text]").evaluate((text) => {
     const selection = window.getSelection()!;
     selection.selectAllChildren(text);

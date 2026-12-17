@@ -106,6 +106,36 @@ function citeLine(line: string, hit?: string): void {
   if (hit) url.searchParams.set("hit", hit);
   else url.searchParams.delete("hit");
   cite.href = url.href;
+  mobilePassage(line, url.href);
   const compare = document.querySelector<HTMLAnchorElement>("[data-compare-passage]");
   if (compare) compare.href = comparisonPath(url.searchParams);
+}
+
+// Keep the cited line in reach even if the photo is unavailable or has no registered overlay.
+function mobilePassage(line: string, href: string): void {
+  const place = document.querySelector<HTMLElement>("[data-reading-place]");
+  const back = document.querySelector<HTMLButtonElement>("[data-return-line]");
+  if (!place || !back) return;
+  const row = textLine(Number(line));
+  place.hidden = !row || (!selected && location.hash !== `#line-${line}`);
+  if (!row || place.hidden || row.hasAttribute("data-linked")) back.hidden = true;
+  if (!row || place.hidden) return;
+  const label = row.querySelector<HTMLElement>("[data-line-label]")!.textContent.trim();
+  place.querySelector<HTMLElement>("[data-current-line]")!.textContent = label;
+  place.querySelector<HTMLAnchorElement>("[data-current-cite]")!.href = href;
+  place.querySelector<HTMLButtonElement>("[data-show-source]")!.onclick = () => {
+    const photo = document.querySelector<HTMLElement>("[data-photo]")!;
+    // Registered lines with an active strip already have a Show text control.
+    back.hidden = photo.querySelector<HTMLButtonElement>("[data-to-text]")?.hidden === false;
+    photo.tabIndex = -1;
+    photo.focus({ preventScroll: true });
+    photo.scrollIntoView({ block: "start" });
+  };
+  back.onclick = () => {
+    const token = row.querySelector<HTMLElement>(".sign.lit")?.closest<HTMLElement>(".tok");
+    row.tabIndex = -1;
+    (token ?? row).focus({ preventScroll: true });
+    clear();
+    row.scrollIntoView({ block: "center" });
+  };
 }
