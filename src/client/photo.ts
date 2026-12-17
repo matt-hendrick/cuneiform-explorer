@@ -134,13 +134,14 @@ async function load(fig: HTMLElement): Promise<void> {
     const pos = await positions(fig);
     const svg = overlay(pos, natural, check.scale);
     view.plane.append(svg);
-    fig.querySelector<HTMLElement>("[data-layers]")!.hidden = false;
+    const switches = fig.querySelector<HTMLElement>("[data-layers]");
+    if (switches) switches.hidden = false;
     applyLayers(fig);
     linkReading(fig, view, natural);
     if (check.how === "sha256") enableFaceZoom(fig, pos, view, natural, check.scale);
   } catch (error) {
     view.plane.querySelector(".overlay")?.remove();
-    fig.querySelector<HTMLElement>("[data-layers]")!.hidden = true;
+    fig.querySelector<HTMLElement>("[data-layers]")?.setAttribute("hidden", "");
     status.textContent += " Photo positions could not be loaded.";
     console.error(error);
   }

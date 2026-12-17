@@ -31,14 +31,19 @@ describe("photoCheck", () => {
   test("a checksum confirms a reference photo only against the release", () => {
     const r = rec({ sha256: "aa", cors: true, positionsWithheld: "Unknown photo." });
     expect(checkMessage(photoCheck(r, r.read, "aa"), r)).toBe("Photo matches the release checksum.");
-    expect(checkMessage(photoCheck(r, r.read, "bb"), r)).toBe("The image does not match the release record.");    const sized = rec({ positionsWithheld: "Unknown photo." });
-    expect(checkMessage(photoCheck(sized, sized.read, null), sized)).toBe("Photo size matches the release record (2400×1600 px).");
+    expect(checkMessage(photoCheck(r, r.read, "bb"), r)).toBe("The image does not match the release record.");
+    expect(checkMessage(photoCheck(r, [0, 0], null), r)).toBe("The photo did not load.");
+  });
+
+  test("a size check names the release record's size for a reference photo, the received size otherwise", () => {
+    const sized = rec({ maxSide: 2400, positionsWithheld: "Unknown photo." });
+    expect(checkMessage(photoCheck(sized, [4800, 3200], null), sized)).toBe("Photo size matches the release record (2400×1600 px).");
     expect(checkMessage(photoCheck(rec(), [2400, 1600], null), rec())).toBe("Photo size checked (2400×1600 px).");
   });
 
   test("a photo links to its page, else to the photo file", () => {
     expect(photoLink("https://p.invalid/1", "https://p.invalid/1.jpg")).toEqual({ href: "https://p.invalid/1", text: "Photo page" });
-    expect(photoLink(null, "https://p.invalid/1.jpg")).toEqual({ href: "https://p.invalid/1.jpg", text: "Original photo" });
+    expect(photoLink(null, "https://p.invalid/1.jpg")).toEqual({ href: "https://p.invalid/1.jpg", text: "Photo file" });
   });
 
   test("a photo that did not load is not checked", () => {

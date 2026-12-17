@@ -15,8 +15,8 @@ export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImage
   const at = photoLink(photo.page, photo.url);
   source.append(photo.source, " · ", photo.bytes === null ? "size not recorded" : bytes(photo.bytes));
   if (photo.credit) source.append(" · ", photo.credit);
+  if (photo.positionsWithheld) source.append(" · ", photo.positionsWithheld);
   source.append(" · ", link(at.text, at.href));
-  if (photo.positionsWithheld) source.append(" ", photo.positionsWithheld);
   const control = element("div", "", "mt-2");
   const status = element("p", "", "text-muted");
   status.ariaLive = "polite";

@@ -47,8 +47,8 @@ export function photoCheck(rec: PhotoRecord, natural: readonly [number, number],
 export const checksBytes = (rec: PhotoRecord): boolean => rec.cors && rec.sha256 !== null;
 
 /** The link to a photo at its source: its page where the release has one, else the photo file itself. */
-export function photoLink(page: string | null, url: string): { href: string; text: "Photo page" | "Original photo" } {
-  return page ? { href: page, text: "Photo page" } : { href: url, text: "Original photo" };
+export function photoLink(page: string | null, url: string): { href: string; text: "Photo page" | "Photo file" } {
+  return page ? { href: page, text: "Photo page" } : { href: url, text: "Photo file" };
 }
 
 /** The one line shown under the photo. */
@@ -56,9 +56,10 @@ export function checkMessage(c: PhotoCheck, rec: PhotoRecord): string {
   const [W, H] = rec.read;
   const [w, h] = c.received;
   if (rec.positionsWithheld) {
+    if (!c.ok && c.why === "not-loaded") return "The photo did not load.";
     if (!c.ok) return "The image does not match the release record.";
     if (c.how === "sha256") return "Photo matches the release checksum.";
-    return `Photo size matches the release record (${w}×${h} px).`;
+    return `Photo size matches the release record (${W}×${H} px).`;
   }
   if (c.ok) {
     return c.how === "sha256"

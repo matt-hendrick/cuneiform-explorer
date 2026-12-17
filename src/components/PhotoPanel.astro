@@ -68,12 +68,12 @@ const layers = [
       {coverage.edges !== "recorded" && <p class="mt-1">{coverage.edges === "unknown" ? "Edge coverage unknown." : "Edges were not assessed."}</p>}
     </details>
   )}
-  <div class="mb-1.5 text-sm">
-    <fieldset class="flex flex-wrap gap-x-4" data-layers hidden>
+  {layers.length > 0 && (
+    <fieldset class="mb-1.5 flex flex-wrap gap-x-4 text-sm" data-layers hidden>
       <legend class="sr-only">Show on the photo</legend>
       {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
     </fieldset>
-  </div>
+  )}
   <div data-tools class="mb-2 flex flex-wrap items-center gap-1 text-sm" hidden>
     <button type="button" data-out aria-label="Zoom out">−</button>
     <button type="button" data-in aria-label="Zoom in">+</button>
@@ -98,7 +98,7 @@ const layers = [
     {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
     <p data-photo-status aria-live="polite"></p>
-    {(coverage || lines.length > 0) && <p class="text-muted">Other areas of the photo may contain writing. Check the full photo for details.</p>}
+    {!row.positions_withheld && (coverage || lines.length > 0) && <p class="text-muted">The reading can leave out writing elsewhere on the photo. Check the edges and any separate fragments.</p>}
     <p class="text-muted">{row.photo_credit ?? `Photo: ${source}`}. <a href={link.href}>{link.text}</a></p>
   </figcaption>
 </figure>
