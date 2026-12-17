@@ -1,6 +1,9 @@
 // The guide pages, and the figures they take from release.json so that their prose cannot drift from the release.
 import type { Measure, ReleaseInfo } from "./release/types";
 import type { Release } from "./release/read";
+import type { Site } from "./release/model";
+import { INSPECT_REASONS, inspectable } from "./photo-coverage";
+import { slugify } from "./slug";
 
 /** Count records once per search capability. A query needs a pair even if single signs are indexed. */
 export function searchCoverage(release: Release) {
@@ -43,6 +46,8 @@ export interface PeriodSummary {
   period: string;
   words: boolean;
   calibrated: boolean;
+  /** The release states a doubt threshold, so its signs can carry "?". */
+  doubtMarks: boolean;
   test: Measure | null;
 }
 
@@ -53,6 +58,7 @@ export function periodSummary(info: ReleaseInfo): PeriodSummary[] {
     period: p.period,
     words: p.words !== null,
     calibrated: p.calibration !== null,
+    doubtMarks: p.doubt !== null,
     test: p.measured.test ?? null,
   }));
 }
@@ -125,4 +131,24 @@ export function evidenceRows<T extends { code: string }>(info: ReleaseInfo, rows
   if (unknown.length) throw new Error(`guide evidence keyed to unknown period codes: ${unknown.join(", ")}`);
   const has = evidencePeriods(info);
   return rows.filter((r) => has.has(r.code as EvidenceCode)).map((r) => ({ ...r, period: info.periods[r.code]!.period }));
+}
+
+export interface PhotoGuide {
+  /** A read tablet whose page shows a Photo coverage list, preferring one with a surface that returned no text; null
+   * when no tablet of the release records its coverage. */
+  coverageExample: string | null;
+  /** The withheld lists, one per reason, whose photos a reader can inspect, with the release's reason text. */
+  inspectLists: { href: string; text: string; tablets: number }[];
+}
+
+/** What the guide can point to for the photos: a tablet page with Photo coverage, and the withheld photos to inspect. */
+export function photoGuide(site: Site): PhotoGuide {
+  const recorded = [...site.tablets.values()].map((t) => t.row).filter((r) => r.surface_coverage);
+  const example = recorded.find((r) => r.surface_coverage!.surfaces.some((s) => s.lines === 0)) ?? recorded[0];
+  const inspectLists = INSPECT_REASONS.flatMap((reason) => {
+    const tablets = site.withheld.filter((t) => t.withheld === reason && inspectable(t)).length;
+    const text = site.release.info.withheld_reasons[reason];
+    return tablets && text ? [{ href: `/withheld/${slugify(reason)}/`, text, tablets }] : [];
+  });
+  return { coverageExample: example?.id ?? null, inspectLists };
 }

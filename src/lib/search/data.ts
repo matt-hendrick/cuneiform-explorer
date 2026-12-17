@@ -9,6 +9,9 @@ export const NAME_CHUNK = 64;
 export const WORD_SHARDS = 16;
 export const ID_SHARDS = 1024;
 
+/** The matching lines a search result lists before folding the rest away; the guide states it. */
+export const HIT_PREVIEW = 3;
+
 export const draftChunkOf = (tid: number): number => Math.floor(tid / DRAFT_CHUNK);
 export const editedChunkOf = (tid: number): number => Math.floor(tid / EDITED_CHUNK);
 export const nameChunkOf = (tid: number): number => Math.floor(tid / NAME_CHUNK);

@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { findBrokenLinks } from "../../scripts/check-links.mjs";
-import { coverageRows, evidenceRows, listOf, periodSummary, searchCoverage, spelled } from "../../src/lib/guide";
+import { coverageRows, evidenceRows, listOf, periodSummary, photoGuide, searchCoverage, spelled } from "../../src/lib/guide";
+import { buildSite } from "../../src/lib/release/model";
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease, signOnlySecond } from "../fixture";
 
@@ -22,8 +23,8 @@ function files(dir: string): string[] {
 
 test("the guide's period summary and coverage come from release.json", async () => {
   const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")), signOnlySecond));
-  expect(periodSummary(info).map(({ key, words, calibrated, test }) => [key, words, calibrated, test?.tablets]))
-    .toEqual([["ur3", true, true, info.periods.ur3!.measured.test!.tablets], ["oa", false, false, undefined]]);
+  expect(periodSummary(info).map(({ key, words, calibrated, doubtMarks, test }) => [key, words, calibrated, doubtMarks, test?.tablets]))
+    .toEqual([["ur3", true, true, true, info.periods.ur3!.measured.test!.tablets], ["oa", false, false, false, undefined]]);
   const { rows, total } = coverageRows(info);
   expect(rows.map((r) => [r.key, r.considered, r.read, r.withheld, r.edited])).toEqual([
     ["ur3", 2, 1, Object.values(info.periods.ur3!.coverage.withheld).reduce((a, b) => a + b, 0), 0],
@@ -32,6 +33,17 @@ test("the guide's period summary and coverage come from release.json", async () 
   expect(total.considered).toBe(3);
   expect(listOf(["A", "B", "C"])).toBe("A, B and C");
   expect([spelled(10), spelled(11)]).toEqual(["ten", "11"]);
+});
+
+test("the guide points to Photo coverage and inspectable withheld photos only when the release has them", async () => {
+  const site = buildSite(await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")))));
+  expect(photoGuide(site)).toEqual({
+    coverageExample: "P100001",
+    inspectLists: [{ href: "/withheld/no-lines/", text: site.release.info.withheld_reasons.no_lines, tablets: 1 }],
+  });
+  for (const t of site.tablets.values()) t.row.surface_coverage = null;
+  site.withheld[0]!.photo_url = null;
+  expect(photoGuide(site)).toEqual({ coverageExample: null, inspectLists: [] });
 });
 
 test("evidence is keyed by period code: absent periods drop out, unknown or moved codes stop the build", async () => {

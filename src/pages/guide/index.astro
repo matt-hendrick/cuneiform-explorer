@@ -3,11 +3,17 @@ import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
 import { CONFIDENCE_CLASSES, type ConfidenceClass } from "../../lib/confidence";
-import { evidencePeriods, listOf, periodSummary } from "../../lib/guide";
+import { evidencePeriods, listOf, periodSummary, photoGuide } from "../../lib/guide";
+import { SURFACE_STATE_TEXT } from "../../lib/photo-coverage";
+import { HIT_PREVIEW } from "../../lib/search/data";
 
-const { release } = await getSite();
+const site = await getSite();
+const { release } = site;
 const periods = periodSummary(release.info);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
+const unmarked = periods.filter((p) => !p.doubtMarks).map((p) => p.period);
+const photos = photoGuide(site);
+const states = Object.values(SURFACE_STATE_TEXT).map((s) => `“${s}”`);
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
 const evidence = evidencePeriods(release.info);
 const hasEd3 = evidence.has("ed3");
@@ -46,7 +52,8 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li><strong>Text.</strong> The reading, in signs, in words, or both. Signs are written as sign names in capitals (UŠ, |SAL.TUG2|). Words are the word model’s guess at readings and word boundaries, shown in conventional Unicode transliteration.</li>
     <li><strong>Chance right.</strong> In periods with calibrated readings, each sign is coloured by the chance that it is right (see <a href="#confidence">Confidence</a>). The legend gives this tablet’s count of signs in each class.</li>
-    <li><strong>Photo.</strong> Loaded from CDLI or eBL when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>).</li>
+    <li><strong>Photo.</strong> Loaded from CDLI or eBL when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it.</li>
+    {photos.coverageExample && <li><strong>Photo coverage.</strong> Above the photo, the surfaces the reader considered and what it returned from each (see <a href="#photo-coverage">Photo coverage</a>).</li>}
     <li><strong>Draft edition (ATF).</strong> A C-ATF file of the reading, with <code>?</code> after each doubtful sign and a header that records which model read it, how, and from which photo. Open it in your own ATF tools. <strong>Edit a private copy</strong> lets you correct it in the browser and download the result with a change record.</li>
     <li><strong>Similar edited texts.</strong> Edited texts that share sign sequences with the reading, ranked by the sign triples they share, rarer triples counting more. This is a list of candidates to look at, not an identification.</li>
     <li><strong>Cite</strong> and <strong>Cite a passage.</strong> Citations tied to this release (see <a href="/guide/citing/">Citing</a>).</li>
@@ -88,6 +95,22 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     line threshold. Lines below the threshold stay on the page and in sign and word searches, but are left out of similar-text
     ranking and, in Ur III, of year, month and commodity facts. The page says how many lines meet the threshold.
   </p>
+  <p id="no-doubt-mark">
+    <strong>A sign without <code>?</code> is not certain.</strong> It is above the doubt threshold and can still be wrong
+    at the rate its colour class gives. Where a period has no calibration, there is no doubt threshold and no sign carries{" "}
+    <code>?</code>, however doubtful it is.{unmarked.length > 0 && ` In this release no sign is marked ? in ${listOf(unmarked)}.`}
+  </p>
+
+  <h3 id="chance-means">What the chance describes</h3>
+  <p>
+    The chance right estimates how often a sign at that confidence agreed with the sign of the published
+    transliteration on scored tablets. It describes agreement with a reference reading, sign by sign. It does not verify:
+  </p>
+  <ul>
+    <li><strong>the position.</strong> A dot on the photo is a separate estimate of where the sign stands. A high chance does not show that the dot is on that sign.</li>
+    <li><strong>a quantity.</strong> A numeral sign can be right while the amount it belongs to is wrong (see <a href="#numerals">Numerals</a>).</li>
+    <li><strong>a name or a word.</strong> Word readings, sign values and word boundaries carry no chance of their own. A word is underlined in the colour of its least likely sign, so a word of likely signs can still be the wrong word, or a name divided or read wrongly.</li>
+  </ul>
 
   <h3 id="sign-only">Periods with sign readings only</h3>
   <p>{signOnly.length ? `In this release: ${listOf(signOnly)}.` : "This release has no period with sign readings only."}</p>
@@ -101,6 +124,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <h3 id="missing">What confidence does not cover</h3>
   <ul>
     <li><strong>Missed signs carry no colour.</strong> Confidence attaches to signs the model wrote. A sign or a whole line the model did not read leaves nothing to colour. Count the lines on the photo against the lines in the reading.</li>
+    <li><strong>Missing columns and regions.</strong> A reading can leave out whole columns or regions of a surface. Nothing in the reading marks such a gap. See <a href="/guide/limitations/#omitted">Limitations: omitted text</a>.</li>
     <li><strong>Rows seen with no sign read.</strong> The draft edition writes <code>$ (n row(s) seen, no signs read)</code> where the model found a row of text but read nothing on it. On validation tablets of the periods where this was measured, such a row stood where the published transliteration had a line the model missed in 11 to 59% of cases, depending on period and position. Rows are marked only at the positions where they proved a useful signal. It records what was seen, not that text is certainly there.</li>
     <li><strong>Surfaces not read.</strong> The draft edition marks surfaces the object has but the model did not read: an edge with no usable view, a seal, an envelope, the other sides of a prism or cylinder. Seal impressions are never read.</li>
     <li><strong>Positions are estimates.</strong> Dots on the photo mark estimated sign positions. They help you find a sign. They do not prove the sign is there. A line without calibrated positions has no dots and no line strip. The page says why.</li>
@@ -161,11 +185,34 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li>the photo has changed since it was read;</li>
     <li>the photo has no public address.</li>
   </ul>
+  {photos.inspectLists.length > 0 && <p>
+      Where no line was returned and the photo can be loaded, the entry also has <strong>Inspect photo</strong>. It loads the photo from its source,
+      marked <strong>Reference photo only</strong>, with no sign positions or line traces. Zoom in to look for writing
+      the reader did not return, and use <strong>Full photo</strong> to see the whole image again. The lists with
+      photos to inspect: {photos.inspectLists.map((l, i) => <>{i > 0 && "; "}<a href={l.href}>{l.text.replace(/\.$/, "")}</a></>)}.
+  </p>}
+
+  {photos.coverageExample && <>
+  <h2 id="photo-coverage">Photo coverage</h2>
+  <p>
+    Where the release records it, a tablet page has a <strong>Photo coverage</strong> list above the photo (for example{" "}
+    <a href={`/tablets/${photos.coverageExample}/`}>{photos.coverageExample}</a>). It names each surface the reader
+    considered and gives one of {listOf(states)}. Only surfaces marked “{SURFACE_STATE_TEXT.text}” or
+    “{SURFACE_STATE_TEXT.partial}” have lines in the reading, and the list gives their number. Surface names are inferred
+    from the photo, and views may overlap. The list says when edges were not assessed or their coverage is unknown.
+    Where the photo matches the release’s SHA-256 and the surface has a face box, <strong>Zoom</strong> frames that surface.
+  </p>
+  <p>
+    The list records what the reader returned from each surface, not how much of the inscription that covers. A surface
+    marked “{SURFACE_STATE_TEXT.text}” can still lack columns or lines (see <a href="/guide/limitations/#omitted">Limitations:
+    omitted text</a>). Writing can also stand outside the listed surfaces. Load the photo and check the full image.
+  </p>
+  </>}
 
   <h2 id="checking">Checking a reading, step by step</h2>
   <ol>
     <li><strong>Confirm the object and photo.</strong> Check the tablet number, museum number and photo source. Load the photo and make sure no <strong>Photo changed at the source</strong> notice appears.</li>
-    <li><strong>Check the surfaces.</strong> Compare the surfaces read with the views on the photo. On some photos the reverse is shown on top and the names swap; on non-flat objects a blank side may have been read instead of the inscribed one.</li>
+    <li><strong>Check the surfaces.</strong> Compare the surfaces read with the views on the photo. On some photos the reverse is shown on top and the names swap; on non-flat objects a blank side may have been read instead of the inscribed one.{photos.coverageExample && <> Where the page has <a href="#photo-coverage">Photo coverage</a>, compare it with the views on the photo.</>}</li>
     <li><strong>Count the lines.</strong> Compare the number of lines on each surface with the photo. Look for <code>$</code> lines in the draft edition marking rows seen with nothing read.</li>
     <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. Select a word to light its signs on the photo and frame the line. In sign-only periods, check every sign.</li>
     <li><strong>Check numerals separately.</strong> Read each numeral on the photo. Do not take a total from the reading.</li>
@@ -216,8 +263,26 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <h2 id="search-coverage">Searching: readings and editions</h2>
   <p>Search covers two kinds of text, and covers them differently.</p>
   <ul>
-    <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}. Sign readings without calibrated chances are included at the default minimum probability and left out when you raise it.</li>
+    <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
     <li><strong>Text records</strong> from CDLI and eBL include records with notes alone. Only records with an indexed pair of adjacent signs can match a sign query. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
+  </ul>
+
+  <h3 id="search-default">What a search includes by default</h3>
+  <ul>
+    <li><strong>Both sources.</strong> <strong>Match source</strong> starts at photo readings and text records, with no catalogue filter.</li>
+    <li><strong>Every line of a reading.</strong> Lines below the line threshold are searched too. Their matches carry the note <strong>Below line threshold</strong>.</li>
+    <li><strong>Every sign.</strong> <strong>Minimum confidence</strong> starts at 0%, so signs without a calibrated chance match. Any minimum above 0% leaves them out; a sign search notes when that removed a match.</li>
+    <li><strong>One line at a time.</strong> Several sign sequences must stand in the same line. To find them anywhere in a text, set <strong>Sequences in the same</strong> to <em>text</em> under <strong>Search filters</strong>.</li>
+    <li><strong>Read tablets only.</strong> Withheld tablets have no reading and are not searched. The <a href="/release/#h-withheld">Release</a> page lists them.</li>
+  </ul>
+
+  <h3 id="search-all">Reaching all the text</h3>
+  <ul>
+    <li>Each result lists its first {HIT_PREVIEW} matching lines. Under a photo reading with more, <strong>All <em>n</em> matches and photo strips</strong> opens every matching line and its photo strips. A text record states how many more matches it has.</li>
+    <li><strong>Download results</strong> gives every match on every result page, one row per match. Its <code>line_included</code> column is 0 for a line below the threshold.</li>
+    <li>The whole reading, every line on every surface it covers, is on the tablet page. Follow the tablet number in the result.</li>
+    <li>Text records carry no text in this release. Follow the result to CDLI or eBL to read it.</li>
+    <li><strong>Compare one sign in photos</strong>, under Search filters, opens the sign concordance. It covers all photo readings and ignores the search filters.</li>
   </ul>
   <p>
     Where CDLI and eBL both hold a record of the same object, the index keeps them as one group and indexes the lines of

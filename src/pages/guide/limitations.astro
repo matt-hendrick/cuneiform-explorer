@@ -3,7 +3,7 @@ import GuidePage from "../../components/GuidePage.astro";
 import PeriodNumbers from "../../components/PeriodNumbers.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
-import { count } from "../../lib/format";
+import { count, pct } from "../../lib/format";
 import { coverageRows, evidencePeriods, evidenceRows, listOf, periodSummary, spelled } from "../../lib/guide";
 
 const { release } = await getSite();
@@ -14,6 +14,7 @@ const yes = (b: boolean) => (b ? "yes" : "no");
 const n = periods.length;
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
 const tested = periods.filter((p) => p.test);
+const untested = periods.filter((p) => !p.test).map((p) => p.period);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const has = evidencePeriods(info);
 // Validation evidence for the added periods (one training run of the evaluated reader), shown for the periods this
@@ -196,6 +197,34 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     <li>Sign positions on the photo are estimates. Some lines have none. One numeral cluster can be read as two signs at one position.</li>
   </ul>
 
+  <h2 id="omitted">Omitted text: columns and regions</h2>
+  <p>
+    A reading holds only the lines the reader returned. It can leave out whole columns, regions of a surface or whole
+    surfaces. The draft edition marks rows seen with no sign read and surfaces the model did not read (see{" "}
+    <a href="/guide/#missing">Guide: what confidence does not cover</a>). It marks no missed column or region. A tablet counted as read under{" "}
+    <a href="#coverage">Coverage</a> is a photo the reader returned lines from, not a tablet whose text is covered.
+  </p>
+  {has.has("ed3") && <p>
+    In Early Dynastic III, most lines missed on scored tablets were in readings with fewer lines than the published text,
+    almost all of them on objects with several columns.
+  </p>}
+  {tested.length > 0 && <>
+  <p>
+    How much text the readings recover is measured only on scored tablets, as sign recall: of the visible signs of the
+    published transliterations, the share the reader found. Signs in omitted lines and columns count as not found, as do
+    misread signs. Sign recall on the test tablets of release {info.release}:
+  </p>
+  <TableScroll label="Sign recall by period">
+    <table class="data">
+      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Test tablets</th><th scope="col" class="r">Sign recall</th></tr></thead>
+      <tbody>
+        {tested.map((p) => <tr><th scope="row"><a href={`#test-${p.key}`}>{p.period}</a></th><td class="r num">{count(p.test!.tablets)}</td><td class="r num">{pct(p.test!.sign_r)}</td></tr>)}
+      </tbody>
+    </table>
+  </TableScroll>
+  </>}
+  {untested.length > 0 && <p>{listOf(untested)} {untested.length === 1 ? "has" : "have"} no test figures, and so no measured recall, in this release.</p>}
+
   <h2 id="biases">Biases</h2>
   <ul>
     <li><strong>Which tablets were measured.</strong> Validation and test tablets have published transliterations. Of the {count(coverage.total.considered)} tablets considered for this release, {count(coverage.total.edited)} {coverage.total.edited === 1 ? "has" : "have"} a linked text record in the source snapshots (see <a href="#coverage">Coverage</a>). Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so unpublished tablets may read worse than the figures suggest.</li>
@@ -206,7 +235,11 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </ul>
 
   <h2 id="coverage">Coverage of this release</h2>
-  <p>Photographed tablets considered for reading, by period. A linked CDLI or eBL text record may contain only notes.</p>
+  <p>
+    Photographed tablets considered for reading, by period. <em>Read</em> counts photos the reader returned lines from;
+    it does not say how much of each inscription those lines cover (see <a href="#omitted">Omitted text</a>).{" "}
+    <em>Withheld</em> counts tablets listed without a reading. A linked CDLI or eBL text record may contain only notes.
+  </p>
   <TableScroll label="Coverage by period">
     <table class="data">
       <thead><tr><th scope="col">Period</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th><th scope="col" class="r">Withheld</th><th scope="col" class="r">With text record</th></tr></thead>
@@ -220,7 +253,8 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </TableScroll>
   <p>
     {coverage.rows.some((r) => r.sample) && "A period marked (sample) counts a sample of its candidates; the Release page describes it. "}The{" "}
-    <a href="/release/">Release</a> page gives the reasons for withholding.
+    <a href="/release/">Release</a> page gives the reasons for withholding and lists the tablets;{" "}
+    <a href="/guide/#photo-check">Guide: photo check</a> says how to look at their photos.
     Some candidates may be further records of objects already published under another number; such matches are flagged
     for checking, and a reading here is not a claim that a text is unpublished.
   </p>

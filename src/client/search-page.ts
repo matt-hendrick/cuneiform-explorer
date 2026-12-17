@@ -11,12 +11,11 @@ import { lineReference, signReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import { search, hitLines, resultNames, type Hit, type Request, type Result, type Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
-import { FACETS, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
+import { FACETS, HIT_PREVIEW, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
 import { parseShard } from "../lib/release/shards";
 
 const PAGE = 50;
 const FIRST = 10;
-const HIT_PREVIEW = 3;
 const FACT_KINDS = ["year", "month", "commodity"];
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
