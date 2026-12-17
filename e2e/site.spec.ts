@@ -203,7 +203,10 @@ test("number search links indexed editions to their sources", async ({ page }) =
     ["BM.1", "eBL", "https://ebl.invalid/BM.1"],
   ] as const) {
     await page.goto(`/search/?mode=ids&q=${id}&texts=editions`);
-    const result = page.locator("[data-results] > li").filter({ hasText: `${source} edition` });
+    // The result's source line names the record's origin first ("CDLI text record, Old Babylonian, ...").
+    const result = page.locator("[data-results] > li").filter({ hasText: `${source} text record` });
+    await expect(result).toHaveCount(1);
+    await expect(result.locator("p > span.text-muted")).toHaveText(new RegExp(`^${source} text record(, |$)`));
     await expect(result.getByRole("link", { name: id, exact: true })).toHaveAttribute("href", url);
   }
 });
