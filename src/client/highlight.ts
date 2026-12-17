@@ -125,7 +125,7 @@ function mobilePassage(line: string, href: string): void {
   place.querySelector<HTMLAnchorElement>("[data-current-cite]")!.href = href;
   place.querySelector<HTMLButtonElement>("[data-show-source]")!.onclick = () => {
     const photo = document.querySelector<HTMLElement>("[data-photo]")!;
-    // Registered lines with an active strip already have a Show text control.
+    // Registered lines with an active strip already have a Go to line control.
     back.hidden = photo.querySelector<HTMLButtonElement>("[data-to-text]")?.hidden === false;
     photo.tabIndex = -1;
     photo.focus({ preventScroll: true });

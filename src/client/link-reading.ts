@@ -117,12 +117,18 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     toText.hidden = false;
     function showText() {
       target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: "nearest" });
       select(Number(row.dataset.line), signs, hit);
     }
-    toText.onclick = showText;
-    if (source === "mark") showText();
-    else if (source === "text" && window.innerWidth < 1024) {
+    toText.onclick = () => {
+      showText();
+      // A short label may already be visible while its reading is clipped.
+      const destination = row.offsetHeight > window.innerHeight * 0.8 ? target : row;
+      destination.scrollIntoView({ block: "center" });
+    };
+    if (source === "mark") {
+      showText();
+      target.scrollIntoView({ block: "nearest" });
+    } else if (source === "text" && window.innerWidth < 1024) {
       fig.querySelector<HTMLElement>(".stage")!.focus({ preventScroll: true });
       fig.scrollIntoView({ block: "start" });
     }

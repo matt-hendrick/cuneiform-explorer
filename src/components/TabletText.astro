@@ -115,6 +115,10 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
     box-shadow: -3px 0 var(--color-link);
     background: var(--color-shade);
   }
+  .tablet-text .line[data-selected]:focus-within {
+    outline: 2px solid var(--color-link);
+    outline-offset: 1px;
+  }
   .tablet-text .line[data-linked] .tok { cursor: pointer; }
   .tablet-text .toks {
     display: flex;
