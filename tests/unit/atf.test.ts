@@ -21,6 +21,17 @@ test("edits address original file rows and preserve uncertainty, damage and rest
   expect(record.changes).toEqual([{ originalRow: 9, section: "reverse, column 2", label: "1", original: "1(disz) {d}utu", revised: changed }]);
 });
 
+test("an envelope's faces and columns are labelled as the envelope's, not the tablet's", () => {
+  const atf = "&P100001 = P100001\n@tablet\n@obverse\n1. a\n@reverse\n@column 1\n1. b\n@envelope\n@obverse\n1. c\n@reverse\n@column 2\n1. d\n@left\n1. e\n@tablet\n@reverse\n1. f";
+  const parsed = parseEdition(atf, source.tablet, 6);
+  expect(parsed.readings.map((r) => r.section)).toEqual([
+    "obverse", "reverse, column 1", "envelope, obverse", "envelope, reverse, column 2", "envelope, left", "reverse",
+  ]);
+  const { record } = reviseEdition(parsed, source, new Map([[12, "x"]]));
+  expect(record.changes[0]).toMatchObject({ originalRow: 13, section: "envelope, reverse, column 2", label: "1" });
+  expect(parseEdition("&P100001 = P100001\n@tablet\n1. a", source.tablet, 1).readings[0]!.section).toBe("tablet");
+});
+
 test("rejects structural drift and unsupported edits, keeping legacy readings intact", () => {
   expect(() => parseEdition(original, "P999999", 2)).toThrow("identifier");
   expect(() => parseEdition(original, source.tablet, 3)).toThrow("Expected 3");

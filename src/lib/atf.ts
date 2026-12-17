@@ -16,30 +16,34 @@ export interface Reading {
   original: string;
 }
 
+// ATF object directives; every other non-column directive names a face or surface.
+const OBJECT = /^(tablet|envelope|prism|bulla|object\b|fragment\b)/;
+
 export function parseEdition(text: string, id: string, expected: number) {
   const rows = text.split(/(?<=\n)/);
   const header = rows[0]?.replace(/^\uFEFF/, "").split(/\s/)[0];
   if (header !== `&${id}`) throw new Error("The ATF tablet identifier differs from the release.");
   const readings: Reading[] = [];
-  let section = "";
+  // An object directive (@tablet, @envelope, ...) stays active across the face
+  // directives that follow it, so an envelope's reverse is not labelled as the
+  // tablet's. The tablet itself is left out of labels once a face is named.
+  let object = "";
+  let face = "";
   let column = "";
   rows.forEach((raw, row) => {
     const line = raw.replace(/\r?\n$/, "");
     if (!row || !line.trim() || /^[#$]/.test(line)) return;
     if (line.startsWith("@")) {
-      if (line.startsWith("@column ")) column = line.slice(1);
-      else {
-        section = line.slice(1);
-        column = "";
-      }
+      const directive = line.slice(1).trim();
+      if (directive.startsWith("column ")) column = directive;
+      else if (OBJECT.test(directive)) [object, face, column] = [directive, "", ""];
+      else [face, column] = [directive, ""];
       return;
     }
     const match = /^((\d+'*)\.[ \t]+)(.+)$/.exec(line);
-    if (!match || !section) throw new Error(`Unsupported ATF structure at row ${row + 1}.`);
-    readings.push({
-      row, section: [section, column].filter(Boolean).join(", "), label: match[2]!,
-      prefix: match[1]!, original: match[3]!,
-    });
+    if (!match || !(object || face)) throw new Error(`Unsupported ATF structure at row ${row + 1}.`);
+    const section = [object === "tablet" && face ? "" : object, face, column].filter(Boolean).join(", ");
+    readings.push({ row, section, label: match[2]!, prefix: match[1]!, original: match[3]! });
   });
   if (readings.length !== expected) throw new Error(`Expected ${expected} readings, found ${readings.length}.`);
   return { rows, readings };
