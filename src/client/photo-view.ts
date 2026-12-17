@@ -74,13 +74,12 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
     else render(scale / 1.6, center());
   };
   fig.querySelector<HTMLButtonElement>("[data-fit]")!.onclick = full;
-  function focusFace(box: Region) {
+  function fitFace(box: Region) {
     full();
     face = box;
     render(Math.min(stage.clientWidth / box.width, stage.clientHeight / box.height) * 0.96, box);
-    stage.focus({ preventScroll: true });
   }
-  window.addEventListener("resize", () => face ? focusFace(face) : inStrip ? focusLine() : full());
+  window.addEventListener("resize", () => face ? fitFace(face) : inStrip ? focusLine() : full());
   full();
 
   // Touch and keyboard panning are native. Capture a mouse only after movement
@@ -108,7 +107,10 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
   return {
     plane,
     full,
-    focusFace,
+    focusFace(box: Region) {
+      fitFace(box);
+      stage.focus({ preventScroll: true });
+    },
     select(line: Region, focus: boolean) {
       region = line;
       if (focus) focusLine();
