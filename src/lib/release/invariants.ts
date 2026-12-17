@@ -3,6 +3,7 @@
 import type { Release } from "./read";
 import type { LineRow } from "./types";
 import { ReleaseError } from "./validate";
+import { EDGE_CANDIDATE } from "../photo-coverage";
 
 class Problems {
   list: string[] = [];
@@ -105,6 +106,10 @@ function checkCoverage(r: Release, p: Problems): void {
     const remaining = counts.get(t.tid) ?? new Map<string, number>();
     const seen = new Set<string>();
     for (const { surface, lines, state } of t.surface_coverage.surfaces) {
+      if (surface === EDGE_CANDIDATE) {
+        p.add(state === "skipped" && lines === 0, () => `tablets: ${t.id} an edge candidate region that is not skipped with no lines`);
+        continue;
+      }
       const read = state === "text" || state === "partial";
       p.add(!seen.has(surface) && !!surface.trim() && read === (lines > 0)
         && lines === (remaining.get(surface) ?? 0), () => `tablets: ${t.id} invalid surface coverage for ${surface}`);

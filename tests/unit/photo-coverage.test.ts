@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { coverageCue, UNASSIGNED_REGION, zoomable } from "../../src/lib/photo-coverage";
+import { coverageCue, coverageEntry, EDGE_CANDIDATE } from "../../src/lib/photo-coverage";
 
 type State = "text" | "empty" | "skipped" | "unavailable" | "catalogue" | "partial";
 const of = (...states: State[]) => ({ edges: "recorded" as const, surfaces: states.map((state, i) => ({ surface: `s${i}`, state, lines: 0 })) });
@@ -13,11 +13,10 @@ test("the Photo coverage cue shows only for a view recorded as not read or partl
   expect(coverageCue(undefined)).toBeNull();
 });
 
-test("an unassigned photo region counts as a view not read and has no Zoom", () => {
-  const unassigned = { edges: "recorded" as const, surfaces: [
-    { surface: "obverse", state: "text" as const, lines: 2 }, { surface: UNASSIGNED_REGION, state: "skipped" as const, lines: 0 },
-  ] };
-  expect(coverageCue(unassigned)).toBe("Some views not read");
-  expect(zoomable(UNASSIGNED_REGION)).toBe(false);
-  expect(zoomable("obverse")).toBe(true);
+test("an edge candidate region reads as another area of the photo, counts as not read and has no Zoom", () => {
+  const edge = { surface: EDGE_CANDIDATE, state: "skipped" as const, lines: 0 };
+  expect(coverageCue({ edges: "recorded", surfaces: [{ surface: "obverse", state: "text", lines: 2 }, edge] })).toBe("Some views not read");
+  expect(coverageEntry(edge)).toEqual({ heading: "Another area of the photo", detail: "Skipped as an edge. It may overlap a view above.", zoom: false });
+  expect(coverageEntry({ surface: "obverse", state: "text", lines: 2 })).toEqual({ heading: "Obverse", detail: "Read \u00b7 2 lines", zoom: true });
+  expect(coverageEntry({ surface: "left", state: "empty", lines: 0 })).toEqual({ heading: "Left", detail: "Checked, no lines found", zoom: true });
 });

@@ -4,7 +4,7 @@ import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
 import { CONFIDENCE_CLASSES, type ConfidenceClass } from "../../lib/confidence";
 import { evidencePeriods, listOf, periodSummary, photoGuide } from "../../lib/guide";
-import { SURFACE_STATE_TEXT, UNASSIGNED_REGION } from "../../lib/photo-coverage";
+import { SURFACE_STATE_TEXT } from "../../lib/photo-coverage";
 import { HIT_PREVIEW } from "../../lib/search/data";
 
 const site = await getSite();
@@ -204,7 +204,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <a href={`/tablets/${photos.coverageExample}/`}>{photos.coverageExample}</a>). It names each surface the reader
     considered and gives one of {listOf(states)}. Only surfaces marked “{SURFACE_STATE_TEXT.text}” or
     “{SURFACE_STATE_TEXT.partial}” have lines in the reading, and the list gives their number. Surface names are inferred
-    from the photo, and views may overlap. The list says when edges were not assessed or their coverage is unknown. An entry headed “{UNASSIGNED_REGION}” is a part of the photo not assigned to any surface; it is marked “{SURFACE_STATE_TEXT.skipped}” and has no Zoom. When a surface is “{SURFACE_STATE_TEXT.skipped}” or “{SURFACE_STATE_TEXT.partial}”, the folded list’s title says so; such a surface may or may not hold writing.
+    from the photo, and views may overlap. The list says when edges were not assessed or their coverage is unknown. An entry headed “Another area of the photo” is part of the photo skipped as an edge; it may overlap a surface listed above and has no Zoom. When a surface is “{SURFACE_STATE_TEXT.skipped}” or “{SURFACE_STATE_TEXT.partial}”, the folded list’s title says so; such a surface may or may not hold writing.
     Where the photo matches the release’s SHA-256, the reading is tied to the photo and the release has one face box for
     the surface, <strong>Zoom</strong> frames that surface. A photo marked <strong>Reference photo only</strong> has no Zoom.
   </p>

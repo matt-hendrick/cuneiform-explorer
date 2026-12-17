@@ -15,11 +15,18 @@ export const SURFACE_STATE_TEXT: Record<SurfaceState, string> = {
   catalogue: "Catalogue mention only",
 };
 
-/** The heading of a photo region the reader assigned to no surface: listed as skipped, with no face box to zoom to. */
-export const UNASSIGNED_REGION = "Unassigned photo region";
+/** The release's name for an area of the photo set aside as an edge: always skipped, with no lines and no face box.
+ * It is the one surface name that may repeat in a tablet's coverage. */
+export const EDGE_CANDIDATE = "Candidate region in edge selection";
 
-/** Whether a coverage entry can have a Zoom: only a named surface, which may have a face box. */
-export const zoomable = (surface: string): boolean => surface !== UNASSIGNED_REGION;
+/** How the Photo coverage list shows an entry: its heading, what the reader did, and whether it can have a Zoom. */
+export function coverageEntry({ surface, state, lines }: NonNullable<TabletRow["surface_coverage"]>["surfaces"][number]) {
+  if (surface === EDGE_CANDIDATE) {
+    return { heading: "Another area of the photo", detail: "Skipped as an edge. It may overlap a view above.", zoom: false };
+  }
+  const count = lines > 0 ? ` \u00b7 ${lines} ${lines === 1 ? "line" : "lines"}` : "";
+  return { heading: surface.charAt(0).toUpperCase() + surface.slice(1), detail: SURFACE_STATE_TEXT[state] + count, zoom: true };
+}
 
 /** The cue on the folded Photo coverage list where the release records a view not read or only partly read; null
  * otherwise. It says what the reader did, not whether the view has writing. */

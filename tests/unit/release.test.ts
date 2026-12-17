@@ -84,14 +84,14 @@ describe("readRelease", () => {
     expect(line.points !== null).toBe(version !== 3);
   });
 
-  test("reads an unassigned photo region as a skipped coverage entry", async () => {
+  test("reads edge candidate regions, repeated, as skipped coverage entries", async () => {
+    const edge = { surface: "Candidate region in edge selection", state: "skipped", lines: 0 };
     const site = buildSite(await readRelease(await fresh((p) => {
       p.tables["tablets.parquet"][0]!.surface_coverage = { edges: "recorded", surfaces: [
-        { surface: "obverse", state: "text", lines: 2 }, { surface: "reverse", state: "text", lines: 1 },
-        { surface: "Unassigned photo region", state: "skipped", lines: 0 },
+        { surface: "obverse", state: "text", lines: 2 }, { surface: "reverse", state: "text", lines: 1 }, edge, edge,
       ] };
     })));
-    expect(site.tablets.get("P100001")!.row.surface_coverage!.surfaces.at(-1)).toEqual({ surface: "Unassigned photo region", state: "skipped", lines: 0 });
+    expect(site.tablets.get("P100001")!.row.surface_coverage!.surfaces.slice(2)).toEqual([edge, edge]);
   });
 
   test.each<[string, (p: Parts) => void, RegExp]>([
@@ -100,6 +100,11 @@ describe("readRelease", () => {
         edges: "unknown", surfaces: [{ surface: "obverse", lines: 0, state: "empty" }],
       };
     }, /invalid surface coverage/],
+    ["an edge candidate region that was read", (p) => {
+      p.tables["tablets.parquet"][1]!.surface_coverage = {
+        edges: "recorded", surfaces: [{ surface: "obverse", lines: 2, state: "text" }, { surface: "Candidate region in edge selection", lines: 0, state: "text" }],
+      };
+    }, /edge candidate region that is not skipped/],
     ["withheld positions with coordinates", (p) => (p.tables["tablets.parquet"][0]!.positions_withheld = "Unknown photo."), /coordinates despite withheld positions/],
     ["withheld positions with faces", (p) => (p.tables["tablets.parquet"][1]!.faces = [{ surface: "obverse", x: 0, y: 0, w: 30, h: 40 }]), /face regions despite withheld positions/],
     ["a blank positions reason", (p) => (p.tables["tablets.parquet"][1]!.positions_withheld = " "), /blank positions_withheld/],
