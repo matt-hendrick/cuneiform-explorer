@@ -149,7 +149,7 @@ size draws face boxes and, for calibrated lines, estimated sign positions and tr
 
 Choose an underlined line number or a word to frame the line with neighbouring clay. Arrow keys move between
 words or linked lines. Enter or Space selects the focused item. Shift with Left or Right cycles through signs within a linked word. Choose a sign or dot for one sign, or a trace
-for the full line. The up and down buttons move through linked lines in text order across surfaces. Show text returns to the selection. The line strip and full view use the same source image
+for the full line. The up and down buttons move through linked lines in text order across surfaces. Go to line focuses the selected reading and centers it in the text. The line strip and full view use the same source image
 and overlay, in photo orientation. Use + and − to zoom, then drag, swipe or use the arrow keys on the photo
 to pan. Full photo resets the view. Only lines with calibrated positions on a photo that passes the source
 check have these links. Dots are estimates, and a size check alone cannot establish photo identity.

@@ -135,7 +135,12 @@ for (const width of [375, 1366]) {
     await page.locator("#line-1 .tok").first().hover();
     await expect(cite).toHaveAttribute("href", /&from=0&to=0$/);
     await expect(fig.locator("[data-selection]")).toContainText("MU UŠ SA KI");
-    await fig.getByRole("button", { name: "Show text" }).press("Enter");
+    const goToLine = fig.getByRole("button", { name: "Go to line" });
+    if (width < 1024) await goToLine.press("Enter");
+    else await goToLine.click();
+    await expect(label).toBeFocused();
+    await expect(line).toBeInViewport({ ratio: 0.99 });
+    await expect(line).toHaveCSS("outline-style", "solid");
     await expect(label).toBeFocused();
     await label.press("Enter");
     await expect(fig.locator(".dot.lit")).toHaveCount(4);
