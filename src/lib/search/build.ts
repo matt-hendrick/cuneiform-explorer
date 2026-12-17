@@ -1,10 +1,11 @@
 // Writes the search page's files from a checked release (served by src/pages/data/search/*).
+import type { Shard } from "../release/shards";
 import type { Release } from "../release/read";
 import { indexedEdition } from "../release/edition";
 import { ReleaseError } from "../release/validate";
 import { normaliseId, normaliseReading } from "./query";
 import {
-  FACETS, ID_SHARDS, KIND, addEditedPair, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
+  FACETS, ID_SHARDS, KIND, addEditedPair, editedRange, type PairCheck, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
   type Catalog, type DraftChunk, type EditedLinesChunk, type FactsIndex, type IdShard, type Kind, type Names,
   type NamesChunk, type WordShard,
 } from "./data";
@@ -166,4 +167,24 @@ export function signNames(r: Release): string[] {
   for (const shard of r.shards[2]!.values()) for (const g of Object.keys(shard.head.grams)) g.split(" ").forEach((s) => names.add(s));
   for (const l of r.tables["lines.parquet"]) l.signs.forEach((s) => names.add(s));
   return [...names].sort();
+}
+
+/** Materialize one shard at a time. Posting order is part of the contract. */
+export function buildPairChecks(shard: Shard, drafts: Map<number, DraftChunk>, edited: Map<number, EditedLinesChunk>) {
+  const checks = new Array<PairCheck>(shard.head.postings);
+  for (const [gram, [offset]] of Object.entries(shard.head.grams)) {
+    for (const [i, { tid, line, pos }] of shard.postings(gram).entries()) {
+      const draft = drafts.get(draftChunkOf(tid))?.[tid];
+      if (draft) {
+        const row = draft.lines.find((d) => d.line === line);
+        if (!row) throw new ReleaseError(`Missing draft line at ${tid}:${line}`);
+        checks[offset + i] = [row.signs.length, row.p && Math.min(row.p[pos]!, row.p[pos + 1]!)];
+      } else {
+        const row = edited.get(editedChunkOf(tid))?.[tid]?.[line];
+        if (!row) throw new ReleaseError(`Missing edited line at ${tid}:${line}`);
+        checks[offset + i] = editedRange(row, pos);
+      }
+    }
+  }
+  return checks;
 }

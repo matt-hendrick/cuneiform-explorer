@@ -138,3 +138,21 @@ export type WordShard = Record<string, [number, number, number, number, number][
 
 /** facts.json: per fact kind, per value (sign names joined by spaces), the tids of drafts with that fact. */
 export type FactsIndex = Record<string, Record<string, number[]>>;
+
+/** One entry per posting in the matching pair shard. A draft has a line
+ * length and the exact minimum probability of the two named signs. For an
+ * edition, store how many adjacent pairs precede and follow this pair,
+ * stopping at damage. Each distance fits a posting's 16-bit position. */
+export type PairCheck = [number, number | null] | number;
+export interface CheckShard {
+  manifest: string;
+  pairs: string;
+  checks: PairCheck[];
+}
+
+export function editedRange(line: EditedLine, pos: number): number {
+  let first = pos, last = pos;
+  while (coversEditedSpan(line, first - 1, 2)) first--;
+  while (coversEditedSpan(line, last + 1, 2)) last++;
+  return (pos - first) * 65536 + (last - pos);
+}

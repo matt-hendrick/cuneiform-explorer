@@ -84,7 +84,7 @@ const tablet = (over: Record<string, unknown>) => ({
 });
 
 /** The edited texts' signs: the release carries only their n-grams, so the fixture keeps them here. */
-const EDITED_SIGNS: Record<number, string[][]> = {
+export const EDITED_SIGNS: Record<number, string[][]> = {
   3: [["MU", "USZ", "SA", "DU"]],
   4: [["KI", "MU", "USZ", "SA"]],
   5: [["MU", "USZ", "SA"], ["LU", "SZE", "GUR"]],

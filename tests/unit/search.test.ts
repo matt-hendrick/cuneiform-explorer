@@ -5,14 +5,14 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { encodeShard, parseShard, type Posting } from "../../src/lib/release/shards";
 import { readRelease, type Release } from "../../src/lib/release/read";
 import {
-  buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
+  buildCatalog, buildDraftChunks, buildPairChecks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
   signNames,
 } from "../../src/lib/search/build";
 import { exportResults, record } from "../../src/lib/search/export";
 import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
 import { SignKeys } from "../../src/lib/search/query";
 import { readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
-import { makeRelease } from "../fixture";
+import { EDITED_SIGNS, makeRelease } from "../fixture";
 
 let release: Release;
 let source: Source;
@@ -31,6 +31,7 @@ beforeAll(async () => {
   };
   source = {
     shard: (n, hh) => Promise.resolve(must(r.shards[n]!.get(hh), `shard ${n}/${hh}`)),
+    checks: (hh) => Promise.resolve(buildPairChecks(r.shards[2]!.get(hh)!, drafts, edited)),
     drafts: (c) => Promise.resolve(must(drafts.get(c), `drafts ${c}`)),
     editedLines: (c) => Promise.resolve(must(edited.get(c), `edited ${c}`)),
     words: (s) => Promise.resolve(words.get(s) ?? {}),
@@ -76,6 +77,37 @@ describe("search", () => {
     }
   });
 
+  test("pair checks agree with scanning whole lines at and around confidence boundaries", async () => {
+    const mixed = structuredClone(release.tables["lines.parquet"]);
+    for (const l of mixed) if (l.tid === 1) l.sign_p = null;
+    const drafts = buildDraftChunks({ ...release, tables: { ...release.tables, "lines.parquet": mixed } });
+    const edited = buildEditedChunks(release);
+    const noLines = (): never => { throw new Error("Pair verification fetched full lines"); };
+    const index = { ...source, drafts: noLines, editedLines: noLines,
+      checks: (hh: string) => Promise.resolve(buildPairChecks(release.shards[2]!.get(hh)!, drafts, edited)) };
+    const lines = [
+      ...mixed.map((l) => ({ tid: l.tid, line: l.line, signs: l.signs, p: l.sign_p })),
+      ...Object.entries(EDITED_SIGNS).flatMap(([id, rows]) =>
+        rows.map((signs, line) => ({ tid: Number(id), line, signs, p: undefined }))),
+    ];
+    for (const text of ["MU USZ", "* MU USZ", "MU USZ *", "* USZ SA *", "MU USZ * *"]) {
+      for (const floor of [0, 0.72, 0.85, 0.92, 0.920000001]) {
+        const terms = text.split(" ");
+        const expected = lines.flatMap(({ tid, line, signs, p }) => signs.flatMap((_, start) => {
+          const matches = start + terms.length <= signs.length && terms.every((term, i) =>
+            term === "*" || (signs[start + i] === term && (!floor || p === undefined || (p && p[start + i]! >= floor))));
+          return matches ? [[tid, line, start, terms.length]] : [];
+        }));
+        const out = await search(req({ text, floor }), keys, index);
+        if (!out.ok) throw new Error(out.error);
+        expect(out.results.flatMap((r) => r.hits.map((h) => [r.tid, h.line, h.start, h.length]))).toEqual(expected);
+        expect(out.notes.length > 0).toBe(text === "MU USZ" && floor > 0 || text === "MU USZ *" && floor > 0);
+      }
+    }
+    await expect(search(req({ text: "MU USZ *" }), keys, { ...index, checks: () => Promise.resolve([]) }))
+      .rejects.toThrow("Missing pair check");
+  });
+
   test("the confidence floor applies to every matched drafted sign", async () => {
     expect(await tids({ text: "mu usz sa", floor: 0.65 })).toEqual([0, 3, 4, 5]);
   });
@@ -105,6 +137,7 @@ describe("search", () => {
     async function starts(text: string) {
       const result = await search(req({ text }), keys, {
         ...source, shard: () => Promise.resolve(shard),
+        checks: () => Promise.resolve(buildPairChecks(shard, new Map(), chunks)),
         editedLines: (c) => {
           if (!text.includes("*")) throw new Error("Exact search fetched line coverage");
           return Promise.resolve(chunks.get(c)!);
@@ -132,6 +165,8 @@ describe("search", () => {
     const out = await search(req({ text: "mu usz * ki" }), keys, source);
     expect(out.ok && out.results.map((r) => r.tid)).toEqual([0]);
     expect(out.ok && out.notes[0]).toMatch(/edited texts are left out/);
+    expect(await tids({ text: "mu usz * ki", floor: 0.7 })).toEqual([0]);
+    expect(await tids({ text: "mu usz * ki", floor: 0.71 })).toEqual([]);
     expect(await tids({ text: "usz sa ki" })).toEqual([0]);
   });
 

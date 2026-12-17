@@ -269,8 +269,13 @@ The search runs in the browser over static files; nothing runs on a server.
 Sign queries: sign names in a row (`MU UŠ SA` or `MU USZ SA`; case does not matter), `*` for one visible sign,
 commas between sequences that must share a line or a text. Each sequence needs two named signs in a row, because
 the index holds pairs and triples; a lone sign between wildcards is checked on the read tablets only, and the page
-says so. Candidates come from the shards; with a wildcard or a "lowest chance right" floor, read tablets are then
-checked sign by sign against the query and the floor, edited texts by the alignment of their postings.
+says so. Candidates come from the shards. For a pair with surrounding wildcards or a confidence floor,
+search checks a companion file under `data/search/checks`. The build derives one entry per posting
+from the checked release. For a reading it records line length and the lower of the two named signs'
+probabilities, preserving missing values. For an edition it records the visible run on both sides.
+The file must match the page's release manifest and the exact pair shard by SHA-256.
+For longer sequences with a wildcard or a floor, search checks the candidate lines directly.
+Only named signs have to meet the floor. Editions have no confidence filter.
 For an edited wildcard match, every adjacent pair across the entire span must occur in the pair index.
 This covers leading, trailing and interior wildcards without crossing gaps. An edition's index slots
 include gaps, so the visible sign count cannot supply the last slot. Word queries match consecutive word

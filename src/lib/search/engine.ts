@@ -2,8 +2,9 @@
 // from the site; the tests read the fixture), so a query reads only the shards and chunks it needs.
 //
 // Sign sequences: the pair and triple shards give the places where every run of two or more named signs of a
-// sequence stands at the right offsets. On drafts, a candidate of a sequence with a `*` or under a confidence floor is
-// then checked against the drafted line itself: each named sign, each `*` (one sign, inside the line) and the floor. Edited texts carry no text in the
+// sequence stands at the right offsets. A named pair with optional surrounding wildcards can be checked
+// from the corresponding pair shard and its compact span and confidence data. For other queries on drafts,
+// check wildcards and confidence floors against the drafted line itself. Edited texts carry no text in the
 // release, only their n-gram postings and line metadata. Wildcards must stay within one contiguous
 // run of visible signs. A named sign standing alone between wildcards cannot be checked on an edited text, so such a
 // query searches the drafts only, and the outcome says so.
@@ -11,12 +12,13 @@ import { parseSignQuery, parseWordQuery, runs, normaliseId, type SignKeys, type 
 import {
   coversEditedSpan, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
   type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard,
-  type Names, type NamesChunk, type WordShard,
+  type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
 import { shardOf, type Shard } from "../release/shards";
 
 export interface Source {
   shard(n: 2 | 3, hh: string): Promise<Shard>;
+  checks(hh: string): Promise<PairCheck[]>;
   drafts(chunk: number): Promise<DraftChunk>;
   editedLines(chunk: number): Promise<EditedLinesChunk>;
   words(shard: string): Promise<WordShard>;
@@ -65,6 +67,7 @@ interface Place {
   tid: number;
   line: number;
   start: number;
+  posting: number;
 }
 
 const placeKey = (p: Place): string => `${p.tid}:${p.line}:${p.start}`;
@@ -77,6 +80,7 @@ class Loader {
     return this.cache.get(key) as Promise<T>;
   }
   shard = (n: 2 | 3, hh: string) => this.memo(`s${n}/${hh}`, () => this.source.shard(n, hh));
+  checks = (hh: string) => this.memo(`c${hh}`, () => this.source.checks(hh));
   drafts = (c: number) => this.memo(`d${c}`, () => this.source.drafts(c));
   edited = (c: number) => this.memo(`e${c}`, () => this.source.editedLines(c));
   words = (s: string) => this.memo(`w${s}`, () => this.source.words(s));
@@ -97,8 +101,8 @@ async function candidates(seq: Sequence, load: Loader): Promise<Place[]> {
       const gram = run.names.slice(k, k + n).join(" ");
       const shard = await load.shard(n, await shardOf(gram));
       const found = new Map<string, Place>();
-      for (const p of shard.postings(gram)) {
-        const place = { tid: p.tid, line: p.line, start: p.pos - run.offset - k };
+      for (const [index, p] of shard.postings(gram).entries()) {
+        const place = { tid: p.tid, line: p.line, start: p.pos - run.offset - k, posting: shard.head.grams[gram]![0] + index };
         if (place.start >= 0 && (places === null || places.has(placeKey(place)))) found.set(placeKey(place), place);
       }
       places = found;
@@ -111,11 +115,6 @@ async function candidates(seq: Sequence, load: Loader): Promise<Place[]> {
 function draftMatches(seq: Sequence, line: DraftLine, start: number, floor: number): boolean {
   if (start + seq.terms.length > line.signs.length || (floor > 0 && line.p === null)) return false;
   return seq.terms.every((t, i) => t.kind === "any" || (line.signs[start + i] === t.name && (floor === 0 || (line.p !== null && line.p[start + i]! >= floor))));
-}
-
-async function draftKeeps(seq: Sequence, place: Place, floor: number, load: Loader): Promise<boolean> {
-  const line = await load.draftLine(place.tid, place.line);
-  return line !== undefined && draftMatches(seq, line, place.start, floor);
 }
 
 async function editedKeeps(length: number, place: Place, load: Loader): Promise<boolean> {
@@ -138,6 +137,20 @@ async function checked<T>(items: T[], matches: (item: T) => Promise<boolean>): P
   return (await Promise.all(ranges)).flat();
 }
 
+function pairMatches(check: PairCheck | undefined, p: Place, draft: boolean, before: number, after: number, floor: number) {
+  if (Array.isArray(check) && draft) {
+    const [length, min] = check;
+    if (!Number.isInteger(length) || (min !== null && !(min >= 0 && min <= 1))) {
+      throw new Error(`Invalid pair check for ${p.tid}:${p.line}`);
+    }
+    if (p.start + before + 2 + after > length) return false;
+    if (floor === 0) return true;
+    return min === null ? "uncalibrated" : min >= floor;
+  }
+  if (typeof check !== "number" || draft) throw new Error(`Missing pair check for ${p.tid}:${p.line}`);
+  return (check >>> 16) >= before && (check & 65535) >= after;
+}
+
 async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
   isDraft: (tid: number) => boolean, notes: string[]) {
   const lonely = seqs.some((s) => runs(s.terms).some((r) => r.names.length === 1));
@@ -145,6 +158,7 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
     notes.push("A lone sign between wildcards can be checked only on tablets read here; edited texts are left out.");
   }
   const per: Place[][] = [];
+  let unavailable = false;
   for (const seq of seqs) {
     per.push((await candidates(seq, load)).filter(({ tid }) => keep(tid) && (!lonely || isDraft(tid))));
   }
@@ -160,10 +174,31 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
   for (const [i, seq] of seqs.entries()) {
     const exact = seq.terms.every((t) => t.kind !== "any");
     if (exact && req.floor === 0) continue;
-    per[i] = await checked(per[i]!, async (place) => isDraft(place.tid)
-      ? draftKeeps(seq, place, req.floor, load)
-      : exact || editedKeeps(seq.terms.length, place, load));
+    // A single named pair covers all the confidence checks. Wildcards
+    // next to it need only the edges of the same visible run.
+    const named = runs(seq.terms);
+    if (named.length === 1 && named[0]!.names.length === 2 && per[i]!.length &&
+        (!exact || per[i]!.some((p) => isDraft(p.tid)))) {
+      const { names, offset } = named[0]!;
+      const hh = await shardOf(names.join(" "));
+      const checks = await load.checks(hh);
+      const after = seq.terms.length - offset - 2;
+      per[i] = per[i]!.filter((p) => {
+        const keep = pairMatches(checks[p.posting], p, isDraft(p.tid), offset, after, req.floor);
+        if (keep === "uncalibrated") unavailable = true;
+        return keep === true;
+      });
+      continue;
+    }
+    per[i] = await checked(per[i]!, async (place) => {
+      if (!isDraft(place.tid)) return exact || editedKeeps(seq.terms.length, place, load);
+      const line = await load.draftLine(place.tid, place.line);
+      if (!line) throw new Error(`Missing draft line at ${place.tid}:${place.line}`);
+      if (req.floor > 0 && line.p === null && draftMatches(seq, line, place.start, 0)) unavailable = true;
+      return draftMatches(seq, line, place.start, req.floor);
+    });
   }
+  if (unavailable) notes.push("The confidence filter excluded candidate sequences without calibrated sign probabilities.");
   intersect();
   const hits = new Map<number, Hit[]>();
   per.forEach((ps, i) => {
@@ -271,14 +306,23 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   return { ok: true, results, notes };
 }
 
+// Each result needs at most one chunk per kind. Bound parallel fetches
+// even when a page has a hit in a different chunk for every row.
+async function prefetch(chunks: Set<number>, fetch: (chunk: number) => Promise<unknown>) {
+  const remaining = chunks.values();
+  async function worker() {
+    for (const c of remaining) await fetch(c);
+  }
+  await Promise.all(Array.from({ length: Math.min(chunks.size, 4) }, worker));
+}
+
 /** The names and links of RESULTS, by tid. */
 export async function resultNames(results: Result[], source: Source): Promise<Map<number, Names>> {
-  const chunks = new Map<number, Promise<NamesChunk>>();
-  for (const r of results) if (!chunks.has(nameChunkOf(r.tid))) chunks.set(nameChunkOf(r.tid), source.names(nameChunkOf(r.tid)));
-  await Promise.all(chunks.values());
+  const chunks = new Map<number, NamesChunk>();
+  await prefetch(new Set(results.map((r) => nameChunkOf(r.tid))), async (c) => chunks.set(c, await source.names(c)));
   const out = new Map<number, Names>();
   for (const r of results) {
-    const row = (await chunks.get(nameChunkOf(r.tid))!)[String(r.tid)];
+    const row = chunks.get(nameChunkOf(r.tid))![String(r.tid)];
     if (row === undefined) throw new Error(`names chunk ${nameChunkOf(r.tid)} lacks text ${r.tid}`);
     const [id, designation, museum, cdliId, url, photo] = row;
     out.set(r.tid, { id, designation, museum, cdliId, url, ...(photo ? { photo } : {}) });
@@ -291,6 +335,13 @@ export async function hitLines(results: Result[], cat: Catalog, source: Source) 
   const load = new Loader(source);
   const drafts = new Map<string, DraftLine>();
   const edited = new Map<string, EditedLine>();
+  const wantedDrafts = new Set<number>(), wantedEditions = new Set<number>();
+  for (const r of results) {
+    if (!r.hits.length) continue;
+    if (cat.kind[r.row] === KIND.drafted) wantedDrafts.add(draftChunkOf(r.tid));
+    else wantedEditions.add(editedChunkOf(r.tid));
+  }
+  await Promise.all([prefetch(wantedDrafts, load.drafts), prefetch(wantedEditions, load.edited)]);
   for (const r of results) {
     if (!r.hits.length) continue;
     if (cat.kind[r.row] === KIND.drafted) {

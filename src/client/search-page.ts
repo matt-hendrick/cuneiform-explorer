@@ -1,10 +1,11 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
+import { sha256Hex } from "./load-photo";
 import { searchOccurrence } from "./search-occurrence";
 import { signName } from "../lib/translit";
 import { search, hitLines, resultNames, type Request, type Result, type Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
-import { FACETS, KIND, readCatalog, type Catalog, type CatalogFile, type DraftLine } from "../lib/search/data";
+import { FACETS, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
 import { parseShard } from "../lib/release/shards";
 import { confidenceClass } from "../lib/confidence";
 
@@ -22,13 +23,24 @@ let catalog: Promise<Catalog> | undefined;
 let names: Promise<string[]> | undefined;
 let keys: Promise<SignKeys> | undefined;
 const getCatalog = () => (catalog ??= getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
-function querySource(signal: AbortSignal): Source {
+function querySource(signal: AbortSignal, manifest: string): Source {
+  const pairs = new Map<string, Promise<string>>();
   return {
     async shard(n, hh) {
       const path = `/data/signgrams/${n}/${hh}.bin`;
       const res = await fetch(path, { signal });
       if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-      return parseShard(new Uint8Array(await res.arrayBuffer()), path);
+      const bytes = await res.arrayBuffer();
+      if (n === 2) pairs.set(hh, sha256Hex(bytes));
+      return parseShard(new Uint8Array(bytes), path);
+    },
+    async checks(hh) {
+      const [file, digest] = await Promise.all([
+        getJson<CheckShard>(`/data/search/checks/${hh}.json`, signal),
+        pairs.get(hh)!,
+      ]);
+      if (file.manifest !== manifest || file.pairs !== digest) throw new Error("Pair index differs from this release. Reload the page.");
+      return file.checks;
     },
     drafts: (c) => getJson(`/data/search/drafts/${c}.json`, signal),
     editedLines: (c) => getJson(`/data/search/edited-lines/${c}.json`, signal),
@@ -303,7 +315,7 @@ export function initSearch(): void {
     active?.abort();
     active = new AbortController();
     const { signal } = active;
-    const source = querySource(signal);
+    const source = querySource(signal, downloads.dataset.manifest!);
     [list, notes, pager].forEach((e) => e.replaceChildren());
     if (isEmpty(req)) {
       status.textContent = "";
