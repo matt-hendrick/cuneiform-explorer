@@ -1,5 +1,6 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
+import { assetPath } from "./asset-path";
 import { bindJump, rememberResult, restoreResult } from "./search-history";
 import { pageSource } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
@@ -16,7 +17,7 @@ const FIRST = 10;
 const FACT_KINDS = ["year", "month", "commodity"];
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(path, { signal: signal ?? null });
+  const res = await fetch(assetPath(path), { signal: signal ?? null });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }
@@ -31,7 +32,7 @@ function querySource(signal: AbortSignal, manifest: string): Source {
   return {
     async shard(n, hh) {
       const path = `/data/signgrams/${n}/${hh}.bin`;
-      const res = await fetch(path, { signal });
+      const res = await fetch(assetPath(path), { signal });
       if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
       const bytes = await res.arrayBuffer();
       if (n === 2) pairs.set(hh, sha256Hex(bytes));

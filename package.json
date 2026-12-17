@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "stage:r2": "node scripts/stage-r2.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "typecheck": "astro check",

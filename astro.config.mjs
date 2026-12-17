@@ -6,6 +6,7 @@ import { loadEnv } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import sitemap from "@astrojs/sitemap";
 import { devRelease } from "./scripts/dev-release.mjs";
+import { pinFiles, assetPrefix } from "./scripts/r2.mjs";
 import { linkCheck } from "./scripts/check-links.mjs";
 
 // The two settings the site cannot guess, from the environment or .env (see .env.example). A missing one stops the
@@ -19,13 +20,16 @@ if (!env.SITE_URL) throw new Error("SITE_URL is not set: the origin the site is 
 // Keep the original environment intact so a change in .env remains observable.
 process.env.EXPLORER_RELEASE_DIR = release;
 
+const prefix = assetPrefix(process.env.EXPLORER_R2_BUILD);
+process.env.EXPLORER_ASSET_PREFIX = prefix;
+
 export default defineConfig({
   site: env.SITE_URL,
   output: "static",
   trailingSlash: "always",
   build: { format: "directory" },
   devToolbar: { enabled: false },
-  integrations: [sitemap(), linkCheck(), devRelease(release, mode)],
+  integrations: [sitemap(), pinFiles(prefix), linkCheck(), devRelease(release, mode)],
   vite: {
     plugins: [tailwindcss()],
   },

@@ -1,3 +1,4 @@
+import { assetPath } from "./asset-path";
 import { parseEdition, readingProblem, reviseEdition, type Edition, type EditionSource, type Reading } from "../lib/atf";
 import { asset } from "./concordance-asset";
 import { sha256Hex } from "./load-photo";
@@ -108,7 +109,7 @@ export async function initEditor() {
     const entry = index.find(([id]) => id === tablet);
     if (!tablet || !entry) throw new Error("Choose a tablet with a released ATF edition.");
     const [, sha256, count, photo] = entry;
-    const path = `/tablets/${tablet}.atf`;
+    const path = assetPath(`/tablets/${tablet}.atf`);
     root.querySelector<HTMLAnchorElement>("[data-tablet]")!.href = `/tablets/${tablet}/`;
     const res = await fetch(path);
     if (!res.ok) throw new Error(`Original ATF unavailable (HTTP ${res.status}).`);

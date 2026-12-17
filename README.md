@@ -350,3 +350,69 @@ From `npm run check:budget` on a release of 4,326 read tablets and 82,556 edited
 Tablet positions (`data/tablets/<id>.<sha256>.json`) load with the photo. Their digest covers the release,
 tablet, source line table hash and calibrated overlay. The browser checks the bytes and matches the line
 identifiers and sign counts to the page before drawing the overlay. This requires HTTPS or localhost.
+
+## Static releases on R2
+
+With the same release and site settings, run `npm run stage:r2 -- demo-a ../stage-a`.
+Choose a fresh build ID (lowercase letters, digits, hyphens and underscores, starting with
+a letter or digit) for each build, even when only the code changes. Use a new directory on
+the same volume outside this checkout. The command runs Astro and the link checker locally.
+It writes a preview tree under `site/` and a separate `manifest.json`. It has no upload step.
+Use the intended HTTPS origin as SITE_URL when preparing public canonical links and sitemaps.
+
+For an upgrade test, use the test fixture with SITE_URL=https://example.invalid and run
+
+```sh
+npm run stage:r2 -- a ../stage-a-test
+npm run stage:r2 -- b ../stage-b-test
+node scripts/check-r2.mjs ../stage-a-test ../stage-b-test
+```
+
+The test intercepts browser traffic locally. A tab loads sign postings on A and issues a
+second query by word after B goes live. A reload and the editor use B. After rollback a
+tablet page links to A's original ATF. New page navigations always open the active site.
+For a historical citation keep the release and source identifiers with the clean URL.
+A clean URL on its own can change as readings improve.
+
+### Object layout and cutover
+
+Use a dedicated public [R2 custom domain](https://developers.cloudflare.com/r2/buckets/public-buckets/)
+with the development URL disabled. Everything in that bucket is public. Keep manifests,
+model files, credentials and unpublished material elsewhere. Use the manifest's `file`
+relative to `site/` as source and `key` as destination. Store raw bytes with the specified
+Content-Type and Cache-Control. Compare keys, SHA-256 and both headers with retained
+manifests. Skip exact matches, upload missing keys and stop on conflicting existing keys.
+A new build needs new page and pinned data keys even for byte-identical files. Shared
+Astro chunks, hashed data and versioned downloads can be reused. Never replace a release
+download in place. Verify the complete new tree before switching any routes.
+
+Scope all rules to the Explorer hostname. For the active ID `demo-a`, configure
+[URL rewrites](https://developers.cloudflare.com/rules/transform/url-rewrite/) with these
+disjoint path conditions. Leave the query unchanged.
+
+| Incoming path | New path expression |
+| --- | --- |
+| Ends in / (including root) | `concat("/pages/demo-a", http.request.uri.path, "index.html")` |
+| /favicon.svg, /404.html or a /sitemap*.xml file | `concat("/pages/demo-a", http.request.uri.path)` |
+| All other files | Pass through unchanged |
+
+Use a [Single Redirect](https://developers.cloudflare.com/rules/url-forwarding/) for
+slashless page paths (no dot, no trailing slash, exclude asset prefixes). Return 308 to the
+same HTTPS host with a slash appended and preserve query strings. Keep the public links
+and sitemap on slash URLs. Unknown keys should return 404. The free plan leaves the
+provider error body in place ([custom errors](https://developers.cloudflare.com/rules/custom-errors/)
+require a paid plan). Do not redirect missing data to HTML. Leave legacy unversioned
+/data/search/, /data/signgrams/ and /tablets/*.atf requests on their original frozen
+objects if migrating an existing site, or allow missing keys to fail. Never rewrite these
+to the newest build. Previously open clients would combine different releases.
+
+Use [Cache Rules](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/)
+to bypass caching under the rewritten /pages/ prefix and make /assets/, /_astro/,
+/data/tablets/, /data/concordance/ and /downloads/ eligible, respecting origin headers
+at edge and browser and bypassing cache when headers are absent. Check for
+[negative caching](https://developers.cloudflare.com/r2/reference/consistency/) before cutover.
+Keep old objects so earlier tabs can still fetch their dependencies. Switch both page
+rewrite expressions together. Roll back by restoring the previous expressions. Rule
+propagation can overlap. Verify root, slash redirects, deep links with query and fragment,
+sitemap origin, native 404 status, cache headers, ATF downloads, fonts, worker scripts
+and negotiated compression on the actual domain. The local test cannot validate CDN behavior.

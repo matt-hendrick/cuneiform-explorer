@@ -125,7 +125,7 @@ const facts = period.facts;
       {row.words_withheld && <p class="mt-2 text-sm text-muted">No words: {row.words_withheld}</p>}
       {tablet.edition && (
         <p class="mt-2 text-sm">
-          <a href={`/tablets/${row.id}.atf`} download>Draft edition (ATF)</a>
+          <a href={`${process.env.EXPLORER_ASSET_PREFIX}/tablets/${row.id}.atf`} download>Draft edition (ATF)</a>
           <span class="text-muted">: {count(tablet.edition.lines)} lines, {count(tablet.edition.doubtful)} signs marked ? (<a href={`/release/#doubt-${row.period}`} class="text-muted">why</a>)</span>
           <a class="ml-2" href={`/edit/?tablet=${encodeURIComponent(row.id)}`}>Edit a private copy</a>
         </p>
