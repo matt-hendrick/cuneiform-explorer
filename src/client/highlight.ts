@@ -23,7 +23,7 @@ function selectionKey(line: number, signs: number[] | null) {
   const link = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
   const key = textLine(line)?.dataset.lineKey;
   if (!link || !key) return undefined;
-  const params = new URL(link.href).searchParams;
+  const params = new URL(link.dataset.initial!).searchParams;
   return occurrenceKey({ release: params.get("release")!, source: params.get("source")! },
     params.get("tablet")!, key, { line, start: signs[0]!, length: signs.length });
 }
@@ -85,7 +85,10 @@ export function initPassageSelection() {
   const cite = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
   if (!cite) return;
   const initial = cite.href;
+  cite.dataset.initial = initial;
   // Native link actions (copy address, open in new tab) use href without firing click.
+  // Moving to another fragment within the tablet keeps the original query.
+  // A hit already verified here belongs only to its original line.
   const followFragment = () => {
     selected = undefined;
     document.querySelector(".line[data-selected]")?.removeAttribute("data-selected");
@@ -98,9 +101,21 @@ export function initPassageSelection() {
       const hit = resolveOccurrence(new URLSearchParams(location.search), identity,
         meta.get("tablet")!, Number(line), row.dataset.lineKey!, Number(row.dataset.count));
       if (hit) {
+        cite.dataset.verifiedQuery = location.search;
         select(Number(line), hit.signs, hit.key);
         return;
       }
+    }
+    if (location.search !== cite.dataset.verifiedQuery && new URLSearchParams(location.search).has("hit")) {
+      // A new release may assign the same line number to the opposite side.
+      cite.removeAttribute("href");
+      document.querySelector("[data-compare-passage]")?.removeAttribute("href");
+      document.querySelector("[data-current-cite]")?.removeAttribute("href");
+      document.querySelector("[data-reading-place]")?.setAttribute("hidden", "");
+      const warning = document.querySelector<HTMLElement>("[data-stale-hit]")!;
+      warning.hidden = false;
+      warning.scrollIntoView({ block: "nearest" });
+      return;
     }
     // Preserve invalid line IDs so the passage resolver reports them instead of citing the first line.
     if (line !== undefined) citeLine(line);
@@ -113,7 +128,17 @@ export function initPassageSelection() {
 function citeLine(line: string, hit?: string): void {
   const cite = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
   if (!cite) return;
-  const url = new URL(cite.href);
+  const url = new URL(cite.dataset.initial!);
+  const warning = document.querySelector<HTMLElement>("[data-stale-hit]");
+  if (warning && !warning.hidden) {
+    warning.hidden = true;
+    const current = new URL(location.href);
+    if (hit) current.searchParams.set("hit", hit);
+    else current.searchParams.delete("hit");
+    current.hash = `line-${line}`;
+    history.replaceState(history.state, "", current);
+    cite.dataset.verifiedQuery = current.search;
+  }
   url.searchParams.set("from", line);
   url.searchParams.set("to", line);
   if (hit) url.searchParams.set("hit", hit);

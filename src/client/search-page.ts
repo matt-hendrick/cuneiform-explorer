@@ -146,11 +146,12 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
 // A matched line of a photo reading, with its comparison slot when it is a candidate.
 function draftHit(id: string, d: DraftLine, hit: Hit, eligible: ReturnType<typeof pairEligibility>) {
   const href = searchOccurrence(id, d.signs, hit);
-  const where = `${id} ${lineReference(d)}, ${signReference({ start: hit.start, end: hit.start + hit.length })}`;
+  const label = lineReference(d);
+  const reference = `${label}, ${signReference({ start: hit.start, end: hit.start + hit.length })}`;
   const view = signsView(d.signs, d.p, hit.start, hit.length);
   return h("li", { className: "flex items-start gap-3" },
-    h("a", { href, ariaLabel: `${d.surface[0]} ${d.label}, signs ${hit.start + 1}-${hit.start + hit.length}`, className: "mono inline-block min-h-6 w-12 shrink-0 text-xs leading-6" }, `${d.surface[0]} ${d.label}`),
-    eligible === "ineligible" ? view : h("div", { className: "min-w-0" }, view, pairSlot(href, where, eligible === "eligible")));
+    h("a", { href, ariaLabel: reference, className: "mono inline-block min-h-6 w-20 shrink-0 text-xs leading-6" }, label),
+    eligible === "ineligible" ? view : h("div", { className: "min-w-0" }, view, pairSlot(href, `${id} ${reference}`, eligible === "eligible")));
 }
 
 function resultLabel(designation: string | null, museum: string | null, refs?: string[]): string {
@@ -196,7 +197,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         if (d) {
           hits.append(draftHit(id, d, hit, pairEligibility(drafted, !!n.photo)));
         } else if (e) {
-          hits.append(h("li", { className: "mono text-xs text-muted" }, `${e[0][0]} ${e[1] !== "0" ? `${e[1]} ` : ""}${e[2]}, index slot ${hit.start + 1}`));
+          hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slot ${hit.start + 1}`));
         }
       }
       if (r.hits.length > 3) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - 3} more`));

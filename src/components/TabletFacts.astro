@@ -2,6 +2,7 @@
 // The Ur III facts read from the tablet, with the line each stands on, and the measured precision of each kind.
 import type { FactRow, Precision } from "../lib/release/types";
 import type { Line } from "../lib/release/model";
+import { lineReference } from "../lib/passage-link";
 import { confidenceClass } from "../lib/confidence";
 import { ciPct, pct } from "../lib/format";
 import { reading, signName } from "../lib/translit";
@@ -13,7 +14,7 @@ interface Props {
 }
 const { facts, lines, precision } = Astro.props;
 const KINDS = ["year", "month", "commodity"] as const;
-const label = new Map(lines.map((l) => [l.line, `${l.surface === "reverse" ? "r" : "o"} ${l.label}`]));
+const label = new Map(lines.map((l) => [l.line, lineReference(l)]));
 ---
 
 <div class="overflow-x-auto">
