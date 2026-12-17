@@ -64,3 +64,12 @@ export const spelled = (n: number): string => WORDS[n] ?? n.toLocaleString("en-U
 export function listOf(items: readonly string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)!}`;
 }
+
+/** The release's period names, to show evidence about a period only when the release has it. */
+export const periodNames = (info: ReleaseInfo): Set<string> => new Set(Object.values(info.periods).map((p) => p.period));
+
+/** Rows of a fixed evidence table, keeping those whose period the release has. */
+export function present<T extends { period: string }>(info: ReleaseInfo, rows: readonly T[]): T[] {
+  const names = periodNames(info);
+  return rows.filter((r) => names.has(r.period));
+}

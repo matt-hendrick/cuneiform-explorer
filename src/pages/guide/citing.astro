@@ -1,7 +1,6 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
-import Tbd from "../../components/Tbd.astro";
 import { getSite } from "../../lib/release/model";
 import { citationText } from "../../lib/seo";
 import { referenceCitation } from "../../lib/passage-link";
@@ -23,7 +22,7 @@ const passage = referenceCitation(
   "[Period]. Automated reading by [the period’s reading model, version YYYY-MM-DD]. Photo source · [source, credit, photo page]",
   info.release,
   info.built,
-  "",
+  "[passage URL]",
 );
 const PROVENANCE: [string, string][] = [
   ["Which release is this?", "Release ID and build time in every page footer; `release.json` (`release`, `built`) and its SHA-256 on the Release page"],
@@ -55,8 +54,7 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
   <h1>Citing a reading</h1>
   <p>
     Readings change between releases when the models change. A citation therefore names the release, and a passage link
-    checks that the release’s data are the ones you cited. <Tbd>whether earlier releases and their files remain available, and where.</Tbd>
-    This page shows what to cite and where the provenance of each reading is recorded.
+    checks that the release’s data are the ones you cited. This page shows what to cite and where the provenance of each reading is recorded.
   </p>
 
   <h2 id="what">What to cite</h2>
@@ -67,7 +65,7 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
   <p><strong>A whole tablet:</strong></p>
   <blockquote><p>{tablet}</p></blockquote>
   <p><strong>A passage</strong> (choose <strong>Cite a passage</strong>, then <strong>From</strong> and <strong>Through</strong>):</p>
-  <blockquote><p>{passage}<Tbd>passage URL</Tbd></p></blockquote>
+  <blockquote><p>{passage}</p></blockquote>
   <p>
     The examples use a placeholder tablet number. Copy real citations from the page. A passage citation adds the column
     where the tablet has columns, and the sign range when you selected signs.
@@ -81,7 +79,7 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
 
   <h2 id="provenance">Provenance you can check</h2>
   <p>
-    Each part of a reading can be traced to a file of the release. The files and their SHA-256 hashes are listed on the
+    Each part of a reading can be traced to a file of the release. The files and their SHA-256 hashes are listed on the{" "}
     <a href="/release/#downloads">Release</a> page, and <code>release.json</code> holds the hashes of all the others.
   </p>
   <TableScroll label="Where provenance is recorded">
@@ -117,12 +115,9 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
     <li><strong>My collection</strong> files (<code>cuneiform-explorer-collection-2</code>) record each tablet or line range with its release ID, data fingerprint, citation and your note.</li>
   </ul>
 
-  <h2 id="local">Readings from the local reader</h2>
-  <p><Tbd>what a reading made with the downloadable reader records about the model, its files’ checksums and the photo, and how to cite it. Link to the local reader walkthrough.</Tbd></p>
-
   <h2 id="photographs">Photographs and source texts</h2>
   <p>
-    Photographs load from CDLI and eBL and are credited on each page. For the terms that apply to photographs, source
-    texts and this release’s files, see <Tbd>rights page</Tbd>.
+    Photographs load from CDLI and eBL and are credited on each tablet page, which also links the photo page at its
+    source where there is one. The page footer names the CDLI and eBL snapshots the release used.
   </p>
 </GuidePage>

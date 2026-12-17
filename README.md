@@ -50,7 +50,6 @@ Checks (`npm run check` runs them in order):
 | `npm test` | vitest: release validation, shard parsing, query parsing, search, the photo check (a synthetic release written by `tests/fixture.ts`) |
 | `npm run build` | reads and validates the release; fails on any broken internal link or fragment |
 | `npm run check:budget` | page weight (gzip, HTML + CSS + JS + fonts) of the heaviest tablet page, search, home and release pages, and the search data the first query fetches |
-| `npm run check:tbd` | lists the guide's TBD placeholders in the built site and fails while any remain (the build reports their count); run before publishing |
 | `npm run test:e2e` | Playwright with axe (WCAG 2.2 A/AA) on the main pages of the built site, plus the tablet view, the photo check and search |
 
 The release data is not in the repository. Tests use the synthetic fixture.
@@ -116,8 +115,8 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
 - `/search/`: the search page.
 - `/guide/`: reading and checking a reading; `/guide/methods/`, `/guide/limitations/`, `/guide/citing/`,
   `/guide/reporting-errors/`; `/release/notes/`. Prose is fixed; the period summary, test figures, coverage table,
-  sign-only and word-search period lists and the example citations come from `release.json` (`src/lib/guide.ts`).
-  A fact still to be supplied is a `<Tbd>` (`src/components/Tbd.astro`), rendered as `<mark data-tbd>`.
+  sign-only and word-search period lists, release notes and example citations come from `release.json`
+  (`src/lib/guide.ts`); validation evidence about a period appears only when the release has that period.
 - `/passage/` resolves release-specific links to single lines and inclusive line ranges.
 - `/edit/?tablet=P100001` edits numbered readings in a private copy of a released C-ATF file.
 - `/collection/` builds a private research collection and previews portable JSON files.

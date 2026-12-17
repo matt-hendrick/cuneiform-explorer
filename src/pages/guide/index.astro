@@ -1,7 +1,6 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
-import Tbd from "../../components/Tbd.astro";
 import { getSite } from "../../lib/release/model";
 import { CONFIDENCE_CLASSES, type ConfidenceClass } from "../../lib/confidence";
 import { listOf, periodSummary } from "../../lib/guide";
@@ -10,6 +9,8 @@ const { release } = await getSite();
 const periods = periodSummary(release.info);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
+const lateBabylonianSignOnly = signOnly.includes("Late Babylonian");
+const hasEd3 = periods.some((p) => p.period === "Early Dynastic III");
 // The legend's classes, in CONFIDENCE_CLASSES order, with the range and reading this page gives each.
 const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   c4: ["at least 0.95", "fewer than 1 in 20 such signs wrong"],
@@ -91,7 +92,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <p>
     In these periods the page shows signs without colours, without <code>?</code> marks, without words and without a
     draft edition. No calibrated chance is available, so every line is included. The Release page gives the reason for
-    each period. To judge these readings, use the period’s validation figures on <a href="/guide/limitations/">Limitations</a>
+    each period. To judge these readings, use the period’s validation figures on <a href="/guide/limitations/">Limitations</a>{" "}
     and check every sign against the photo.
   </p>
 
@@ -167,7 +168,6 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   </ol>
 
   <h2 id="example">Worked example: checking a line</h2>
-  <p><Tbd>replace or supplement with a tablet from the final release, using the same steps, once the v1 readings exist.</Tbd></p>
   <p>
     This example comes from a validation tablet: a tablet whose published transliteration was used to measure the
     readers, not to train them. It is Late Babylonian <strong>1880,0617.2000</strong>, which has 14 visible signs in its
@@ -195,14 +195,14 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <p>What this shows for checking:</p>
   <ul>
     <li>A complete-looking line is not evidence of a correct line. Check each sign against the photo, especially where the reading matches a common formula.</li>
-    <li>Late Babylonian readings are sign-only <Tbd>confirm for v1</Tbd>, so this line would carry no colour or <code>?</code>. The only guides are the period’s measured error rates and the photo.</li>
+    {lateBabylonianSignOnly && <li>Late Babylonian readings in this release are sign-only, so this line would carry no colour or <code>?</code>. The only guides are the period’s validation figures on <a href="/guide/limitations/">Limitations</a> and the photo.</li>}
     <li>Over all 149 Late Babylonian validation tablets the same change gained more exact lines than it lost: 59 lines became exact and 4 stopped being exact. Numeral signs matching nothing in the published transliterations rose at the same time (see <a href="/guide/limitations/#numerals">Limitations: numerals</a>). On this tablet it lost sign matches. Aggregate gains do not protect any one tablet.</li>
   </ul>
 
   <h2 id="failures">Known failures</h2>
   <p>These come from validation tablets. They are typical of what to look for.</p>
   <ul>
-    <li><strong>Early Dynastic III: almost no whole lines.</strong> On ED III validation tablet <strong>P010649</strong>, two training runs of the reader evaluated for this release, with simple decoding, missed 49 and 51 of its 52 eligible lines. Across all 150 ED III validation tablets, the first of these runs, decoded with the sign language model, read 19 of 2,407 eligible lines exactly. Treat ED III readings as sign lists to locate and compare, not as text. See <a href="/guide/limitations/#ed3">Limitations: Early Dynastic III</a>.</li>
+    <li><strong>Early Dynastic III: almost no whole lines.</strong> On ED III validation tablet <strong>P010649</strong>, two training runs of the reader evaluated for this release, with simple decoding, missed 49 and 51 of its 52 eligible lines. Across all 150 ED III validation tablets, the first of these runs, decoded with the sign language model, read 19 of 2,407 eligible lines exactly. Treat ED III readings as sign lists to locate and compare, not as text.{hasEd3 && <> See <a href="/guide/limitations/#ed3">Limitations: Early Dynastic III</a>.</>}</li>
     <li><strong>An added numeral.</strong> On Late Babylonian validation tablet <strong>P294504</strong> decoding with the sign language model added a <code>5(DISZ)</code> after <code>UD</code> that the published transliteration does not have. The line had been read with all its numerals before; the extra sign broke it. The same decoder also lost three other sign matches on this tablet. Read every numeral on the photo.</li>
     <li><strong>Which side?</strong> On Old Akkadian validation tablet <strong>P217574</strong> the published transliteration places all the text on the reverse, while both decoders assigned their lines to the obverse. Surface names in a reading come from the photo layout. Where a reading and an edition disagree about the side, check the photo before citing a surface.</li>
   </ul>
@@ -219,17 +219,12 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     not be found.
   </p>
   <p>
-    <strong>No match does not mean no edition.</strong> The index covers only the CDLI and eBL snapshots named on the
+    <strong>No match does not mean no edition.</strong> The index covers only the CDLI and eBL snapshots named on the{" "}
     <a href="/release/">Release</a> page, only the periods and places listed there, and only signs that can be indexed.
     Editions in other databases or in print are not included. A tablet with no edition link here may still be published.
   </p>
   <p>
-    The site says which sources each search covered. Source credits and the terms for reusing photographs and texts are
-    on <Tbd>rights page</Tbd>.
+    The site says which sources each search covered. Each tablet page credits its photo and, where the source has one,
+    links its photo page; the page footer names the CDLI and eBL snapshots.
   </p>
-
-  <h2 id="local-reader">Reading on your own computer</h2>
-  <p>The same reader can run on your own photograph without this site. <Tbd>local reader walkthrough link</Tbd></p>
-  <h3 id="selective-install">Installing only the periods you need</h3>
-  <p>You can install the models for only the periods you read, rather than all of them. <Tbd>selective installation commands</Tbd></p>
 </GuidePage>

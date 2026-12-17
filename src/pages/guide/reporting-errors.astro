@@ -1,6 +1,5 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
-import Tbd from "../../components/Tbd.astro";
 ---
 
 <GuidePage title="Reporting errors" description="How to report an error in a reading on Cuneiform Explorer, and what to include.">
@@ -10,8 +9,10 @@ import Tbd from "../../components/Tbd.astro";
     record accurate.
   </p>
 
-  <h2 id="where">Where to send a report</h2>
-  <p><Tbd>reporting channel.</Tbd></p>
+  <p>
+    The site has no reporting form and sends nothing you edit to a server. This page lists what a useful report
+    contains and how to prepare a change record that you can pass on with it.
+  </p>
 
   <h2 id="include">What to include</h2>
   <ol>
@@ -40,13 +41,11 @@ import Tbd from "../../components/Tbd.astro";
     Choose <strong>Edit a private copy</strong> beside the draft edition on the tablet page, make your changes, then
     choose <strong>Download change record</strong>. The change record is a JSON file that lists each change with the
     release, the original file’s SHA-256, the photo source, the line label and the text before and after. Send it with
-    your report. The site itself sends nothing you edit to a server.
+    your report.
   </p>
   <p>
     Periods with sign readings only have no draft edition. For these, give the passage link and your reading of the
     signs.
   </p>
 
-  <h2 id="after">What happens to a report</h2>
-  <p><Tbd>how reports are acknowledged, whether and how corrections appear in later releases, and how contributors are credited, if at all.</Tbd></p>
 </GuidePage>

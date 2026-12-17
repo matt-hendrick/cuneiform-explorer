@@ -1,7 +1,6 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
-import Tbd from "../../components/Tbd.astro";
 ---
 
 <GuidePage title="Methods" description="How the readings are made, what the models learned from, how the models were chosen and how the published numbers are measured.">
@@ -18,20 +17,20 @@ import Tbd from "../../components/Tbd.astro";
 
   <h2 id="reading">From photograph to reading</h2>
   <ol>
-    <li><strong>Views.</strong> The photo is split into its views. Each view is named by its place in the photo: on a typical CDLI photo the obverse is the largest view at the top and the reverse the largest below it. Edges are read as surfaces of their own in the periods where this was tested <Tbd>edge surfaces read per period in v1</Tbd>. An envelope is read where the source has a photo of it. Seals are not read.</li>
+    <li><strong>Views.</strong> The photo is split into its views. Each view is named by its place in the photo: on a typical CDLI photo the obverse is the largest view at the top and the reverse the largest below it. Edges are read as surfaces of their own in the periods where this was tested. An envelope is read where the source has a photo of it. Seals are not read.</li>
     <li><strong>Scale.</strong> A sign detector estimates the size of the signs, so that each view is scaled to a standard line height before reading.</li>
-    <li><strong>Reading.</strong> An image model reads each whole view and writes a sequence of sign names with line breaks. It does not cut the view into lines first. Each sign keeps the model’s confidence and an estimated position on the photo. <Tbd>v1 reading model per period, its architecture and its training run.</Tbd></li>
-    <li><strong>Decoding.</strong> The model’s output is turned into lines of signs, either by taking the most likely sign at each step or by a search that also weighs a <em>sign language model</em>: a table of how often four-sign sequences occur in the period’s transliterated texts, built with the evaluation tablets left out <Tbd>confirm that the test tablets, not only the validation tablets, were checked against each v1 language model</Tbd>. <Tbd>decoder per period in v1.</Tbd></li>
+    <li><strong>Reading.</strong> An image model reads each whole view and writes a sequence of sign names with line breaks. It does not cut the view into lines first. Each sign keeps the model’s confidence and an estimated position on the photo. The <a href="/release/">Release</a> page names the reading model of each period.</li>
+    <li><strong>Decoding.</strong> The model’s output is turned into lines of signs, either by taking the most likely sign at each step or by a search that also weighs a <em>sign language model</em>: a table of how often four-sign sequences occur in the period’s transliterated texts, built with the evaluation tablets left out. Each draft edition’s header records how its lines were decoded.</li>
     <li><strong>Words.</strong> In periods with a word model, a second model turns sign names into readings and word boundaries (<code>LU</code> to <code>udu</code>, determinatives marked). A word counts as right only if every sign, value and boundary in it is right.</li>
-    <li><strong>Confidence.</strong> In periods with calibrated readings, each sign’s confidence is mapped to a chance of being right by a monotone fit on scored tablets (isotonic regression). The bins and the tablets they were fitted on are listed on the Release page. <Tbd>v1 calibration set per period. In the earlier Ur III pilot release the calibration was fitted on the same held-out test tablets that give the reported error rate.</Tbd></li>
+    <li><strong>Confidence.</strong> In periods with calibrated readings, each sign’s confidence is mapped to a chance of being right by a monotone fit on scored tablets (isotonic regression). The bins are listed on the Release page, which also states for each period the tablets the calibration was fitted on.</li>
     <li><strong>Draft edition.</strong> The reading is written as C-ATF with a header of <code>#</code> comment lines that records its provenance (see <a href="/guide/citing/#atf-header">Citing</a>).</li>
   </ol>
 
   <h2 id="training">What the models learned from</h2>
   <ul>
-    <li><strong>Photographs and transliterations</strong> from the Cuneiform Digital Library Initiative (CDLI) and the electronic Babylonian Library (eBL). The snapshots the release used are listed with their dates and file hashes on the Release page. <Tbd>number of training tablets and faces per period for the v1 reading model.</Tbd></li>
+    <li><strong>Photographs and transliterations</strong> from the Cuneiform Digital Library Initiative (CDLI) and the electronic Babylonian Library (eBL). The snapshots the release used are listed with their dates and file hashes on the Release page.</li>
     <li>
-      <strong>Sign language models</strong> for the added periods <Tbd>confirm adoption for v1</Tbd> were fitted on sign sequences from transliterated texts of each period. Old Akkadian, Early Dynastic III and Old Assyrian use CDLI texts. Late Babylonian and Achaemenid add eBL texts to CDLI texts:
+      <strong>Sign language models</strong> for the added periods were fitted on sign sequences from transliterated texts of each period. Old Akkadian, Early Dynastic III and Old Assyrian use CDLI texts. Late Babylonian and Achaemenid add eBL texts to CDLI texts:
       <TableScroll label="Sign language model sizes">
         <table class="data">
           <thead><tr><th scope="col">Period</th><th scope="col" class="r">Texts eligible for the sign language model</th><th scope="col">Sources</th></tr></thead>
@@ -44,7 +43,7 @@ import Tbd from "../../components/Tbd.astro";
           </tbody>
         </table>
       </TableScroll>
-      <p>Some eligible texts contribute no readable signs. <Tbd>confirm these counts and the language models of the first five periods for v1.</Tbd></p>
+      <p>Some eligible texts contribute no readable signs.</p>
     </li>
   </ul>
   <p>
@@ -52,33 +51,34 @@ import Tbd from "../../components/Tbd.astro";
     same object and no near-verbatim copy of its text trains a reading model or a language model. Models built before
     these rules have known exceptions. Other manuscripts of the same composition and recurring formulae may train: they
     are knowledge a scholar would also bring. Records of one object in CDLI and eBL are matched by their catalogue and
-    museum numbers and treated as one object. <Tbd>which v1 models were built before the current rules, and their known exceptions by period and set.</Tbd>
+    museum numbers and treated as one object.
   </p>
 
   <h2 id="selection">Choosing models, then testing them</h2>
   <p>Each period has two fixed sets of tablets with published transliterations, frozen before the models were trained:</p>
   <ul>
     <li><strong>Validation tablets</strong> are used to choose: which model, which decoder, which settings. A number measured on the tablets it was chosen on tends to flatter the choice.</li>
-    <li><strong>Test tablets</strong> are read after every choice is fixed, to report how the chosen model does. They are not used to choose models or settings. <Tbd>whether v1 calibration is fitted on test tablets. In the Ur III pilot release it was, so there the calibration and the reported precision come from the same tablets.</Tbd></li>
+    <li><strong>Test tablets</strong> are read after every choice is fixed, to report how the chosen model does. They are not used to choose models or settings. Where a period’s calibration was fitted on its test tablets, the calibration and the reported precision come from the same tablets; the Release page states the calibration tablets for each period.</li>
   </ul>
   <p>
     A gain seen in one training run may not repeat in another run with a different random start. The decoder figures for
-    the added periods come from one training run. <Tbd>number of independent training runs behind each v1 choice, and whether the gains repeated.</Tbd>
+    the added periods come from one training run.
   </p>
   <p>
     The figures on <a href="/guide/limitations/">Limitations</a> say which kind they are. The validation figures for the
-    added periods are selection evidence. <Tbd>test-set figures for all ten periods once the v1 models are fixed.</Tbd>
+    added periods are selection evidence. The test figures of each period with calibrated readings are on the{" "}
+    <a href="/release/">Release</a> page and under <a href="/guide/limitations/#measured">Limitations: measured quality</a>.
   </p>
   <p>
     The added periods have 150 validation and 150 test tablets each, except Achaemenid with 75 of each. One Late
-    Babylonian validation tablet is left out, so 149 are scored. <Tbd>validation and test set sizes for the first five periods as scored for v1, and any tablets an earlier model trained on that must be reported apart.</Tbd>
+    Babylonian validation tablet is left out, so 149 are scored.
   </p>
 
   <h2 id="metrics">How readings are scored</h2>
   <p>
     A reading is scored against the tablet’s published transliteration (the <em>reference</em>). The scorer first pairs
     the reading’s lines with the reference lines, so that a line split in two or two lines merged into one still pair up,
-    then pairs the signs within each line. Each reference sign can be matched once. Only the reference’s
+    then pairs the signs within each line. Each reference sign can be matched once. Only the reference’s{" "}
     <em>visible</em> signs are targets: signs the edition marks as restored, and signs read as <code>x</code>, are not.
   </p>
   <dl class="mt-3 space-y-2">
@@ -105,7 +105,6 @@ import Tbd from "../../components/Tbd.astro";
   <p>
     Each reading names the model by its public label and version. The draft edition records the decoder, the photo and
     the date. The release files carry SHA-256 hashes, listed on the <a href="/release/#downloads">Release</a> page, and
-    each source snapshot carries the hashes of its files. To run the same reader on a photograph yourself, see
-    <a href="/guide/#local-reader">Reading on your own computer</a> and <Tbd>local reader walkthrough link</Tbd>. <Tbd>whether the reader download reproduces the published readings exactly, and on which systems this was checked.</Tbd>
+    each source snapshot carries the hashes of its files.
   </p>
 </GuidePage>

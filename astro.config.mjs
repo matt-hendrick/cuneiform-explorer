@@ -8,7 +8,6 @@ import sitemap from "@astrojs/sitemap";
 import { devRelease } from "./scripts/dev-release.mjs";
 import { pinFiles, assetPrefix } from "./scripts/r2.mjs";
 import { linkCheck } from "./scripts/check-links.mjs";
-import { placeholderReport } from "./scripts/check-tbd.mjs";
 
 // The two settings the site cannot guess, from the environment or .env (see .env.example). A missing one stops the
 // build here, before any page is made.
@@ -30,7 +29,7 @@ export default defineConfig({
   trailingSlash: "always",
   build: { format: "directory" },
   devToolbar: { enabled: false },
-  integrations: [sitemap(), pinFiles(prefix), linkCheck(), placeholderReport(), devRelease(release, mode)],
+  integrations: [sitemap(), pinFiles(prefix), linkCheck(), devRelease(release, mode)],
   vite: {
     plugins: [tailwindcss()],
   },

@@ -1,56 +1,58 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
-import Tbd from "../../components/Tbd.astro";
 import { getSite } from "../../lib/release/model";
-import { listOf, periodSummary, spelled } from "../../lib/guide";
+import { ciPct, count, day, pct } from "../../lib/format";
+import { coverageRows, listOf, periodNames, periodSummary, spelled } from "../../lib/guide";
 
 const { release } = await getSite();
-const periods = periodSummary(release.info).map((p) => p.period);
+const info = release.info;
+const periods = periodSummary(info);
+const names = periodNames(info);
+const coverage = coverageRows(info).total;
+const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
+const snapshots = info.sources.map((s) => `${s.kind === "cdli" ? "CDLI" : "eBL"} as of ${day(s.date)}`);
+const edited = Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`);
 ---
 
-<GuidePage title="Release notes" description="What each Cuneiform Explorer release contains and what changed, with known issues.">
+<GuidePage title="Release notes" description={`Release ${info.release}: periods, models, coverage, measured quality and known issues.`}>
   <h1>Release notes</h1>
-  <p>
-    Each release has its own ID. Its files carry SHA-256 hashes, and passage links state the release they belong to.
-    <Tbd>whether earlier releases and their files remain available, and where.</Tbd>
-  </p>
+  <p>Each release has its own ID. Its files carry SHA-256 hashes, and passage links state the release they belong to.</p>
 
-  <h2 id="current">Release <Tbd>v1 release ID</Tbd> (<Tbd>date</Tbd>)</h2>
+  <h2 id="current">Release {info.release} ({day(info.built)})</h2>
   <p>
-    <strong>Periods.</strong> Readings in {periods.length === 1 ? "one period" : `${spelled(periods.length)} periods`}: {listOf(periods)}.
+    <strong>Periods.</strong> Readings in {periods.length === 1 ? "one period" : `${spelled(periods.length)} periods`}: {listOf(periods.map((p) => p.period))}.{" "}
+    {signOnly.length > 0 && ` ${listOf(signOnly)} ${signOnly.length === 1 ? "has" : "have"} sign readings only, without words, calibrated chances or draft editions; the Release page states why.`}
   </p>
-  <h3 id="new">What is new</h3>
+  <h3 id="models">Reading models</h3>
   <ul>
-    <li>Five periods added: Old Akkadian, Early Dynastic III, Old Assyrian, Late Babylonian and Achaemenid. <Tbd>confirm that these are sign readings only, without words, calibrated chances or draft editions.</Tbd></li>
-    <li><Tbd>reading model per period, by public name and version.</Tbd></li>
-    <li><Tbd>decoder per period. Candidate: a sign language model for each added period, fitted on CDLI texts, with eBL texts added for Late Babylonian and Achaemenid.</Tbd></li>
-    <li><Tbd>edited index scope per period: CDLI and eBL snapshots and their dates.</Tbd></li>
-    <li>Each sign-only period states on the <a href="/release/">Release</a> page why words and calibrated chances are not available.</li>
-    <li><Tbd>Explorer changes visible to readers since the previous release.</Tbd></li>
-    <li>A downloadable reader runs the release’s models on your own photograph. <Tbd>local reader walkthrough link; supported systems; whether readings reproduce the site’s exactly.</Tbd></li>
+    {Object.entries(info.periods).map(([key, p]) => (
+      <li><a href={`/release/#model-${key}`}>{p.period}</a>: {p.model}{p.words && `; words by ${p.words.model}`}.</li>
+    ))}
   </ul>
   <p>
-    <strong>Coverage.</strong> <Tbd>per period, tablets considered, read and withheld by reason, and edited texts indexed. The Release page gives the final counts.</Tbd>
+    <strong>Edited texts.</strong> The index holds {listOf(edited)} edited texts from {listOf(snapshots)}, for the periods
+    and places listed on the <a href="/release/#h-edited">Release</a> page.
   </p>
   <p>
-    <strong>Measured quality.</strong> <Tbd>per period, the test figures and where to find them. Early Dynastic III line recovery remains very limited; see Limitations.</Tbd>
+    <strong>Coverage.</strong> {count(coverage.considered)} photographed tablets considered, {count(coverage.read)} read and {count(coverage.withheld)}{" "}
+    withheld. Per period on <a href="/guide/limitations/#coverage">Limitations: coverage</a>; the
+    reasons for withholding are on the <a href="/release/#h-withheld">Release</a> page.
   </p>
+  {periods.some((p) => p.test) && (
+    <>
+      <p><strong>Measured quality.</strong> Sign error rate on held-out test tablets:</p>
+      <ul>
+        {periods.filter((p) => p.test).map((p) => (
+          <li><a href={`/guide/limitations/#test-${p.key}`}>{p.period}</a>: {pct(p.test!.ser)} ({ciPct(p.test!.ser_ci)}, 95% CI) on {count(p.test!.tablets)} tablets; wrong-tablet control {pct(p.test!.ser_control)}.</li>
+        ))}
+      </ul>
+    </>
+  )}
   <h3 id="known-issues">Known issues</h3>
   <ul>
-    <li>Early Dynastic III readings recover very few whole lines. See <a href="/guide/limitations/#ed3">Limitations</a>.</li>
+    {names.has("Early Dynastic III") && <li>Early Dynastic III readings recover very few whole lines. See <a href="/guide/limitations/#ed3">Limitations</a>.</li>}
     <li>The release makes no claim to read Old Persian or every language of a multilingual tablet. See <a href="/guide/limitations/#languages">Limitations: languages and scripts</a>.</li>
-    <li>Numeral signs are not verified amounts. In Late Babylonian, decoding with the sign language model writes more numeral signs that the published transliterations do not have. See <a href="/guide/limitations/#numerals">Limitations: numerals</a>.</li>
+    <li>Numeral signs are not verified amounts.{names.has("Late Babylonian") && " In Late Babylonian, decoding with the sign language model writes more numeral signs that the published transliterations do not have."} See <a href="/guide/limitations/#numerals">Limitations: numerals</a>.</li>
     <li>Surface names can be wrong when a photo shows the reverse on top.</li>
-    <li><Tbd>open items from the release audit, if any.</Tbd></li>
-    <li><Tbd>rights items still open, with a link to the rights page.</Tbd></li>
   </ul>
-
-  <h2 id="earlier">Earlier releases</h2>
-  <p>
-    <Tbd>list earlier releases only if they were public. For reference, the Ur III pilot release v0.3 (built 2026-12-15)
-    considered 4,464 photographed Ur III tablets, read 4,326 and withheld 138 (81 small photos, 15 with fewer than three
-    signs detected, 42 with no line read). Its reader scored a sign error rate of 17.8% (95% interval 15.6 to 20.25%) and
-    sign F1 85.7% on 149 held-out Ur III test tablets, against a wrong-tablet control error rate of 113.4%. It indexed
-    82,556 edited Ur III tablets from a CDLI snapshot of 2026-11-26 and an eBL export of 2026-11-23.</Tbd>
-  </p>
 </GuidePage>

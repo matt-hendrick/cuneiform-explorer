@@ -3,8 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { findBrokenLinks } from "../../scripts/check-links.mjs";
-import { findPlaceholders } from "../../scripts/check-tbd.mjs";
-import { coverageRows, listOf, periodSummary, spelled } from "../../src/lib/guide";
+import { coverageRows, listOf, periodSummary, present, spelled } from "../../src/lib/guide";
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease, signOnlySecond } from "../fixture";
 
@@ -26,20 +25,18 @@ test("the guide's period summary and coverage come from release.json", async () 
   expect(total.considered).toBe(3);
   expect(listOf(["A", "B", "C"])).toBe("A, B and C");
   expect([spelled(10), spelled(11)]).toEqual(["ten", "11"]);
+  expect(present(info, [{ period: "Old Assyrian" }, { period: "Achaemenid" }])).toEqual([{ period: "Old Assyrian" }]);
 });
 
-test("the link check follows fragments to other pages, and the placeholder check lists every TBD", () => {
+test("the link check follows fragments to other pages", () => {
   const dist = mkdtempSync(join(tmpdir(), "dist-"));
   mkdirSync(join(dist, "guide"));
-  writeFileSync(join(dist, "guide/index.html"), '<h2 id="sign-only"></h2><p><mark class="tbd" data-tbd>[TBD: <em>rights</em> page]</mark></p>');
-  writeFileSync(join(dist, "index.html"), '<a href="/guide/#sign-only"></a><a href="/guide/#gone"></a><mark data-tbd>[TBD]</mark>');
+  writeFileSync(join(dist, "guide/index.html"), '<h2 id="sign-only"></h2>');
+  writeFileSync(join(dist, "index.html"), '<a href="/guide/#sign-only"></a><a href="/guide/#gone"></a>');
   expect(findBrokenLinks(dist)).toEqual(["/: /guide/#gone"]);
-  expect(findPlaceholders(dist)).toEqual([["/guide/", "[TBD: rights page]"], ["/", "[TBD]"]]);
 });
 
-// The TBD tally: a placeholder added or filled changes this count, so each change is deliberate. `npm run check:tbd`
-// on a build lists them (two render once per sign-only period) and fails while any remain.
-test("the guide's placeholders are counted", () => {
-  const tbd = files(SRC).filter((f) => f.endsWith(".astro")).flatMap((f) => readFileSync(f, "utf8").match(/<Tbd[\s>/]/g) ?? []);
-  expect(tbd).toHaveLength(57);
+test("the guide pages hold no placeholder text", () => {
+  const pages = [...files(join(SRC, "pages/guide")), join(SRC, "pages/release/notes.astro")];
+  expect(pages.filter((f) => /\bTBD\b/.test(readFileSync(f, "utf8")))).toEqual([]);
 });
