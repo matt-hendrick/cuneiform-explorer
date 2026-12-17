@@ -1,5 +1,7 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
+import { rememberResult, restoreResult } from "./search-history";
+import { pageSource } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
 import { searchOccurrence } from "./search-occurrence";
 import { signName } from "../lib/translit";
@@ -10,6 +12,7 @@ import { parseShard } from "../lib/release/shards";
 import { confidenceClass } from "../lib/confidence";
 
 const PAGE = 50;
+const FIRST = 10;
 const FACT_KINDS = ["year", "month", "commodity"];
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -169,15 +172,13 @@ function resultLabel(designation: string | null, museum: string | null, refs?: s
   return [designation, `eBL cross-reference ${refs.join(", ")}`, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
 }
 
-/** Shows a page of RESULTS in LIST, unless the search was cancelled. */
-async function renderPage(results: Result[], page: number, cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
-  const shown = results.slice(page * PAGE, (page + 1) * PAGE);
+async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
   const [lines, names] = await Promise.all([
     hitLines(shown.map((r) => cat.kind[r.row] === KIND.drafted ? r : { ...r, hits: r.hits.slice(0, 3) }), cat, source),
     resultNames(shown, source),
   ]);
   if (signal.aborted) return;
-  list.replaceChildren(
+  list.append(
     ...shown.map((r) => {
       const drafted = cat.kind[r.row] === KIND.drafted;
       const n = names.get(r.tid)!;
@@ -210,6 +211,7 @@ async function renderPage(results: Result[], page: number, cat: Catalog, list: H
       return item;
     }),
   );
+  restoreResult(list);
 }
 
 function renderPager(nav: HTMLElement, total: number, page: number, go: (p: number) => void): void {
@@ -276,7 +278,15 @@ function showQueryError(req: Request, keys: SignKeys, error: string, status: HTM
 export function initSearch(): void {
   const form = document.querySelector<HTMLFormElement>("#search-form")!;
   const status = document.querySelector<HTMLElement>("[data-status]")!;
+  const loading = document.querySelector<HTMLElement>("[data-loading]")!;
+  const jump = document.querySelector<HTMLButtonElement>("[data-jump]")!;
+  const focusResults = () => {
+    status.focus({ preventScroll: true });
+    status.scrollIntoView({ block: "start" });
+  };
+  jump.onclick = focusResults;
   const list = document.querySelector<HTMLElement>("[data-results]")!;
+  rememberResult(list);
   const notes = document.querySelector<HTMLElement>("[data-notes]")!;
   const downloads = document.querySelector<HTMLDetailsElement>("[data-export]")!;
   const pager = document.querySelector<HTMLElement>("[data-pager]")!;
@@ -306,22 +316,38 @@ export function initSearch(): void {
   const warning = form.querySelector<HTMLElement>("[data-link-problems]")!;
   const recover = form.querySelector<HTMLButtonElement>("[data-recover]")!;
   let active: AbortController | undefined;
-  const go = async (push: boolean, page = 0) => {
+  const appendRest = async (rest: Result[], cat: Catalog, chunks: Source, signal: AbortSignal) => {
+    if (!rest.length) return;
+    loading.textContent = `Loading the remaining ${rest.length} on this page…`;
+    try {
+      await appendResults(rest, cat, list, chunks, signal);
+      if (!signal.aborted) loading.textContent = "Page loaded.";
+    } catch (e) {
+      if (!signal.aborted) loading.textContent = `Only the first ${FIRST} results on this page loaded: ${(e as Error).message}`;
+    }
+  };
+  const clearResults = () => {
+    active?.abort();
+    downloads.hidden = true;
+    jump.hidden = true;
+    [list, notes, pager, loading].forEach((e) => e.replaceChildren());
+  };
+  const go = async (push: boolean, page = 0, fromPager = false) => {
     if (submit.disabled) return;
     const req = readForm(form);
     const query = urlParams(form, 0);
-    downloads.hidden = true;
+    clearResults();
     if (push) history.pushState(null, "", `?${urlParams(form, page)}`);
-    active?.abort();
     active = new AbortController();
     const { signal } = active;
     const source = querySource(signal, downloads.dataset.manifest!);
-    [list, notes, pager].forEach((e) => e.replaceChildren());
     if (isEmpty(req)) {
       status.textContent = "";
       return;
     }
+    jump.hidden = false;
     status.textContent = "Searching";
+    if (fromPager) focusResults();
     try {
       const [cat, k] = await Promise.all([source.catalog(), signKeys()]);
       if (signal.aborted) return;
@@ -330,15 +356,16 @@ export function initSearch(): void {
       notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
       if (!out.ok) {
         showQueryError(req, k, out.error, status, notes);
-        list.replaceChildren();
-        pager.replaceChildren();
         return;
       }
       status.textContent = summary(out.results, cat);
-      await renderPage(out.results, page, cat, list, source, signal);
+      const shown = out.results.slice(page * PAGE, (page + 1) * PAGE);
+      const chunks = pageSource(source);
+      await appendResults(shown.slice(0, FIRST), cat, list, chunks, signal);
       if (signal.aborted) return;
       offerDownload(downloads, out.results, cat, query, source, signal);
-      renderPager(pager, out.results.length, page, (p) => void go(true, p).then(() => status.scrollIntoView({ block: "nearest" })));
+      renderPager(pager, out.results.length, page, (p) => void go(true, p, true));
+      await appendRest(shown.slice(FIRST), cat, chunks, signal);
     } catch (e) {
       if (signal.aborted) return;
       status.textContent = `Search failed: ${(e as Error).message}`;
@@ -385,9 +412,7 @@ export function initSearch(): void {
     syncMode();
     syncFloor();
     if (problems.length) {
-      active?.abort();
-      downloads.hidden = true;
-      [list, notes, pager].forEach((e) => e.replaceChildren());
+      clearResults();
       status.textContent = "Search paused. Check the settings in the form.";
       warning.querySelector("ul")!.replaceChildren(...problems.map((p) => h("li", {}, p)));
       warning.hidden = false;

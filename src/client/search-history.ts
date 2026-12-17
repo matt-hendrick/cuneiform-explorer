@@ -1,0 +1,26 @@
+// On a cold Back navigation, native scroll restoration can happen while the
+// results list is still empty. Remember the exact link in this history entry.
+let interacted = false;
+
+export function rememberResult(list: HTMLElement) {
+  // Native restoration can scroll partway before the rows exist. Only
+  // explicit user input should cancel our pending restoration.
+  for (const event of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+    window.addEventListener(event, () => { interacted = true; }, { once: true, passive: true });
+  }
+  list.addEventListener("click", (event) => {
+    const link = event.target instanceof Element && event.target.closest("a");
+    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    history.replaceState({ ...history.state, searchHref: link.href }, "");
+  });
+}
+
+export function restoreResult(list: HTMLElement) {
+  const href = (history.state as { searchHref?: string } | null)?.searchHref;
+  if (!href || document.activeElement !== document.body || interacted) return;
+  const link = Array.from(list.querySelectorAll("a")).find((a) => a.href === href);
+  if (link) {
+    link.focus({ preventScroll: true });
+    link.scrollIntoView({ block: "center" });
+  }
+}
