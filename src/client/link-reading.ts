@@ -55,8 +55,10 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   prev.disabled = true;
   let current = -1;
   let chosen: number[] | null = null;
-  prev.onclick = () => inspect(rows[current - 1]!, null, "controls");
-  next.onclick = () => inspect(rows[current + 1]!, null, "controls");
+  let previous = -1;
+  let following = 0;
+  prev.onclick = () => inspect(rows[previous]!, null, "controls");
+  next.onclick = () => inspect(rows[following]!, null, "controls");
   strip.onclick = () => {
     const row = rows[Math.max(0, current)]!;
     const occurrence = linkedOccurrence();
@@ -67,18 +69,25 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   // Photo registration can finish long after the reading and its citation are ready.
   function restore() {
     const occurrence = linkedOccurrence();
-    const row = occurrence && document.getElementById(`line-${occurrence.line}`);
+    const row = occurrence ? document.getElementById(`line-${occurrence.line}`)
+      : /^#line-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
     if (row && occurrence && regions.has(row)) {
       inspect(row, occurrence.signs, "controls", occurrence.hit);
     } else {
       if (current !== -1) view.full();
       current = -1;
       chosen = null;
-      prev.disabled = true;
-      next.disabled = false;
+      // An unlocated text selection must never silently redirect its citation to the first photo line.
+      const unlocated = row && !regions.has(row) ? row : null;
+      strip.disabled = !!unlocated;
+      const after = unlocated ? rows.findIndex((r) => Number(r.dataset.line) > Number(unlocated.dataset.line)) : 0;
+      following = after < 0 ? rows.length : after;
+      previous = following - 1;
+      prev.disabled = previous < 0;
+      next.disabled = following >= rows.length;
       toText.hidden = true;
       toText.onclick = null;
-      summary.textContent = "";
+      summary.textContent = unlocated ? "No photo position for this line." : "";
     }
   }
   restore();
@@ -97,6 +106,9 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     const region = regions.get(row);
     if (!region) return;
     current = rows.indexOf(row);
+    strip.disabled = false;
+    previous = current - 1;
+    following = current + 1;
     chosen = signs;
     const end = (current === 0 && document.activeElement === prev) ||
       (current === rows.length - 1 && document.activeElement === next);

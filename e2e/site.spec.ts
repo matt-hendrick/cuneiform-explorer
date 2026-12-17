@@ -130,7 +130,9 @@ for (const width of [375, 1366]) {
     const cite = page.locator("[data-cite-passage]");
     await page.evaluate(() => { location.hash = "line-2"; });
     await expect(cite).toHaveAttribute("href", /&from=2&to=2$/);
-    await fig.getByRole("button", { name: "Next linked line" }).press("Enter");
+    await expect(fig.locator("[data-strip]")).toBeDisabled();
+    await expect(fig.locator("[data-next]")).toBeDisabled();
+    await fig.locator("[data-prev]").press("Enter");
     await expect(cite).toHaveAttribute("href", /&from=0&to=0$/);
     await page.locator("#line-1 .tok").first().hover();
     await expect(cite).toHaveAttribute("href", /&from=0&to=0$/);

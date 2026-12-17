@@ -76,9 +76,12 @@ test("a search hit without photo positions clears the previous strip selection",
   await page.goBack();
   await expect(page.locator("#line-2 .sign.lit")).toHaveCount(2);
   await expect(page.locator(".dot.lit")).toHaveCount(0);
-  await expect(page.locator("[data-selection]")).toBeEmpty();
+  await expect(page.locator("[data-selection]")).toHaveText("No photo position for this line.");
   await expect(cite).toHaveAttribute("href", /from=2&to=2&hit=/);
-  await page.locator("[data-strip]").click();
+  await expect(page.locator("[data-strip]")).toBeDisabled();
+  await expect(page.locator("[data-next]")).toBeDisabled();
+  await page.locator("[data-prev]").click();
+  await expect(page.locator("[data-strip]")).toBeEnabled();
   await expect(cite).toHaveAttribute("href", /from=0&to=0$/);
 });
 
