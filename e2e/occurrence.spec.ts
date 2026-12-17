@@ -1,5 +1,28 @@
 import { expect, test } from "@playwright/test";
 
+test("crowded search results flag low lines and expose every match by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/search/?mode=signs&q=MU+USZ,USZ+SA,A+MU&scope=text&texts=drafts");
+  const result = page.locator("[data-results] > li").first();
+  const preview = result.locator("ul > li");
+  await expect(preview).toHaveCount(3);
+  await expect(preview.first()).not.toContainText("Below line threshold");
+  await expect(preview.nth(1).getByText("Below line threshold")).toBeVisible();
+  await expect(preview.nth(1).getByRole("link")).toHaveAccessibleName(/reverse 1.*Below line threshold/);
+  const summary = result.locator("summary");
+  await expect(summary).toHaveText("All 4 matches and photo strips");
+  await preview.last().getByRole("link").press("Tab");
+  await expect(summary).toBeFocused();
+  await page.keyboard.press("Enter");
+  const panel = result.locator("details");
+  await expect(panel.locator('a[href*="?hit="]')).toHaveCount(4);
+  await expect(panel.getByText("Below line threshold")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.keyboard.press("Space");
+  await expect(panel.locator("figure").first()).toBeHidden();
+  await expect(summary).toBeFocused();
+});
+
 test("a reference photo keeps the reading available without loading positions", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (req) => { if (req.url().includes("/data/tablets/")) requests.push(req.url()); });

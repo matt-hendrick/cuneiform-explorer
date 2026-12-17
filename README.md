@@ -292,7 +292,8 @@ A shared search with an unavailable or repeated setting pauses before searching 
 Check the listed settings, adjust the form and choose **Use current form instead** to run a new search.
 **Clear** resets the entire form. A valid search with no results shows **No match**.
 
-For a tablet read here with sign or word hits, open **Photo strips** to inspect every matching line.
+Sign and word searches include lines below the line threshold. Results label these matches **Below line threshold**.
+Open **Photo strips** (or **All N matches and photo strips** for more than three hits) to inspect every matching line.
 The disclosure fetches the tablet's concordance record through a digest-checked lookup. It shows the source
 and size before **Load photo** contacts the source. After the same photo checks as on the tablet page,
 the browser shows one strip per matching line, in photo orientation. Each strip links to the passage.
@@ -309,7 +310,7 @@ A missing source or invalid line prevents download.
 
 `tid` and `line_id` identify a release text and its line. `position_start` and `position_end` count from one,
 inclusive. `position_unit` distinguishes signs in photo readings from index slots including gaps
-in editions. Edition offsets can exceed the known sign count. Photo readings include sign context, a release-specific passage URL and a line inclusion flag.
+in editions. Edition offsets can exceed the known sign count. Photo readings include sign context, a release-specific passage URL and `line_included` (0 below the line threshold, 1 otherwise).
 Word searches also include matched index readings in Unicode. Indexed editions supply source links, line
 references and offsets. Their sign and word text is unavailable. Text fields beginning with a spreadsheet
 formula prefix receive a leading apostrophe, including after whitespace. Both formats use double quotes

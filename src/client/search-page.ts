@@ -5,7 +5,7 @@ import { fillForm, searchScope, syncFilters } from "./search-scope";
 import { bindJump, onHistory, rememberResult, restoreResult } from "./search-history";
 import { pageSource } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
-import { pairSlot, searchOccurrence } from "./search-occurrence";
+import { pairSlot, searchOccurrence, signsView } from "./search-occurrence";
 import { keepPair, pairEligibility } from "../lib/search/pair";
 import { lineReference, signReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
@@ -13,10 +13,10 @@ import { search, hitLines, resultNames, type Hit, type Request, type Result, typ
 import { SignKeys } from "../lib/search/query";
 import { FACETS, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
 import { parseShard } from "../lib/release/shards";
-import { confidenceClass } from "../lib/confidence";
 
 const PAGE = 50;
 const FIRST = 10;
+const HIT_PREVIEW = 3;
 const FACT_KINDS = ["year", "month", "commodity"];
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -113,20 +113,11 @@ function readForm(form: HTMLFormElement): Request {
   };
 }
 
-function signsView(signs: string[], p: number[] | null, start: number, length: number): HTMLElement {
-  const box = h("span", { className: "inline-flex flex-wrap gap-1" });
-  signs.forEach((name, i) => {
-    const cls = p ? confidenceClass(p[i]!).key : "";
-    const s = h("span", { className: `sign ${cls}${i >= start && i < start + length ? " hit" : ""}` }, signName(name));
-    box.append(s);
-  });
-  return box;
-}
-
 function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts: Map<string, DraftLine>, lookup: string) {
   if (!result.hits.length) return;
+  const summary = result.hits.length > HIT_PREVIEW ? `All ${result.hits.length} matches and photo strips` : "Photo strips";
   const panel = h("details", { className: "mt-1 text-sm" },
-    h("summary", { className: "cursor-pointer text-link" }, "Photo strips"));
+    h("summary", { className: "cursor-pointer text-link" }, summary));
   const content = h("div", { className: "mt-2 border-l-2 border-rule pl-3" });
   panel.append(content);
   panel.ontoggle = async () => {
@@ -148,9 +139,11 @@ function draftHit(id: string, d: DraftLine, hit: Hit, eligible: ReturnType<typeo
   const href = searchOccurrence(id, d.signs, hit);
   const label = lineReference(d);
   const reference = `${label}, ${signReference({ start: hit.start, end: hit.start + hit.length })}`;
-  const view = signsView(d.signs, d.p, hit.start, hit.length);
+  const view = signsView(d, hit);
+  const note = d.included ? "" : "Below line threshold";
+  if (note) view.append(h("strong", { className: "ml-1 self-center text-xs text-muted" }, note));
   return h("li", { className: "flex items-start gap-3" },
-    h("a", { href, ariaLabel: reference, className: "mono inline-block min-h-6 w-20 shrink-0 text-xs leading-6" }, label),
+    h("a", { href, ariaLabel: note ? `${reference}, ${note}` : reference, className: "mono inline-block min-h-6 w-20 shrink-0 text-xs leading-6" }, label),
     eligible === "ineligible" ? view : h("div", { className: "min-w-0" }, view, pairSlot(href, `${id} ${reference}`, eligible === "eligible")));
 }
 
@@ -171,7 +164,7 @@ function showPair(list: HTMLElement) {
 
 async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
   const [lines, names] = await Promise.all([
-    hitLines(shown.map((r) => cat.kind[r.row] === KIND.drafted ? r : { ...r, hits: r.hits.slice(0, 3) }), cat, source),
+    hitLines(shown.map((r) => cat.kind[r.row] === KIND.drafted ? r : { ...r, hits: r.hits.slice(0, HIT_PREVIEW) }), cat, source),
     resultNames(shown, source),
   ]);
   if (signal.aborted) return;
@@ -190,7 +183,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
         ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
       const hits = h("ul", { className: "mt-1 space-y-0.5" });
-      for (const hit of r.hits.slice(0, 3)) {
+      for (const hit of r.hits.slice(0, HIT_PREVIEW)) {
         const key = `${r.tid}:${hit.line}`;
         const d = lines.drafts.get(key);
         const e = lines.edited.get(key);
@@ -200,7 +193,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
           hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slot ${hit.start + 1}`));
         }
       }
-      if (r.hits.length > 3) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - 3} more`));
+      if (!drafted && r.hits.length > HIT_PREVIEW) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - HIT_PREVIEW} more`));
       const item = h("li", { className: "border-b border-rule py-2" }, head, hits);
       if (drafted) appendPhotoStrips(item, id, r, lines.drafts, list.dataset.lookup!);
       return item;

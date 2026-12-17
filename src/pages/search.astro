@@ -143,7 +143,8 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         <summary class="cursor-pointer text-link">Download results · <span data-total></span></summary>
         <p class="mt-2 max-w-2xl text-muted">All pages, in search order. One row per match or one per text for catalogue searches.
           Positions start at one. They count signs in photo readings and index slots including gaps in editions.
-          Edition text is unavailable in this release.</p>
+          For photo matches, <code>line_included</code> is 0 below the line threshold and 1 otherwise.
+          Both appear in search. Edition text is unavailable in this release.</p>
         <div class="mt-2 flex flex-wrap items-baseline gap-2">
           <button type="button" class="border border-muted px-3 py-1" data-format="csv">Download CSV</button>
           <button type="button" class="border border-muted px-3 py-1" data-format="tsv">Download TSV</button>

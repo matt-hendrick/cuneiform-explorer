@@ -1,5 +1,21 @@
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import type { Hit } from "../lib/search/engine";
+import type { DraftLine } from "../lib/search/data";
+import { confidenceClass } from "../lib/confidence";
+import { signName } from "../lib/translit";
+
+export function signsView({ signs, p }: DraftLine, { start, length }: Hit) {
+  const box = document.createElement("span");
+  box.className = "inline-flex flex-wrap gap-1";
+  signs.forEach((name, i) => {
+    const sign = document.createElement("span");
+    const cls = p ? confidenceClass(p[i]!).key : "";
+    sign.className = `sign ${cls}${i >= start && i < start + length ? " hit" : ""}`;
+    sign.textContent = signName(name);
+    box.append(sign);
+  });
+  return box;
+}
 
 export function searchOccurrence(id: string, signs: string[], hit: Hit) {
   if (!Number.isSafeInteger(hit.start) || !Number.isSafeInteger(hit.length) ||
