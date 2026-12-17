@@ -28,6 +28,11 @@ const query = "/search/?mode=words&q=sze&texts=drafts";
 test("first results stay usable during loading, export and page navigation", async ({ page }) => {
   const ids = await manyReadings(page);
   await page.setViewportSize({ width: 390, height: 844 });
+  const initial = Promise.withResolvers<void>();
+  await page.route("**/data/search/names/0.json", async (route) => {
+    await initial.promise;
+    await route.fallback();
+  }, { times: 1 });
   const gate = Promise.withResolvers<void>();
   await page.route("**/data/search/names/1.json", async (route) => {
     await gate.promise;
@@ -35,9 +40,10 @@ test("first results stay usable during loading, export and page navigation", asy
   }, { times: 1 });
   await page.goto(query);
   const links = page.locator("[data-results] p > a.mono");
-  await expect(links).toHaveText(ids.slice(0, 10));
   await page.getByRole("button", { name: "Jump to results" }).click();
   await expect(page.locator("[data-status]")).toBeFocused();
+  initial.resolve();
+  await expect(links).toHaveText(ids.slice(0, 10));
   await expect(links.first()).toBeInViewport();
   await page.locator("[data-export] summary").click();
   const pending = page.waitForEvent("download");

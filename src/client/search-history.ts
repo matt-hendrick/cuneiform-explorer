@@ -1,3 +1,16 @@
+// A jump during search can only scroll as far as the empty list. Finish
+// the scroll when the first batch arrives if focus is still on results.
+export function bindJump(jump: HTMLButtonElement, status: HTMLElement) {
+  const finish = () => {
+    if (document.activeElement === status) status.scrollIntoView({ block: "start" });
+  };
+  jump.onclick = () => {
+    status.focus({ preventScroll: true });
+    finish();
+  };
+  return finish;
+}
+
 // On a cold Back navigation, native scroll restoration can happen while the
 // results list is still empty. Remember the exact link in this history entry.
 let interacted = false;

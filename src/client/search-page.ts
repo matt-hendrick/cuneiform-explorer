@@ -1,6 +1,6 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
-import { rememberResult, restoreResult } from "./search-history";
+import { bindJump, rememberResult, restoreResult } from "./search-history";
 import { pageSource } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
 import { searchOccurrence } from "./search-occurrence";
@@ -280,11 +280,7 @@ export function initSearch(): void {
   const status = document.querySelector<HTMLElement>("[data-status]")!;
   const loading = document.querySelector<HTMLElement>("[data-loading]")!;
   const jump = document.querySelector<HTMLButtonElement>("[data-jump]")!;
-  const focusResults = () => {
-    status.focus({ preventScroll: true });
-    status.scrollIntoView({ block: "start" });
-  };
-  jump.onclick = focusResults;
+  const finishJump = bindJump(jump, status);
   const list = document.querySelector<HTMLElement>("[data-results]")!;
   rememberResult(list);
   const notes = document.querySelector<HTMLElement>("[data-notes]")!;
@@ -347,7 +343,7 @@ export function initSearch(): void {
     }
     jump.hidden = false;
     status.textContent = "Searching";
-    if (fromPager) focusResults();
+    if (fromPager) status.focus();
     try {
       const [cat, k] = await Promise.all([source.catalog(), signKeys()]);
       if (signal.aborted) return;
@@ -363,6 +359,7 @@ export function initSearch(): void {
       const chunks = pageSource(source);
       await appendResults(shown.slice(0, FIRST), cat, list, chunks, signal);
       if (signal.aborted) return;
+      finishJump();
       offerDownload(downloads, out.results, cat, query, source, signal);
       renderPager(pager, out.results.length, page, (p) => void go(true, p, true));
       await appendRest(shown.slice(FIRST), cat, chunks, signal);
