@@ -1,5 +1,6 @@
 ---
 // The tablets withheld for one reason: no line of text is shown for them, so each links to its photo at the source.
+import TableScroll from "../../../components/TableScroll.astro";
 import type { GetStaticPaths } from "astro";
 import Layout from "../../../layouts/Layout.astro";
 import ListPager from "../../../components/ListPager.astro";
@@ -29,25 +30,27 @@ const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
   <p class="mt-1">{text}</p>
   <p class="mt-1 text-muted">{count(list.total)} tablets. No reading of them is shown; each number links to its photo at the source.</p>
   <ListPager list={list} />
-  <table class="data mt-4 w-full">
-    <thead>
-      <tr><th scope="col">Number</th><th scope="col">Designation</th><th scope="col">Museum no.</th><th scope="col">Provenience</th></tr>
-    </thead>
-    <tbody>
-      {
-        list.rows.map((t) => {
-          const href = t.photo_page_url ?? t.photo_url;
-          return (
-            <tr>
-              <td class="mono">{href ? <a href={href}>{t.id}</a> : t.id}</td>
-              <td>{shown(t.designation) ?? ""}</td>
-              <td>{shown(t.museum_no) ?? ""}</td>
-              <td>{t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? ""}</td>
-            </tr>
-          );
-        })
-      }
-    </tbody>
-  </table>
+  <TableScroll label="Withheld tablets" pinNumber>
+    <table class="data min-w-[32rem] mt-4 w-full">
+      <thead>
+        <tr><th scope="col">Number</th><th scope="col">Designation</th><th scope="col">Museum no.</th><th scope="col">Provenience</th></tr>
+      </thead>
+      <tbody>
+        {
+          list.rows.map((t) => {
+            const href = t.photo_page_url ?? t.photo_url;
+            return (
+              <tr>
+                <td class="mono">{href ? <a href={href}>{t.id}</a> : t.id}</td>
+                <td>{shown(t.designation) ?? ""}</td>
+                <td>{shown(t.museum_no) ?? ""}</td>
+                <td>{t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? ""}</td>
+              </tr>
+            );
+          })
+        }
+      </tbody>
+    </table>
+  </TableScroll>
   <ListPager list={list} end />
 </Layout>
