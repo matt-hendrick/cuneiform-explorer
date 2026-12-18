@@ -164,6 +164,8 @@ export interface Parts {
   info: ReleaseInfo;
   tables: { [K in keyof Tables]: Record<string, unknown>[] };
   schema: Record<string, unknown>;
+  /** Other files the release lists, such as its NOTICE.md, by name. */
+  extra?: Record<string, string>;
 }
 
 export function defaultParts(): Parts {
@@ -303,6 +305,7 @@ export async function makeRelease(dir: string, edit: (p: Parts) => void = () => 
   ];
   for (const n of GRAM_SIZES) await addShards(n, texts, parts.info, files);
   files.set("schema.json", new TextEncoder().encode(JSON.stringify(parts.schema)));
+  for (const [name, text] of Object.entries(parts.extra ?? {})) files.set(name, new TextEncoder().encode(text));
   for (const [name, bytes] of files) {
     const rows = name.endsWith(".parquet") ? parts.tables[name as keyof Tables].length : null;
     parts.info.files[name] ??= { bytes: bytes.byteLength, sha256: sha256(bytes), rows };

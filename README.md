@@ -338,6 +338,11 @@ constructor already takes extra keys; the query parser resolves through it.
 - **Link check in the build** rather than a separate crawler such as
   [lychee](https://github.com/lycheeverse/lychee-action): internal links are known at build time, and a broken one
   fails the build ([OpenTelemetry's approach](https://opentelemetry.io/blog/2025/link-checking/)).
+- **Notices from the build.** `scripts/notices.mjs` records the packages behind every file the build emits and
+  writes `THIRD-PARTY-NOTICES.txt` for those that ship (their lockfile versions, licence files and files), so the
+  list follows the build rather than a hand-kept one; a shipped package without a licence file stops the build. A
+  release's own `NOTICE.md`, when `release.json` lists it, is offered for download and linked as "Sources, credits
+  and terms" from the footer and the release page.
 - **Design.** Plain ruled tables, one sans-serif (Public Sans) and one monospace (IBM Plex Mono) for sign names,
   white ground, one link colour. Colour is kept for data: the four confidence classes, blue for likely right through
   grey and amber to red. No cards, badges, gradients, icons or animation. Copy is checked against two lists of

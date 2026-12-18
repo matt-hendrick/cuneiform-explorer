@@ -1,0 +1,48 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { noticesText, packageOf, packagesOfOutput } from "../../scripts/notices.mjs";
+import { downloadsOf, downloadType, noticeHref } from "../../src/lib/downloads";
+import { readRelease } from "../../src/lib/release/read";
+import { makeRelease } from "../fixture";
+
+const NOTICE_TEXT = "# Sources, credits and terms\n\nA test notice.\n";
+
+test("a release that lists NOTICE.md offers it for download and links it; one without it does neither", async () => {
+  const withNotice = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "notice-")), (p) => { p.extra = { "NOTICE.md": NOTICE_TEXT }; }));
+  expect(downloadsOf(withNotice.info)).toContain("NOTICE.md");
+  expect(noticeHref(withNotice.info)).toBe(`/downloads/${withNotice.info.release}/NOTICE.md`);
+  expect(new TextDecoder().decode(withNotice.files.get("NOTICE.md"))).toBe(NOTICE_TEXT);
+  expect(downloadType("NOTICE.md")).toBe("text/markdown; charset=utf-8");
+
+  const without = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "no-notice-"))));
+  expect(downloadsOf(without.info)).not.toContain("NOTICE.md");
+  expect(noticeHref(without.info)).toBeNull();
+});
+
+test("the shipped packages come from the emitted files' modules, assets, banners and Vite's inlined preload helper", () => {
+  expect(packageOf("C:/x/node_modules/@fontsource/ibm-plex-mono/files/a.woff2")).toBe("@fontsource/ibm-plex-mono");
+  expect(packageOf("/x/node_modules/.pnpm/node_modules/hyparquet/src/a.js")).toBe("hyparquet");
+  expect(packageOf("\0vite/preload-helper.js")).toBe("vite");
+  expect(packageOf("/x/src/lib/a.ts")).toBeNull();
+  expect(packagesOfOutput({ type: "chunk", modules: { "\0vite/preload-helper.js": {}, "/x/src/a.ts": {} } })).toEqual(new Set(["vite"]));
+  expect(packagesOfOutput({ type: "asset", originalFileNames: ["/x/node_modules/@fontsource/public-sans/files/b.woff"], source: new Uint8Array() }))
+    .toEqual(new Set(["@fontsource/public-sans"]));
+  expect(packagesOfOutput({ type: "asset", originalFileNames: [], source: "/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */ a{}" }))
+    .toEqual(new Set(["tailwindcss"]));
+});
+
+test("each shipped package's notice gives its lockfile version, its licence (Vite's core part) and the files it ships in", () => {
+  const lock = { packages: { "node_modules/vite": { version: "8.4.1" }, "node_modules/tailwindcss": { version: "4.3.5" } } };
+  const licences: Record<string, [string, string]> = {
+    vite: ["LICENSE.md", "# Vite core license\nMIT License\n\n# Licenses of bundled dependencies\nrollup ..."],
+    tailwindcss: ["LICENSE", "MIT License\n\nCopyright (c) Tailwind Labs, Inc."],
+  };
+  const text = noticesText(new Map([["vite", new Set(["_astro/s.js"])], ["tailwindcss", new Set(["_astro/l.css"])]]), lock, (n: string) => licences[n] ?? null);
+  expect(text).toContain("tailwindcss 4.3.5\nShipped in:\n  _astro/l.css\nLicence (tailwindcss/LICENSE):\n\nMIT License");
+  expect(text).toContain("vite 8.4.1\nShipped in:\n  _astro/s.js\nLicence (vite/LICENSE.md):\n\n# Vite core license\nMIT License\n");
+  expect(text).not.toContain("rollup");
+  expect(() => noticesText(new Map([["hyparquet", new Set(["a.js"])]]), lock, () => ["LICENSE", "MIT"])).toThrow(/no version/);
+  expect(() => noticesText(new Map([["vite", new Set(["a.js"])]]), lock, () => null)).toThrow(/no licence file/);
+});

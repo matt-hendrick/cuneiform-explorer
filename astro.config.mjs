@@ -8,6 +8,7 @@ import sitemap from "@astrojs/sitemap";
 import { devRelease } from "./scripts/dev-release.mjs";
 import { pinFiles, assetPrefix } from "./scripts/r2.mjs";
 import { linkCheck } from "./scripts/check-links.mjs";
+import { notices } from "./scripts/notices.mjs";
 
 // The two settings the site cannot guess, from the environment or .env (see .env.example). A missing one stops the
 // build here, before any page is made.
@@ -29,7 +30,7 @@ export default defineConfig({
   trailingSlash: "always",
   build: { format: "directory" },
   devToolbar: { enabled: false },
-  integrations: [sitemap(), pinFiles(prefix), linkCheck(), devRelease(release, mode)],
+  integrations: [sitemap(), pinFiles(prefix), notices(), linkCheck(), devRelease(release, mode)],
   vite: {
     plugins: [tailwindcss()],
     // Nested checkouts can produce thousands of build events and restart the parent preview.
