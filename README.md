@@ -412,7 +412,7 @@ disjoint path conditions. Leave the query unchanged.
 | Incoming path | New path expression |
 | --- | --- |
 | Ends in / (including root) | `concat("/pages/demo-a", http.request.uri.path, "index.html")` |
-| /favicon.svg, /404.html or a /sitemap*.xml file | `concat("/pages/demo-a", http.request.uri.path)` |
+| /favicon.svg, /404.html, /THIRD-PARTY-NOTICES.txt or a /sitemap*.xml file | `concat("/pages/demo-a", http.request.uri.path)` |
 | All other files | Pass through unchanged |
 
 Use a [Single Redirect](https://developers.cloudflare.com/rules/url-forwarding/) for

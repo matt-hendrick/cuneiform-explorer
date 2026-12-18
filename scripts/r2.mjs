@@ -1,11 +1,37 @@
 import { mkdirSync, readdirSync, renameSync } from "node:fs";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export function assetPrefix(id) {
   if (id === undefined) return "";
   if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) throw new Error("Invalid R2 build ID");
   return "/assets/" + id;
+}
+
+const TYPES = new Map(Object.entries({
+  ".html": "text/html; charset=utf-8", ".atf": "text/plain; charset=utf-8", ".xml": "application/xml",
+  ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json",
+  ".woff": "font/woff", ".woff2": "font/woff2", ".bin": "application/octet-stream", ".parquet": "application/vnd.apache.parquet",
+  ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
+}));
+// Root files served from the build's own pages prefix, like its pages: the README's second rewrite rule.
+const PAGE_FILES = ["favicon.svg", "THIRD-PARTY-NOTICES.txt"];
+
+/** The R2 key, Content-Type and Cache-Control of FILE (a path under site/) in build ID: pages and the site's own root
+ * files under pages/<id>/ and never cached, everything else at its own versioned key and immutable; an unknown type or
+ * an unversioned asset stops. */
+export function objectOf(id, file) {
+  const prefix = assetPrefix(id);
+  const contentType = TYPES.get(extname(file));
+  if (!contentType) throw new Error("Unknown MIME type: " + file);
+  const page = /\.(html|xml)$/.test(file) || PAGE_FILES.includes(file);
+  if (!page && ![prefix.slice(1), "_astro", "downloads", "data/tablets", "data/concordance"].some(p => file.startsWith(p + "/"))) {
+    throw new Error("Unversioned asset: " + file);
+  }
+  return {
+    key: page ? `pages/${id}/${file}` : file, contentType,
+    cacheControl: page ? "no-store" : "public, max-age=31536000, immutable",
+  };
 }
 
 // Keep the normal preview tree and move lazy reads before Astro verifies internal links.
