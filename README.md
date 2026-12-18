@@ -365,6 +365,9 @@ Choose a fresh build ID (lowercase letters, digits, hyphens and underscores, sta
 a letter or digit) for each build, even when only the code changes. Use a new directory on
 the same volume outside this checkout. The command runs Astro and the link checker locally.
 It writes a preview tree under `site/` and a separate `manifest.json`. It has no upload step.
+If staging stops on Windows with `EPERM` while renaming `.astro/r2-*/data/search`, another process holds
+that folder in this checkout. Stage from a separate checkout (`git worktree add`) instead. Delete the leftover
+`.astro/r2-*` folder once nothing holds it.
 Use the intended HTTPS origin as SITE_URL when preparing public canonical links and sitemaps.
 
 For an upgrade test, use the test fixture with SITE_URL=https://example.invalid and run
