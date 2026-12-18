@@ -68,13 +68,28 @@ describe("readRelease", () => {
     expect(await first((p) => { p.tables["lines.parquet"][0]!.position_frame = "raw"; })).toMatchObject({ frame: "raw", points: null });
   });
 
-  test.each([3, 4, 5, 6])("reads format %i without surface coverage", async (version) => {
+  test("keeps envelope evidence distinct and rejects another tablet's envelope", async () => {
+    const sample = (id: string) => fresh((p) => {
+      p.tables["tablets.parquet"][0]!.envelope_photo = {
+        url: `https://cdli.earth/dl/photo/${id}_e.jpg`, page_url: "https://cdli.earth/artifacts/100001",
+        source: "CDLI", credit: "Separate image", sha256: "a".repeat(64), bytes: 122, width: 22, height: 11,
+      };
+    });
+    const release = await readRelease(await sample("P100001"));
+    release.tables["lines.parquet"][0]!.surface = "envelope obverse";
+    const tablet = buildSite(release).tablets.get("P100001")!;
+    expect(tablet.row.envelope_photo?.credit).toBe("Separate image");
+    expect(tablet.lines[0]?.points).toBeNull();
+    await expect(readRelease(await sample("P100002"))).rejects.toThrow(/invalid envelope evidence/);
+  });
+
+  test.each([3, 4, 5, 6, 7])("reads earlier format %i", async (version) => {
     const site = buildSite(await readRelease(await fresh((p) => {
       p.schema = JSON.parse(readFileSync(join(import.meta.dirname, `../../contracts/release-${version}.schema.json`), "utf8")) as Parts["schema"];
       p.info.format = p.schema.format as typeof p.info.format;
       if (version < 5) delete p.info.periods.ur3!.sign_only_reason;
       for (const row of p.tables["tablets.parquet"]) {
-        delete row.surface_coverage;
+        if (version < 7) delete row.surface_coverage;
         if (version < 6) delete row.positions_withheld;
       }
       if (version === 3) for (const row of p.tables["lines.parquet"]) delete row.position_frame;

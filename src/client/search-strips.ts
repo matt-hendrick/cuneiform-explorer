@@ -1,3 +1,4 @@
+import { isEnvelope } from "../lib/envelope";
 import { searchOccurrence } from "./search-occurrence";
 import type { DraftLine } from "../lib/search/data";
 import type { Result } from "../lib/search/engine";
@@ -5,14 +6,15 @@ import { matchingStrips } from "../lib/search/strips";
 import { signName } from "../lib/translit";
 import { fetchWitness } from "./concordance-asset";
 import { stripCanvas } from "./strip-canvas";
-import { element, link, photoControls } from "./photo-controls";
+import { element, envelopeLink, link, photoControls } from "./photo-controls";
 
 export async function showStrips(content: HTMLElement, lookup: string, id: string, result: Result, drafts: Map<string, DraftLine>) {
   const witness = await fetchWitness(lookup, result.tid);
   if (!content.isConnected) return;
   const { photo } = witness;
   const draws: ((img: HTMLImageElement) => void)[] = [];
-  const figures = matchingStrips(witness, id, result, drafts).map(({ line, selected, region }) => {
+  const matches = matchingStrips(witness, id, result, drafts);
+  const figures = matches.map(({ line, selected, region }) => {
     const figure = element("figure", "", "mt-2");
     const caption = element("figcaption", "", "flex flex-wrap items-baseline gap-2");
     const label = [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
@@ -32,6 +34,10 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
       }
     }
     figure.append(caption);
+    if (isEnvelope(line.surface)) {
+      figure.append(envelopeLink(witness.envelope));
+      return figure;
+    }
     if (!region) {
       figure.append(element("p", "No distinct calibrated positions for this match.", "text-muted"));
       return figure;
@@ -47,5 +53,5 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
     return figure;
   });
   const note = "Strips show estimated line positions.";
-  content.replaceChildren(...photoControls(photo, draws, note), ...figures);
+  content.replaceChildren(...(matches.some(({ line }) => !isEnvelope(line.surface)) ? photoControls(photo, draws, note) : []), ...figures);
 }

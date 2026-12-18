@@ -258,6 +258,33 @@ describe("search downloads", () => {
   });
 
   const query = { site: "https://example.org", source: "digest", release: "t0", params: new URLSearchParams("mode=signs&q=mu+usz") };
+  test("exports each hit with its own photo, including absent envelope evidence", async () => {
+    const result = await search(req({ text: "mu usz" }), keys, source);
+    if (!result.ok) throw new Error(result.error);
+    const withEnvelope = structuredClone(release.tables);
+    const photo = {
+      url: "https://cdli.earth/dl/photo/P100001_e.jpg", page_url: "https://cdli.earth/artifacts/100001",
+      source: "CDLI" as const, credit: "Envelope photographer", sha256: "b".repeat(64), bytes: 12, width: 10, height: 8,
+    };
+    withEnvelope["tablets.parquet"][0]!.envelope_photo = photo;
+    for (const line of withEnvelope["lines.parquet"]) {
+      if (line.tid === 0 && line.surface === "reverse") line.surface = "envelope reverse";
+    }
+    const sample = { ...release, tables: withEnvelope };
+    const drafts = buildDraftChunks(sample);
+    const names = buildNameChunks(catalogRows(sample));
+    for (const bound of [false, true]) {
+      const input: Source = { ...source, drafts: (c) => Promise.resolve(drafts.get(c)!) };
+      if (bound) input.names = (c) => Promise.resolve(names.get(c)!);
+      const file = await exportResults(result.results, await input.catalog(), input, query, "tsv", () => {});
+      const [header, main, env] = (await file.text()).split("\r\n").map((line) => line.split("\t"));
+      expect(env![header!.indexOf("surface")]).toBe("envelope reverse");
+      expect(main![header!.indexOf("source_url")]).not.toBe(photo.url);
+      expect(env![header!.indexOf("source_url")]).toBe(bound ? photo.url : "");
+      expect(env![header!.indexOf("photo_credit")]).toBe(bound ? photo.credit : "");
+    }
+  });
+
   test("preserves repeated lines and distinguishes indexed editions from readings", async () => {
     const result = await search(req({ text: "mu usz" }), keys, source);
     if (!result.ok) throw new Error(result.error);

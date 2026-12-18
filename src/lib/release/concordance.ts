@@ -1,7 +1,8 @@
+import { isEnvelope } from "../envelope";
 import { lineKey } from "../occurrence";
 import { indexLine, type Match, type Pairs } from "../search/between";
 import { createHash } from "node:crypto";
-import { lineReference, photoSource, readingSource } from "../passage-link";
+import { lineReference, sources, readingSource } from "../passage-link";
 import type { CollectionIndex } from "../collection";
 import { draftChunkOf } from "../search/data";
 import { witness, type SignEntry } from "../concordance";
@@ -28,11 +29,20 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
     const key = put(record);
     if (tablet.edition) {
       const { atf, lines } = tablet.edition;
-      editions.push([record.id, createHash("sha256").update(atf).digest("hex"), lines, photoSource(record.photo)]);
+      editions.push([record.id, createHash("sha256").update(atf).digest("hex"), lines, sources(record)]);
     }
     // A single local index lets a reader check an entire private file without
     // sending the selected identifiers to the server, even as asset requests.
-    references.push([record.id, readingSource(record), record.lines.map((l) => [l.line, lineReference(l), lineKey(l.signs), l.signs.length])]);
+    const reference: CollectionIndex[number] = [record.id, readingSource(record),
+      record.lines.map((l) => [l.line, lineReference(l), lineKey(l.signs), l.signs.length])];
+    const envelope = record.lines.filter((l) => isEnvelope(l.surface));
+    if (envelope.length && envelope.length < record.lines.length) {
+      reference[3] = {
+        tablet: readingSource(record, record.lines.filter((l) => !isEnvelope(l.surface))),
+        envelope: readingSource(record, envelope), lines: envelope.map((l) => l.line),
+      };
+    }
+    references.push(reference);
     const tid = tablet.row.tid;
     ids.push([tablet.row.id, tid]);
     (chunks[draftChunkOf(tid)] ??= {})[tid] = key;

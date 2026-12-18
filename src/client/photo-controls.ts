@@ -10,6 +10,13 @@ export function link(text: string, href: string) {
   return Object.assign(element("a", text), { href });
 }
 
+export function envelopeLink(photo: Witness["envelope"]) {
+  const p = element("p", "", "text-sm text-muted");
+  if (photo) p.append(link("Open envelope photo", photo.url), " · ", photo.credit || photo.source);
+  else p.textContent = "Envelope photo unavailable in this release.";
+  return p;
+}
+
 export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImageElement) => void)[], note: string) {
   const source = element("p", "", "text-muted");
   const at = photoLink(photo.page, photo.url);

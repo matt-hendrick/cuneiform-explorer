@@ -8,7 +8,7 @@ import { parquetWriteBuffer } from "hyparquet-writer";
 import { encodeShard, gramsOf, shardOf, type Posting } from "../src/lib/release/shards";
 import { GRAM_SIZES, RELEASE_FORMAT, type ReleaseInfo, type Tables } from "../src/lib/release/types";
 
-type Col = "int" | "double" | "string" | "bool" | "string[]" | "double[]" | "int[]" | "bool[]" | "faces" | "coverage";
+type Col = "int" | "double" | "string" | "bool" | "string[]" | "double[]" | "int[]" | "bool[]" | "faces" | "coverage" | "envelope";
 
 const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
   "tablets.parquet": {
@@ -16,7 +16,7 @@ const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
     designation: "string", museum_no: "string", catalogue_period: "string", provenience: "string",
     genre: "string", collection: "string", object_type: "string", dates_referenced: "string", photo_url: "string",
     photo_page_url: "string", photo_source: "string", photo_credit: "string", photo_cors: "bool", photo_sha256: "string",
-    photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces", positions_withheld: "string", surface_coverage: "coverage",
+    photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces", positions_withheld: "string", surface_coverage: "coverage", envelope_photo: "envelope",
     edited: "bool", edition: "string", cdli_url: "string", ebl_url: "string", n_lines: "int", n_lines_included: "int", n_signs: "int",
     mean_sign_p: "double", words_withheld: "string",
   },
@@ -51,6 +51,13 @@ function schemaOf(name: string, col: Col): object[] {
     { name: "list", repetition_type: "REPEATED", num_children: 1 },
     { name: "element", repetition_type: "OPTIONAL", ...element },
   ];
+  if (col === "envelope") {
+    return [
+      { name, repetition_type: "OPTIONAL", num_children: 8 },
+      ...["url", "page_url", "source", "credit", "sha256"].flatMap((key) => schemaOf(key, "string")),
+      ...["bytes", "width", "height"].flatMap((key) => schemaOf(key, "int")),
+    ];
+  }
   if (col === "coverage") {
     return [
       { name, repetition_type: "OPTIONAL", num_children: 2 },
@@ -73,9 +80,14 @@ function schemaOf(name: string, col: Col): object[] {
 }
 
 function parquet(file: keyof Tables, rows: Record<string, unknown>[]): Uint8Array {
-  const cols = Object.entries(COLUMNS[file]).filter(([name]) => !["position_frame", "positions_withheld", "surface_coverage"].includes(name) || rows.some((row) => name in row));
-  const big = (v: unknown, col: Col): unknown =>
-    v === null ? null : col === "int" ? BigInt(v as number) : col === "int[]" ? (v as number[]).map(BigInt) : v;
+  const cols = Object.entries(COLUMNS[file]).filter(([name]) => !["position_frame", "positions_withheld", "surface_coverage", "envelope_photo"].includes(name) || rows.some((row) => name in row));
+  function big(v: unknown, col: Col): unknown {
+    if (col === "envelope" && v) {
+      const obj = v as Record<string, unknown>;
+      return { ...obj, ...Object.fromEntries(["bytes", "width", "height"].map((k) => [k, BigInt(obj[k] as number)])) };
+    }
+    return v === null ? null : col === "int" ? BigInt(v as number) : col === "int[]" ? (v as number[]).map(BigInt) : v;
+  }
   return new Uint8Array(
     parquetWriteBuffer({
       columnData: cols.map(([name, col]) => ({ name, data: rows.map((r) => big(r[name] ?? null, col)) })),
@@ -132,7 +144,7 @@ export function defaultParts(): Parts {
     provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
     n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
   });
-  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-7.schema.json"), "utf8")) as Record<string, unknown>;
+  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-8.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
     format: RELEASE_FORMAT, release: "t0", built: "2026-12-01T10:00:00",
     periods: {

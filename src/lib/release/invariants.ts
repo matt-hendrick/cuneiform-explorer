@@ -30,6 +30,17 @@ function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tabl
   }
 }
 
+function checkEnvelope(t: Release["tables"]["tablets.parquet"][number], p: Problems): void {
+  const envelope = t.envelope_photo;
+  if (envelope) {
+    const pid = t.id.match(/^P(\d{6})$/)?.[1];
+    p.add(!!pid && envelope.url === `https://cdli.earth/dl/photo/${t.id}_e.jpg`
+      && envelope.page_url === `https://cdli.earth/artifacts/${Number(pid)}` && envelope.url !== t.photo_url
+      && envelope.width > 0 && envelope.height > 0 && envelope.bytes > 0 && /^[0-9a-f]{64}$/.test(envelope.sha256),
+    () => `tablets: ${t.id} has invalid envelope evidence`);
+  }
+}
+
 function checkTablets(r: Release, p: Problems): void {
   const tablets = r.tables["tablets.parquet"];
   const ids = new Set<string>();
@@ -47,6 +58,7 @@ function checkTablets(r: Release, p: Problems): void {
       p.add(!!t.positions_withheld.trim(), () => `tablets: ${t.id} has a blank positions_withheld reason`);
       p.add(t.faces === null, () => `tablets: ${t.id} has face regions despite withheld positions`);
     }
+    checkEnvelope(t, p);
     const photo = [t.photo_url, t.photo_read_width, t.photo_read_height];
     p.add(withheld || photo.every((v) => v !== null), () => `tablets: drafted ${t.id} lacks its photo URL or read size`);
   }

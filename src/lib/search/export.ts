@@ -1,3 +1,4 @@
+import { isEnvelope } from "../envelope";
 import { lineKey, occurrenceKey } from "../occurrence";
 import { passagePath, type PassageIdentity } from "../passage-link";
 import { reading, signName } from "../translit";
@@ -29,9 +30,10 @@ export function record(fields: Field[], format: Format) {
   }).join(separator) + "\r\n";
 }
 
-function metadata(r: Result, names: Names, cat: Catalog, query: ExportQuery): Field[] {
+function metadata(r: Result, names: Names, cat: Catalog, query: ExportQuery, envelope = false): Field[] {
   const { params, site, release } = query;
-  const { id, designation, museum, cdliId, photo, url } = names;
+  const { id, designation, museum, cdliId, url } = names;
+  const photo = envelope ? names.envelope ?? ["Envelope photo unavailable", null, null] : names.photo;
   const kind = cat.kind[r.row];
   const draft = kind === KIND.drafted;
   if (draft ? !photo : !url) throw new Error(`Missing source for ${id}`);
@@ -97,7 +99,10 @@ export async function exportResults(results: Result[], cat: Catalog, source: Sou
         const name = names.get(r.tid)!;
         const common = metadata(r, name, cat, query);
         rows[i] = r.hits.length ? r.hits.map((hit) =>
-          record([...common, ...occurrence(hit, r.tid, name.id, lines, query)], format)).join("")
+          record([
+            ...(isEnvelope(lines.drafts.get(`${r.tid}:${hit.line}`)?.surface ?? "") ? metadata(r, name, cat, query, true) : common),
+            ...occurrence(hit, r.tid, name.id, lines, query),
+          ], format)).join("")
           : record([...common, ...Array<Field>(columns.length - common.length).fill(null)], format);
         done += Math.max(1, r.hits.length);
       }

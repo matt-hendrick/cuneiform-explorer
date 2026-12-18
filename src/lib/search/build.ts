@@ -41,6 +41,7 @@ export function catalogRows(r: Release): CatalogRow[] {
   return [
     ...drafted.map((t): CatalogRow => ({
       tid: t.tid, kind: KIND.drafted, id: t.id, designation: t.designation, museum: t.museum_no, cdliId: null,
+      ...(t.envelope_photo && { envelope: [t.envelope_photo.source, t.envelope_photo.url, t.envelope_photo.credit] as NonNullable<Names["photo"]> }),
       photo: [t.photo_source ?? new URL(t.photo_url!).hostname, t.photo_page_url ?? t.photo_url!, t.photo_credit],
       url: t.cdli_url ?? t.ebl_url, edited: t.edited ? 1 : 0,
       period: r.info.periods[t.period]!.period, provenience: t.provenience, genre: t.genre, collection: t.collection,
@@ -83,6 +84,7 @@ export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
     const c = out.get(nameChunkOf(x.tid)) ?? {};
     c[String(x.tid)] = [x.id, x.designation, x.museum, x.cdliId, x.url];
     if (x.photo) c[String(x.tid)]![5] = x.photo;
+    if (x.envelope) c[String(x.tid)]![6] = x.envelope;
     out.set(nameChunkOf(x.tid), c);
   }
   return out;

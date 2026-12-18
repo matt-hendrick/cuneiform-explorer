@@ -1,3 +1,4 @@
+import { envelopeSource, isEnvelope } from "./envelope";
 import { lineKey, resolveOccurrence } from "./occurrence";
 import type { Witness } from "./concordance";
 import type { Line } from "./release/model";
@@ -58,8 +59,15 @@ export function photoSource(photo: Witness["photo"]) {
   return photo.positionsWithheld ? `${source}. ${photo.positionsWithheld.replace(/\.$/, "")}` : source;
 }
 
-export function readingSource(witness: Witness) {
-  return `${witness.period}. Automated reading by ${witness.model}. Photo source · ${photoSource(witness.photo)}`;
+export function sources(witness: Witness, lines = witness.lines) {
+  const envelope = lines.some((l) => isEnvelope(l.surface));
+  const tablet = !envelope || lines.some((l) => !isEnvelope(l.surface));
+  return [tablet && photoSource(witness.photo), envelope && `Envelope · ${envelopeSource(witness.envelope)}`]
+    .filter(Boolean).join(". ");
+}
+
+export function readingSource(witness: Witness, lines = witness.lines) {
+  return `${witness.period}. Automated reading by ${witness.model}. Photo source · ${sources(witness, lines)}`;
 }
 
 export function referenceCitation(id: string, span: string, source: string, release: string, date: string, url: string) {
@@ -71,5 +79,5 @@ export function referenceCitation(id: string, span: string, source: string, rele
 export function passageCitation(witness: Witness, first: Line, last: Line, release: string, date: string, url: string, position = "") {
   const { id } = witness;
   const span = first.line === last.line ? lineReference(first) : `${lineReference(first)}–${lineReference(last)}`;
-  return referenceCitation(id, span + position, readingSource(witness), release, date, url);
+  return referenceCitation(id, span + position, readingSource(witness, witness.lines.filter((l) => l.line >= first.line && l.line <= last.line)), release, date, url);
 }

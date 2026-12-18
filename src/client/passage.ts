@@ -1,3 +1,5 @@
+import { isEnvelope } from "../lib/envelope";
+import { envelopeLink } from "./photo-controls";
 import type { Witness } from "../lib/concordance";
 import { confidenceClass } from "../lib/confidence";
 import { pct } from "../lib/format";
@@ -78,12 +80,19 @@ export function passage(section: HTMLElement, witness: Witness, start: number, s
   let image: HTMLImageElement | undefined;
   let current = start;
   function refreshPhoto() {
+    source.hidden = isEnvelope(lines[current]!.surface);
+    if (source.hidden) {
+      detail.replaceChildren(envelopeLink(witness.envelope));
+      return;
+    }
+    if (!image) detail.replaceChildren();
     if (image) showPhoto(detail, image, witness, current, rows[current]!.querySelector("a")!.href);
   }
   source.append(...photoControls(photo, [(img) => {
     image = img;
     refreshPhoto();
   }], ""));
+  refreshPhoto();
   function mark(index: number) {
     rows[start]!.removeAttribute("data-start");
     start = index;

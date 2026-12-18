@@ -9,10 +9,10 @@ import { pairSlot, searchOccurrence, signsView } from "./search-occurrence";
 import { keepPair, pairEligibility } from "../lib/search/pair";
 import { lineReference, signReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
-import { search, hitLines, resultNames, type Hit, type Request, type Result, type Source } from "../lib/search/engine";
+import type { Hit, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
 import { FACETS, HIT_PREVIEW, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
-import { parseShard } from "../lib/release/shards";
+import { isEnvelope } from "../lib/envelope";
 
 const PAGE = 50;
 const FIRST = 10;
@@ -34,7 +34,7 @@ function querySource(signal: AbortSignal, manifest: string): Source {
   return {
     async shard(n, hh) {
       const path = `/data/signgrams/${n}/${hh}.bin`;
-      const res = await fetch(assetPath(path), { signal });
+      const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);
       if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
       const bytes = await res.arrayBuffer();
       if (n === 2) pairs.set(hh, sha256Hex(bytes));
@@ -162,6 +162,8 @@ function showPair(list: HTMLElement) {
 }
 
 async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
+  const { hitLines, resultNames } = await import("../lib/search/engine");
+  if (signal.aborted) return;
   const [lines, names] = await Promise.all([
     hitLines(shown.map((r) => cat.kind[r.row] === KIND.drafted ? r : { ...r, hits: r.hits.slice(0, HIT_PREVIEW) }), cat, source),
     resultNames(shown, source),
@@ -187,7 +189,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         const d = lines.drafts.get(key);
         const e = lines.edited.get(key);
         if (d) {
-          hits.append(draftHit(id, d, hit, pairEligibility(drafted, !!n.photo)));
+          hits.append(draftHit(id, d, hit, pairEligibility(drafted, isEnvelope(d.surface) ? !!n.envelope : !!n.photo)));
         } else if (e) {
           hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slot ${hit.start + 1}`));
         }
@@ -340,7 +342,7 @@ export function initSearch(): void {
     status.textContent = "Searching";
     if (fromPager) status.focus();
     try {
-      const [cat, k] = await Promise.all([source.catalog(), signKeys()]);
+      const [cat, k, { search }] = await Promise.all([source.catalog(), signKeys(), import("../lib/search/engine")]);
       if (signal.aborted) return;
       const out = await search(req, k, source);
       if (signal.aborted) return;

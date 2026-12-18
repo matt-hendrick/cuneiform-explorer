@@ -1,3 +1,4 @@
+import { isEnvelope } from "../lib/envelope";
 // Choosing two search occurrences to compare. The state lives only in the
 // search URL (src/lib/search/pair.ts); each result line's slot is rendered
 // from it, so pagination, Back, reload and shared links show the same choice.
@@ -24,6 +25,9 @@ async function resolveChoice(first: Choice, identity: PassageIdentity, digests: 
   const witness = await fetchWitness(digests.lookup!, tid);
   try {
     const { start, match } = selectedPassage(choicePassage(first), identity, witness);
+    if (isEnvelope(witness.lines[start]!.surface) && !witness.envelope) {
+      return { ok: false, problem: `${first.tablet} has no envelope photo in this release.` };
+    }
     return { ok: true, label: `${first.tablet} ${lineReference(witness.lines[start]!)}, ${signReference(match!)}` };
   } catch (error) {
     return { ok: false, problem: `${first.tablet} · ${(error as Error).message}` };

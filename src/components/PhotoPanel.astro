@@ -51,6 +51,9 @@ const layers = [
   {row.positions_withheld && <p class="mb-2 text-sm">
     <strong>Reference photo only.</strong> {row.positions_withheld}
   </p>}
+  {row.envelope_photo && <p class="mb-2 text-sm">
+    <a href={row.envelope_photo.url}>Open separate envelope photo</a> · {row.envelope_photo.credit || row.envelope_photo.source}
+  </p>}
   {coverage && (
     <details class="coverage mb-2 text-sm">
       <summary class="cursor-pointer font-medium">Photo coverage{cue && <> · <strong class="font-semibold">{cue}</strong></>}</summary>
@@ -61,7 +64,7 @@ const layers = [
             <dt class="font-medium">{heading}</dt>
             <dd class="flex flex-wrap items-center gap-2">
               {detail}
-              {zoom && <button type="button" hidden data-face-zoom={surface} aria-label={`Zoom to ${surface}`} class="cursor-pointer px-1 py-1 underline">Zoom</button>}
+              {zoom && !surface.startsWith("envelope") && <button type="button" hidden data-face-zoom={surface} aria-label={`Zoom to ${surface}`} class="cursor-pointer px-1 py-1 underline">Zoom</button>}
             </dd>
           </div>
         ))}

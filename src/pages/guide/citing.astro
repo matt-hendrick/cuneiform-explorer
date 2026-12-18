@@ -27,7 +27,7 @@ const passage = referenceCitation(
 const PROVENANCE: [string, string][] = [
   ["Which release is this?", "Release ID and build time in every page footer; `release.json` (`release`, `built`) and its SHA-256 on the Release page"],
   ["Which model read the tablet?", "`tablets.parquet` (`model`, `release`); per period in `release.json` (`periods.<period>.model`, with the word model’s name and SHA-1 where there is one)"],
-  ["Which photo was read?", "`tablets.parquet`: `photo_url`, `photo_page_url`, `photo_source`, `photo_credit`, `photo_sha256` where the source allows, `photo_bytes`, the pixel size read (`photo_read_width`, `photo_read_height`) and `photo_max_side`"],
+  ["Which photo was read?", "`tablets.parquet`: `photo_url`, `photo_page_url`, `photo_source`, `photo_credit`, `photo_sha256` where the source allows, `photo_bytes`, the pixel size read (`photo_read_width`, `photo_read_height`) and `photo_max_side`. For envelope lines in `lines.parquet`, use `tablets.parquet` → `envelope_photo`. If this field is empty or absent, the envelope photo is unverified."],
   ["Which source texts were used?", "`release.json` `sources`: each CDLI and eBL snapshot with its date, text count and the SHA-256 of each file"],
   ["How confident is each sign?", "`lines.parquet`: `sign_p` (calibrated chance right; empty in sign-only periods), `sign_doubt` (the `?` marks), `line_conf` (the model’s own mean confidence), `included` (meets the line threshold)"],
   ["How was confidence fitted?", "`release.json` per period: `calibration` (method, bins, number of signs, which tablets), `doubt` (the `?` rule), `line_threshold`"],
@@ -40,7 +40,7 @@ const HEADER: [string, string][] = [
   ["# reader:", "the reading model’s public name and version"],
   ["# decode:", "how the lines were decoded"],
   ["# words:", "the word model’s name and the start of its SHA-1"],
-  ["# photo:", "the photo that was read, or that it has no public source"],
+  ["# photo:", "the source photo and any separate envelope photo. Older downloads may identify only the tablet photo"],
   ["# read:", "when the tablet was read"],
   ["# written:", "the release, its date and the version of the edition writer"],
   ["# doubt:", "the rule for `?` marks"],

@@ -1,13 +1,25 @@
-// The release contract, format "cuneiform-explorer-release-7": one type per file, field for field as the release's
-// schema.json states it (contracts/release-7.schema.json is the copy these types were written from; read.ts
+// The release contract, format "cuneiform-explorer-release-8": one type per file, field for field as the release's
+// schema.json states it (contracts/release-8.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
 
 export const LEGACY_FORMAT = "cuneiform-explorer-release-3";
 export const FRAME_FORMAT = "cuneiform-explorer-release-4";
 export const SIGN_ONLY_FORMAT = "cuneiform-explorer-release-5";
 export const PHOTO_FORMAT = "cuneiform-explorer-release-6";
-export const RELEASE_FORMAT = "cuneiform-explorer-release-7";
+export const COVERAGE_FORMAT = "cuneiform-explorer-release-7";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-8";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
+
+export interface EnvelopePhoto {
+  url: string;
+  page_url: string;
+  source: "CDLI";
+  credit: string | null;
+  sha256: string;
+  bytes: number;
+  width: number;
+  height: number;
+}
 
 export interface Calibration {
   method: string;
@@ -143,7 +155,7 @@ export interface FileEntry {
 }
 
 export interface ReleaseInfo {
-  format: typeof RELEASE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
+  format: typeof RELEASE_FORMAT | typeof COVERAGE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
   release: string;
   built: string;
   periods: Record<string, PeriodInfo>;
@@ -189,6 +201,7 @@ export interface TabletRow {
   collection: string | null;
   object_type: string | null;
   dates_referenced: string | null;
+  envelope_photo?: EnvelopePhoto | null;
   photo_url: string | null;
   photo_page_url: string | null;
   photo_source: string | null;

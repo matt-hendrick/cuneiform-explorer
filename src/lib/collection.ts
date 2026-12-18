@@ -1,7 +1,7 @@
 import { resolveOccurrence } from "./occurrence";
 import { passagePath, referenceCitation, signReference, type PassageIdentity } from "./passage-link";
 
-export type CollectionIndex = [id: string, attribution: string, lines: [line: number, label: string, signature: string, count: number][]][];
+export type CollectionIndex = [id: string, attribution: string, lines: [line: number, label: string, signature: string, count: number][], split?: { tablet: string; envelope: string; lines: number[] }][];
 export interface Entry extends PassageIdentity {
   tablet: string;
   from: number | null;
@@ -91,13 +91,22 @@ export function previewCollection(current: Entry[], incoming: Entry[]) {
 
 // Reconstruct only local links from checked catalogue identifiers. Never use a
 // URL from an imported citation for navigation.
+function creditFor(info: CollectionIndex[number], from: number | null, to: number | null) {
+  const [, credit, lines, split] = info;
+  if (!split || from === null || to === null) return credit;
+  const span = lines.filter(([n]) => n >= from && n <= to);
+  const envelope = span.filter(([n]) => split.lines.includes(n));
+  if (!envelope.length) return split.tablet;
+  return envelope.length === span.length ? split.envelope : credit;
+}
+
 export function resolveEntry(cat: Catalogue, entry: Omit<Entry, "citation" | "note">) {
   const { tablet, release, source, from, to, hit } = entry;
   if (!validHit(hit, from, to)) return null;
   if (release !== cat.release || source !== cat.source) return null;
   const info = cat.tablets.get(tablet);
   if (!info) return null;
-  const [, credit, lines] = info;
+  const [, , lines] = info;
   let label = "";
   let path = `/tablets/${encodeURIComponent(tablet)}/`;
   if (from !== null && to !== null) {
@@ -112,6 +121,6 @@ export function resolveEntry(cat: Catalogue, entry: Omit<Entry, "citation" | "no
     }
     path = passagePath(cat, tablet, from, to, hit ?? undefined);
   }
-  const citation = referenceCitation(tablet, label, credit, release, cat.built, new URL(path, cat.site).href);
+  const citation = referenceCitation(tablet, label, creditFor(info, from, to), release, cat.built, new URL(path, cat.site).href);
   return { path, label, citation };
 }

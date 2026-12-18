@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Layout from "../../layouts/Layout.astro";
+import { isEnvelope } from "../../lib/envelope";
 import TabletText from "../../components/TabletText.astro";
 import ConfidenceLegend from "../../components/ConfidenceLegend.astro";
 import PhotoPanel from "../../components/PhotoPanel.astro";
@@ -133,10 +134,13 @@ const facts = period.facts;
         <p class="mt-2 text-sm">
           <a href={`${process.env.EXPLORER_ASSET_PREFIX}/tablets/${row.id}.atf`} download>Draft edition (ATF)</a>
           <span class="text-muted">: {counted(tablet.edition.lines, "line")}, {counted(tablet.edition.doubtful, "sign")} marked ? (<a href={`/release/#doubt-${row.period}`} class="text-muted">why</a>)</span>
+          {!row.envelope_photo && lines.some((line) => isEnvelope(line.surface)) && (
+            <span class="block text-muted">Envelope lines have no verified photo in this release. The tablet photo in the download covers only the tablet.</span>
+          )}
           <a class="ml-2" href={`/edit/?tablet=${encodeURIComponent(row.id)}`}>Edit a private copy</a>
         </p>
       )}
-      <div class="mt-3"><TabletText lines={lines} /></div>
+      <div class="mt-3"><TabletText lines={lines} envelope={row.envelope_photo ?? null} /></div>
     </section>
 
     <div class="rest space-y-10">

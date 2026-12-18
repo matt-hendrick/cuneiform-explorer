@@ -1,22 +1,24 @@
+import { isEnvelope } from "../lib/envelope";
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import { lineReference, type PassageIdentity } from "../lib/passage-link";
 import { detail, occurrences, type SignEntry, type Witness } from "../lib/concordance";
 import { count, pct } from "../lib/format";
 import { SignKeys } from "../lib/search/query";
 import { reading, signName } from "../lib/translit";
-import { element, link, photoControls } from "./photo-controls";
+import { element, envelopeLink, link, photoControls } from "./photo-controls";
 import { asset } from "./concordance-asset";
 
 const PAGE = 12;
 
-function card({ id, period, provenience, photo, lines }: Witness, name: string, identity: PassageIdentity) {
+function card({ id, period, provenience, photo, envelope, lines }: Witness, name: string, identity: PassageIdentity) {
   const article = element("article", "", "text-sm");
   const title = element("h3", "", "font-semibold");
   title.append(link(id, `/tablets/${id}/`), " · ", [period, provenience].filter(Boolean).join(" · "));
   article.append(title);
 
   const draws: ((image: HTMLImageElement) => void)[] = [];
-  for (const { line, i, words } of occurrences(lines, name)) {
+  const hits = occurrences(lines, name);
+  for (const { line, i, words } of hits) {
     const figure = element("figure");
     const label = lineReference(line);
     const hit = occurrenceKey(identity, id, lineKey(line.signs), { line: line.line, start: i, length: 1 });
@@ -31,6 +33,10 @@ function card({ id, period, provenience, photo, lines }: Witness, name: string, 
     const word = words.length ? "Word · " + words.map(reading).join(", ") : "No word reading";
     figure.append(caption, context, element("p", word, "text-muted"));
     article.append(figure);
+    if (isEnvelope(line.surface)) {
+      figure.append(envelopeLink(envelope));
+      continue;
+    }
     const region = detail(line, i, photo.read);
     if (!region) {
       figure.append(element("p", "No distinct calibrated position.", "text-muted"));
@@ -49,7 +55,7 @@ function card({ id, period, provenience, photo, lines }: Witness, name: string, 
       figure.append(canvas);
     });
   }
-  title.after(...photoControls(photo, draws, "Estimated position at centre."));
+  if (hits.some(({ line }) => !isEnvelope(line.surface))) title.after(...photoControls(photo, draws, "Estimated position at centre."));
   return article;
 }
 

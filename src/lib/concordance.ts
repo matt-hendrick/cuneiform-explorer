@@ -1,3 +1,4 @@
+import type { EnvelopePhoto } from "./release/types";
 import type { Line, Tablet } from "./release/model";
 import type { PhotoRecord } from "./photo-check";
 
@@ -8,6 +9,7 @@ export interface SignEntry {
 }
 
 export interface Witness {
+  envelope?: EnvelopePhoto | null;
   id: string;
   period: string;
   periodKey: string;
@@ -25,7 +27,7 @@ export interface Witness {
 
 export function witness({ row, period, lines }: Tablet): Witness {
   return {
-    id: row.id, period: period.period, periodKey: row.period, model: row.model, provenience: row.provenience, lines,
+    ...(row.envelope_photo && { envelope: row.envelope_photo }), id: row.id, period: period.period, periodKey: row.period, model: row.model, provenience: row.provenience, lines,
     photo: {
       positionsWithheld: row.positions_withheld ?? null,
       url: row.photo_url!, source: row.photo_source ?? new URL(row.photo_url!).hostname,

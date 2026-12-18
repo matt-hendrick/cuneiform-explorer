@@ -1,3 +1,4 @@
+import { isEnvelope } from "../envelope";
 // The site's view of a checked release: tablets with their lines, words and facts in reading order, the browse
 // groups, and each draft's ranked similar edited texts. Built once per build from readRelease().
 import { readRelease, type Release } from "./read";
@@ -94,8 +95,8 @@ function groupBy(rows: TabletRow[], key: (t: TabletRow) => string | null, what: 
 
 function linePositions(l: LineRow): Pick<Line, "frame" | "points"> {
   return {
-    frame: l.sign_x === null ? null : l.position_frame ?? "unknown",
-    points: l.position_frame === "photo" && l.sign_x && l.sign_y ? [l.sign_x, l.sign_y] : null,
+    frame: isEnvelope(l.surface) || l.sign_x === null ? null : l.position_frame ?? "unknown",
+    points: !isEnvelope(l.surface) && l.position_frame === "photo" && l.sign_x && l.sign_y ? [l.sign_x, l.sign_y] : null,
   };
 }
 

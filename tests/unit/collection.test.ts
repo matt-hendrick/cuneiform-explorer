@@ -13,6 +13,16 @@ const cat: Catalogue = {
   tablets: new Map([["P100001", ["P100001", "CDLI", [[0, "obverse 1", "abc", 5], [2, "reverse 1", "def", 4]]]]]),
 };
 
+test("citations follow the saved span on tablets with two photographs", () => {
+  const mixed = structuredClone(cat);
+  const item = mixed.tablets.get(entry.tablet)!;
+  item[1] = "Both images";
+  item[3] = { tablet: "Tablet source", envelope: "Envelope source", lines: [2] };
+  expect(resolveEntry(mixed, entry)?.citation).toContain("Both images");
+  expect(resolveEntry(mixed, { ...entry, from: 2 })?.citation).toContain("Envelope source");
+  expect(resolveEntry(mixed, { ...entry, to: 0 })?.citation).toContain("Tablet source");
+});
+
 test("versioned files retain notes and distinguish identical entries from conflicts", () => {
   const different = { ...entry, note: "another reading" };
   const whole = { ...entry, from: null, to: null };
