@@ -4,7 +4,7 @@ import PeriodNumbers from "../../components/PeriodNumbers.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
 import { count, prop } from "../../lib/format";
-import { coverageRows, evidencePeriods, evidenceRows, listOf, periodSummary, spelled } from "../../lib/guide";
+import { coverageRows, DECODER_STUDY, DECODER_STUDY_DATE, evidencePeriods, evidenceRows, exactOfEligible, f1Pair, listOf, pair, periodSummary, spelled } from "../../lib/guide";
 
 const { release } = await getSite();
 const info = release.info;
@@ -18,13 +18,7 @@ const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const has = evidencePeriods(info);
 // Validation evidence for the added periods (one training run of the evaluated reader), shown for the periods this
 // release has.
-const VALIDATION = evidenceRows(info, [
-  { code: "oakk", tablets: 150, test: 150, f1: "49.4% / 52.5%", exact: "76 / 136 of 993 (7.7% / 13.7%)", changed: "65 / 5", better: "112 / 28", gain: "+3.1", ci: "[2.5, 3.8]", margin: "2.46" },
-  { code: "ed3", tablets: 150, test: 150, f1: "16.3% / 19.5%", exact: "4 / 19 of 2,407 (0.2% / 0.8%)", changed: "15 / 0", better: "113 / 26", gain: "+3.2", ci: "[2.7, 3.8]", margin: "2.31" },
-  { code: "oa", tablets: 150, test: 150, f1: "70.7% / 74.9%", exact: "514 / 851 of 2,835 (18.1% / 30.0%)", changed: "361 / 24", better: "142 / 7", gain: "+4.3", ci: "[3.8, 4.8]", margin: "3.85" },
-  { code: "lb", tablets: 149, test: 150, f1: "56.1% / 60.8%", exact: "77 / 132 of 1,005 (7.7% / 13.1%)", changed: "59 / 4", better: "131 / 14", gain: "+4.7", ci: "[3.9, 5.7]", margin: "4.02" },
-  { code: "ach", tablets: 75, test: 75, f1: "74.1% / 78.8%", exact: "168 / 307 of 1,041 (16.1% / 29.5%)", changed: "146 / 7", better: "72 / 2", gain: "+4.7", ci: "[4.1, 5.2]", margin: "3.49" },
-]);
+const VALIDATION = evidenceRows(info, DECODER_STUDY);
 const NUMERALS = evidenceRows(info, [
   { code: "oakk", found: "503 of 1,542 (32.6%)", right: "42.9%" },
   { code: "ed3", found: "267 of 4,064 (6.6%)", right: "30.5%" },
@@ -86,6 +80,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </p>
 
   <h2 id="measured">Measured quality</h2>
+  <p>Every figure by period, with the tablets it rests on, its status and what is not measured: <a href="/release/#scorecard">Release: scorecard by period</a>.</p>
   {tested.length > 0 && <>
   <h3 id="test">Test results</h3>
   <p>Per period, the test figures of release {info.release}. These are the figures to cite.</p>
@@ -99,7 +94,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   {signOnly.length > 0 && <p>{listOf(signOnly)} {signOnly.length === 1 ? "has" : "have"} sign readings only and no test figures in this release.</p>}
 
   {VALIDATION.length > 0 && <>
-  <h3 id="validation-added">Decoder study on validation tablets, 16 December 2026</h3>
+  <h3 id="validation-added">Decoder study on validation tablets, {DECODER_STUDY_DATE}</h3>
   <p>
     <strong>These figures helped select the decoder. They do not establish the accuracy of this release.</strong>
     We used the same visual predictions from one training run of a ten-period candidate reader for both readings,
@@ -114,7 +109,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
       </thead>
       <tbody>
         {VALIDATION.map((v) => (
-          <tr id={`decoder-${v.code}`} class="scroll-mt-72 target:bg-shade"><th scope="row">{v.period}</th><td class="r num">{v.tablets}</td><td class="r num">{v.f1}</td><td class="r num">{v.exact}</td><td class="r num">{v.changed}</td><td class="r num">{v.better}</td></tr>
+          <tr id={`decoder-${v.code}`} class="scroll-mt-72 target:bg-shade"><th scope="row">{v.period}</th><td class="r num">{v.tablets}</td><td class="r num">{f1Pair(v)}</td><td class="r num">{exactOfEligible(v)}</td><td class="r num">{pair(v.changed)}</td><td class="r num">{pair(v.better)}</td></tr>
         ))}
       </tbody>
     </table>

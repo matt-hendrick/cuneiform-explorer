@@ -3,6 +3,7 @@ import type { Measure, ReleaseInfo } from "./release/types";
 import type { Release } from "./release/read";
 import type { Site } from "./release/model";
 import { INSPECT_REASONS, inspectable } from "./photo-coverage";
+import { count, pct } from "./format";
 import { slugify } from "./slug";
 
 /** Count records once per search capability. A query needs a pair even if single signs are indexed. */
@@ -129,6 +130,47 @@ export function evidenceRows<T extends { code: string }>(info: ReleaseInfo, rows
   const has = evidencePeriods(info);
   return rows.filter((r) => has.has(r.code as EvidenceCode)).map((r) => ({ ...r, period: info.periods[r.code]!.period }));
 }
+
+/** One period of the decoder study on validation tablets: the same visual predictions of one training run of a
+ * ten-period candidate reader, decoded simply and with the sign language model. Pairs are [simple, with language
+ * model]. */
+export interface DecoderStudyRow {
+  code: string;
+  /** Validation tablets scored, and the period's test tablets. */
+  tablets: number;
+  test: number;
+  f1: [number, number];
+  exact: [number, number];
+  eligible: number;
+  /** Lines that became exact / stopped being exact. */
+  changed: [number, number];
+  /** Tablets better / worse in sign F1. */
+  better: [number, number];
+  gain: string;
+  ci: string;
+  margin: string;
+}
+
+export const DECODER_STUDY_DATE = "16 December 2026";
+
+/** The decoder study's figures, by release period code (Limitations and the Release page's scorecard). */
+export const DECODER_STUDY: readonly DecoderStudyRow[] = [
+  { code: "oakk", tablets: 150, test: 150, f1: [0.494, 0.525], exact: [76, 136], eligible: 993, changed: [65, 5], better: [112, 28], gain: "+3.1", ci: "[2.5, 3.8]", margin: "2.46" },
+  { code: "ed3", tablets: 150, test: 150, f1: [0.163, 0.195], exact: [4, 19], eligible: 2407, changed: [15, 0], better: [113, 26], gain: "+3.2", ci: "[2.7, 3.8]", margin: "2.31" },
+  { code: "oa", tablets: 150, test: 150, f1: [0.707, 0.749], exact: [514, 851], eligible: 2835, changed: [361, 24], better: [142, 7], gain: "+4.3", ci: "[3.8, 4.8]", margin: "3.85" },
+  { code: "lb", tablets: 149, test: 150, f1: [0.561, 0.608], exact: [77, 132], eligible: 1005, changed: [59, 4], better: [131, 14], gain: "+4.7", ci: "[3.9, 5.7]", margin: "4.02" },
+  { code: "ach", tablets: 75, test: 75, f1: [0.741, 0.788], exact: [168, 307], eligible: 1041, changed: [146, 7], better: [72, 2], gain: "+4.7", ci: "[4.1, 5.2]", margin: "3.49" },
+];
+
+/** "4 / 19 of 2,407 (0.2% / 0.8%)": exact lines, simple / with language model, of the eligible lines. */
+export const exactOfEligible = (r: DecoderStudyRow): string =>
+  `${count(r.exact[0])} / ${count(r.exact[1])} of ${count(r.eligible)} (${pct(r.exact[0] / r.eligible)} / ${pct(r.exact[1] / r.eligible)})`;
+
+/** "16.3% / 19.5%": sign F1, simple / with language model. */
+export const f1Pair = (r: DecoderStudyRow): string => `${pct(r.f1[0])} / ${pct(r.f1[1])}`;
+
+/** "65 / 5". */
+export const pair = ([a, b]: readonly [number, number]): string => `${count(a)} / ${count(b)}`;
 
 export interface PhotoGuide {
   /** A read tablet whose page shows a Photo coverage list, preferring one with a surface that returned no text; null

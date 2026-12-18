@@ -1,0 +1,93 @@
+---
+// The scorecard: per period, each figure behind its readings with the set it was measured on, its status and its
+// tablets, then what the release does not measure (src/lib/scorecard.ts). Release page, linked from the guide.
+import TableScroll from "./TableScroll.astro";
+import type { ReleaseInfo } from "../lib/release/types";
+import { ed3Lines, scorecard } from "../lib/scorecard";
+import { count, counted, pct } from "../lib/format";
+
+interface Props {
+  info: ReleaseInfo;
+}
+const { info } = Astro.props;
+const periods = scorecard(info);
+const ed3 = ed3Lines(info);
+---
+
+<section aria-labelledby="h-scorecard" class="mt-8" id="scorecard">
+  <h2 id="h-scorecard" class="border-b border-ink pb-1">Scorecard by period</h2>
+  <div class="mt-2 max-w-3xl space-y-2">
+    <p>
+      Each figure behind the readings of release {info.release}, the tablets it was measured on and its status.{" "}
+      <strong>Test</strong> figures come from tablets read after every choice was fixed. <strong>Validation</strong>{" "}
+      figures come from tablets used to choose models and decoders, and tend to flatter the choice. See{" "}
+      <a href="/guide/methods/#selection">Methods: choosing models, then testing them</a>; the terms are defined under{" "}
+      <a href="/guide/methods/#metrics">how readings are scored</a>.
+    </p>
+    {ed3 && <p>
+      <strong>{ed3.period}: {count(ed3.exact)} of {count(ed3.eligible)} eligible lines read exactly ({pct(ed3.exact / ed3.eligible)})</strong>{" "}
+      on {count(ed3.tablets)} validation tablets, by a reader evaluated for this release, decoded with the sign language
+      model. See <a href="/guide/limitations/#ed3">Limitations: Early Dynastic III</a>.
+    </p>}
+    <p>
+      Every figure was measured on tablets that already have a published transliteration, because a reading can only be
+      scored against one. Accuracy on these tablets does not establish accuracy on tablets with no published edition.
+      Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so
+      unpublished tablets may read worse.
+    </p>
+    <p>
+      Each row states how many tablets it rests on. A figure from fewer tablets can change more with a different set;
+      the 95% interval, where given, shows by how much.
+    </p>
+    <p>
+      The validation and test sets were fixed before the models were trained, so readers can be compared on the same
+      tablets. A fixed set settles which tablets are scored. It gives no permission to copy or redistribute their
+      photographs or transliterations.
+    </p>
+  </div>
+
+  <TableScroll label="Scorecard by period">
+    <table class="data mt-3 min-w-[48rem] w-full">
+      <caption class="pb-1 text-left font-semibold">Figures by period, with the tablets and status of each</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="min-w-[14rem]">Measured on</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="r">Tablets</th>
+          <th scope="col" class="r">Sign F1</th>
+          <th scope="col" class="r">Sign error rate (95% CI)</th>
+          <th scope="col" class="r">Sign error rate, wrong tablet</th>
+          <th scope="col" class="r min-w-[9rem]">Exact lines of eligible</th>
+        </tr>
+      </thead>
+      {periods.map((p) => (
+        <tbody id={`scorecard-${p.key}`}>
+          <tr class="bg-shade">
+            <th scope="rowgroup" colspan="7"><a href={`#h-${p.key}`}>{p.period}</a> <span class="font-normal">· {p.mode}</span></th>
+          </tr>
+          {p.rows.length === 0 && <tr><td colspan="7" class="text-muted">No figures in this release.</td></tr>}
+          {p.rows.map((r) => (
+            <tr>
+              <td>
+                <a href={r.href}>{r.set}</a>
+                {r.notes.map((n) => <span class="block text-sm text-muted">{n}</span>)}
+                {r.small && <span class="block text-sm font-semibold">Small panel: {counted(r.tablets, "tablet")}.</span>}
+              </td>
+              <td>{r.status}</td>
+              <td class="r num">{count(r.tablets)}</td>
+              <td class="r num">{r.f1}</td>
+              <td class="r num">{r.ser}</td>
+              <td class="r num">{r.control}</td>
+              <td class="r tabular-nums">{r.exact}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  </TableScroll>
+
+  <h3 class="mt-4 font-semibold" id="scorecard-missing">Not measured for the released readings</h3>
+  <ul class="mt-1 max-w-3xl list-disc pl-5">
+    {periods.map((p) => <li><a href={`#scorecard-${p.key}`}>{p.period}</a>: {p.missing.join("; ")}.</li>)}
+  </ul>
+</section>

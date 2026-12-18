@@ -2,6 +2,7 @@
 import TableScroll from "../components/TableScroll.astro";
 import Layout from "../layouts/Layout.astro";
 import PeriodNumbers from "../components/PeriodNumbers.astro";
+import Scorecard from "../components/Scorecard.astro";
 import { getSite } from "../lib/release/model";
 import { isEvidenceCode, searchCoverage } from "../lib/guide";
 import { bytes, count, day, pct } from "../lib/format";
@@ -22,6 +23,8 @@ const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 
   <p class="mt-1 text-muted">Built <time datetime={info.built}>{info.built}</time>.</p>
   <p class="mt-1 text-sm text-muted">SHA-256 of release.json <span class="mono break-all">{site.release.manifestSha256}</span></p>
   <p class="mt-1 text-sm"><a href="/release/notes/">Release notes</a></p>
+
+  <Scorecard info={info} />
 
   {
     Object.entries(info.periods).map(([key, p]) => {
