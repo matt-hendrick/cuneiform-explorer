@@ -76,7 +76,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
       </tbody>
     </table>
   </TableScroll>
-  {VALIDATION.length > 0 && <p>Validation and test sets: {listOf(VALIDATION.map((v) => `${v.period} ${v.tablets} validation and ${v.test} test tablets`))}.{has.has("lb") && " One Late Babylonian validation tablet is left out, so 149 of 150 are scored."}</p>}
+  {VALIDATION.length > 0 && <p>Validation and test sets: {listOf(VALIDATION.map((v) => `${v.period} ${v.tablets} validation and ${v.test} test tablets`))}.{has.has("lb") && " In the decoder study below, one Late Babylonian validation tablet is left out, so 149 of 150 are scored there. The release scorecard's validation figure for Late Babylonian counts its own tablets: see the scorecard on the release page."}</p>}
   <p>
     A period without words has no word search, no word view and no draft edition. A period without calibrated chances
     shows signs without colours or <code>?</code> marks. See <a href="/guide/#sign-only">Guide: sign readings only</a>.
