@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { rewriteKey } from "./r2.mjs";
 
 const origin = "https://example.invalid";
 const objects = new Map();
@@ -28,8 +29,7 @@ const requests = [];
 async function serve(route) {
   const url = new URL(route.request().url());
   if (url.origin !== origin) return route.abort();
-  const path = url.pathname.slice(1);
-  const key = url.pathname.endsWith("/") ? `pages/${live}/${path}index.html` : path;
+  const key = rewriteKey(live, url.pathname);
   requests.push(key);
   const object = objects.get(key);
   if (!object) return route.fulfill({ status: 404 });
@@ -62,7 +62,15 @@ try {
   live = a;
   await page.goto(origin + "/tablets/P100001/");
   assert.equal(await page.locator("a[download][href$='.atf']").getAttribute("href"), `/assets/${a}/tablets/P100001.atf`);
-  console.log("Old tab, reload, editor and rollback passed.");
+  await page.goto(origin + "/release/");
+  await page.getByRole("link", { name: "THIRD-PARTY-NOTICES.txt" }).click();
+  await page.waitForURL(origin + "/THIRD-PARTY-NOTICES.txt");
+  assert.equal(requests.at(-1), `pages/${a}/THIRD-PARTY-NOTICES.txt`);
+  assert.equal(objects.get(`pages/${a}/THIRD-PARTY-NOTICES.txt`).cacheControl, "no-store");
+  live = b;
+  await page.goto(origin + "/favicon.svg");
+  assert.equal(requests.at(-1), `pages/${b}/favicon.svg`);
+  console.log("Old tab, reload, editor, rollback and root-file rewrites passed.");
 } finally {
   await browser.close();
 }

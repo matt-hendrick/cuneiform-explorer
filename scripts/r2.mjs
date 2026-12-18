@@ -34,6 +34,16 @@ export function objectOf(id, file) {
   };
 }
 
+/** The R2 key the README's rewrite rules give PATH (a request path) while build ID is live: a path ending in "/"
+ * gets pages/<id>/...index.html, /404.html, a /sitemap*.xml file and the root files of PAGE_FILES pages/<id>/<file>,
+ * and every other path passes through unchanged (without its leading "/"). */
+export function rewriteKey(id, path) {
+  if (path.endsWith("/")) return `pages/${id}${path}index.html`;
+  const file = path.slice(1);
+  if (file === "404.html" || /^sitemap[^/]*\.xml$/.test(file) || PAGE_FILES.includes(file)) return `pages/${id}/${file}`;
+  return file;
+}
+
 // Keep the normal preview tree and move lazy reads before Astro verifies internal links.
 export function pinFiles(prefix) {
   return {
