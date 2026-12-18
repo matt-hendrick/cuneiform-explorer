@@ -1,6 +1,7 @@
 ---
 // The scorecard: per period, each figure behind its readings with the set it was measured on, its status and its
-// tablets, then what the release does not measure (src/lib/scorecard.ts). Release page, linked from the guide.
+// tablets, the reader and the other figures the release gives with their sources, then what the release does not
+// measure, with its reasons (src/lib/scorecard.ts). Release page, linked from the guide.
 import TableScroll from "./TableScroll.astro";
 import type { ReleaseInfo } from "../lib/release/types";
 import { ed3Lines, scorecard } from "../lib/scorecard";
@@ -12,6 +13,7 @@ interface Props {
 const { info } = Astro.props;
 const periods = scorecard(info);
 const ed3 = ed3Lines(info);
+const COLUMNS = 8;
 ---
 
 <section aria-labelledby="h-scorecard" class="mt-8" id="scorecard">
@@ -19,8 +21,9 @@ const ed3 = ed3Lines(info);
   <div class="mt-2 max-w-3xl space-y-2">
     <p>
       Each figure behind the readings of release {info.release}, the tablets it was measured on and its status.{" "}
-      <strong>Test</strong> figures come from tablets read after every choice was fixed. <strong>Validation</strong>{" "}
-      figures come from tablets used to choose models and decoders, and tend to flatter the choice. See{" "}
+      <strong>Final test</strong> figures come from tablets read after every choice was fixed. <strong>Validation</strong>{" "}
+      figures come from tablets used to choose models and decoders, and tend to flatter the choice; they are not test
+      figures. <strong>Historical</strong> figures are earlier figures kept for reference. See{" "}
       <a href="/guide/methods/#selection">Methods: choosing models, then testing them</a>; the terms are defined under{" "}
       <a href="/guide/methods/#metrics">how readings are scored</a>.
     </p>
@@ -36,8 +39,9 @@ const ed3 = ed3Lines(info);
       unpublished tablets may read worse.
     </p>
     <p>
-      Each row states how many tablets it rests on. A figure from fewer tablets can change more with a different set;
-      the 95% interval, where given, shows by how much.
+      Each row states how many tablets it rests on; "N of M" means that M − N tablets of a fixed set of M were not
+      scored, for the reasons given under the row. A figure from fewer tablets can change more with a different set;
+      the 95% interval, where given, shows by how much. Numeral figures count numeral signs, not verified amounts.
     </p>
     <p>
       The validation and test sets are fixed lists of tablets, so readers can be compared on the same tablets. A fixed set settles which tablets are scored. It gives no permission to copy or redistribute their
@@ -46,7 +50,7 @@ const ed3 = ed3Lines(info);
   </div>
 
   <TableScroll label="Scorecard by period">
-    <table class="data mt-3 min-w-[48rem] w-full">
+    <table class="data mt-3 min-w-[54rem] w-full">
       <caption class="pb-1 text-left font-semibold">Figures by period, with the tablets and status of each</caption>
       <thead>
         <tr>
@@ -57,29 +61,47 @@ const ed3 = ed3Lines(info);
           <th scope="col" class="r">Sign error rate (95% CI)</th>
           <th scope="col" class="r">Sign error rate, wrong tablet</th>
           <th scope="col" class="r min-w-[9rem]">Exact lines of eligible</th>
+          <th scope="col" class="r min-w-[8rem]">Numeral signs matched</th>
         </tr>
       </thead>
       {periods.map((p) => (
         <tbody id={`scorecard-${p.key}`}>
           <tr class="bg-shade">
-            <th scope="rowgroup" colspan="7"><a href={`#h-${p.key}`}>{p.period}</a> <span class="font-normal">· {p.mode}</span></th>
+            <th scope="rowgroup" colspan={COLUMNS}><a href={`#h-${p.key}`}>{p.period}</a> <span class="font-normal">· {p.mode}</span></th>
           </tr>
-          {p.rows.length === 0 && <tr><td colspan="7" class="text-muted">No figures in this release.</td></tr>}
-          {p.rows.map((r) => (
+          {p.rows.length === 0 && <tr><td colspan={COLUMNS} class="text-muted">No figures in this release.</td></tr>}
+          {p.rows.map((r) => (<>
             <tr>
-              <td>
+              <th scope="row">
                 <a href={r.href}>{r.set}</a>
                 {r.notes.map((n) => <span class="block text-sm text-muted">{n}</span>)}
                 {r.small && <span class="block text-sm font-semibold">Small panel: {counted(r.tablets, "tablet")}.</span>}
-              </td>
+              </th>
               <td>{r.status}</td>
-              <td class="r num">{count(r.tablets)}</td>
+              <td class="r num whitespace-nowrap">{r.tabletsShown}</td>
               <td class="r num">{r.f1}</td>
               <td class="r num">{r.ser}</td>
               <td class="r num">{r.control}</td>
-              <td class="r tabular-nums">{r.exact}</td>
+              <td class="r tabular-nums">{r.exact}{r.omitted && <span class="block text-sm text-muted">{r.omitted}</span>}</td>
+              <td class="r tabular-nums">{r.numerals}</td>
             </tr>
-          ))}
+            {(r.details.length > 0 || r.sources.length > 0) && <tr>
+              <td colspan={COLUMNS} class="pt-0">
+                <div class="sticky left-0 max-w-[min(calc(100vw-2.5rem),48rem)] text-sm">
+                  <span class="sr-only">{r.set}, {r.status}:</span>
+                  <dl class="grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(8rem,16rem)_1fr]">
+                    {r.details.map((d) => <><dt class="text-muted">{d.term}</dt><dd class="mb-1 sm:mb-0">{d.value}</dd></>)}
+                  </dl>
+                  {r.sources.length > 0 && <details class="mt-1">
+                    <summary class="cursor-pointer text-muted">Sources of these figures</summary>
+                    <dl class="grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(8rem,16rem)_1fr]">
+                      {r.sources.map((d) => <><dt class="text-muted">{d.term}</dt><dd class="mb-1 sm:mb-0">{d.value}</dd></>)}
+                    </dl>
+                  </details>}
+                </div>
+              </td>
+            </tr>}
+          </>))}
         </tbody>
       ))}
     </table>
@@ -87,6 +109,11 @@ const ed3 = ed3Lines(info);
 
   <h3 class="mt-4 font-semibold" id="scorecard-missing">Not measured for the released readings</h3>
   <ul class="mt-1 max-w-3xl list-disc pl-5">
-    {periods.map((p) => <li><a href={`#scorecard-${p.key}`}>{p.period}</a>: {p.missing.join("; ")}.</li>)}
+    {periods.map((p) => (
+      <li>
+        <a href={`#scorecard-${p.key}`}>{p.period}</a>{p.missing.length === 0 ? ": nothing." : ":"}
+        {p.missing.length > 0 && <ul class="list-[circle] pl-5">{p.missing.map((m) => <li>{m}</li>)}</ul>}
+      </li>
+    ))}
   </ul>
 </section>

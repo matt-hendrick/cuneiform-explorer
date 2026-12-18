@@ -6,7 +6,7 @@ import { releaseChanged } from "../../scripts/dev-release.mjs";
 import { readRelease } from "../../src/lib/release/read";
 import { buildSite } from "../../src/lib/release/model";
 import { schemaDifference } from "../../src/lib/release/validate";
-import { makeRelease, signOnlySecond, type Parts } from "../fixture";
+import { legacyMeasures, makeRelease, signOnlySecond, type Parts } from "../fixture";
 
 const fresh = (edit?: (p: Parts) => void) => makeRelease(mkdtempSync(join(tmpdir(), "release-")), edit);
 
@@ -83,10 +83,11 @@ describe("readRelease", () => {
     await expect(readRelease(await sample("P100002"))).rejects.toThrow(/invalid envelope evidence/);
   });
 
-  test.each([3, 4, 5, 6, 7])("reads earlier format %i", async (version) => {
+  test.each([3, 4, 5, 6, 7, 8])("reads earlier format %i", async (version) => {
     const site = buildSite(await readRelease(await fresh((p) => {
       p.schema = JSON.parse(readFileSync(join(import.meta.dirname, `../../contracts/release-${version}.schema.json`), "utf8")) as Parts["schema"];
       p.info.format = p.schema.format as typeof p.info.format;
+      legacyMeasures(p);
       if (version < 5) delete p.info.periods.ur3!.sign_only_reason;
       for (const row of p.tables["tablets.parquet"]) {
         if (version < 7) delete row.surface_coverage;

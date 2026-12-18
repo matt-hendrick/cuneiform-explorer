@@ -1,5 +1,5 @@
 // The guide pages, and the figures they take from release.json so that their prose cannot drift from the release.
-import type { Measure, ReleaseInfo } from "./release/types";
+import type { AnyMeasure, ReleaseInfo } from "./release/types";
 import type { Release } from "./release/read";
 import type { Site } from "./release/model";
 import { INSPECT_REASONS, inspectable } from "./photo-coverage";
@@ -47,7 +47,7 @@ export interface PeriodSummary {
   period: string;
   words: boolean;
   calibrated: boolean;
-  test: Measure | null;
+  test: AnyMeasure | null;
 }
 
 /** What each period of the release offers, in release.json order. */

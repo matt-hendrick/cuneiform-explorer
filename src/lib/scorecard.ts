@@ -1,21 +1,64 @@
 // The scorecard on the Release page: for each period of release.json, every figure behind its readings, what it was
 // measured on, its status and the number of tablets, and the measures the release does not have. Figures come from
-// release.json (`measured`) and from the guide's fixed decoder study, keyed by period code; nothing else.
-import type { Measure, PeriodInfo, ReleaseInfo } from "./release/types";
+// release.json (`measured`) and from the guide's fixed decoder study, keyed by period code; nothing else. A format 9
+// measure states its status, reader, decoder, lines, numerals and languages, each with its source, and the reason for
+// each figure it lacks; those reasons are the "not measured" list, verbatim.
+import {
+  isMeasure, RELEASE_FORMAT,
+  type AnyMeasure, type LegacyMeasure, type Measure, type MeasureStatus, type PeriodInfo, type ReleaseInfo,
+} from "./release/types";
 import { DECODER_STUDY, DECODER_STUDY_DATE, evidenceRows, exactOfEligible, f1Pair } from "./guide";
-import { ciPct, pct } from "./format";
+import { ciPct, count, counted, pct } from "./format";
 
 export const NOT_STATED = "not stated";
 export const NOT_IN_RELEASE = "not in this release";
 export const NOT_REPORTED = "not reported";
+export const NOT_MEASURED = "not measured";
+export const NOT_FIXED_SET = "Not from a fixed benchmark set: an earlier figure on other tablets, kept for reference.";
+export const NOT_RELEASED_READER = "not the released reader";
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
-/** A measure's status as release.json states it in its role ("test" -> "Test"); "not stated" when the role is empty. */
+export const STATUS_LABELS: Readonly<Record<MeasureStatus, string>> = {
+  historical: "Historical", validation: "Validation", final_test: "Final test",
+};
+
+/** A measure's status as release.json states it in its role, for releases before format 9 ("test" -> "Final test");
+ * "not stated" when the role is empty. */
 export const statusOf = (role: string): string => {
   const r = role.trim();
-  return r === "" ? NOT_STATED : capital(r);
+  return r === "" ? NOT_STATED : r === "test" ? STATUS_LABELS.final_test : capital(r);
 };
+
+/** A measure's status for readers: Final test, Validation or Historical. */
+export const statusLabel = (m: AnyMeasure): string => (isMeasure(m) ? STATUS_LABELS[m.status] : statusOf(m.role));
+
+/** The tablets a measure scored, as "N of M" when they are part of a fixed set of M. */
+export const tabletsShown = (m: AnyMeasure): string =>
+  isMeasure(m) && m.set_tablets !== null ? `${count(m.tablets)} of ${count(m.set_tablets)}` : count(m.tablets);
+
+/** The figures a measure's `sources` and `missing` name, in plain words. */
+const FIGURES: Readonly<Record<string, string>> = {
+  sign: "Sign figures",
+  model: "Reader",
+  decoder: "Decoder",
+  same_decoder_as_drafts: "Whether the decoder is the released readings' own",
+  cer: "Character error rate",
+  lines: "Whole lines",
+  numerals: "Numeral signs",
+  "numerals.precision": "Numeral sign precision",
+  languages: "Languages",
+  scripts: "Scripts",
+};
+
+/** A figure's name for readers; a key this site does not know is shown as the release spells it. */
+export const figureName = (key: string): string => FIGURES[key] ?? capital(key.replace(/[._]/g, " "));
+
+/** A labelled value under a figure. */
+export interface Detail {
+  term: string;
+  value: string;
+}
 
 /** One figure: a scored set and what it gave. Cells are display text. */
 export interface ScoreRow {
@@ -23,14 +66,24 @@ export interface ScoreRow {
   from: "release" | "study";
   set: string;
   status: string;
+  /** The tablets scored. */
   tablets: number;
+  /** The tablets scored, as "N of M" when they are part of a fixed set of M. */
+  tabletsShown: string;
   /** True only when a small-panel threshold is given and the set has fewer tablets. */
   small: boolean;
   f1: string;
   ser: string;
   control: string;
   exact: string;
+  /** Reference lines the reader wrote no line for, when counted. */
+  omitted: string | null;
+  numerals: string;
   notes: string[];
+  /** Reader, decoder, tablets not scored, numeral precision, languages and the like, as the release gives them. */
+  details: Detail[];
+  /** Where each figure comes from, as the release states it. */
+  sources: Detail[];
   /** The page that gives the figure in full. */
   href: string;
 }
@@ -44,20 +97,91 @@ export interface PeriodScore {
   missing: string[];
 }
 
-function releaseRow(key: string, m: Measure, smallPanel: number | null): ScoreRow {
+const share = (n: number, of: number) => `${count(n)} of ${count(of)}${of > 0 ? ` (${pct(n / of)})` : ""}`;
+
+function common(key: string, m: AnyMeasure, smallPanel: number | null) {
   return {
-    from: "release",
+    from: "release" as const,
     set: m.label,
-    status: statusOf(m.role),
+    status: statusLabel(m),
     tablets: m.tablets,
     small: smallPanel !== null && m.tablets < smallPanel,
     f1: pct(m.sign_f1),
     ser: `${pct(m.ser)} (${ciPct(m.ser_ci)})`,
     control: pct(m.ser_control),
-    exact: NOT_IN_RELEASE,
-    notes: m.why ? [`${capital(m.label)}: ${m.why}`] : [],
     href: `/release/#measured-${key}`,
   };
+}
+
+function legacyRow(key: string, m: LegacyMeasure, smallPanel: number | null): ScoreRow {
+  return {
+    ...common(key, m, smallPanel),
+    tabletsShown: count(m.tablets),
+    exact: NOT_IN_RELEASE,
+    omitted: null,
+    numerals: NOT_IN_RELEASE,
+    notes: m.why ? [`${capital(m.label)}: ${m.why}`] : [],
+    details: [],
+    sources: [],
+  };
+}
+
+function details(m: Measure): Detail[] {
+  const out: Detail[] = [{ term: "Reader", value: m.same_model_as_drafts ? m.model : `${m.model} (${NOT_RELEASED_READER})` }];
+  const decoder = m.decoder ?? m.missing.decoder ?? NOT_STATED;
+  out.push({ term: "Decoder", value: m.same_decoder_as_drafts === false ? `${decoder} (not the released readings' decoder)` : decoder });
+  const refused = Object.entries(m.refusals);
+  if (refused.length) {
+    out.push({ term: "Not scored", value: refused.map(([why, n]) => `${counted(n, "tablet")}: ${why}`).join(" ") });
+  }
+  if (m.cer !== null && m.cer_ci !== null && m.cer_control !== null) {
+    out.push({ term: "Character error rate (95% CI)", value: `${pct(m.cer)} (${ciPct(m.cer_ci)}); wrong tablet ${pct(m.cer_control)}` });
+  }
+  if (m.numerals) {
+    const { precision, predicted } = m.numerals;
+    out.push({
+      term: "Numeral sign precision (sign glyphs, not verified amounts)",
+      value: precision === null ? (m.missing["numerals.precision"] ?? NOT_STATED) : `${pct(precision)} of ${counted(predicted, "numeral sign")} written`,
+    });
+  }
+  if (m.languages) {
+    const { counts, no_language, not_in_catalogue } = m.languages;
+    out.push({
+      term: "Languages (catalogue)",
+      // A tablet whose entries differ counts under their languages joined by "; ", so entries are set apart by " · ".
+      value: [...Object.entries(counts).map(([l, n]) => `${l}: ${count(n)}`), `no language: ${count(no_language)}`,
+        `not in catalogue: ${count(not_in_catalogue)}`].join(" · "),
+    });
+  }
+  if (m.scripts) out.push({ term: "Scripts", value: Object.entries(m.scripts).map(([s, n]) => `${s}: ${count(n)}`).join(" · ") });
+  return out;
+}
+
+function measureRow(key: string, m: Measure, smallPanel: number | null): ScoreRow {
+  return {
+    ...common(key, m, smallPanel),
+    tabletsShown: tabletsShown(m),
+    exact: m.lines ? share(m.lines.exact, m.lines.eligible) : NOT_MEASURED,
+    omitted: m.lines ? `${count(m.lines.omitted)} of ${count(m.lines.reference)} reference lines omitted` : null,
+    numerals: m.numerals ? share(m.numerals.matches, m.numerals.references) : NOT_MEASURED,
+    notes: [...(m.why ? [`${capital(m.label)}: ${m.why}`] : []), ...(m.frozen_set ? [] : [NOT_FIXED_SET])],
+    details: details(m),
+    sources: Object.entries(m.sources).map(([k, v]) => ({ term: figureName(k), value: v })),
+  };
+}
+
+/** Each figure the period's format 9 measures lack, with the sets that lack it and the release's reason, verbatim. */
+function missingReasons(measures: Measure[]): string[] {
+  const groups = new Map<string, { key: string; reason: string; sets: string[] }>();
+  for (const m of measures) {
+    for (const [key, reason] of Object.entries(m.missing)) {
+      const id = JSON.stringify([key, reason]);
+      const g = groups.get(id) ?? { key, reason, sets: [] };
+      g.sets.push(m.label);
+      groups.set(id, g);
+    }
+  }
+  return [...groups.values()].map((g) => `${figureName(g.key)} (${g.sets.join("; ")}): ${g.reason}`);
 }
 
 /** What the guide says of a period's decoder study figures, by period code. */
@@ -74,7 +198,7 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
   const study = new Map(evidenceRows(info, DECODER_STUDY).map((r) => [r.code, r]));
   return Object.entries(info.periods).map(([key, p]: [string, PeriodInfo]) => {
     const measures = Object.values(p.measured);
-    const rows = measures.map((m) => releaseRow(key, m, smallPanel));
+    const rows = measures.map((m) => (isMeasure(m) ? measureRow(key, m, smallPanel) : legacyRow(key, m, smallPanel)));
     const s = study.get(key);
     if (s) {
       const note = STUDY_NOTES[key];
@@ -83,27 +207,36 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
         set: `validation tablets, decoder study of ${DECODER_STUDY_DATE}`,
         status: "Validation",
         tablets: s.tablets,
+        tabletsShown: count(s.tablets),
         small: smallPanel !== null && s.tablets < smallPanel,
         f1: f1Pair(s),
         ser: NOT_REPORTED,
         control: NOT_REPORTED,
         exact: exactOfEligible(s),
+        omitted: null,
+        numerals: NOT_REPORTED,
         notes: [
           "One training run of a reader evaluated for this release, not necessarily the released one. Pairs of figures: simple decoding / with the sign language model.",
           ...(note ? [note] : []),
         ],
+        details: [],
+        sources: [],
         href: `/guide/limitations/#decoder-${key}`,
       });
     }
-    const released = new Set(measures.map((m) => statusOf(m.role)));
+    const released = new Set(measures.map(statusLabel));
     const missing = [
-      ...(released.has("Test") ? [] : ["test figures"]),
-      ...(released.has("Validation") ? [] : ["validation figures"]),
-      ...(measures.every((m) => m.cer === null) ? ["character error rate"] : []),
-      "exact and omitted lines",
-      "numeral signs",
+      ...(released.has(STATUS_LABELS.final_test) ? [] : ["final test figures"]),
+      ...(released.has(STATUS_LABELS.validation) ? [] : ["validation figures"]),
       ...(p.calibration === null ? ["calibrated chance per sign"] : []),
-      "languages and scripts of the measured tablets",
+      ...(info.format === RELEASE_FORMAT
+        ? missingReasons(measures.filter(isMeasure))
+        : [
+          ...(measures.every((m) => m.cer === null) ? ["character error rate"] : []),
+          "exact and omitted lines",
+          "numeral signs",
+          "languages and scripts of the measured tablets",
+        ]),
     ];
     return { key, period: p.period, mode: p.words === null ? "Signs only" : "Words and signs", rows, missing };
   });

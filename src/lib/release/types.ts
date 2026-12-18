@@ -1,5 +1,5 @@
-// The release contract, format "cuneiform-explorer-release-8": one type per file, field for field as the release's
-// schema.json states it (contracts/release-8.schema.json is the copy these types were written from; read.ts
+// The release contract, format "cuneiform-explorer-release-9": one type per file, field for field as the release's
+// schema.json states it (contracts/release-9.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
 
 export const LEGACY_FORMAT = "cuneiform-explorer-release-3";
@@ -7,7 +7,8 @@ export const FRAME_FORMAT = "cuneiform-explorer-release-4";
 export const SIGN_ONLY_FORMAT = "cuneiform-explorer-release-5";
 export const PHOTO_FORMAT = "cuneiform-explorer-release-6";
 export const COVERAGE_FORMAT = "cuneiform-explorer-release-7";
-export const RELEASE_FORMAT = "cuneiform-explorer-release-8";
+export const ENVELOPE_FORMAT = "cuneiform-explorer-release-8";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-9";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
 
 export interface EnvelopePhoto {
@@ -38,8 +39,75 @@ export interface Doubt {
   n_signs: number;
 }
 
+/** What kind of figure a measure is: the held-out test (the confirmation), validation (tablets used to choose among
+ * readers or settings) or historical (an earlier figure kept for reference). */
+export type MeasureStatus = "historical" | "validation" | "final_test";
+
+/** Whole lines of the scored tablets: reference lines of the published transliterations, those the reader wrote no
+ * line for, the reference lines eligible for an exact reading and those read sign for sign. */
+export interface LineCounts {
+  reference: number;
+  omitted: number;
+  eligible: number;
+  exact: number;
+}
+
+/** Numeral signs, not verified amounts: references in the transliterations, matches written at their place, signs
+ * the reader wrote, and the share of those that line up with a sign of the transliteration (null with a reason). */
+export interface NumeralCounts {
+  references: number;
+  matches: number;
+  predicted: number;
+  precision: number | null;
+}
+
+/** The scored tablets by the language their catalogue entry gives. */
+export interface LanguageCounts {
+  counts: Record<string, number>;
+  no_language: number;
+  not_in_catalogue: number;
+}
+
+/** A reader scored on a set of tablets (format 9). Every figure is given with its source, or null and named in
+ * `missing` with the reason. */
 export interface Measure {
   /** The tablets scored, in plain words. */
+  label: string;
+  role: string;
+  status: MeasureStatus;
+  /** Whether the tablets are a fixed benchmark set; only a historical figure may come from tablets that are not. */
+  frozen_set: boolean;
+  why: string | null;
+  model: string;
+  decoder: string | null;
+  same_model_as_drafts: boolean;
+  same_decoder_as_drafts: boolean | null;
+  tablets: number;
+  /** The fixed set's tablets; null when the tablets are not a fixed set. */
+  set_tablets: number | null;
+  /** The set's tablets not scored, by reason. */
+  refusals: Record<string, number>;
+  sign_p: number;
+  sign_r: number;
+  sign_f1: number;
+  ser: number;
+  ser_ci: number[];
+  ser_control: number;
+  cer: number | null;
+  cer_ci: number[] | null;
+  cer_control: number | null;
+  lines: LineCounts | null;
+  numerals: NumeralCounts | null;
+  languages: LanguageCounts | null;
+  scripts: Record<string, number> | null;
+  /** Where each figure given comes from, in plain words. */
+  sources: Record<string, string>;
+  /** Why each figure without a value has none. */
+  missing: Record<string, string>;
+}
+
+/** A measure of formats 3 to 8: no status, reader, line, numeral or language figures. */
+export interface LegacyMeasure {
   label: string;
   role: string;
   why: string | null;
@@ -55,6 +123,15 @@ export interface Measure {
   cer_control: number | null;
   cer_missing: string | null;
 }
+
+export type AnyMeasure = Measure | LegacyMeasure;
+
+/** True for a format 9 measure, which states its status, reader and figures with their sources. */
+export const isMeasure = (m: AnyMeasure): m is Measure => "status" in m;
+
+/** Why a measure has no character error rate, as the release states it; null when it has one or gives no reason. */
+export const cerMissing = (m: AnyMeasure): string | null =>
+  m.cer !== null ? null : isMeasure(m) ? (m.missing.cer ?? null) : m.cer_missing;
 
 export interface Precision {
   value: number;
@@ -129,7 +206,7 @@ export interface PeriodInfo {
   drafts_read: string | null;
   sign_only_reason?: string | null;
   words: null | { model: string; model_sha1: string; written: string };
-  measured: Record<string, Measure>;
+  measured: Record<string, AnyMeasure>;
   calibration: Calibration | null;
   doubt: Doubt | null;
   line_threshold: null | { value: number; applies_to: "line_conf"; source: string };
@@ -155,7 +232,7 @@ export interface FileEntry {
 }
 
 export interface ReleaseInfo {
-  format: typeof RELEASE_FORMAT | typeof COVERAGE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
+  format: typeof RELEASE_FORMAT | typeof ENVELOPE_FORMAT | typeof COVERAGE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
   release: string;
   built: string;
   periods: Record<string, PeriodInfo>;

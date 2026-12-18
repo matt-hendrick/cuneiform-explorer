@@ -1,7 +1,7 @@
 // What schema.json cannot say: the tables agree with each other and with release.json's counts. Every page's
 // numbers rest on these, so any break stops the build.
 import type { Release } from "./read";
-import type { LineRow } from "./types";
+import { isMeasure, RELEASE_FORMAT, type LineRow, type Measure } from "./types";
 import { ReleaseError } from "./validate";
 import { EDGE_CANDIDATE } from "../photo-coverage";
 
@@ -18,7 +18,9 @@ function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tabl
   if (period.sign_only_reason != null) {
     p.add(Boolean(period.sign_only_reason.trim()) && availability.every((v) => v === null)
       && period.facts === null && period.facts_info === null && period.matching === null
-      && !Object.keys(period.measured).length, () => `period ${key}: inconsistent sign-only evidence`);
+      && (r.info.format === RELEASE_FORMAT
+        ? Object.values(period.measured).every((m) => m.cer === null)
+        : !Object.keys(period.measured).length), () => `period ${key}: inconsistent sign-only evidence`);
     const ids = new Set(mine.map((t) => t.tid));
     p.add(mine.every((t) => t.mean_sign_p === null && (t.status === "withheld" || !!t.words_withheld)),
       () => `period ${key}: sign-only tablets must have no probability or words`);
@@ -27,6 +29,69 @@ function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tabl
   } else {
     p.add(availability.every((v) => v !== null) && period.measured.test?.role === "test",
       () => `period ${key}: missing test measure or calibrated evidence`);
+  }
+}
+
+/** Figures a format 9 measure gives or names in `missing`; those of them, but the last two, also name a source. */
+const OPTIONAL = ["decoder", "cer", "lines", "numerals", "languages", "scripts", "numerals.precision", "same_decoder_as_drafts"] as const;
+const UNSOURCED = new Set<string>(["numerals.precision", "same_decoder_as_drafts"]);
+
+const sameKeys = (a: object, b: Iterable<string>) => {
+  const want = [...b].sort();
+  return JSON.stringify(Object.keys(a).sort()) === JSON.stringify(want);
+};
+const stated = (o: Record<string, string>) => Object.values(o).every((v) => v.trim() !== "");
+
+/** A format 9 measure says what kind of figure it is and whether its tablets make up a fixed set. */
+function checkSet(m: Measure, name: string, p: Problems): void {
+  const refused = sum(m.refusals);
+  p.add(m.role !== "test" || m.status === "final_test", () => `${name}: a test measure must be a final_test figure`);
+  p.add(m.frozen_set
+    ? m.set_tablets === m.tablets + refused && Object.entries(m.refusals).every(([why, n]) => why.trim() && n > 0)
+    : m.status === "historical" && m.set_tablets === null && refused === 0,
+  () => `${name}: inconsistent set, tablets and refusals`);
+}
+
+/** Every figure is accounted for: a value with its source, or a reason it has none. The scorecard shows these as
+ * given, so a gap here would read as a measured value. */
+function checkAccounted(m: Measure, name: string, p: Problems): void {
+  const values: Record<(typeof OPTIONAL)[number], unknown> = {
+    decoder: m.decoder, cer: m.cer, lines: m.lines, numerals: m.numerals, languages: m.languages, scripts: m.scripts,
+    "numerals.precision": m.numerals ? m.numerals.precision : undefined, same_decoder_as_drafts: m.same_decoder_as_drafts,
+  };
+  const absent = OPTIONAL.filter((k) => values[k] === null);
+  const sourced = ["sign", "model", ...OPTIONAL.filter((k) => values[k] != null && !UNSOURCED.has(k))];
+  p.add(sameKeys(m.missing, absent) && stated(m.missing), () => `${name}: missing must give a reason for exactly ${absent.join(", ") || "nothing"}`);
+  p.add(sameKeys(m.sources, sourced) && stated(m.sources), () => `${name}: sources must name exactly ${sourced.join(", ")}`);
+  p.add((m.cer === null) === (m.cer_ci === null) && (m.cer === null) === (m.cer_control === null),
+    () => `${name}: a character error rate needs its interval and control`);
+}
+
+const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+
+/** Line, numeral and language counts that agree with themselves and with the tablets scored. */
+function checkCounts({ lines: l, numerals: n, languages: g, tablets }: Measure, name: string, p: Problems): void {
+  p.add(!l || (0 <= l.exact && l.exact <= l.eligible && l.eligible <= l.reference && 0 <= l.omitted && l.omitted <= l.reference),
+    () => `${name}: inconsistent line counts`);
+  p.add(!n || (0 <= n.matches && n.matches <= n.references && n.predicted >= 0 && (n.precision === null) === (n.predicted === 0)),
+    () => `${name}: inconsistent numeral counts`);
+  p.add(!g || sum(g.counts) + g.no_language + g.not_in_catalogue === tablets,
+    () => `${name}: the languages do not count the ${tablets} tablets`);
+}
+
+function checkMeasures(r: Release, p: Problems): void {
+  for (const [key, period] of Object.entries(r.info.periods)) {
+    for (const [k, m] of Object.entries(period.measured)) {
+      const name = `period ${key} measured.${k}`;
+      p.add(isMeasure(m) === (r.info.format === RELEASE_FORMAT), () => `${name}: not a measure of ${r.info.format}`);
+      if (isMeasure(m)) {
+        checkSet(m, name, p);
+        checkAccounted(m, name, p);
+        checkCounts(m, name, p);
+      }
+    }
+    const test = period.measured.test;
+    p.add(!test || !isMeasure(test) || test.status === "final_test", () => `period ${key}: measured.test must be the final test`);
   }
 }
 
@@ -228,6 +293,7 @@ function checkDraftedPostings(r: Release, p: Problems): void {
 export function checkInvariants(r: Release): void {
   const p = new Problems();
   checkTablets(r, p);
+  checkMeasures(r, p);
   checkLines(r, p);
   checkSpans(r, p);
   checkEditions(r, p);

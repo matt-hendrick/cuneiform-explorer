@@ -56,7 +56,7 @@ The release data is not in the repository. Tests use the synthetic fixture.
 
 ## Reading coverage
 
-The site accepts release formats 3, 4, 5 and 6. Format 6 adds `positions_withheld` to `tablets.parquet`. When this field gives a reason, the reading remains available and the photo is for reference only. No face boxes, position frames or sign coordinates may accompany that reading. Formats 5 and 6 can combine periods with calibrated readings and periods with sign readings only. A sign-only period states why word readings, editions from the model and probability estimates are unavailable. Existing scholarly editions remain separate. The sign search includes uncalibrated readings at the default setting. Raising the minimum probability excludes them.
+The site accepts release formats 3 through 9. Format 9 gives each measured figure its status (final test, validation or historical), whether its tablets are a fixed set and which were not scored, the reader and decoder, whole lines, numeral signs and catalogue languages, each with its source or the reason it is missing; sign-only periods may carry measures, never a character error rate. Format 6 adds `positions_withheld` to `tablets.parquet`. When this field gives a reason, the reading remains available and the photo is for reference only. No face boxes, position frames or sign coordinates may accompany that reading. Formats 5 and 6 can combine periods with calibrated readings and periods with sign readings only. A sign-only period states why word readings, editions from the model and probability estimates are unavailable. Existing scholarly editions remain separate. The sign search includes uncalibrated readings at the default setting. Raising the minimum probability excludes them.
 
 The line table uses null for unavailable sign probabilities, doubt marks and mean probability. All sign-only lines are included for comparison. There is no threshold for these periods. Raw line confidence is a decoder score and cannot be interpreted as the probability of a correct reading.
 
@@ -82,10 +82,12 @@ contracts/         the release schema the site's types were written for
 The build reads the folder once (`readRelease`) and stops with a message naming the file and field on any of:
 
 - an unknown `format` in `release.json`, `schema.json` or the signgrams;
-- a `schema.json` that differs from its pinned contract for formats 3 through 6 in `contracts/` (titles, descriptions and the withheld reasons' sentences aside);
+- a `schema.json` that differs from its pinned contract for formats 3 through 9 in `contracts/` (titles, descriptions and the withheld reasons' sentences aside);
 - a `release.json` or a table row that fails the schema, a row count or SHA-256 that differs from `release.json`, a
   listed file that is missing;
 - a shard whose head, sizes or postings disagree with `release.json`;
+- a format 9 measure whose status, set count and refusals disagree, or a figure with neither a value and source nor
+  a reason it is missing;
 - tables that disagree with each other: coverage counts per period, line and sign counts, word and fact spans
   outside their line, edited-text ids, a drafted tablet with words but no draft edition (or the reverse), an
   edition whose count of signs marked ? differs from its lines'.

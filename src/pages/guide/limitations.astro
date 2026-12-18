@@ -14,7 +14,9 @@ const yes = (b: boolean) => (b ? "yes" : "no");
 const n = periods.length;
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
 const tested = periods.filter((p) => p.test);
-const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
+const signOnly = periods.filter((p) => !p.calibrated && !p.test).map((p) => p.period);
+// Format 9 measures give the catalogue languages of the scored tablets; earlier releases record none.
+const languagesGiven = Object.values(info.periods).some((p) => Object.values(p.measured).some((m) => "languages" in m && m.languages !== null));
 const has = evidencePeriods(info);
 // Validation evidence for the added periods (one training run of the evaluated reader), shown for the periods this
 // release has.
@@ -180,7 +182,9 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     </li>
     )}
     <li><strong>Multilingual tablets.</strong> The catalogue’s language belongs to the object, not to a line. On a tablet in several languages or scripts, a reading may cover only some of them, and the figures above do not show which.</li>
-    <li><strong>Each period’s figures</strong> describe its own validation and test tablets. This release does not record which languages and scripts those tablets contain.</li>
+    <li><strong>Each period’s figures</strong> describe its own validation and test tablets. {languagesGiven
+      ? <>The catalogue languages of the scored tablets, and their scripts where recorded, are on the <a href="/release/#scorecard">scorecard</a> wherever the release gives them.</>
+      : "This release does not record which languages and scripts those tablets contain."}</li>
   </ul>
 
   <h2 id="surfaces">Surfaces and positions</h2>
