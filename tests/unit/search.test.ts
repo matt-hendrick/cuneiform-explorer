@@ -12,7 +12,7 @@ import { exportResults, record } from "../../src/lib/search/export";
 import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
 import { SignKeys } from "../../src/lib/search/query";
 import { readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
-import { scopeConflict } from "../../src/client/search-scope";
+import { describe as describeSearch, scopeConflict } from "../../src/client/search-scope";
 import { EDITED_SIGNS, makeRelease, signOnlySecond } from "../fixture";
 
 let release: Release;
@@ -68,6 +68,10 @@ describe("search", () => {
     expect(scopeConflict({ ...words, mode: "signs" }, only)).toBeUndefined();
     expect(scopeConflict({ ...words, facets: {} }, only)).toBeUndefined();
     expect(scopeConflict({ ...words, facets: { period: "Ur III" } }, only)).toBeUndefined();
+    // Across periods the applied search names the periods whose photo readings it cannot match.
+    expect(describeSearch({ ...words, facets: {} }, only)).toContain("not Old Assyrian (signs only)");
+    expect(describeSearch({ ...words, facets: { period: "Ur III" } }, only)).not.toContain("signs only");
+    expect(describeSearch({ ...words, mode: "signs", facets: {} }, only)).not.toContain("signs only");
     expect(scopeConflict({ ...words, texts: "editions" }, only)?.field).toBe("texts");
     info.periods.ur3!.period = "Old Assyrian";
     expect(signOnlyPeriods(info).size).toBe(0);

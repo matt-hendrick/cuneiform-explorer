@@ -1,9 +1,13 @@
 import type { Request } from "../lib/search/engine";
 import { PAIR } from "../lib/search/pair";
 
+function signOnlyOf(form: HTMLFormElement): ReadonlySet<string> {
+  return new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-sign-only]"), (o) => o.value));
+}
+
 export function syncFilters(form: HTMLFormElement, req: Request) {
   const { mode, texts } = req;
-  form.querySelector<HTMLElement>("[data-filter-summary]")!.textContent = filterLabels(req).join(" · ");
+  form.querySelector<HTMLElement>("[data-filter-summary]")!.textContent = filterLabels(req, signOnlyOf(form)).join(" · ");
   form.querySelector<HTMLElement>("[data-floor-controls]")!.hidden = mode === "ids" || texts === "editions";
   form.querySelector<HTMLElement>("[data-floor-label]")!.textContent =
     mode === "words" ? "Minimum confidence per sign in the word" : "Minimum confidence per named sign";
@@ -12,20 +16,22 @@ export function syncFilters(form: HTMLFormElement, req: Request) {
     : "Applies to photo readings only. Wildcards and text records are exempt.";
 }
 
-function sourceLabel(req: Request, words: boolean) {
+function sourceLabel(req: Request, words: boolean, signOnly: ReadonlySet<string>) {
+  // A word search across periods cannot match photo readings without words: name them, never skip them silently.
+  if (words && !req.facets.period && signOnly.size) return "Photo readings with words, not " + [...signOnly].join(", ") + " (signs only)";
   if (words || req.texts === "drafts") return "Photo readings only";
   return req.texts === "editions" ? "Text records only" : "Photo readings and text records";
 }
 
-function describe(req: Request) {
+export function describe(req: Request, signOnly: ReadonlySet<string> = new Set()) {
   const by = { ids: "Catalogue ID", signs: "Signs", words: "Words" }[req.mode];
   const label = req.text.trim() ? by + " “" + req.text.trim() + "”" : "Catalogue";
-  return [label, ...filterLabels(req)].join(" · ");
+  return [label, ...filterLabels(req, signOnly)].join(" · ");
 }
 
-function filterLabels(req: Request) {
+function filterLabels(req: Request, signOnly: ReadonlySet<string>) {
   const words = req.mode === "words" && !!req.text.trim() && req.texts !== "editions";
-  const filters = [sourceLabel(req, words)];
+  const filters = [sourceLabel(req, words, signOnly)];
   if (req.edited !== "any") filters.push(req.edited === "edited" ? "With text record" : "Without text record");
   if (req.mode === "signs" && req.scope === "text") filters.push("Across lines");
   if (req.floor > 0 && req.mode !== "ids" && req.text.trim() && req.texts !== "editions") {
@@ -59,7 +65,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   const applied = document.querySelector<HTMLElement>("[data-applied]")!;
   const pending = document.querySelector<HTMLElement>("[data-pending]")!;
   const fix = document.querySelector<HTMLButtonElement>("[data-fix-scope]")!;
-  const signOnly = new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-sign-only]"), (o) => o.value));
+  const signOnly = signOnlyOf(form);
   let submitted: string | undefined;
   const update = () => {
     const changed = submitted !== undefined && submitted !== state();
@@ -86,7 +92,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
       submitted = state();
       const problem = scopeConflict(req, signOnly);
       if (!problem) {
-        applied.textContent = describe(req);
+        applied.textContent = describe(req, signOnly);
         return true;
       }
       status.textContent = problem.message;
