@@ -25,11 +25,12 @@ const BANNERS = [[/\/\*! tailwindcss v[^*]*\*\//, "tailwindcss"]];
 /** @type {Record<string, string>} */
 const CORE_ONLY = { vite: "# Licenses of bundled dependencies" };
 
-/** The package an id or path under node_modules belongs to ("@scope/name" or "name"), or null.
+/** The package an id or path under node_modules belongs to ("@scope/name" or "name"), or null. Asset paths are
+ * relative to the project root ("node_modules/@fontsource/..." after a clean install inside the checkout).
  * @param {string} id @returns {string | null} */
 export function packageOf(id) {
   if (id.includes(PRELOAD_HELPER)) return "vite";
-  const parts = id.replaceAll("\\", "/").split("/node_modules/");
+  const parts = ("/" + id.replaceAll("\\", "/")).split("/node_modules/");
   if (parts.length < 2) return null;
   const [first = "", second = ""] = (parts.at(-1) ?? "").split("/");
   return first.startsWith("@") ? `${first}/${second}` : first || null;

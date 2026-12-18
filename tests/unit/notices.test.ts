@@ -25,10 +25,14 @@ test("the shipped packages come from the emitted files' modules, assets, banners
   expect(packageOf("C:/x/node_modules/@fontsource/ibm-plex-mono/files/a.woff2")).toBe("@fontsource/ibm-plex-mono");
   expect(packageOf("/x/node_modules/.pnpm/node_modules/hyparquet/src/a.js")).toBe("hyparquet");
   expect(packageOf("\0vite/preload-helper.js")).toBe("vite");
+  expect(packageOf("node_modules/@fontsource/public-sans/files/b.woff2")).toBe("@fontsource/public-sans");
   expect(packageOf("/x/src/lib/a.ts")).toBeNull();
+  expect(packageOf("src/lib/a.ts")).toBeNull();
   expect(packagesOfOutput({ type: "chunk", modules: { "\0vite/preload-helper.js": {}, "/x/src/a.ts": {} } })).toEqual(new Set(["vite"]));
   expect(packagesOfOutput({ type: "asset", originalFileNames: ["/x/node_modules/@fontsource/public-sans/files/b.woff"], source: new Uint8Array() }))
     .toEqual(new Set(["@fontsource/public-sans"]));
+  expect(packagesOfOutput({ type: "asset", originalFileNames: ["node_modules/@fontsource/ibm-plex-mono/files/a.woff2"], source: new Uint8Array() }))
+    .toEqual(new Set(["@fontsource/ibm-plex-mono"]));
   expect(packagesOfOutput({ type: "asset", originalFileNames: [], source: "/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */ a{}" }))
     .toEqual(new Set(["tailwindcss"]));
 });
