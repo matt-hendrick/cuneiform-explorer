@@ -6,7 +6,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parquetWriteBuffer } from "hyparquet-writer";
 import { encodeShard, gramsOf, shardOf, type Posting } from "../src/lib/release/shards";
-import { GRAM_SIZES, isMeasure, RELEASE_FORMAT, type LegacyMeasure, type Measure, type ReleaseInfo, type Tables } from "../src/lib/release/types";
+import {
+  GRAM_SIZES, isMeasure, isStated, RELEASE_FORMAT, type LegacyMeasure, type Measure, type Measure9, type ReleaseInfo, type Tables,
+} from "../src/lib/release/types";
 
 type Col = "int" | "double" | "string" | "bool" | "string[]" | "double[]" | "int[]" | "bool[]" | "faces" | "coverage" | "envelope";
 
@@ -115,12 +117,13 @@ export const EDITED_SIGNS: Record<number, string[][]> = {
 export const TEST_LINES = "Whole lines and numeral signs are counted on validation readings only; none were counted on these test tablets.";
 export const NO_SCRIPTS = "No source records the scripts of these tablets.";
 
-/** A format 9 measure: Ur III's final test with a character error rate and catalogue languages, no line or numeral
+/** A format 10 measure: Ur III's final test with a character error rate and catalogue languages, no line or numeral
  * counts (test readings are not counted) and no scripts; OVER changes any field. */
 export const measure = (over: Partial<Measure> = {}): Measure => ({
   label: "held-out test tablets", role: "test", status: "final_test", frozen_set: true, why: null,
   model: "the reading model, version 2026-11-22", decoder: "beam search with the sign language model",
-  same_model_as_drafts: true, same_decoder_as_drafts: true, tablets: 10, set_tablets: 10, refusals: {},
+  same_model_as_drafts: true, same_decoder_as_drafts: true, set_tablets: 10, excluded: 0, excluded_reasons: {}, eligible: 10,
+  unavailable: 0, unavailable_reasons: {}, scored: 10,
   sign_p: 0.9, sign_r: 0.8, sign_f1: 0.85, ser: 0.3, ser_ci: [0.25, 0.35], ser_control: 1.1,
   cer: 0.2, cer_ci: [0.15, 0.25], cer_control: 0.9, lines: null, numerals: null,
   languages: { counts: { Sumerian: 9 }, no_language: 1, not_in_catalogue: 0 }, scripts: null,
@@ -136,11 +139,25 @@ export const measure = (over: Partial<Measure> = {}): Measure => ({
 export function legacyMeasures({ info }: Parts) {
   for (const p of Object.values(info.periods)) {
     p.measured = Object.fromEntries(Object.entries(p.measured).map(([k, m]): [string, LegacyMeasure] => {
-      if (!isMeasure(m)) return [k, m];
-      const { label, role, why, tablets, sign_p, sign_r, sign_f1, ser, ser_ci, ser_control, cer, cer_ci, cer_control } = m;
+      if (!isStated(m)) return [k, m];
+      const { label, role, why, sign_p, sign_r, sign_f1, ser, ser_ci, ser_control, cer, cer_ci, cer_control } = m;
+      const tablets = isMeasure(m) ? m.scored : m.tablets;
       return [k, { label, role, why, tablets, sign_p, sign_r, sign_f1, ser, ser_ci, ser_control, cer, cer_ci, cer_control, cer_missing: m.missing.cer ?? null }];
     }));
   }
+}
+
+/** A format 10 measure in the shape of format 9: excluded and unavailable tablets become refusals, numerals lose
+ * their kind (format 9 gave the predicted count always). */
+export function measure9(m: Measure): Measure9 {
+  const rest: Record<string, unknown> = { ...m };
+  for (const k of ["scored", "excluded", "excluded_reasons", "eligible", "unavailable", "unavailable_reasons", "numerals"]) delete rest[k];
+  const { numerals } = m;
+  return {
+    ...(rest as Omit<Measure9, "tablets" | "refusals" | "numerals">), tablets: m.scored,
+    refusals: { ...m.excluded_reasons, ...m.unavailable_reasons },
+    numerals: numerals && { references: numerals.references, matches: numerals.matches, predicted: numerals.predicted ?? 0, precision: numerals.precision },
+  };
 }
 
 export interface Parts {
@@ -175,7 +192,7 @@ export function defaultParts(): Parts {
     provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
     n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
   });
-  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-9.schema.json"), "utf8")) as Record<string, unknown>;
+  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-10.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
     format: RELEASE_FORMAT, release: "t0", built: "2026-12-01T10:00:00",
     periods: {

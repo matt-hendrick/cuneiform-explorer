@@ -1,7 +1,9 @@
 // What schema.json cannot say: the tables agree with each other and with release.json's counts. Every page's
 // numbers rest on these, so any break stops the build.
 import type { Release } from "./read";
-import { isMeasure, RELEASE_FORMAT, type LineRow, type Measure } from "./types";
+import {
+  isMeasure, isStated, MEASURE_FORMAT, RELEASE_FORMAT, scoredOf, type LineRow, type Measure, type Measure9,
+} from "./types";
 import { ReleaseError } from "./validate";
 import { EDGE_CANDIDATE } from "../photo-coverage";
 
@@ -18,7 +20,7 @@ function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tabl
   if (period.sign_only_reason != null) {
     p.add(Boolean(period.sign_only_reason.trim()) && availability.every((v) => v === null)
       && period.facts === null && period.facts_info === null && period.matching === null
-      && (r.info.format === RELEASE_FORMAT
+      && (statedFormat(r)
         ? Object.values(period.measured).every((m) => m.cer === null)
         : !Object.keys(period.measured).length), () => `period ${key}: inconsistent sign-only evidence`);
     const ids = new Set(mine.map((t) => t.tid));
@@ -32,9 +34,15 @@ function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tabl
   }
 }
 
-/** Figures a format 9 measure gives or names in `missing`; those of them, but the last two, also name a source. */
-const OPTIONAL = ["decoder", "cer", "lines", "numerals", "languages", "scripts", "numerals.precision", "same_decoder_as_drafts"] as const;
-const UNSOURCED = new Set<string>(["numerals.precision", "same_decoder_as_drafts"]);
+/** Whether the release's measures state their status, reader and sources (formats 9 and 10). */
+const statedFormat = (r: Release) => r.info.format === RELEASE_FORMAT || r.info.format === MEASURE_FORMAT;
+
+/** Figures a format 9 or 10 measure gives or names in `missing`; those of them, but the last three, also name a
+ * source. A format 9 measure always gives numerals.predicted when it gives numerals. */
+const OPTIONAL = [
+  "decoder", "cer", "lines", "numerals", "languages", "scripts", "numerals.predicted", "numerals.precision", "same_decoder_as_drafts",
+] as const;
+const UNSOURCED = new Set<string>(["numerals.predicted", "numerals.precision", "same_decoder_as_drafts"]);
 
 const sameKeys = (a: object, b: Iterable<string>) => {
   const want = [...b].sort();
@@ -42,21 +50,36 @@ const sameKeys = (a: object, b: Iterable<string>) => {
 };
 const stated = (o: Record<string, string>) => Object.values(o).every((v) => v.trim() !== "");
 
+const reasoned = (o: Record<string, number>) => Object.entries(o).every(([why, n]) => why.trim() && n > 0);
+
 /** A format 9 measure says what kind of figure it is and whether its tablets make up a fixed set. */
-function checkSet(m: Measure, name: string, p: Problems): void {
+function checkSet9(m: Measure9, name: string, p: Problems): void {
   const refused = sum(m.refusals);
-  p.add(m.role !== "test" || m.status === "final_test", () => `${name}: a test measure must be a final_test figure`);
   p.add(m.frozen_set
-    ? m.set_tablets === m.tablets + refused && Object.entries(m.refusals).every(([why, n]) => why.trim() && n > 0)
+    ? m.set_tablets === m.tablets + refused && reasoned(m.refusals)
     : m.status === "historical" && m.set_tablets === null && refused === 0,
   () => `${name}: inconsistent set, tablets and refusals`);
 }
 
+/** A format 10 measure accounts for every tablet of its fixed set: scored + excluded + unavailable = set_tablets,
+ * eligible = set_tablets - excluded, each total its reasons' sum; outside a fixed set it has no set count, eligible
+ * count, exclusion or unavailable tablet, and only a historical figure may come from there. */
+function checkSet(m: Measure, name: string, p: Problems): void {
+  const totals = m.excluded === sum(m.excluded_reasons) && m.unavailable === sum(m.unavailable_reasons)
+    && reasoned(m.excluded_reasons) && reasoned(m.unavailable_reasons);
+  p.add(totals && (m.frozen_set
+    ? m.set_tablets !== null && m.scored + m.excluded + m.unavailable === m.set_tablets
+      && m.eligible === m.set_tablets - m.excluded
+    : m.status === "historical" && m.set_tablets === null && m.eligible === null && m.excluded === 0 && m.unavailable === 0),
+  () => `${name}: inconsistent set, excluded, eligible, unavailable and scored tablets`);
+}
+
 /** Every figure is accounted for: a value with its source, or a reason it has none. The scorecard shows these as
  * given, so a gap here would read as a measured value. */
-function checkAccounted(m: Measure, name: string, p: Problems): void {
+function checkAccounted(m: Measure | Measure9, name: string, p: Problems): void {
   const values: Record<(typeof OPTIONAL)[number], unknown> = {
     decoder: m.decoder, cer: m.cer, lines: m.lines, numerals: m.numerals, languages: m.languages, scripts: m.scripts,
+    "numerals.predicted": m.numerals ? m.numerals.predicted : undefined,
     "numerals.precision": m.numerals ? m.numerals.precision : undefined, same_decoder_as_drafts: m.same_decoder_as_drafts,
   };
   const absent = OPTIONAL.filter((k) => values[k] === null);
@@ -69,12 +92,24 @@ function checkAccounted(m: Measure, name: string, p: Problems): void {
 
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 
+/** Numerals that agree with themselves: glyph recovery at reference numeric positions gives no predicted count or
+ * precision (never a zero for an unknown); numeral signs give the predicted count, and a precision exactly when some
+ * were predicted. */
+function numeralsAgree(m: Measure | Measure9): boolean {
+  const n = m.numerals;
+  if (!n) return true;
+  if (!(0 <= n.matches && n.matches <= n.references)) return false;
+  if ("kind" in n && n.kind === "glyphs_at_reference_numerals") return n.predicted === null && n.precision === null;
+  return n.predicted !== null && n.predicted >= 0 && (n.precision === null) === (n.predicted === 0);
+}
+
 /** Line, numeral and language counts that agree with themselves and with the tablets scored. */
-function checkCounts({ lines: l, numerals: n, languages: g, tablets }: Measure, name: string, p: Problems): void {
+function checkCounts(m: Measure | Measure9, name: string, p: Problems): void {
+  const { lines: l, languages: g } = m;
+  const tablets = scoredOf(m);
   p.add(!l || (0 <= l.exact && l.exact <= l.eligible && l.eligible <= l.reference && 0 <= l.omitted && l.omitted <= l.reference),
     () => `${name}: inconsistent line counts`);
-  p.add(!n || (0 <= n.matches && n.matches <= n.references && n.predicted >= 0 && (n.precision === null) === (n.predicted === 0)),
-    () => `${name}: inconsistent numeral counts`);
+  p.add(numeralsAgree(m), () => `${name}: inconsistent numeral counts`);
   p.add(!g || sum(g.counts) + g.no_language + g.not_in_catalogue === tablets,
     () => `${name}: the languages do not count the ${tablets} tablets`);
 }
@@ -83,15 +118,18 @@ function checkMeasures(r: Release, p: Problems): void {
   for (const [key, period] of Object.entries(r.info.periods)) {
     for (const [k, m] of Object.entries(period.measured)) {
       const name = `period ${key} measured.${k}`;
-      p.add(isMeasure(m) === (r.info.format === RELEASE_FORMAT), () => `${name}: not a measure of ${r.info.format}`);
-      if (isMeasure(m)) {
-        checkSet(m, name, p);
+      p.add(isStated(m) === statedFormat(r) && isMeasure(m) === (r.info.format === RELEASE_FORMAT),
+        () => `${name}: not a measure of ${r.info.format}`);
+      if (isStated(m)) {
+        p.add(m.role !== "test" || m.status === "final_test", () => `${name}: a test measure must be a final_test figure`);
+        if (isMeasure(m)) checkSet(m, name, p);
+        else checkSet9(m, name, p);
         checkAccounted(m, name, p);
         checkCounts(m, name, p);
       }
     }
     const test = period.measured.test;
-    p.add(!test || !isMeasure(test) || test.status === "final_test", () => `period ${key}: measured.test must be the final test`);
+    p.add(!test || !isStated(test) || test.status === "final_test", () => `period ${key}: measured.test must be the final test`);
   }
 }
 

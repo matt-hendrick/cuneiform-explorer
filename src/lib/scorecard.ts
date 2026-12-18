@@ -1,11 +1,13 @@
 // The scorecard on the Release page: for each period of release.json, every figure behind its readings, what it was
 // measured on, its status and the number of tablets, and the measures the release does not have. Figures come from
 // release.json (`measured`) and from the guide's fixed decoder study, keyed by period code; nothing else. A format 9
-// measure states its status, reader, decoder, lines, numerals and languages, each with its source, and the reason for
-// each figure it lacks; those reasons are the "not measured" list, verbatim.
+// or 10 measure states its status, reader, decoder, lines, numerals and languages, each with its source, and the
+// reason for each figure it lacks; those reasons are the "not measured" list, verbatim. A format 10 measure also
+// states its fixed set's tablets excluded before reading, eligible, unavailable and scored: its figures are on the
+// scored tablets, its coverage scored of eligible.
 import {
-  isMeasure, RELEASE_FORMAT,
-  type AnyMeasure, type LegacyMeasure, type Measure, type MeasureStatus, type PeriodInfo, type ReleaseInfo,
+  isMeasure, isStated, MEASURE_FORMAT, RELEASE_FORMAT, scoredOf,
+  type AnyMeasure, type LegacyMeasure, type Measure, type Measure9, type MeasureStatus, type PeriodInfo, type ReleaseInfo,
 } from "./release/types";
 import { DECODER_STUDY, DECODER_STUDY_DATE, evidenceRows, exactOfEligible, f1Pair } from "./guide";
 import { ciPct, count, counted, pct } from "./format";
@@ -16,6 +18,11 @@ export const NOT_REPORTED = "not reported";
 export const NOT_MEASURED = "not measured";
 export const NOT_FIXED_SET = "Not from a fixed benchmark set: an earlier figure on other tablets, kept for reference.";
 export const NOT_RELEASED_READER = "not the released reader";
+/** What a format 10 measure's numeral column counts, by kind; format 9 counted numeral signs. */
+export const NUMERAL_KINDS = {
+  glyphs_at_reference_numerals: "glyphs recovered at reference numeral positions",
+  numeral_signs: "numeral signs matched",
+} as const;
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
@@ -31,11 +38,25 @@ export const statusOf = (role: string): string => {
 };
 
 /** A measure's status for readers: Final test, Validation or Historical. */
-export const statusLabel = (m: AnyMeasure): string => (isMeasure(m) ? STATUS_LABELS[m.status] : statusOf(m.role));
+export const statusLabel = (m: AnyMeasure): string => (isStated(m) ? STATUS_LABELS[m.status] : statusOf(m.role));
 
-/** The tablets a measure scored, as "N of M" when they are part of a fixed set of M. */
-export const tabletsShown = (m: AnyMeasure): string =>
-  isMeasure(m) && m.set_tablets !== null ? `${count(m.tablets)} of ${count(m.set_tablets)}` : count(m.tablets);
+/** The tablets a measure scored: "N scored of E eligible" for a format 10 measure of a fixed set, "N of M" for a
+ * format 9 one, else the count. */
+export const tabletsShown = (m: AnyMeasure): string => {
+  if (isMeasure(m)) return m.eligible !== null ? `${count(m.scored)} scored of ${count(m.eligible)} eligible` : count(m.scored);
+  return isStated(m) && m.set_tablets !== null ? `${count(m.tablets)} of ${count(m.set_tablets)}` : count(m.tablets);
+};
+
+/** A format 10 measure's tablets in full: "147 scored of 149 eligible (150 in the set; 1 excluded before reading;
+ * 2 unavailable)"; null outside a fixed set. */
+export const tabletAccount = (m: Measure): string | null =>
+  m.set_tablets === null || m.eligible === null ? null
+    : `${count(m.scored)} scored of ${count(m.eligible)} eligible (${count(m.set_tablets)} in the set; ${count(m.excluded)} `
+      + `excluded before reading; ${count(m.unavailable)} unavailable)`;
+
+/** A format 10 measure's coverage: the eligible tablets scored, "147/149 (98.7%)"; null outside a fixed set. */
+export const coverage = (m: Measure): string | null =>
+  m.eligible === null ? null : `${count(m.scored)}/${count(m.eligible)}${m.eligible > 0 ? ` (${pct(m.scored / m.eligible)})` : ""}`;
 
 /** The figures a measure's `sources` and `missing` name, in plain words. */
 const FIGURES: Readonly<Record<string, string>> = {
@@ -45,8 +66,9 @@ const FIGURES: Readonly<Record<string, string>> = {
   same_decoder_as_drafts: "Whether the decoder is the released readings' own",
   cer: "Character error rate",
   lines: "Whole lines",
-  numerals: "Numeral signs",
-  "numerals.precision": "Numeral sign precision",
+  numerals: "Numerals",
+  "numerals.predicted": "Numerals the reader wrote",
+  "numerals.precision": "Numeral precision",
   languages: "Languages",
   scripts: "Scripts",
 };
@@ -79,6 +101,8 @@ export interface ScoreRow {
   /** Reference lines the reader wrote no line for, when counted. */
   omitted: string | null;
   numerals: string;
+  /** What the numeral column counts for this row; null when it is not measured. */
+  numeralsWhat: string | null;
   notes: string[];
   /** Reader, decoder, tablets not scored, numeral precision, languages and the like, as the release gives them. */
   details: Detail[];
@@ -104,8 +128,8 @@ function common(key: string, m: AnyMeasure, smallPanel: number | null) {
     from: "release" as const,
     set: m.label,
     status: statusLabel(m),
-    tablets: m.tablets,
-    small: smallPanel !== null && m.tablets < smallPanel,
+    tablets: scoredOf(m),
+    small: smallPanel !== null && scoredOf(m) < smallPanel,
     f1: pct(m.sign_f1),
     ser: `${pct(m.ser)} (${ciPct(m.ser_ci)})`,
     control: pct(m.ser_control),
@@ -120,30 +144,57 @@ function legacyRow(key: string, m: LegacyMeasure, smallPanel: number | null): Sc
     exact: NOT_IN_RELEASE,
     omitted: null,
     numerals: NOT_IN_RELEASE,
+    numeralsWhat: null,
     notes: m.why ? [`${capital(m.label)}: ${m.why}`] : [],
     details: [],
     sources: [],
   };
 }
 
-function details(m: Measure): Detail[] {
+const byReason = (o: Record<string, number>) => Object.entries(o).map(([why, n]) => `${counted(n, "tablet")}: ${why}`).join(" ");
+
+/** A format 10 measure's tablets: the account of its fixed set, the scored tablets the figures rest on, the coverage
+ * of the eligible tablets, and the reasons for those excluded or unavailable. */
+function tabletDetails(m: Measure): Detail[] {
+  const account = tabletAccount(m);
+  const cover = coverage(m);
+  return [
+    ...(account ? [{ term: "Tablets", value: account }] : []),
+    { term: "Figures computed on", value: `the ${counted(m.scored, "scored tablet")}` },
+    ...(cover ? [{ term: "Coverage of eligible tablets", value: cover }] : []),
+    ...(m.excluded ? [{ term: "Excluded before reading", value: byReason(m.excluded_reasons) }] : []),
+    ...(m.unavailable ? [{ term: "Unavailable", value: byReason(m.unavailable_reasons) }] : []),
+  ];
+}
+
+/** Numeral details: a format 10 glyph count gives the reasons the reader's numerals and their precision are not
+ * counted; a count of numeral signs gives their precision. */
+function numeralDetails(m: Measure | Measure9): Detail[] {
+  const n = m.numerals;
+  if (!n) return [];
+  if ("kind" in n && n.kind === "glyphs_at_reference_numerals") {
+    return [
+      { term: "Numerals the reader wrote", value: m.missing["numerals.predicted"] ?? NOT_STATED },
+      { term: "Numeral precision", value: m.missing["numerals.precision"] ?? NOT_STATED },
+    ];
+  }
+  return [{
+    term: "Numeral sign precision (count and unit as one sign, not verified amounts)",
+    value: n.precision === null || n.predicted === null ? (m.missing["numerals.precision"] ?? NOT_STATED)
+      : `${pct(n.precision)} of ${counted(n.predicted, "numeral sign")} written`,
+  }];
+}
+
+function details(m: Measure | Measure9): Detail[] {
   const out: Detail[] = [{ term: "Reader", value: m.same_model_as_drafts ? m.model : `${m.model} (${NOT_RELEASED_READER})` }];
   const decoder = m.decoder ?? m.missing.decoder ?? NOT_STATED;
   out.push({ term: "Decoder", value: m.same_decoder_as_drafts === false ? `${decoder} (not the released readings' decoder)` : decoder });
-  const refused = Object.entries(m.refusals);
-  if (refused.length) {
-    out.push({ term: "Not scored", value: refused.map(([why, n]) => `${counted(n, "tablet")}: ${why}`).join(" ") });
-  }
+  if (isMeasure(m)) out.push(...tabletDetails(m));
+  else if (Object.keys(m.refusals).length) out.push({ term: "Not scored", value: byReason(m.refusals) });
   if (m.cer !== null && m.cer_ci !== null && m.cer_control !== null) {
     out.push({ term: "Character error rate (95% CI)", value: `${pct(m.cer)} (${ciPct(m.cer_ci)}); wrong tablet ${pct(m.cer_control)}` });
   }
-  if (m.numerals) {
-    const { precision, predicted } = m.numerals;
-    out.push({
-      term: "Numeral sign precision (sign glyphs, not verified amounts)",
-      value: precision === null ? (m.missing["numerals.precision"] ?? NOT_STATED) : `${pct(precision)} of ${counted(predicted, "numeral sign")} written`,
-    });
-  }
+  out.push(...numeralDetails(m));
   if (m.languages) {
     const { counts, no_language, not_in_catalogue } = m.languages;
     out.push({
@@ -157,21 +208,24 @@ function details(m: Measure): Detail[] {
   return out;
 }
 
-function measureRow(key: string, m: Measure, smallPanel: number | null): ScoreRow {
+function measureRow(key: string, m: Measure | Measure9, smallPanel: number | null): ScoreRow {
+  const n = m.numerals;
   return {
     ...common(key, m, smallPanel),
     tabletsShown: tabletsShown(m),
     exact: m.lines ? share(m.lines.exact, m.lines.eligible) : NOT_MEASURED,
     omitted: m.lines ? `${count(m.lines.omitted)} of ${count(m.lines.reference)} reference lines omitted` : null,
-    numerals: m.numerals ? share(m.numerals.matches, m.numerals.references) : NOT_MEASURED,
+    numerals: n ? share(n.matches, n.references) : NOT_MEASURED,
+    numeralsWhat: n ? NUMERAL_KINDS["kind" in n ? n.kind : "numeral_signs"] : null,
     notes: [...(m.why ? [`${capital(m.label)}: ${m.why}`] : []), ...(m.frozen_set ? [] : [NOT_FIXED_SET])],
     details: details(m),
     sources: Object.entries(m.sources).map(([k, v]) => ({ term: figureName(k), value: v })),
   };
 }
 
-/** Each figure the period's format 9 measures lack, with the sets that lack it and the release's reason, verbatim. */
-function missingReasons(measures: Measure[]): string[] {
+/** Each figure the period's format 9 or 10 measures lack, with the sets that lack it and the release's reason,
+ * verbatim. */
+function missingReasons(measures: (Measure | Measure9)[]): string[] {
   const groups = new Map<string, { key: string; reason: string; sets: string[] }>();
   for (const m of measures) {
     for (const [key, reason] of Object.entries(m.missing)) {
@@ -198,7 +252,7 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
   const study = new Map(evidenceRows(info, DECODER_STUDY).map((r) => [r.code, r]));
   return Object.entries(info.periods).map(([key, p]: [string, PeriodInfo]) => {
     const measures = Object.values(p.measured);
-    const rows = measures.map((m) => (isMeasure(m) ? measureRow(key, m, smallPanel) : legacyRow(key, m, smallPanel)));
+    const rows = measures.map((m) => (isStated(m) ? measureRow(key, m, smallPanel) : legacyRow(key, m, smallPanel)));
     const s = study.get(key);
     if (s) {
       const note = STUDY_NOTES[key];
@@ -215,6 +269,7 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
         exact: exactOfEligible(s),
         omitted: null,
         numerals: NOT_REPORTED,
+        numeralsWhat: null,
         notes: [
           "One training run of a reader evaluated for this release, not necessarily the released one. Pairs of figures: simple decoding / with the sign language model.",
           ...(note ? [note] : []),
@@ -229,8 +284,8 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
       ...(released.has(STATUS_LABELS.final_test) ? [] : ["final test figures"]),
       ...(released.has(STATUS_LABELS.validation) ? [] : ["validation figures"]),
       ...(p.calibration === null ? ["calibrated chance per sign"] : []),
-      ...(info.format === RELEASE_FORMAT
-        ? missingReasons(measures.filter(isMeasure))
+      ...(info.format === RELEASE_FORMAT || info.format === MEASURE_FORMAT
+        ? missingReasons(measures.filter(isStated))
         : [
           ...(measures.every((m) => m.cer === null) ? ["character error rate"] : []),
           "exact and omitted lines",

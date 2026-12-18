@@ -39,9 +39,14 @@ const COLUMNS = 8;
       unpublished tablets may read worse.
     </p>
     <p>
-      Each row states how many tablets it rests on; "N of M" means that M − N tablets of a fixed set of M were not
-      scored, for the reasons given under the row. A figure from fewer tablets can change more with a different set;
-      the 95% interval, where given, shows by how much. Numeral figures count numeral signs, not verified amounts.
+      Each row states how many tablets it rests on. "N scored of E eligible" means the figures are computed on the N
+      scored tablets: E is the fixed set less the tablets excluded by rule before any reading (for example a tablet
+      of a held-out benchmark), and E − N eligible tablets were unavailable, for the reasons given under the row; the
+      coverage is N of E. In older releases "N of M" means that M − N tablets of a fixed set of M were not scored. A
+      figure from fewer tablets can change more with a different set; the 95% interval, where given, shows by how
+      much. Numeral figures count signs, not verified amounts: where a row says "glyphs recovered at reference numeral
+      positions", the transliterations' numerals were compared by their glyph alone, so the reader's own numerals and
+      their precision are not counted.
     </p>
     <p>
       The validation and test sets are fixed lists of tablets, so readers can be compared on the same tablets. A fixed set settles which tablets are scored. It gives no permission to copy or redistribute their
@@ -61,7 +66,7 @@ const COLUMNS = 8;
           <th scope="col" class="r">Sign error rate (95% CI)</th>
           <th scope="col" class="r">Sign error rate, wrong tablet</th>
           <th scope="col" class="r min-w-[9rem]">Exact lines of eligible</th>
-          <th scope="col" class="r min-w-[8rem]">Numeral signs matched</th>
+          <th scope="col" class="r min-w-[10rem]">Numerals matched</th>
         </tr>
       </thead>
       {periods.map((p) => (
@@ -83,7 +88,7 @@ const COLUMNS = 8;
               <td class="r num">{r.ser}</td>
               <td class="r num">{r.control}</td>
               <td class="r tabular-nums">{r.exact}{r.omitted && <span class="block text-sm text-muted">{r.omitted}</span>}</td>
-              <td class="r tabular-nums">{r.numerals}</td>
+              <td class="r tabular-nums">{r.numerals}{r.numeralsWhat && <span class="block text-sm text-muted">{r.numeralsWhat}</span>}</td>
             </tr>
             {(r.details.length > 0 || r.sources.length > 0) && <tr>
               <td colspan={COLUMNS} class="pt-0">

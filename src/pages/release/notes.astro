@@ -1,6 +1,7 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
 import { getSite } from "../../lib/release/model";
+import { scoredOf } from "../../lib/release/types";
 import { ciPct, count, day, pct } from "../../lib/format";
 import { coverageRows, evidencePeriods, listOf, periodSummary, spelled } from "../../lib/guide";
 
@@ -43,7 +44,7 @@ const edited = Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${
       <p><strong>Measured quality.</strong> Sign error rate on held-out test tablets:</p>
       <ul>
         {periods.filter((p) => p.test).map((p) => (
-          <li><a href={`/guide/limitations/#test-${p.key}`}>{p.period}</a>: {pct(p.test!.ser)} ({ciPct(p.test!.ser_ci)}, 95% CI) on {count(p.test!.tablets)} tablets; wrong-tablet control {pct(p.test!.ser_control)}.</li>
+          <li><a href={`/guide/limitations/#test-${p.key}`}>{p.period}</a>: {pct(p.test!.ser)} ({ciPct(p.test!.ser_ci)}, 95% CI) on {count(scoredOf(p.test!))} tablets; wrong-tablet control {pct(p.test!.ser_control)}.</li>
         ))}
       </ul>
     </>

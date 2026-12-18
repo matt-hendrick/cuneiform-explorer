@@ -82,12 +82,14 @@ contracts/         the release schema the site's types were written for
 The build reads the folder once (`readRelease`) and stops with a message naming the file and field on any of:
 
 - an unknown `format` in `release.json`, `schema.json` or the signgrams;
-- a `schema.json` that differs from its pinned contract for formats 3 through 9 in `contracts/` (titles, descriptions and the withheld reasons' sentences aside);
+- a `schema.json` that differs from its pinned contract for formats 3 through 10 in `contracts/` (titles, descriptions and the withheld reasons' sentences aside);
 - a `release.json` or a table row that fails the schema, a row count or SHA-256 that differs from `release.json`, a
   listed file that is missing;
 - a shard whose head, sizes or postings disagree with `release.json`;
-- a format 9 measure whose status, set count and refusals disagree, or a figure with neither a value and source nor
-  a reason it is missing;
+- a format 9 measure whose status, set count and refusals disagree; a format 10 measure whose scored, excluded and
+  unavailable tablets do not make up its set (or whose eligible count is not the set less the excluded), or whose
+  numerals counted as glyphs at reference numeral positions carry a predicted count or precision; or a figure with
+  neither a value and source nor a reason it is missing;
 - tables that disagree with each other: coverage counts per period, line and sign counts, word and fact spans
   outside their line, edited-text ids, a drafted tablet with words but no draft edition (or the reverse), an
   edition whose count of signs marked ? differs from its lines'.

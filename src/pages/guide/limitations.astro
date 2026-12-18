@@ -3,6 +3,7 @@ import GuidePage from "../../components/GuidePage.astro";
 import PeriodNumbers from "../../components/PeriodNumbers.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
+import { scoredOf } from "../../lib/release/types";
 import { count, prop } from "../../lib/format";
 import { coverageRows, DECODER_STUDY, DECODER_STUDY_DATE, evidencePeriods, evidenceRows, exactOfEligible, f1Pair, listOf, pair, periodSummary, spelled } from "../../lib/guide";
 
@@ -69,7 +70,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
             <td>{yes(p.words)}</td>
             <td>{yes(p.calibrated)}</td>
             <td>{yes(p.words)}</td>
-            <td class="r num">{p.test ? count(p.test.tablets) : ""}</td>
+            <td class="r num">{p.test ? count(scoredOf(p.test)) : ""}</td>
           </tr>
         ))}
       </tbody>
@@ -212,7 +213,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     <table class="data">
       <thead><tr><th scope="col">Period</th><th scope="col" class="r">Test tablets</th><th scope="col" class="r">Sign recall</th></tr></thead>
       <tbody>
-        {tested.map((p) => <tr><th scope="row"><a href={`#test-${p.key}`}>{p.period}</a></th><td class="r num">{count(p.test!.tablets)}</td><td class="r num">{prop(p.test!.sign_r)}</td></tr>)}
+        {tested.map((p) => <tr><th scope="row"><a href={`#test-${p.key}`}>{p.period}</a></th><td class="r num">{count(scoredOf(p.test!))}</td><td class="r num">{prop(p.test!.sign_r)}</td></tr>)}
       </tbody>
     </table>
   </TableScroll>

@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 import { findBrokenLinks } from "../../scripts/check-links.mjs";
 import { coverageRows, evidenceRows, listOf, periodSummary, photoGuide, searchCoverage, spelled } from "../../src/lib/guide";
 import { buildSite } from "../../src/lib/release/model";
+import { scoredOf } from "../../src/lib/release/types";
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease, signOnlySecond } from "../fixture";
 
@@ -23,8 +24,8 @@ function files(dir: string): string[] {
 
 test("the guide's period summary and coverage come from release.json", async () => {
   const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")), signOnlySecond));
-  expect(periodSummary(info).map(({ key, words, calibrated, test }) => [key, words, calibrated, test?.tablets]))
-    .toEqual([["ur3", true, true, info.periods.ur3!.measured.test!.tablets], ["oa", false, false, undefined]]);
+  expect(periodSummary(info).map(({ key, words, calibrated, test }) => [key, words, calibrated, test ? scoredOf(test) : undefined]))
+    .toEqual([["ur3", true, true, scoredOf(info.periods.ur3!.measured.test!)], ["oa", false, false, undefined]]);
   const { rows, total } = coverageRows(info);
   expect(rows.map((r) => [r.key, r.considered, r.read, r.withheld, r.edited])).toEqual([
     ["ur3", 2, 1, Object.values(info.periods.ur3!.coverage.withheld).reduce((a, b) => a + b, 0), 0],
