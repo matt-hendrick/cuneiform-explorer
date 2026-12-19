@@ -47,6 +47,7 @@ const notice = noticeHref(info);
           <h3 class="mt-6 font-semibold" id={`measured-${key}`}>Measured</h3>
           <p class="text-sm">
             {p.measured.test ? <a href={`/guide/limitations/#test-${key}`}>Test results and limitations</a>
+              : Object.keys(p.measured).length ? <a href={`#scorecard-${key}`}>Reader, decoder and coverage</a>
               : p.sign_only_reason && isEvidenceCode(key)
                 ? <a href={`/guide/limitations/#decoder-${key}`}>Earlier decoder study on {p.period} validation tablets</a>
                 : <a href="/guide/limitations/">Limitations</a>}

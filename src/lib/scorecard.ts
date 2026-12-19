@@ -40,6 +40,15 @@ export const statusOf = (role: string): string => {
 /** A measure's status for readers: Final test, Validation or Historical. */
 export const statusLabel = (m: AnyMeasure): string => (isStated(m) ? STATUS_LABELS[m.status] : statusOf(m.role));
 
+/** Qualifications to show alongside a score wherever the detailed reader information is absent. */
+export function readerNote(m: AnyMeasure): string | null {
+  if (!isStated(m)) return "Reader and decoder match unknown.";
+  if (!m.same_model_as_drafts) return "Different reading model.";
+  if (m.same_decoder_as_drafts === false) return "Different decoder.";
+  if (m.same_decoder_as_drafts === null) return "Decoder match unknown.";
+  return null;
+}
+
 /** The tablets a measure scored: "N scored of E eligible" for a format 10 measure of a fixed set, "N of M" for a
  * format 9 one, else the count. */
 export const tabletsShown = (m: AnyMeasure): string => {
@@ -240,7 +249,7 @@ function missingReasons(measures: (Measure | Measure9)[]): string[] {
 
 /** What the guide says of a period's decoder study figures, by period code. */
 const STUDY_NOTES: Readonly<Record<string, string>> = {
-  ed3: "Very limited line recovery: use the readings to locate signs and compare tablets, not as text.",
+  ed3: "Very limited line recovery in this study. Use the readings to locate signs and compare tablets, not as text.",
   oa: "Not a description of Old Assyrian texts in general: other archives, genres, object types or photo sources may read worse.",
 };
 
@@ -259,7 +268,7 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
       rows.push({
         from: "study",
         set: `validation tablets, decoder study of ${DECODER_STUDY_DATE}`,
-        status: "Validation",
+        status: "Earlier study (validation)",
         tablets: s.tablets,
         tabletsShown: count(s.tablets),
         small: smallPanel !== null && s.tablets < smallPanel,
@@ -271,7 +280,7 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
         numerals: NOT_REPORTED,
         numeralsWhat: null,
         notes: [
-          "One training run of a reader evaluated for this release, not necessarily the released one. Pairs of figures: simple decoding / with the sign language model.",
+          "One earlier candidate, decoded two ways. Each pair gives simple decoding first, then decoding with the sign language model.",
           ...(note ? [note] : []),
         ],
         details: [],
@@ -295,10 +304,4 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
     ];
     return { key, period: p.period, mode: p.words === null ? "Signs only" : "Words and signs", rows, missing };
   });
-}
-
-/** Early Dynastic III's exact lines with the language model, for the scorecard's lead, when the release has it. */
-export function ed3Lines(info: ReleaseInfo): { period: string; exact: number; eligible: number; tablets: number } | null {
-  const [r] = evidenceRows(info, DECODER_STUDY.filter((d) => d.code === "ed3"));
-  return r ? { period: r.period, exact: r.exact[1], eligible: r.eligible, tablets: r.tablets } : null;
 }

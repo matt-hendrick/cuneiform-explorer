@@ -20,7 +20,7 @@ import TableScroll from "../../components/TableScroll.astro";
     <li><strong>Views.</strong> The photo is split into its views. Each view is named by its place in the photo: on a typical CDLI photo the obverse is the largest view at the top and the reverse the largest below it. Edges are read as surfaces of their own in the periods where this was tested. An envelope is a separate clay covering. To check an envelope line, open the envelope photo linked beside the reading. Older releases may lack that link. The tablet photo shows the clay inside. Seals are not read.</li>
     <li><strong>Scale.</strong> A sign detector estimates the size of the signs, so that each view is scaled to a standard line height before reading.</li>
     <li><strong>Reading.</strong> An image model reads each whole view and writes a sequence of sign names with line breaks. It does not cut the view into lines first. A sign can have a calibrated chance of being right even when its position on the photo is unknown. The <a href="/release/">Release</a> page names the reading model of each period.</li>
-    <li><strong>Decoding.</strong> The model’s output is turned into lines of signs, either by taking the most likely sign at each step or by a search that also weighs a <em>sign language model</em>: a table of how often four-sign sequences occur in the period’s transliterated texts, built with the validation tablets left out. Each draft edition’s header records how its lines were decoded; periods with sign readings only have no draft edition.</li>
+    <li><strong>Decoding.</strong> The model’s output is turned into lines of signs, either by taking the most likely sign at each step or by a search that also weighs a <em>sign language model</em>: a table of how often four-sign sequences occur in the period’s transliterated texts, fitted on transliterations. See the training exclusions below. Each draft edition’s header records how its lines were decoded; periods with sign readings only have no draft edition.</li>
     <li><strong>Words.</strong> In periods with a word model, a second model turns sign names into readings and word boundaries (<code>LU</code> to <code>udu</code>, determinatives marked). A word counts as right only if every sign, value and boundary in it is right.</li>
     <li><strong>Confidence.</strong> In periods with calibrated readings, each sign’s confidence is mapped to a chance of being right by a monotone fit on scored tablets (isotonic regression). The bins are listed on the Release page, which also states for each period the tablets the calibration was fitted on.</li>
     <li><strong>Draft edition.</strong> Readings with words are written as C-ATF with a header of <code>#</code> comment lines that records its provenance (see <a href="/guide/citing/#atf-header">Citing</a>).</li>
@@ -54,25 +54,21 @@ import TableScroll from "../../components/TableScroll.astro";
     museum numbers and treated as one object.
   </p>
 
-  <h2 id="selection">Choosing models, then testing them</h2>
-  <p>Each period has two fixed sets of tablets with published transliterations, frozen before the models were trained:</p>
-  <ul>
-    <li><strong>Validation tablets</strong> are used to choose: which model, which decoder, which settings. A number measured on the tablets it was chosen on tends to flatter the choice.</li>
-    <li><strong>Test tablets</strong> are read after every choice is fixed, to report how the chosen model does. They are not used to choose models or settings. Where a period’s calibration was fitted on its test tablets, the calibration, the <code>?</code> cutoff and the reported precision come from the same tablets; the Release page states the calibration tablets for each period.</li>
-  </ul>
+  <h2 id="selection">How the evaluation sets were used</h2>
   <p>
-    A gain seen in one training run may not repeat in another run with a different random start. The decoder figures for
-    the added periods come from one training run.
+    <strong>Validation</strong> tablets help choose a reader, decoder or threshold. A choice can look better on those
+    tablets than on new ones. Fitting a confidence estimate and checking it on the same signs gives no independent
+    check of its reliability.
   </p>
   <p>
-    The figures on <a href="/guide/limitations/">Limitations</a> say which kind they are. Validation figures, where
-    Limitations shows them, are selection evidence. The test figures of each period with calibrated readings are on the{" "}
-    <a href="/release/">Release</a> page and under <a href="/guide/limitations/#measured">Limitations: measured quality</a>.
-    The <a href="/release/#scorecard">scorecard</a> gives the status and tablets of every figure by period.
+    <strong>Final test</strong> identifies the test result reported for a period. Some sets, including Ur III
+    administrative texts and Old Babylonian letters, were scored in earlier experiments. The label alone does
+    not establish that the tablets were unseen throughout development.
   </p>
   <p>
-    The added periods have 150 validation and 150 test tablets each, except Achaemenid with 75 of each. One Late
-    Babylonian validation tablet is left out, so 149 are scored.
+    The <a href="/release/#scorecard">scorecard</a> lists the reader, decoder and number of tablets scored where
+    recorded. Compare readers on the same tablets. Results can change with training, genre and photo source.
+    See <a href="/guide/limitations/#measured">limitations by period</a>.
   </p>
 
   <h2 id="metrics">How readings are scored</h2>

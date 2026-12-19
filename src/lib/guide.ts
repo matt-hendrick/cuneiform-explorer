@@ -135,9 +135,8 @@ export function evidenceRows<T extends { code: string }>(info: ReleaseInfo, rows
  * model]. */
 export interface DecoderStudyRow {
   code: string;
-  /** Validation tablets scored, and the period's test tablets. */
+  /** Validation tablets scored in the earlier decoder study. */
   tablets: number;
-  test: number;
   f1: [number, number];
   exact: [number, number];
   eligible: number;
@@ -154,11 +153,11 @@ export const DECODER_STUDY_DATE = "16 December 2026";
 
 /** The decoder study's figures, by release period code (Limitations and the Release page's scorecard). */
 export const DECODER_STUDY: readonly DecoderStudyRow[] = [
-  { code: "oakk", tablets: 150, test: 150, f1: [0.494, 0.525], exact: [76, 136], eligible: 993, changed: [65, 5], better: [112, 28], gain: "+3.1", ci: "[2.5, 3.8]", margin: "2.46" },
-  { code: "ed3", tablets: 150, test: 150, f1: [0.163, 0.195], exact: [4, 19], eligible: 2407, changed: [15, 0], better: [113, 26], gain: "+3.2", ci: "[2.7, 3.8]", margin: "2.31" },
-  { code: "oa", tablets: 150, test: 150, f1: [0.707, 0.749], exact: [514, 851], eligible: 2835, changed: [361, 24], better: [142, 7], gain: "+4.3", ci: "[3.8, 4.8]", margin: "3.85" },
-  { code: "lb", tablets: 149, test: 150, f1: [0.561, 0.608], exact: [77, 132], eligible: 1005, changed: [59, 4], better: [131, 14], gain: "+4.7", ci: "[3.9, 5.7]", margin: "4.02" },
-  { code: "ach", tablets: 75, test: 75, f1: [0.741, 0.788], exact: [168, 307], eligible: 1041, changed: [146, 7], better: [72, 2], gain: "+4.7", ci: "[4.1, 5.2]", margin: "3.49" },
+  { code: "oakk", tablets: 150, f1: [0.494, 0.525], exact: [76, 136], eligible: 993, changed: [65, 5], better: [112, 28], gain: "+3.1", ci: "[2.5, 3.8]", margin: "2.46" },
+  { code: "ed3", tablets: 150, f1: [0.163, 0.195], exact: [4, 19], eligible: 2407, changed: [15, 0], better: [113, 26], gain: "+3.2", ci: "[2.7, 3.8]", margin: "2.31" },
+  { code: "oa", tablets: 150, f1: [0.707, 0.749], exact: [514, 851], eligible: 2835, changed: [361, 24], better: [142, 7], gain: "+4.3", ci: "[3.8, 4.8]", margin: "3.85" },
+  { code: "lb", tablets: 149, f1: [0.561, 0.608], exact: [77, 132], eligible: 1005, changed: [59, 4], better: [131, 14], gain: "+4.7", ci: "[3.9, 5.7]", margin: "4.02" },
+  { code: "ach", tablets: 75, f1: [0.741, 0.788], exact: [168, 307], eligible: 1041, changed: [146, 7], better: [72, 2], gain: "+4.7", ci: "[4.1, 5.2]", margin: "3.49" },
 ];
 
 /** "4 / 19 of 2,407 (0.2% / 0.8%)": exact lines, simple / with language model, of the eligible lines. */

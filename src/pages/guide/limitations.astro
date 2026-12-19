@@ -3,6 +3,7 @@ import GuidePage from "../../components/GuidePage.astro";
 import PeriodNumbers from "../../components/PeriodNumbers.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
+import { readerNote } from "../../lib/scorecard";
 import { scoredOf } from "../../lib/release/types";
 import { count, prop } from "../../lib/format";
 import { coverageRows, DECODER_STUDY, DECODER_STUDY_DATE, evidencePeriods, evidenceRows, exactOfEligible, f1Pair, listOf, pair, periodSummary, spelled } from "../../lib/guide";
@@ -36,23 +37,21 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
 <GuidePage title="Limitations" description="For each period: what the readings include, how well they did on tablets with published transliterations, and where they fail.">
   <h1>Limitations</h1>
   <p>
-    The release covers {n === 1 ? "one period" : `${spelled(n)} periods. That does not mean ${spelled(n)} equally good readers`}. This page gives, for each period, what
-    the readings include, how well they did on tablets with published transliterations, and where they fail. Terms are
-    defined on <a href="/guide/methods/#metrics">Methods</a>.{addedShown && <> <em>The added periods</em> are Old Akkadian, Early
-    Dynastic III, Old Assyrian, Late Babylonian and Achaemenid, added to the reader after its first five periods. Their
-    validation figures below come from readers evaluated for this release, which are not necessarily
-    the released ones; each figure says which.</>}
+    Release {info.release} covers {n === 1 ? "one period" : spelled(n) + " periods"}. Accuracy varies by period,
+    genre and photo source. See the <a href="/release/#scorecard">scorecard</a> for individual results and
+    <a href="/guide/methods/#metrics">Methods</a> for definitions.{addedShown && <> The earlier decoder study below
+    compares two readings of the same photographs by a candidate reader.</>}
   </p>
 
   {has.has("ed3") && <>
-  <h2 id="ed3">Early Dynastic III: very limited line recovery</h2>
+  <h2 id="ed3">Early Dynastic III in the earlier decoder study</h2>
   <p>
-    On 150 Early Dynastic III validation tablets, the evaluated reader, decoded with the sign language model, read{" "}
-    <strong>19 of 2,407 eligible lines exactly (0.8%)</strong>. Its sign F1 was 19.5%. It found 267 of 4,064 visible
+    In the study of {DECODER_STUDY_DATE}, a candidate reader with a sign language model read{" "}
+    <strong>19 of 2,407 eligible lines exactly (0.8%)</strong> across 150 validation tablets. Its sign F1 was 19.5%. It found 267 of 4,064 visible
     numeral signs (6.6%), and 30.5% of the numeral signs it wrote were right. On one tablet with 52 eligible lines, two
     training runs with simple decoding missed 49 and 51 of them.
   </p>
-  <p>Use Early Dynastic III readings to locate signs and compare tablets, not as text. Check every sign on the photo.</p>
+  <p>Check each proposed sign on the photo. See <a href="/release/#scorecard-ed3">ED III evidence for this release</a>.</p>
   </>}
 
   <h2 id="periods">Summary by period</h2>
@@ -76,7 +75,6 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
       </tbody>
     </table>
   </TableScroll>
-  {VALIDATION.length > 0 && <p>Validation and test sets: {listOf(VALIDATION.map((v) => `${v.period} ${v.tablets} validation and ${v.test} test tablets`))}.{has.has("lb") && " In the decoder study below, one Late Babylonian validation tablet is left out, so 149 of 150 are scored there. The release scorecard's validation figure for Late Babylonian counts its own tablets: see the scorecard on the release page."}</p>}
   <p>
     A period without words has no word search, no word view and no draft edition. A period without calibrated chances
     shows signs without colours or <code>?</code> marks. See <a href="/guide/#sign-only">Guide: sign readings only</a>.
@@ -86,7 +84,8 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   <p>Every figure by period, with the tablets it rests on, its status and what is not measured: <a href="/release/#scorecard">Release: scorecard by period</a>.</p>
   {tested.length > 0 && <>
   <h3 id="test">Test results</h3>
-  <p>Per period, the test figures of release {info.release}. These are the figures to cite.</p>
+  <p>When citing release {info.release}, specify the set, reader and decoder. Some test sets were used in
+  <a href="/guide/methods/#selection">earlier experiments</a>.</p>
   {tested.map((p) => (
     <section aria-labelledby={`test-${p.key}`}>
       <h4 id={`test-${p.key}`}>{p.period}</h4>
@@ -97,10 +96,10 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   {signOnly.length > 0 && <p>{listOf(signOnly)} {signOnly.length === 1 ? "has" : "have"} sign readings only and no test figures in this release.</p>}
 
   {VALIDATION.length > 0 && <>
-  <h3 id="validation-added">Decoder study on validation tablets, {DECODER_STUDY_DATE}</h3>
+  <h3 id="validation-added">Earlier decoder study on validation tablets, {DECODER_STUDY_DATE}</h3>
   <p>
-    <strong>These figures helped select the decoder. They do not establish the accuracy of this release.</strong>
-    We used the same visual predictions from one training run of a ten-period candidate reader for both readings,
+    <strong>These figures compare two ways of decoding an earlier candidate. They do not measure release {info.release}.</strong>
+    We used the same visual predictions from one training run for both readings,
     including edge views where available. <em>Simple</em> decoding takes the most likely sign at each step.
     <em>With language model</em> searches alternatives using sequences of up to four signs from the period.
     The <a href="/guide/methods/#metrics">exact-line counts</a> cover fully visible reference lines of at least four signs.
@@ -213,9 +212,9 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </p>
   <TableScroll label="Sign recall by period">
     <table class="data">
-      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Test tablets</th><th scope="col" class="r">Sign recall</th></tr></thead>
+      <thead><tr><th scope="col">Period</th><th scope="col">Set</th><th scope="col" class="r">Test tablets</th><th scope="col" class="r">Sign recall</th></tr></thead>
       <tbody>
-        {tested.map((p) => <tr><th scope="row"><a href={`#test-${p.key}`}>{p.period}</a></th><td class="r num">{count(scoredOf(p.test!))}</td><td class="r num">{prop(p.test!.sign_r)}</td></tr>)}
+        {tested.map((p) => <tr><th scope="row"><a href={`#test-${p.key}`}>{p.period}</a></th><td>{p.test!.label} {readerNote(p.test!)}</td><td class="r num">{count(scoredOf(p.test!))}</td><td class="r num">{prop(p.test!.sign_r)}</td></tr>)}
       </tbody>
     </table>
   </TableScroll>

@@ -6,7 +6,7 @@ import { DECODER_STUDY, exactOfEligible, f1Pair, pair } from "../../src/lib/guid
 import { readRelease } from "../../src/lib/release/read";
 import type { Measure } from "../../src/lib/release/types";
 import {
-  ed3Lines, NOT_FIXED_SET, NOT_IN_RELEASE, NOT_MEASURED, NOT_RELEASED_READER, NOT_REPORTED, NOT_STATED, scorecard,
+  readerNote, NOT_FIXED_SET, NOT_IN_RELEASE, NOT_MEASURED, NOT_RELEASED_READER, NOT_REPORTED, NOT_STATED, scorecard,
 } from "../../src/lib/scorecard";
 import { legacyMeasures, makeRelease, measure, measure9, NO_SCRIPTS, signOnlySecond, TEST_LINES, type Parts } from "../fixture";
 
@@ -90,7 +90,7 @@ test("a sign-only period's validation measure: scored of eligible with the unava
     { term: "Languages (catalogue)", value: "Akkadian: 140 · no language: 5 · not in catalogue: 2" },
   ]);
   expect(row!.details.map((d) => d.term)).not.toContain("Character error rate (95% CI)");
-  expect(study).toMatchObject({ from: "study", status: "Validation", tablets: 150, numerals: NOT_REPORTED, details: [], sources: [] });
+  expect(study).toMatchObject({ from: "study", status: "Earlier study (validation)", tablets: 150, numerals: NOT_REPORTED, details: [], sources: [] });
   expect(oa!.missing).toEqual([
     "final test figures",
     "calibrated chance per sign",
@@ -238,12 +238,21 @@ test("small panels are flagged only against a given threshold; counts are always
   expect(scorecard(info, 20).flatMap((p) => p.rows.map((r) => [r.tablets, r.small]))).toEqual([[10, true], [150, false]]);
 });
 
-test("Early Dynastic III's line recovery leads the scorecard only when the release has the period", async () => {
+test("the scorecard separates the release's ED III figure from the earlier decoder study", async () => {
   const info = await mixed();
-  expect(ed3Lines(info)).toBeNull();
-  info.periods.ed3 = { ...info.periods.oa!, period: "Early Dynastic III" };
-  expect(ed3Lines(info)).toEqual({ period: "Early Dynastic III", exact: 19, eligible: 2407, tablets: 150 });
-  expect(scorecard(info).find((p) => p.key === "ed3")!.rows[0]!.notes[1]).toMatch(/^Very limited line recovery/);
+  const val = validation({ model: "released reader", same_model_as_drafts: true, decoder: "beam", same_decoder_as_drafts: true });
+  info.periods.ed3 = { ...info.periods.oa!, period: "Early Dynastic III", measured: { val } };
+  const [current, earlier] = scorecard(info).find((p) => p.key === "ed3")!.rows;
+  expect(current).toMatchObject({ from: "release", status: "Validation", exact: "600 of 2,000 (30.0%)" });
+  expect(earlier).toMatchObject({ from: "study", status: "Earlier study (validation)", tablets: 150 });
+  expect(earlier!.notes[1]).toMatch(/^Very limited line recovery/);
+});
+
+test("brief period tables flag a different or unverified decoder", () => {
+  expect(readerNote(measure())).toBeNull();
+  expect(readerNote(validation())).toBe("Different reading model.");
+  expect(readerNote(measure({ same_decoder_as_drafts: false }))).toBe("Different decoder.");
+  expect(readerNote(measure({ same_decoder_as_drafts: null }))).toBe("Decoder match unknown.");
 });
 
 test("the decoder study renders as the Limitations table did before it moved into guide.ts", () => {

@@ -4,15 +4,14 @@
 // measure, with its reasons (src/lib/scorecard.ts). Release page, linked from the guide.
 import TableScroll from "./TableScroll.astro";
 import type { ReleaseInfo } from "../lib/release/types";
-import { ed3Lines, scorecard } from "../lib/scorecard";
-import { count, counted, pct } from "../lib/format";
+import { scorecard } from "../lib/scorecard";
+import { counted } from "../lib/format";
 
 interface Props {
   info: ReleaseInfo;
 }
 const { info } = Astro.props;
 const periods = scorecard(info);
-const ed3 = ed3Lines(info);
 const COLUMNS = 8;
 ---
 
@@ -20,18 +19,12 @@ const COLUMNS = 8;
   <h2 id="h-scorecard" class="border-b border-ink pb-1">Scorecard by period</h2>
   <div class="mt-2 max-w-3xl space-y-2">
     <p>
-      Each figure behind the readings of release {info.release}, the tablets it was measured on and its status.{" "}
-      <strong>Final test</strong> figures come from tablets read after every choice was fixed. <strong>Validation</strong>{" "}
-      figures come from tablets used to choose models and decoders, and tend to flatter the choice; they are not test
-      figures. <strong>Historical</strong> figures are earlier figures kept for reference. See{" "}
-      <a href="/guide/methods/#selection">Methods: choosing models, then testing them</a>; the terms are defined under{" "}
-      <a href="/guide/methods/#metrics">how readings are scored</a>.
+      <strong>Final test</strong> identifies the test set used for reporting. Some sets were also scored in earlier
+      experiments. <strong>Validation</strong> figures help choose readers and settings and can overstate performance.{" "}
+      <strong>Historical</strong> figures and earlier studies provide context. Check the reader, decoder and photo
+      source before applying a score to your tablets. See <a href="/guide/methods/#selection">how the sets were used</a>
+      and <a href="/guide/methods/#metrics">how readings are scored</a>.
     </p>
-    {ed3 && <p>
-      <strong>{ed3.period}: {count(ed3.exact)} of {count(ed3.eligible)} eligible lines read exactly ({pct(ed3.exact / ed3.eligible)})</strong>{" "}
-      on {count(ed3.tablets)} validation tablets, by a reader evaluated for this release, decoded with the sign language
-      model. See <a href="/guide/limitations/#ed3">Limitations: Early Dynastic III</a>.
-    </p>}
     <p>
       Every figure was measured on tablets that already have a published transliteration, because a reading can only be
       scored against one. Accuracy on these tablets does not establish accuracy on tablets with no published edition.

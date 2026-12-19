@@ -220,9 +220,8 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="example">Worked example: checking a line</h2>
   <p>
-    This example comes from a validation tablet: a tablet whose published transliteration was used to measure the
-    readers, not to train them. It is Late Babylonian <strong>1880,0617.2000</strong>, which has 14 visible signs in its
-    published transliteration.
+    This example comes from an earlier decoder study. The Late Babylonian validation tablet
+    <strong>1880,0617.2000</strong> has 14 visible signs in its published transliteration.
   </p>
   <p>
     One obverse line reads <code>U2 UR SUR E AN</code> in the published transliteration. Two decoders of the same model
@@ -246,14 +245,17 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <p>What this shows for checking:</p>
   <ul>
     <li>A complete-looking line is not evidence of a correct line. Check each sign against the photo, especially where the reading matches a common formula.</li>
-    {lateBabylonianSignOnly && <li>Late Babylonian readings in this release are sign-only, so this line would carry no colour or <code>?</code>. The only guides are the period’s validation figures on <a href="/guide/limitations/">Limitations</a> and the photo.</li>}
-    <li>Over all 149 Late Babylonian validation tablets the same change gained more exact lines than it lost: 59 lines became exact and 4 stopped being exact. Numeral signs matching nothing in the published transliterations rose at the same time{hasLateBabylonian && <> (see <a href="/guide/limitations/#numerals">Limitations: numerals</a>)</>}. On this tablet it lost sign matches. Aggregate gains do not protect any one tablet.</li>
+    {lateBabylonianSignOnly && <li>Late Babylonian readings in this release are sign-only, so this line would carry no colour or <code>?</code>. Check the photo and the <a href="/release/#scorecard-lb">Late Babylonian scorecard</a>.</li>}
+    <li>Across the 149 Late Babylonian validation tablets in that study, 59 lines became exact and 4 stopped being exact. Numeral signs matching nothing in the published transliterations rose at the same time{hasLateBabylonian && <> (see <a href="/guide/limitations/#numerals">Limitations: numerals</a>)</>}. On this tablet it lost sign matches. Aggregate gains do not protect any one tablet.</li>
   </ul>
 
   <h2 id="failures">Known failures</h2>
-  <p>These come from validation tablets. They are typical of what to look for.</p>
+  <p>These examples come from earlier validation studies.</p>
   <ul>
-    <li><strong>Early Dynastic III: almost no whole lines.</strong> On ED III validation tablet <strong>P010649</strong>, two training runs of the reader evaluated for this release, with simple decoding, missed 49 and 51 of its 52 eligible lines. Across all 150 ED III validation tablets, the first of these runs, decoded with the sign language model, read 19 of 2,407 eligible lines exactly. Treat ED III readings as sign lists to locate and compare, not as text.{hasEd3 && <> See <a href="/guide/limitations/#ed3">Limitations: Early Dynastic III</a>.</>}</li>
+    <li><strong>Early Dynastic III.</strong> On validation tablet <strong>P010649</strong>, two earlier training runs
+      with simple decoding missed 49 and 51 of the 52 eligible lines. Check each proposed sign on the photo.
+      {hasEd3 && <> See the <a href="/guide/limitations/#ed3">earlier study</a> and the
+      <a href="/release/#scorecard-ed3">release scorecard</a>.</>}</li>
     <li><strong>An added numeral.</strong> On Late Babylonian validation tablet <strong>P294504</strong> decoding with the sign language model added a <code>5(DISZ)</code> after <code>UD</code> that the published transliteration does not have. The line had been read with all its numerals before; the extra sign broke it. The same decoder also lost three other sign matches on this tablet. Read every numeral on the photo.</li>
     <li><strong>Which side?</strong> On Old Akkadian validation tablet <strong>P217574</strong> the published transliteration places all the text on the reverse, while both decoders assigned their lines to the obverse. Surface names in a reading come from the photo layout. Where a reading and an edition disagree about the side, check the photo before citing a surface.</li>
   </ul>
