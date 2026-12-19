@@ -1,6 +1,6 @@
 // Checks that every internal link and asset reference in a built site points at a file that exists, and that every
 // fragment link names an id on the page it points to. Runs at the end of `astro build` (astro.config.mjs) and on its own:
-// node scripts/check-links.mjs [dist]. (After the owner's blog, matthendrick-dev scripts/check-links.mjs.)
+// node scripts/check-links.mjs [dist].
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
