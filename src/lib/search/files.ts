@@ -12,7 +12,7 @@ async function make() {
   const rows = catalogRows(release);
   const ids = buildIdShards(rows);
   return {
-    catalog: buildCatalog(rows, ids),
+    catalog: buildCatalog(rows, ids, release.info),
     names: buildNameChunks(rows),
     ids,
     drafts: buildDraftChunks(release),

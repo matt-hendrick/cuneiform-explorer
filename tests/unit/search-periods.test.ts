@@ -1,0 +1,67 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeAll, expect, test } from "vitest";
+import { readRelease, type Release } from "../../src/lib/release/read";
+import { buildCatalog, buildNameChunks, catalogRows, facetOptions, signOnlyPeriods } from "../../src/lib/search/build";
+import { readCatalog, writeCatalog } from "../../src/lib/search/data";
+import { search, type Request, type Source } from "../../src/lib/search/engine";
+import { exportResults } from "../../src/lib/search/export";
+import { SignKeys } from "../../src/lib/search/query";
+import { scopeConflict } from "../../src/client/search-scope";
+import { makeRelease } from "../fixture";
+
+let release: Release;
+const keys = new SignKeys([]);
+beforeAll(async () => {
+  release = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "release-"))));
+});
+
+const req = (over: Partial<Request>): Request => ({
+  mode: "signs", text: "", scope: "line", floor: 0, facets: {}, texts: "all", edited: "any", facts: {}, ...over,
+});
+
+test("a release period includes its distinct text labels without altering links or exported periods", async () => {
+  const period = "Early Dynastic III";
+  const info = { ...release.info, periods: { ed3: { ...release.info.periods.ur3!, period, words: null } },
+    edited: { ...release.info.edited, scope: {
+      ed3: { cdli_periods: ["ED IIIa", "ED IIIb"], ebl_periods: ["Fara", "ED IIIb"], cdli_proveniences: [], ebl_sites: [] },
+    } } };
+  const rows = catalogRows(release).map((row) => ({ ...row, period: ["ED IIIa", "ED IIIb", "Fara"][row.tid - 3] ?? period }));
+  const cat = readCatalog(writeCatalog(buildCatalog(rows, new Map(), info)));
+  const names = buildNameChunks(rows);
+  const unused = () => { throw new Error("Unexpected shard"); };
+  const input: Source = {
+    catalog: () => Promise.resolve(cat), names: (i) => Promise.resolve(names.get(i)!),
+    words: () => Promise.resolve({}), shard: unused, checks: unused, drafts: unused, editedLines: unused, facts: unused, ids: unused,
+  };
+  const filter = (label: string, over: Partial<Request> = {}) => search(req({ facets: { period: label }, ...over }), keys, input);
+  expect(facetOptions(cat, "period")[0]).toMatchObject({ v: period, n: rows.length });
+  const result = await filter(period, { texts: "editions" });
+  if (!result.ok) throw new Error(result.error);
+  expect(result.results.map((r) => r.tid)).toEqual([3, 4, 5]);
+  expect(result.notes.join(" ")).toContain("ED IIIa, ED IIIb, Fara");
+  const query = { site: "https://example.org", source: "digest", release: "t0" };
+  const file = await exportResults(result.results, cat, input,
+    { ...query, sources: result.sources, notes: result.notes, params: new URLSearchParams({ period, texts: "editions" }) }, "tsv", () => {});
+  const [header, ...records] = (await file.text()).trim().split("\r\n").map((line) => line.split("\t"));
+  expect(records.map((r) => r[header!.indexOf("period")])).toEqual(["ED IIIa", "ED IIIb", "Fara"]);
+  expect(records[0]![header!.indexOf("search_url")]).toContain("period=Early+Dynastic+III");
+  expect(await filter("Fara")).toMatchObject({ results: [{ tid: 5 }] });
+  expect(await filter(period, { texts: "drafts" })).toMatchObject({ results: rows.filter((r) => r.tid < 3).map(({ tid }) => ({ tid })) });
+  const words = await filter("Fara", { mode: "words", text: "mu" });
+  if (!words.ok) throw new Error(words.error);
+  expect(words.results).toEqual([]);
+  expect(words.notes.join(" ")).toContain(period);
+  expect(scopeConflict(req({ mode: "words", text: "mu", facets: { period } }), signOnlyPeriods(info))?.field).toBe("period");
+});
+
+test("restricted, conflicting and canonical labels stay separate even when named in another scope", () => {
+  const scope = { cdli_periods: ["Shared", "Unique", "Other"], ebl_periods: ["Limited"], cdli_proveniences: [], ebl_sites: ["One site"] };
+  const info = { ...release.info, periods: { ...release.info.periods, other: { ...release.info.periods.ur3!, period: "Other" } },
+    edited: { ...release.info.edited, scope: { ur3: scope, other: { ...scope, cdli_periods: ["Shared"] } } } };
+  const rows = ["Shared", "Unique", "Other", "Limited"].map((period) => ({ ...catalogRows(release)[0]!, period }));
+  const cat = buildCatalog(rows, new Map(), info);
+  expect(cat.periodParents).toEqual({ [cat.facets.period.indexOf("Unique")]: cat.facets.period.indexOf("Ur III") });
+  expect(facetOptions(cat, "period").map(({ n }) => n)).toEqual([1, 1, 1, 1, 1]);
+});

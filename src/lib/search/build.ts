@@ -13,6 +13,9 @@ import {
 export function facetOptions(cat: Catalog, f: Facet) {
   const counts = cat.facets[f].map(() => 0);
   for (const i of cat[f]) if (i >= 0) counts[i]! += 1;
+  if (f === "period") {
+    for (const [label, parent] of Object.entries(cat.periodParents ?? {})) counts[parent]! += counts[Number(label)]!;
+  }
   return cat.facets[f].map((v, i) => ({ v, n: counts[i]! })).sort((a, b) => b.n - a.n || a.v.localeCompare(b.v));
 }
 
@@ -117,12 +120,38 @@ export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
   return out;
 }
 
-export function buildCatalog(rows: CatalogRow[], ids: Map<number, IdShard>): Catalog {
+// A record's period label may come from a different catalogue than its indexed signs.
+// Group only unambiguous labels, never another draft period or a site-limited scope.
+function groupPeriods(labels: string[], info: Release["info"]) {
+  const owners = new Map<string, string | null>();
+  for (const p of Object.values(info.periods)) owners.set(p.period, p.period);
+  for (const [code, scope] of Object.entries(info.edited.scope)) {
+    const period = info.periods[code]?.period;
+    const assign = (label: string, sites: string[]) => {
+      const conflict = owners.has(label) && owners.get(label) !== period;
+      owners.set(label, conflict || sites.length ? null : period ?? null);
+    };
+    for (const label of scope.cdli_periods) assign(label, scope.cdli_proveniences);
+    for (const label of scope.ebl_periods) assign(label, scope.ebl_sites);
+  }
+  const parents: Record<number, number> = {};
+  labels.forEach((label, i) => {
+    const period = owners.get(label);
+    if (!period || label === period) return;
+    if (!labels.includes(period)) labels.push(period);
+    parents[i] = labels.indexOf(period);
+  });
+  return parents;
+}
+
+export function buildCatalog(rows: CatalogRow[], ids: Map<number, IdShard>, info: Release["info"]): Catalog {
   const f = Object.fromEntries(FACETS.map((name) => [name, facetIndex(rows.map((x) => x[name]))])) as Record<
     (typeof FACETS)[number],
     { dict: string[]; idx: number[] }
   >;
+  const periodParents = groupPeriods(f.period.dict, info);
   return {
+    ...(Object.keys(periodParents).length && { periodParents }),
     tid: rows.map((x) => x.tid),
     kind: rows.map((x) => x.kind),
     edited: rows.map((x) => x.edited),

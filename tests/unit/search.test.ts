@@ -25,7 +25,7 @@ beforeAll(async () => {
   const [drafts, edited, words] = [buildDraftChunks(r), buildEditedChunks(r), await buildWordShards(r)];
   const rows = catalogRows(r);
   const ids = buildIdShards(rows);
-  const [catalog, names] = [buildCatalog(rows, ids), buildNameChunks(rows)];
+  const [catalog, names] = [buildCatalog(rows, ids, r.info), buildNameChunks(rows)];
   const must = <T>(v: T | undefined, what: string): T => {
     if (v === undefined) throw new Error(`fetched a file the build did not write: ${what}`);
     return v;
@@ -286,7 +286,7 @@ describe("search", () => {
     }
     const local: Source = {
       ...source,
-      catalog: () => Promise.resolve(buildCatalog(rows, ids)),
+      catalog: () => Promise.resolve(buildCatalog(rows, ids, release.info)),
       ids: (s) => Promise.resolve(ids.get(s)!),
     };
     const lookup = (text: string) => search(req({ mode: "ids", text }), keys, local);
@@ -309,7 +309,7 @@ describe("search", () => {
     const ids = buildIdShards(rows);
     const local: Source = {
       ...source,
-      catalog: () => Promise.resolve(buildCatalog(rows, ids)),
+      catalog: () => Promise.resolve(buildCatalog(rows, ids, release.info)),
       ids: (s) => Promise.resolve(ids.get(s)!),
       names: (c) => Promise.resolve(names.get(c)!),
     };

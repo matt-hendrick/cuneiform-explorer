@@ -44,6 +44,8 @@ export interface Catalog {
   edited: (0 | 1)[];
   /** Facet values as indices into `facets[name]`, -1 when the catalogue has none. */
   period: number[];
+  /** Exact text-record label index → broader release period index. Keep each row's original label. */
+  periodParents?: Record<number, number>;
   provenience: number[];
   genre: number[];
   collection: number[];
@@ -63,7 +65,18 @@ export function writeCatalog(cat: Catalog): CatalogFile {
     else runs.push([t, 1]);
   }
   const { kind, edited, period, provenience, genre, collection, facets, idShards } = cat;
-  return { tidRuns: runs, kind, edited, period, provenience, genre, collection, facets, idShards };
+  return { tidRuns: runs, kind, edited, period, ...(cat.periodParents && { periodParents: cat.periodParents }), provenience, genre, collection, facets, idShards };
+}
+
+export function periodNote(cat: Catalog, period: string | undefined, draftsOnly: boolean) {
+  if (!period || !cat.periodParents) return;
+  const labels = cat.facets.period;
+  const index = labels.indexOf(period);
+  const parent = cat.periodParents[index];
+  if (parent !== undefined) return `${period} covers text records only. For photo readings, choose ${labels[parent]}.`;
+  if (draftsOnly) return;
+  const included = labels.filter((_, i) => cat.periodParents![i] === index);
+  return included.length ? `${period} includes text records labeled ${included.join(", ")}.` : undefined;
 }
 
 export function readCatalog(file: CatalogFile): Catalog {

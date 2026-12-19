@@ -11,7 +11,7 @@
 // query searches the drafts only, and the outcome says so.
 import { parseSignQuery, parseWordQuery, runs, normaliseId, type SignKeys, type Sequence, type QueryError } from "./query";
 import {
-  coversEditedSpan, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
+  coversEditedSpan, periodNote, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
   type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard,
   type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
@@ -272,7 +272,7 @@ function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): string
   return (r) =>
     (req.texts === "all" || (req.texts === "drafts") === (cat.kind[r] === KIND.drafted)) &&
     (req.edited === "any" || (req.edited === "edited") === (cat.edited[r] === 1)) &&
-    facetIdx.every(([f, i]) => cat[f][r] === i) &&
+    facetIdx.every(([f, i]) => cat[f][r] === i || (f === "period" && cat.periodParents?.[cat.period[r]!] === i)) &&
     factTids.every((s) => s.has(cat.tid[r]!));
 }
 
@@ -327,6 +327,8 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   const plan = planSearch(req, keys);
   if (!plan.ok) return plan;
   const { sources, notes } = plan;
+  const grouping = periodNote(cat, req.facets.period, sources === "drafts");
+  if (grouping) notes.push(grouping);
   const facts = plan.facts ? await source.facts() : null;
   const rowOf = new Map(cat.tid.map((t, r) => [t, r]));
   const keep = rowFilter(cat, { ...req, texts: sources }, facts);
