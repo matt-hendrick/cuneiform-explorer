@@ -52,6 +52,8 @@ export interface Catalog {
   facets: { period: string[]; provenience: string[]; genre: string[]; collection: string[] };
   /** Texts per number shard, so a number query fetches the smallest shard one of its trigrams falls in. */
   idShards: number[];
+  /** Absent in releases storing absolute IDs in plain arrays. */
+  idManifest?: string;
 }
 
 /** catalog.json as written: the catalog with its tids as runs of consecutive tids, [first, count]. */
@@ -65,7 +67,7 @@ export function writeCatalog(cat: Catalog): CatalogFile {
     else runs.push([t, 1]);
   }
   const { kind, edited, period, provenience, genre, collection, facets, idShards } = cat;
-  return { tidRuns: runs, kind, edited, period, ...(cat.periodParents && { periodParents: cat.periodParents }), provenience, genre, collection, facets, idShards };
+  return { tidRuns: runs, kind, edited, period, ...(cat.periodParents && { periodParents: cat.periodParents }), provenience, genre, collection, facets, idShards, ...(cat.idManifest && { idManifest: cat.idManifest }) };
 }
 
 export function periodNote(cat: Catalog, period: string | undefined, draftsOnly: boolean) {
@@ -101,7 +103,7 @@ export interface Names {
 /** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?]. */
 export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?]>;
 
-/** ids/<shard>.json: [tid, normalised numbers with a trigram in this shard joined by "\n"].
+/** Decoded number shard: [tid, normalised numbers with a trigram in this shard joined by "\n"].
  * Optional fields are exact-match references in their original spelling (eBL numbers, CDLI number). */
 export type IdShard = [number, string, string[]?, string?][];
 

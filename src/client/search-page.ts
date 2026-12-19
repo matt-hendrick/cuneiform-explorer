@@ -1,59 +1,21 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
-import { assetPath } from "./asset-path";
+import { getJson, querySource } from "./search-source";
 import { collectionMenu, fillForm, searchScope, syncFilters } from "./search-scope";
 import { bindJump, onHistory, rememberResult, restoreResult } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
-import { sha256Hex } from "./load-photo";
 import { draftPreview, previewGroups } from "./search-occurrence";
 import { keepPair, pairEligibility } from "../lib/search/pair";
 import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys, type QueryError } from "../lib/search/query";
-import { FACETS, HIT_PREVIEW, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine, type Names } from "../lib/search/data";
+import { FACETS, HIT_PREVIEW, KIND, type Catalog, type DraftLine, type Names } from "../lib/search/data";
 import { isEnvelope } from "../lib/envelope";
 
 const PAGE = 50;
 const FIRST = 10;
 const FACT_KINDS = ["year", "month", "commodity"];
-
-async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(assetPath(path), { signal: signal ?? null });
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  return (await res.json()) as T;
-}
-
-// The catalog and sign keys are shared across queries. Only cancel query-specific fetches.
-const getCatalog = shared(() => getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
-function querySource(signal: AbortSignal, manifest: string): Source {
-  const pairs = new Map<string, Promise<string>>();
-  return {
-    async shard(n, hh) {
-      const path = `/data/signgrams/${n}/${hh}.bin`;
-      const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);
-      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-      const bytes = await res.arrayBuffer();
-      if (n === 2) pairs.set(hh, sha256Hex(bytes));
-      return parseShard(new Uint8Array(bytes), path);
-    },
-    async checks(hh) {
-      const [file, digest] = await Promise.all([
-        getJson<CheckShard>(`/data/search/checks/${hh}.json`, signal),
-        pairs.get(hh)!,
-      ]);
-      if (file.manifest !== manifest || file.pairs !== digest) throw new Error("Pair index differs from this release. Reload the page.");
-      return file.checks;
-    },
-    drafts: (c) => getJson(`/data/search/drafts/${c}.json`, signal),
-    editedLines: (c) => getJson(`/data/search/edited-lines/${c}.json`, signal),
-    words: (s) => getJson(`/data/search/words/${s}.json`, signal),
-    catalog: getCatalog,
-    facts: () => getJson("/data/search/facts.json", signal),
-    names: (c) => getJson(`/data/search/names/${c}.json`, signal),
-    ids: (s) => getJson(`/data/search/ids/${s}.json`, signal),
-  };
-}
 
 const signNames = shared(() => getJson<string[]>("/data/search/signs.json"));
 const signKeys = shared(() => signNames().then((n) => new SignKeys(n)));

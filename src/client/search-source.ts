@@ -1,0 +1,50 @@
+import { assetPath } from "./asset-path";
+import { sha256Hex } from "./load-photo";
+import { shared } from "./search-chunks";
+import { readCatalog, type CatalogFile, type CheckShard } from "../lib/search/data";
+import type { Source } from "../lib/search/engine";
+import { readIdShard, type IdFile } from "../lib/search/id-shard";
+
+export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(assetPath(path), { signal: signal ?? null });
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+// The catalog and sign keys are shared across queries. Only cancel query-specific fetches.
+const getCatalog = shared(() => getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
+export function querySource(signal: AbortSignal, manifest: string): Source {
+  const pairs = new Map<string, Promise<string>>();
+  return {
+    async shard(n, hh) {
+      const path = `/data/signgrams/${n}/${hh}.bin`;
+      const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);
+      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+      const bytes = await res.arrayBuffer();
+      if (n === 2) pairs.set(hh, sha256Hex(bytes));
+      return parseShard(new Uint8Array(bytes), path);
+    },
+    async checks(hh) {
+      const [file, digest] = await Promise.all([
+        getJson<CheckShard>(`/data/search/checks/${hh}.json`, signal),
+        pairs.get(hh)!,
+      ]);
+      if (file.manifest !== manifest || file.pairs !== digest) throw new Error("Pair index differs from this release. Reload the page.");
+      return file.checks;
+    },
+    drafts: (c) => getJson(`/data/search/drafts/${c}.json`, signal),
+    editedLines: (c) => getJson(`/data/search/edited-lines/${c}.json`, signal),
+    words: (s) => getJson(`/data/search/words/${s}.json`, signal),
+    async catalog() {
+      const cat = await getCatalog();
+      if (cat.idManifest !== undefined && cat.idManifest !== manifest) throw new Error("Catalogue differs from this release. Reload the page.");
+      return cat;
+    },
+    facts: () => getJson("/data/search/facts.json", signal),
+    names: (c) => getJson(`/data/search/names/${c}.json`, signal),
+    async ids(s) {
+      const file = await getJson<IdFile>(`/data/search/ids/${s}.json`, signal);
+      return readIdShard(file, s, await getCatalog());
+    },
+  };
+}

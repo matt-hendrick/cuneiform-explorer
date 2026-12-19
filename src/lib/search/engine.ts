@@ -9,6 +9,7 @@
 // release, only their n-gram postings and line metadata. Wildcards must stay within one contiguous
 // run of visible signs. A named sign with no named neighbor cannot be checked on an edited text, so such a
 // query searches the drafts only, and the outcome says so.
+import { smallerIdShard } from "./id-shard";
 import { parseSignQuery, parseWordQuery, runs, normaliseId, type SignKeys, type Sequence, type QueryError } from "./query";
 import {
   coversEditedSpan, periodNote, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
@@ -280,7 +281,7 @@ function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): string
  * its trigrams falls in holds every such text; each is then checked. */
 async function idMatches(id: string, cat: Catalog, source: Source) {
   const shards = trigrams(id).map(idShardOf);
-  const smallest = shards.reduce((a, b) => (cat.idShards[b]! < cat.idShards[a]! ? b : a));
+  const smallest = shards.reduce((a, b) => (smallerIdShard(cat.idShards, b, a) ? b : a));
   const found = new Map<number, string[]>();
   if (cat.idShards[smallest] === 0) return found;
   for (const [tid, text, refs, cdliRef] of await source.ids(smallest)) {
