@@ -52,7 +52,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Photo.</strong> Open the source link when a photo is available only at its source. Photos approved for display here load when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it; otherwise <strong>Photo file</strong> opens the image file at the source. The switches for sign positions, line traces and face boxes appear once these are drawn on the photo.</li>
     {photos.coverageExample && <li><strong>Photo coverage.</strong> In a folded list above the photo, the surfaces the reader considered and what it returned from each (see <a href="#photo-coverage">Photo coverage</a>).</li>}
     <li><strong>Draft edition (ATF).</strong> For readings with words, a C-ATF file of the reading, with <code>?</code> after each doubtful sign and a header that records which model read it, how, and which photo is listed as its source. Open it in your own ATF tools. <strong>Edit a private copy</strong> lets you correct it in the browser and download the result with a change record.</li>
-    <li><strong>Similar edited texts.</strong> Edited texts that share sign sequences with the reading, ranked by the sign triples they share, rarer triples counting more. This is a list of candidates to look at, not an identification.</li>
+    <li><strong>Similar edited texts.</strong> Explorer compares the included lines with edited texts from every period in the index. Each distinct shared three-sign sequence counts once. Rarer sequences weigh more, so scores can change when the index changes. Use the ranking to find passages to check.</li>
     <li><strong>Cite</strong> and <strong>Cite a passage.</strong> Citations tied to this release (see <a href="/guide/citing/">Citing</a>).</li>
   </ul>
 
@@ -88,9 +88,10 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     or fewer at that level, more on a damaged or unusual tablet.
   </p>
   <p>
-    A line is <em>included</em> when the model’s mean confidence over its signs, before calibration, reaches the period’s
-    line threshold. Lines below the threshold stay on the page and in sign and word searches, but are left out of similar-text
-    ranking and, in Ur III, of year, month and commodity facts. The page says how many lines meet the threshold.
+    In periods with sign readings only, all lines are included in similar-text ranking. Where a line threshold applies,
+    a line is <em>included</em> when the model’s mean sign confidence before calibration reaches that threshold.
+    Lower-scoring lines stay on the page and in sign and word searches. They do not contribute to similarity scores
+    or to year, month and commodity facts.
   </p>
   <p id="no-doubt-mark">
     <strong>A sign without <code>?</code> is not certain.</strong> Where doubt marks are used, an unmarked sign is above

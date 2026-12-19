@@ -1,6 +1,5 @@
 // "Similar edited texts": the edited texts of the release ranked against a draft by the sign 3-grams they share,
-// each shared gram weighted by its idf over the edited texts, log(N / df), as the release builder measured the ranking
-// alongside the release. A ranking only: a score cannot say whether the draft has
+// each shared gram weighted by its idf over the edited texts, log(N / df). A score cannot say whether the draft has
 // an edition at all, so the site shows candidates, never a match.
 import { lineReference } from "../passage-link";
 import { gramsOf, type Shard } from "./shards";
@@ -19,6 +18,8 @@ export interface Candidate {
   tid: number;
   score: number;
   shared: number;
+  // Size of the highest-scoring group for this query, including texts beyond the display limit.
+  topCount: number;
   // One example of the rarest shared triple, first in reading order on ties.
   draft: Reading;
   start: number;
@@ -71,17 +72,19 @@ export class GramPool {
     // Look up examples only for the displayed results. Common triples can
     // score many thousands of texts on a single draft.
     const byRarity = [...query.keys()].sort((a, b) => this.texts.get(a)!.length - this.texts.get(b)!.length);
-    return [...scores.values()]
+    const ranked = [...scores.values()]
       .filter((c) => c.score > 0)
-      .sort((a, b) => b.score - a.score || a.tid - b.tid)
-      .slice(0, k)
+      .sort((a, b) => b.score - a.score || a.tid - b.tid);
+    let topCount = 0;
+    while (topCount < ranked.length && ranked[topCount]!.score === ranked[0]!.score) topCount++;
+    return ranked.slice(0, k)
       .map((c) => {
         const gram = byRarity.find((g) => this.texts.get(g)!.includes(c.tid))!;
         const shard = this.shards.find((s) => s.head.grams[gram])!;
         const { line } = shard.postings(gram).find((p) => p.tid === c.tid)!;
         const indexed = this.lines.get(c.tid)?.[line];
         if (!indexed) throw new ReleaseError(`Missing indexed line at ${c.tid}:${line}`);
-        return { ...c, ...query.get(gram)!, indexed, frequency: this.texts.get(gram)!.length };
+        return { ...c, topCount, ...query.get(gram)!, indexed, frequency: this.texts.get(gram)!.length };
       });
   }
 }

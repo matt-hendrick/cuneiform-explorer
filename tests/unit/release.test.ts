@@ -54,6 +54,24 @@ describe("readRelease", () => {
     expect(site.tablets.get("P100002")!.similar[0]!.edited.edition).toBe("P100002");
   });
 
+  test("count first-place ties before truncating and without rounding scores", () => {
+    const ids = Array.from({ length: 100 }, (_, i) => i + 1);
+    const posting = (tid: number) => ({ tid, line: 0, pos: 0 });
+    const shard = parseShard(encodeShard(3, "00", {
+      "A B C": [2, 1].map(posting),
+      "D E F": ids.filter((id) => id !== 2).map(posting),
+    }), "triples");
+    const lines = ids.map((tid) => ({ tid, line: 0, surface: "obverse", column: "0", label: "", n_signs: 3 }));
+    const pool = new GramPool([shard], new Set(ids), lines);
+    const first = { ...lines[0]!, signs: ["A", "B", "C"] };
+    expect(pool.rank([first], 1)).toMatchObject([{ tid: 1, topCount: 2 }]);
+    expect(pool.rank([{ ...first, signs: ["D", "E", "F"] }], 5)[0]!.topCount).toBe(99);
+    const [a, b] = pool.rank([first, { ...first, signs: ["D", "E", "F"] }], 2);
+    expect(a!.score.toFixed(1)).toBe(b!.score.toFixed(1));
+    expect(a!.score).toBeGreaterThan(b!.score);
+    expect(a!.topCount).toBe(1);
+  });
+
   test("one locator per text uses the rarest triple, preserving line boundaries and first occurrences", () => {
     const shard = parseShard(encodeShard(3, "00", {
       "A B C": [{ tid: 1, line: 0, pos: 0 }, { tid: 2, line: 0, pos: 0 }],
