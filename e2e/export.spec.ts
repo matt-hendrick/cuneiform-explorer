@@ -194,6 +194,26 @@ test("repeated or absent periods never become Any until cleared", async ({ page 
   await expect(page.locator("[data-export]")).toBeHidden();
 });
 
+test("an isolated sign limits search coverage and exports, never a false zero for editions", async ({ page }) => {
+  const url = "/search/?mode=signs&q=mu+usz+*+ki";
+  const status = page.locator("[data-status]");
+  await page.goto(url + "&texts=editions");
+  await expect(status).toContainText("Text records not searched");
+  await expect(page.locator("[data-export]")).toBeHidden();
+  await page.goto(url);
+  await expect(status).toHaveText("1 photo reading");
+  await expect(page.locator("[data-applied]")).toContainText("Photo readings only");
+  await expect(page.locator("select[name=texts]")).toHaveValue("all");
+  await page.locator("[data-export] summary").click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download TSV" }).click();
+  const text = await readFile(await (await pending).path(), "utf8");
+  expect(text).toContain("searched_sources");
+  expect(text).toContain("Text records not searched");
+  await page.goto(url + "&texts=drafts&floor=0.95");
+  await expect(status).toHaveText("No match");
+});
+
 test("a word link pauses instead of searching signs on a release without Words", async ({ page }) => {
   // Simulate a release without the optional word index before the client reads the URL.
   await page.addInitScript(() => document.addEventListener("readystatechange", () => {

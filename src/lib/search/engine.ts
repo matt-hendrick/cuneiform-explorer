@@ -6,7 +6,7 @@
 // from the corresponding pair shard and its compact span and confidence data. For other queries on drafts,
 // check wildcards and confidence floors against the drafted line itself. Edited texts carry no text in the
 // release, only their n-gram postings and line metadata. Wildcards must stay within one contiguous
-// run of visible signs. A named sign standing alone between wildcards cannot be checked on an edited text, so such a
+// run of visible signs. A named sign with no named neighbor cannot be checked on an edited text, so such a
 // query searches the drafts only, and the outcome says so.
 import { parseSignQuery, parseWordQuery, runs, normaliseId, type SignKeys, type Sequence } from "./query";
 import {
@@ -61,7 +61,8 @@ export interface Result {
   eblRefs?: string[];
 }
 
-export type Outcome = { ok: true; results: Result[]; notes: string[] } | { ok: false; error: string };
+export type Matches = { ok: true; results: Result[]; notes: string[]; sources: Request["texts"] };
+export type Outcome = Matches | { ok: false; error: string };
 
 interface Place {
   tid: number;
@@ -153,14 +154,10 @@ function pairMatches(check: PairCheck | undefined, p: Place, draft: boolean, bef
 
 async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
   isDraft: (tid: number) => boolean, notes: string[]) {
-  const lonely = seqs.some((s) => runs(s.terms).some((r) => r.names.length === 1));
-  if (lonely && req.texts !== "drafts") {
-    notes.push("A lone sign between wildcards can be checked only on tablets read here; edited texts are left out.");
-  }
   const per: Place[][] = [];
   let unavailable = false;
   for (const seq of seqs) {
-    per.push((await candidates(seq, load)).filter(({ tid }) => keep(tid) && (!lonely || isDraft(tid))));
+    per.push((await candidates(seq, load)).filter(({ tid }) => keep(tid)));
   }
   // Intersect postings before fetching lines. Intersect again after verification:
   // a wildcard gap or a low-confidence sign can remove the last match in a unit.
@@ -264,18 +261,46 @@ async function idMatches(id: string, cat: Catalog, source: Source) {
   return found;
 }
 
+// Resolve coverage once so matching, result counts and exports describe the same sources.
+function planSearch(req: Request, keys: SignKeys) {
+  const notes: string[] = [];
+  const wordQuery = req.mode === "words" && !!req.text.trim();
+  const facts = Object.values(req.facts).some((v) => v !== undefined);
+  const onlyDrafts = facts || wordQuery || req.edited === "unedited";
+  let sources = onlyDrafts ? "drafts" as const : req.texts;
+  if (onlyDrafts && req.texts === "editions") {
+    return { ok: false as const, error: "These filters require photo readings. Change the filters or choose photo readings." };
+  }
+  let sequences: Sequence[] = [];
+  if (req.mode === "signs" && req.text.trim()) {
+    const parsed = parseSignQuery(req.text, keys);
+    if (!parsed.ok) return parsed;
+    sequences = parsed.value;
+    const isolated = sequences.some((s) => runs(s.terms).some((r) => r.names.length === 1));
+    if (isolated && sources !== "drafts") {
+      const message = "Text records not searched. Their index needs each named sign next to another named sign.";
+      if (sources === "editions") return { ok: false as const, error: message + " Change the sequence or choose photo readings." };
+      notes.push(message);
+      sources = "drafts";
+    }
+  }
+  return { ok: true as const, sources, facts, notes, sequences };
+}
+
 /** Runs REQ. KEYS resolves sign names. Results: the tablets read here first, then edited texts; within each, most
  * hits first, then catalogue order. */
 export async function search(req: Request, keys: SignKeys, source: Source): Promise<Outcome> {
   const load = new Loader(source);
   const cat = await source.catalog();
-  const facts = Object.values(req.facts).some((v) => v !== undefined) ? await source.facts() : null;
+  const plan = planSearch(req, keys);
+  if (!plan.ok) return plan;
+  const { sources, notes } = plan;
+  const facts = plan.facts ? await source.facts() : null;
   const rowOf = new Map(cat.tid.map((t, r) => [t, r]));
-  const keep = rowFilter(cat, req, facts);
+  const keep = rowFilter(cat, { ...req, texts: sources }, facts);
   if (typeof keep === "string") return { ok: false, error: keep };
   const keepTid = (tid: number) => keep(rowOf.get(tid)!);
   const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
-  const notes: string[] = [];
   let references: Map<number, string[]> | undefined;
   let hits: Map<number, Hit[]> | null = null;
   if (req.mode === "ids") {
@@ -284,10 +309,8 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
     if (id.length < 3) return { ok: false, error: "Type at least three characters of the number." };
     references = await idMatches(id, cat, source);
     hits = new Map([...references.keys()].map((tid) => [tid, []]));
-  } else if (req.mode === "signs" && req.text.trim() !== "") {
-    const parsed = parseSignQuery(req.text, keys);
-    if (!parsed.ok) return parsed;
-    hits = await signHits(parsed.value, req, load, keepTid, isDraft, notes);
+  } else if (plan.sequences.length) {
+    hits = await signHits(plan.sequences, req, load, keepTid, isDraft, notes);
   } else if (req.mode === "words" && req.text.trim() !== "") {
     const parsed = parseWordQuery(req.text);
     if (!parsed.ok) return parsed;
@@ -303,7 +326,7 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
       return { row, tid, hits: hits?.get(tid) ?? [], ...(eblRefs?.length ? { eblRefs } : {}) };
     })
     .sort((a, b) => drafted(b) - drafted(a) || b.hits.length - a.hits.length || a.row - b.row);
-  return { ok: true, results, notes };
+  return { ok: true, results, notes, sources };
 }
 
 // Each result needs at most one chunk per kind. Bound parallel fetches

@@ -190,7 +190,17 @@ describe("search", () => {
   test("a lone sign between wildcards is checked on drafts only, and the outcome says so", async () => {
     const out = await search(req({ text: "mu usz * ki" }), keys, source);
     expect(out.ok && out.results.map((r) => r.tid)).toEqual([0]);
-    expect(out.ok && out.notes[0]).toMatch(/edited texts are left out/);
+    expect(out).toMatchObject({ ok: true, sources: "drafts", notes: [expect.stringContaining("Text records not searched")] });
+    for (const text of ["mu usz * ki", "mu * sa ki", "mu usz * sa *", "mu usz, mu * sa ki"]) {
+      for (const scope of ["line", "text"] as const) {
+        const rejected = await search(req({ text, scope, texts: "editions" }), keys, source);
+        expect(!rejected.ok && rejected.error).toContain("Text records not searched");
+      }
+    }
+    expect(await search(req({ text: "mu usz *", texts: "editions" }), keys, source))
+      .toMatchObject({ ok: true, sources: "editions", notes: [] });
+    expect(await search(req({ text: "mu usz * ki", texts: "drafts" }), keys, source))
+      .toMatchObject({ ok: true, sources: "drafts", notes: [] });
     expect(await tids({ text: "mu usz * ki", floor: 0.7 })).toEqual([0]);
     expect(await tids({ text: "mu usz * ki", floor: 0.71 })).toEqual([]);
     expect(await tids({ text: "usz sa ki" })).toEqual([0]);
@@ -264,7 +274,7 @@ describe("search downloads", () => {
     expect(record(["a\tb", "\t=2", "ŠE"], "tsv")).toBe('"a\tb"\t"\'\t=2"\tŠE\r\n');
   });
 
-  const query = { site: "https://example.org", source: "digest", release: "t0", params: new URLSearchParams("mode=signs&q=mu+usz") };
+  const query = { sources: "all" as const, notes: [], site: "https://example.org", source: "digest", release: "t0", params: new URLSearchParams("mode=signs&q=mu+usz") };
   test("exports each hit with its own photo, including absent envelope evidence", async () => {
     const result = await search(req({ text: "mu usz" }), keys, source);
     if (!result.ok) throw new Error(result.error);
@@ -328,9 +338,10 @@ describe("search downloads", () => {
     if (!result.ok) throw new Error(result.error);
     const file = await exportResults(result.results, await source.catalog(),
       { ...source, editedLines: () => { throw new Error("unexpected lines"); } },
-      { ...query, params: new URLSearchParams("mode=signs&texts=editions") }, "tsv", () => {});
+      { ...query, sources: result.sources, params: new URLSearchParams("mode=signs&texts=editions") }, "tsv", () => {});
     const [header, ...rows] = (await file.text()).split("\r\n").filter(Boolean).map((row) => row.split("\t"));
     expect(rows).toHaveLength(3);
+    expect(rows.every((r) => r[header!.indexOf("searched_sources")] === "text records")).toBe(true);
     expect(rows.every((r) => r.length === header!.length && r[header!.indexOf("line_id")] === "")).toBe(true);
   });
 });

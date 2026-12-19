@@ -9,7 +9,7 @@ import { pairSlot, searchOccurrence, signsView } from "./search-occurrence";
 import { keepPair, pairEligibility } from "../lib/search/pair";
 import { lineReference, signReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
-import type { Hit, Request, Result, Source } from "../lib/search/engine";
+import type { Hit, Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
 import { FACETS, HIT_PREVIEW, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
 import { isEnvelope } from "../lib/envelope";
@@ -79,14 +79,6 @@ function urlParams(form: HTMLFormElement, page: number): URLSearchParams {
   }
   if (page) params.set("page", String(page + 1));
   return params;
-}
-
-function summary(results: Result[], cat: Catalog): string {
-  const n = results.length;
-  if (n === 0) return "No match";
-  const read = results.filter((r) => cat.kind[r.row] === KIND.drafted).length;
-  const f = (x: number) => x.toLocaleString("en-US");
-  return `${f(n)} ${n === 1 ? "text" : "texts"}: ${f(read)} read here, ${f(n - read)} text records`;
 }
 
 function readForm(form: HTMLFormElement): Request {
@@ -216,7 +208,8 @@ function renderPager(nav: HTMLElement, total: number, page: number, go: (p: numb
   nav.append(btn("Previous", page - 1), h("span", { className: "text-sm" }, `Page ${page + 1} of ${pages}`), btn("Next", page + 1));
 }
 
-function offerDownload(panel: HTMLDetailsElement, results: Result[], cat: Catalog, params: URLSearchParams, source: Source, signal: AbortSignal) {
+function offerDownload(panel: HTMLDetailsElement, matches: Matches, cat: Catalog, params: URLSearchParams, source: Source, signal: AbortSignal) {
+  const { results, sources, notes } = matches;
   if (!results.length) return;
   const buttons = panel.querySelectorAll<HTMLButtonElement>("[data-format]");
   const progress = panel.querySelector<HTMLElement>("[data-progress]")!;
@@ -235,7 +228,7 @@ function offerDownload(panel: HTMLDetailsElement, results: Result[], cat: Catalo
         if (signal.aborted) return;
         const format = button.dataset.format === "csv" ? "csv" : "tsv";
         const { release, source: digest, site } = panel.dataset;
-        const query = { params, release: release!, source: digest!, site: site! };
+        const query = { params, sources, notes, release: release!, source: digest!, site: site! };
         const file = await exportResults(results, cat, source, query, format, (done) => {
           if (signal.aborted) throw new Error("Search changed");
           progress.textContent = `${done.toLocaleString("en-US")} of ${label}`;
@@ -351,13 +344,13 @@ export function initSearch(): void {
         showQueryError(req, k, out.error, status, notes);
         return;
       }
-      status.textContent = summary(out.results, cat);
+      scope.results(req, out, cat);
       const shown = out.results.slice(page * PAGE, (page + 1) * PAGE);
       const chunks = pageSource(source);
       await appendResults(shown.slice(0, FIRST), cat, list, chunks, signal);
       if (signal.aborted) return;
       finishJump();
-      offerDownload(downloads, out.results, cat, query, source, signal);
+      offerDownload(downloads, out, cat, query, source, signal);
       renderPager(pager, out.results.length, page, (p) => void go(true, p, true));
       await appendRest(shown.slice(FIRST), cat, chunks, signal);
     } catch (e) {

@@ -273,6 +273,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
     <li><strong>Text records</strong> from CDLI and eBL include records with notes alone. Only records with an indexed pair of adjacent signs can match a sign query. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
+    <li>In text records each named sign needs a named neighbor. For example, <code>MU USZ *</code> searches both sources. In <code>MU USZ * KI</code>, KI stands alone, so only photo readings can be checked.</li>
   </ul>
 
   <h3 id="search-default">What a search includes by default</h3>
@@ -287,7 +288,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <h3 id="search-all">Reaching all the text</h3>
   <ul>
     <li>Each result lists its first {HIT_PREVIEW} matching lines. Under a photo reading with more, <strong>All <em>n</em> matches and photo strips</strong> opens every matching line and its photo strips. A text record states how many more matches it has.</li>
-    <li><strong>Download results</strong> gives every match on every result page, one row per match. Its <code>line_included</code> column is 0 for a line below the threshold.</li>
+    <li><strong>Download results</strong> gives every match on every result page, one row per match. The <code>searched_sources</code> and <code>search_notes</code> columns record coverage and limitations. Its <code>line_included</code> column is 0 for a line below the threshold.</li>
     <li>The whole reading, every line on every surface it covers, is on the tablet page. Follow the tablet number in the result.</li>
     <li>Text records carry no text in this release. Follow the result to CDLI or eBL to read it.</li>
     <li><strong>Compare one sign in photos</strong>, under Search filters, opens the sign concordance. It covers all photo readings and ignores the search filters.</li>

@@ -3,12 +3,12 @@ import { lineKey, occurrenceKey } from "../occurrence";
 import { passagePath, type PassageIdentity } from "../passage-link";
 import { reading, signName } from "../translit";
 import { editedChunkOf, FACETS, KIND, type Catalog, type Names } from "./data";
-import { hitLines, resultNames, type Hit, type Result, type Source } from "./engine";
+import { hitLines, resultNames, type Hit, type Matches, type Result, type Source } from "./engine";
 
 export type Format = "csv" | "tsv";
 type Field = string | number | null;
 type Lines = Awaited<ReturnType<typeof hitLines>>;
-export interface ExportQuery extends PassageIdentity {
+export interface ExportQuery extends PassageIdentity, Pick<Matches, "sources" | "notes"> {
   site: string;
   params: URLSearchParams;
 }
@@ -16,6 +16,7 @@ export interface ExportQuery extends PassageIdentity {
 const columns = [
   "release", "mode", "query", "search_url", "tid", "text_id", "cdli_id", "designation", "museum_number",
   ...FACETS, "reading_status", "edited", "source", "source_url", "photo_credit", "edition_url", "text_url",
+  "searched_sources", "search_notes",
   "line_id", "surface", "column", "line_label", "position_unit", "position_start", "position_end", "matched_signs", "matched_words",
   "line_signs", "line_included", "passage_url",
 ];
@@ -44,6 +45,7 @@ function metadata(r: Result, names: Names, cat: Catalog, query: ExportQuery, env
     draft ? "photo reading" : "indexed edition", cat.edited[r.row]!,
     draft ? photo![0] : kind === KIND.cdli ? "CDLI" : "eBL", draft ? photo![1] : url,
     photo?.[2] ?? null, url, draft ? new URL(`/tablets/${id}/`, site).href : url,
+    { drafts: "photo readings", editions: "text records", all: "photo readings and text records" }[query.sources], query.notes.join(" "),
   ];
 }
 

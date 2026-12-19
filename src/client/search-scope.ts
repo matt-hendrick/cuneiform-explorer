@@ -1,4 +1,5 @@
-import type { Request } from "../lib/search/engine";
+import { KIND, type Catalog } from "../lib/search/data";
+import type { Matches, Request } from "../lib/search/engine";
 import { PAIR } from "../lib/search/pair";
 
 function signOnlyOf(form: HTMLFormElement): ReadonlySet<string> {
@@ -83,6 +84,18 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
       fix.onclick = null;
       applied.textContent = "";
       update();
+    },
+    results(req: Request, { sources, results }: Matches, cat: Catalog) {
+      applied.textContent = describe({ ...req, texts: sources }, signOnly);
+      const n = results.length;
+      const f = (x: number) => x.toLocaleString("en-US");
+      if (!n) status.textContent = "No match";
+      else if (sources === "drafts") status.textContent = `${f(n)} photo reading${n === 1 ? "" : "s"}`;
+      else if (sources === "editions") status.textContent = `${f(n)} text record${n === 1 ? "" : "s"}`;
+      else {
+        const read = results.filter((r) => cat.kind[r.row] === KIND.drafted).length;
+        status.textContent = `${f(n)} ${n === 1 ? "text" : "texts"}: ${f(read)} read here, ${f(n - read)} text records`;
+      }
     },
     apply(req: Request) {
       if (isEmpty(req)) {
