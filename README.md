@@ -2,9 +2,16 @@
 
 Find a sequence of signs in automated readings of tablet photographs and in texts indexed from CDLI and eBL. Follow a match to the photograph or source edition, then cite the passage with its release.
 
+## Compare a passage across tablets
+
+In the Ur III release with 4,326 photo readings, search **Signs** for `UR AN PA SAG SZU BA TI`. The four results give you two ways to check the sequence.
+
+- Choose **Compare two occurrences**. Set P388913 reverse 4 as A and compare it with P423358 reverse 15. Read the surrounding lines and check the photographs.
+- Open P108634 and P110292 at CDLI. Check reverse 14 and obverse 12 respectively. The index locates the sequence in each edition. Check the clay before treating a restored sign as visible.
+
 ## Find and check a passage
 
-1. Choose **Signs** and enter two or more adjacent sign names, such as `MU USZ SA` (also `MU UŠ SA`). To allow one unknown sign, try `MU USZ *`. Each sequence needs two named signs together. For a single sign, use the **photo concordance**.
+1. Choose **Signs** and enter two or more adjacent sign names, such as `MU USZ SA` (also `MU UŠ SA`). To allow one unknown sign, try `MU USZ *`. To include text records, each named sign needs a named neighbor. For a single sign, use the **photo concordance**.
 2. Open a photo reading and check the line against the clay. **Photo strips** can show the matching line when the image and positions are available. Otherwise follow the source link. Check quantities and neighboring lines closely. A confident sign can sit beside an omission.
 3. On the tablet page, choose **Cite a passage**, set **From** and **Through**, then **Copy citation**. Keep the release ID with the link. Readings can change between releases.
 
@@ -38,8 +45,6 @@ npm run dev
 ```
 
 Open [localhost:4321](http://localhost:4321). The first request can take several minutes while the site validates and indexes a full release. On **Release**, check the release ID, manifest digest and periods. Restart the server and refresh the page when switching releases.
-
-**Try a real search.** In the Ur III release with 4,326 photo readings, search **Signs** for `MU USZ SA`. Open **P388913** and choose **Cite a passage**. The citation includes the release identifier. If your release covers different tablets, use a suggested sign sequence on its home page.
 
 ## Build a static copy
 
