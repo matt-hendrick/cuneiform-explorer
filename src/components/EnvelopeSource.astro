@@ -4,7 +4,7 @@ import type { EnvelopePhoto } from "../lib/release/types";
 interface Props { photo: EnvelopePhoto }
 const { photo } = Astro.props;
 ---
-<a href={photo.page_url}>Envelope photo page</a> · {photo.source}
+<a data-photo-source href={photo.page_url}>Envelope photo page</a> · {photo.source}
 {photo.credit && <> · {photo.credit}</>}
 {photo.licence && photo.licence_url && <> · <a href={photo.licence_url}>{photo.licence}</a></>}
-{photo.display === "inline" && <> · <a href={photo.url}>Open envelope photo</a></>}
+{photo.display === "inline" && <> · <a data-photo-source href={photo.url}>Open envelope photo</a></>}

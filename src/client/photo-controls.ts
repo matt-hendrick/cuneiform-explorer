@@ -24,15 +24,18 @@ export function envelopeLink(photo: Witness["envelope"]) {
 export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImageElement) => void)[], note: string) {
   const source = element("p", "", "text-muted");
   const at = photoLink(photo.page, photo.url);
-  source.append(photo.source, " · ", photo.bytes === null ? "size not recorded" : bytes(photo.bytes));
+  const inline = photo.display === "inline";
+  if (!inline) source.append(link(at.text, at.href), " at ", photo.source, " (source only)");
+  else source.append(photo.source);
+  source.append(" · ", photo.bytes === null ? "size not recorded" : bytes(photo.bytes));
   if (photo.credit) source.append(" · ", photo.credit);
   if (photo.positionsWithheld) source.append(" · ", photo.positionsWithheld);
-  source.append(" · ", link(at.text, at.href));
+  if (inline) source.append(" · ", link(at.text, at.href));
   const control = element("div", "", "mt-2");
   const status = element("p", "", "text-muted");
   status.ariaLive = "polite";
   if (photo.licence && photo.licence_url) source.append(" · ", link(photo.licence, photo.licence_url));
-  if (draws.length && photo.display === "inline") {
+  if (draws.length && inline) {
     if (photo.overlayCredit && !photo.positionsWithheld) source.append(" · ", photo.overlayCredit);
     const button = element("button", "Load photo", "border border-muted px-3 py-1");
     button.type = "button";

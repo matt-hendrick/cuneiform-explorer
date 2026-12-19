@@ -39,7 +39,7 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
       return figure;
     }
     if (!region) {
-      figure.append(element("p", "No distinct calibrated positions for this match.", "text-muted"));
+      if (photo.display === "inline") figure.append(element("p", "No distinct calibrated positions for this match.", "text-muted"));
       return figure;
     }
     draws.push((img) => {

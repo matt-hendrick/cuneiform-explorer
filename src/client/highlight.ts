@@ -124,6 +124,7 @@ export function initPassageSelection(enterAt: (row: HTMLElement) => void) {
     else citeLine(new URL(initial).searchParams.get("from")!);
   };
   followFragment();
+  photoReturn(initial);
   window.addEventListener("hashchange", followFragment);
 }
 
@@ -149,6 +150,37 @@ function citeLine(line: string, hit?: string): void {
   mobilePassage(line, url.href);
   const compare = document.querySelector<HTMLAnchorElement>("[data-compare-passage]");
   if (compare) compare.href = comparisonPath(url.searchParams);
+}
+
+// Only commit an explicit selection to this history entry when leaving for
+// the photo. A cold Back can then use the same occurrence checks as a deep link.
+function photoReturn(initial: string) {
+  function save(e: MouseEvent) {
+    if (e.defaultPrevented || e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const url = new URL(location.href);
+    if (selected) {
+      if (selected.hit) url.searchParams.set("hit", selected.hit);
+      else url.searchParams.delete("hit");
+      url.hash = `line-${selected.line}`;
+    }
+    if (!/^#line-\d+$/.test(url.hash)) return;
+    // A non-contiguous selection cannot be represented by one URL span.
+    const signs = selected?.hit ? undefined : selected?.signs;
+    history.replaceState({ ...history.state, photoReturn: { initial, url: url.href, signs } }, "", url);
+  }
+  for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-photo-source]")) a.addEventListener("click", save);
+  type Saved = { initial: string; url: string; signs?: unknown };
+  const saved = (history.state as { photoReturn?: Saved } | null)?.photoReturn;
+  if (saved?.initial !== initial || saved.url !== location.href) return;
+  const row = document.getElementById(location.hash.slice(1));
+  const back = document.querySelector<HTMLButtonElement>("[data-return-line]");
+  if (!back || !row || document.querySelector<HTMLElement>("[data-reading-place]")?.hidden !== false) return;
+  const signs = saved.signs;
+  const count = Number(row.dataset.count);
+  if (signs === null || (Array.isArray(signs) && signs.length && signs.every((i) => Number.isInteger(i) && i >= 0 && i < count))) {
+    select(Number(row.dataset.line), signs);
+  }
+  back.hidden = false;
 }
 
 // Keep the cited line in reach even if the photo is unavailable or has no registered overlay.

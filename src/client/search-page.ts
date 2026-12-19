@@ -103,7 +103,7 @@ function readForm(form: HTMLFormElement): Request {
 
 function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts: Map<string, DraftLine>, lookup: string) {
   if (!result.hits.length) return;
-  const summary = result.hits.length > HIT_PREVIEW ? `All ${result.hits.length} matches and photo strips` : "Photo strips";
+  const summary = result.hits.length > HIT_PREVIEW ? `All ${result.hits.length} matches and photo source` : "Check photo";
   const panel = h("details", { className: "mt-1 text-sm" },
     h("summary", { className: "cursor-pointer text-link" }, summary));
   const content = h("div", { className: "mt-2 border-l-2 border-rule pl-3" });
@@ -119,7 +119,7 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
       await showStrips(content, lookup, id, result, drafts);
       if (panel.isConnected && panel.open) restoreResult(item);
     } catch (error) {
-      content.textContent = `Photo strips unavailable: ${(error as Error).message}`;
+      content.textContent = `Photo details unavailable: ${(error as Error).message}`;
     }
   };
   item.append(panel);

@@ -22,7 +22,7 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await expect(preview.nth(1).getByText("Below line threshold")).toBeVisible();
   await expect(preview.nth(1).getByRole("link")).toHaveAccessibleName(/reverse 1.*Below line threshold/);
   const summary = result.locator("summary");
-  await expect(summary).toHaveText("All 4 matches and photo strips");
+  await expect(summary).toHaveText("All 4 matches and photo source");
   await preview.last().getByRole("link").press("Tab");
   await expect(summary).toBeFocused();
   await page.keyboard.press("Enter");
@@ -43,6 +43,28 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await expect(fourth).toBeInViewport();
 });
 
+test("Back from the photo source restores the chosen sign and a route back to it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("https://photos.invalid/p", (r) => r.fulfill({ contentType: "text/html", body: "Photo page" }));
+  await page.goto("/tablets/P100002/");
+  await page.getByRole("link", { name: "Draft obverse 2" }).first().click();
+  await expect(page.locator("#line-1 .sign.lit")).toHaveCount(3);
+  const chosen = page.locator("#line-0 .tok").first();
+  await chosen.click();
+  const cite = page.locator("[data-current-cite]");
+  const selected = await cite.getAttribute("href");
+  expect(selected).toMatch(/from=0&to=0&hit=/);
+  await page.locator("[data-show-source]").click();
+  await page.locator('[data-photo] a[href="https://photos.invalid/p"]').click();
+  await page.waitForURL("https://photos.invalid/p");
+  await page.goBack();
+  await expect(cite).toHaveAttribute("href", selected!);
+  await expect(page.locator("#line-1 .sign.lit")).toHaveCount(0);
+  await page.locator("[data-return-line]").click();
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toBeInViewport();
+});
+
 test("a source-only photo keeps the reading available without loading an image or positions", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (req) => { if (req.url().includes("/data/tablets/") || req.url().startsWith("https://photos.invalid/")) requests.push(req.url()); });
@@ -51,7 +73,7 @@ test("a source-only photo keeps the reading available without loading an image o
   await page.goto("/tablets/P100002/");
   const fig = page.locator("[data-photo]");
   await expect(fig).toContainText("The photo used for this reading could not be identified.");
-  await expect(fig.getByRole("link", { name: "Photo page" })).toHaveAttribute("href", "https://photos.invalid/p");
+  await expect(fig.getByRole("link", { name: "Photo page", exact: true })).toHaveAttribute("href", "https://photos.invalid/p");
   await expect(fig.locator("img, [data-load-photo]")).toHaveCount(0);
   await expect(fig.locator(".overlay, [data-layer]")).toHaveCount(0);
   await expect(fig).not.toHaveAttribute("data-positions");
@@ -62,6 +84,7 @@ test("a source-only photo keeps the reading available without loading an image o
   await page.goto("/compare/?a=P100001&b=P100002");
   const second = page.locator('[data-side="b"]');
   await expect(second).toContainText("The photo used for this reading could not be identified.");
+  await expect(second.locator(".source")).toContainText("(source only)");
   await expect(second.locator("canvas, img, [data-load-photo]")).toHaveCount(0);
   await expect(second.getByRole("button", { name: "Load photo" })).toHaveCount(0);
   await expect(page.locator('[data-side="a"]').getByRole("button", { name: "Load photo" })).toBeVisible();

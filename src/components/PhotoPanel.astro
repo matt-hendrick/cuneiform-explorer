@@ -107,7 +107,7 @@ const layers = [
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
     {!row.positions_withheld && (coverage || lines.length > 0) && <p class="text-muted">The reading can leave out writing elsewhere on the photo. Check the edges and any separate fragments.</p>}
     <p class="text-muted">
-      <a href={link.href}>{link.text}</a> · {source}{row.photo_credit && <> · {row.photo_credit}</>}
+      <a data-photo-source href={link.href}>{link.text}</a> · {source}{row.photo_credit && <> · {row.photo_credit}</>}
       {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
     </p>
     {inline && !row.positions_withheld && layers.length > 0 && <p class="text-muted">{info.overlay_credit}</p>}

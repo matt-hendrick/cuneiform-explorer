@@ -25,6 +25,7 @@ test("a calibrated strip can only request a photo with an inline decision", () =
     const root = document.createElement("div");
     root.append(...photoControls(display ? { ...photo, display } : photo, [() => {}], ""));
     expect(root.querySelector("a")?.href).toBe(photo.page);
+    expect(root.textContent?.includes("(source only)")).toBe(display !== "inline");
     expect(root.querySelector("button") !== null).toBe(display === "inline");
   }
 });
