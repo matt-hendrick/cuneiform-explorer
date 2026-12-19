@@ -53,6 +53,18 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         <p id="q-help" class="mt-1 text-xs text-muted" data-q-help></p>
       </div>
 
+      <div hidden data-link-problems role="alert" class="space-y-2 border-l-2 border-ink pl-3">
+        <p>This link has settings the form cannot apply.</p>
+        <ul class="break-all"></ul>
+        <p>Check the form before continuing. Only the settings shown in the form will apply.</p>
+        <button type="button" data-recover class="border border-ink px-3 py-1.5">Use current form instead</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white disabled:opacity-50">Search</button>
+        <button type="reset" class="border border-muted px-3 py-1.5">Clear</button>
+        <a href="/guide/#search-coverage">What search covers</a>
+      </div>
+
       <details data-filters>
         <summary class="cursor-pointer py-1 font-semibold text-link">
           Search filters
@@ -115,20 +127,9 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
               ))}
             </fieldset>
           )}
+          <button type="submit" data-apply-filters class="border border-ink px-3 py-1.5 disabled:opacity-50">Apply filters</button>
         </div>
       </details>
-
-      <div hidden data-link-problems role="alert" class="space-y-2 border-l-2 border-ink pl-3">
-        <p>This link has settings the form cannot apply.</p>
-        <ul class="break-all"></ul>
-        <p>Check the form before continuing. Only the settings shown in the form will apply.</p>
-        <button type="button" data-recover class="border border-ink px-3 py-1.5">Use current form instead</button>
-      </div>
-      <div class="flex gap-2">
-        <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white disabled:opacity-50">Search</button>
-        <button type="reset" class="border border-muted px-3 py-1.5">Clear</button>
-      </div>
-      <p class="text-sm"><a href="/guide/#search-coverage">What search covers</a></p>
     </form>
 
     <section aria-labelledby="results-h" class="min-w-0">

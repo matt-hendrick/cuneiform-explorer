@@ -157,7 +157,7 @@ test("opening search filters loads a native collection menu without needing a fu
   await collection.press("End");
   await expect(collection).toHaveValue("Penn Museum");
   expect(requests).toEqual(["/data/search/collections.json"]);
-  await page.locator("button[type=submit]").click();
+  await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page.locator("[data-results]>li")).toHaveCount(2);
   await expect(page).toHaveURL(/collection=Penn\+Museum/);
   await page.goBack();
@@ -174,7 +174,8 @@ test("a collection bookmark pauses on a missing list and retries without widenin
     : route.continue());
   await page.goto("/search/?q=MU+USZ&collection=Penn+Museum");
   await expect(page.locator("[data-status]")).toContainText("Search paused");
-  await expect(page.locator("button[type=submit]")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Search", exact: true })).toBeDisabled();
+  await expect(page.locator("[data-apply-filters]")).toBeDisabled();
   await expect(page.locator("[data-results]>li")).toHaveCount(0);
   await expect(page.locator("[data-export]")).toBeHidden();
   await page.getByRole("button", { name: "Retry linked search" }).click();
@@ -305,6 +306,23 @@ test("unsearchable scopes offer a correction without changing the query silently
   await page.getByRole("button", { name: "Include text records" }).click();
   await expect(page.locator("[data-results] > li").first()).toBeVisible();
   await expect(page.locator("[data-floor-help]")).toContainText("Wildcards and text records are exempt");
+});
+
+test("Search follows the query before the open desktop filters", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/search/");
+  await expect(page.locator("[data-filters]")).toHaveJSProperty("open", true);
+  const button = page.getByRole("button", { name: "Search", exact: true });
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await page.locator("#q").fill("MU USZ");
+  await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-results] > li").first()).toBeVisible();
+  await page.getByLabel("Match source").selectOption("editions");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.locator("[data-status]")).toBeFocused();
+  await expect(page).toHaveURL(/texts=editions/);
 });
 
 test("mobile filters show the pending scope while the results retain the submitted scope", async ({ page }) => {

@@ -285,7 +285,9 @@ export function initSearch(): void {
   };
   const syncFloor = () => (floorOut.value = `${Math.round(Number((form.elements.namedItem("floor") as HTMLInputElement).value) * 100)}%`);
 
-  const submit = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  const apply = form.querySelector<HTMLButtonElement>("[data-apply-filters]")!;
+  const buttons = form.querySelectorAll<HTMLButtonElement>("button[type=submit]");
+  const pause = (paused: boolean) => buttons.forEach((button) => { button.disabled = paused; });
   const warning = form.querySelector<HTMLElement>("[data-link-problems]")!;
   const recover = form.querySelector<HTMLButtonElement>("[data-recover]")!;
   let active: AbortController | undefined;
@@ -312,7 +314,7 @@ export function initSearch(): void {
     showPair(list);
   };
   const go = async (push: boolean, page = 0, fromPager = false) => {
-    if (submit.disabled) return;
+    if (apply.disabled) return;
     const req = readForm(form);
     syncFilters(form, req);
     const query = urlParams(form, 0);
@@ -354,9 +356,10 @@ export function initSearch(): void {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     void go(true);
+    if (e.submitter === apply && status.textContent) status.focus();
   });
   const clearWarning = () => {
-    submit.disabled = false;
+    pause(false);
     warning.hidden = true;
   };
   recover.onclick = () => {
@@ -396,7 +399,7 @@ export function initSearch(): void {
     const params = new URLSearchParams(location.search);
     if (waitingForCollection(params)) {
       clearResults();
-      submit.disabled = true;
+      pause(true);
       warning.hidden = true;
       return;
     }
@@ -409,7 +412,7 @@ export function initSearch(): void {
       status.textContent = "Search paused. Check the settings in the form.";
       warning.querySelector("ul")!.replaceChildren(...problems.map((p) => h("li", {}, p)));
       warning.hidden = false;
-      submit.disabled = true;
+      pause(true);
       return;
     }
     clearWarning();
