@@ -88,8 +88,8 @@ export interface Names {
 /** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?]. */
 export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?]>;
 
-/** ids/<shard>.json: [tid, its numbers normalised and joined by "\n"] for every text one of whose numbers holds a
- * trigram of the shard. Optional third field holds additional eBL references in their original spelling. */
+/** ids/<shard>.json: [tid, normalised numbers with a trigram in this shard joined by "\n"].
+ * Optional third field holds additional eBL references in their original spelling. */
 export type IdShard = [number, string, string[]?][];
 
 export const FACETS = ["period", "provenience", "genre", "collection"] as const;

@@ -82,10 +82,23 @@ export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
     const text = idText(row);
     // Additional fragment numbers are catalogue references, not necessarily the source of the indexed lines.
     const refs = [...new Set(row.eblIds)].filter((id) => !text.includes(normaliseId(id)));
-    const numbers = [...text.split("\n"), ...refs.map(normaliseId)];
-    for (const hh of new Set(numbers.flatMap(trigrams).map(idShardOf))) {
+    // A matching number has a trigram in every shard the query can choose.
+    // Preserve the original reference spellings even for reference-only hits.
+    const aliases = new Map<number, string[]>();
+    for (const name of text.split("\n")) {
+      for (const hh of new Set(trigrams(name).map(idShardOf))) {
+        const bucket = aliases.get(hh) ?? [];
+        bucket.push(name);
+        aliases.set(hh, bucket);
+      }
+    }
+    for (const hh of refs.flatMap((ref) => trigrams(normaliseId(ref))).map(idShardOf)) {
+      if (!aliases.has(hh)) aliases.set(hh, []);
+    }
+    for (const [hh, names] of aliases) {
       const shard = out.get(hh) ?? [];
-      shard.push(refs.length ? [row.tid, text, refs] : [row.tid, text]);
+      const local = names.join("\n");
+      shard.push(refs.length ? [row.tid, local, refs] : [row.tid, local]);
       out.set(hh, shard);
     }
   }

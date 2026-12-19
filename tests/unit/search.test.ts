@@ -11,7 +11,7 @@ import {
 import { exportResults, record } from "../../src/lib/search/export";
 import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
 import { SignKeys } from "../../src/lib/search/query";
-import { readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
+import { idShardOf, trigrams, readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
 import { describe as describeSearch, scopeConflict } from "../../src/client/search-scope";
 import { EDITED_SIGNS, makeRelease, signOnlySecond } from "../fixture";
 
@@ -268,6 +268,33 @@ describe("search", () => {
     expect(words.ok && words.results.map((r) => r.tid)).toEqual([1]);
     const filtered = await search(req({ mode: "words", text: "udu", floor: 0.5, edited: "unedited" }), keys, noLines);
     expect(filtered.ok && filtered.results).toEqual([]);
+  });
+
+  test("number shards keep only relevant aliases and still find every spelling", async () => {
+    const rows = catalogRows(release);
+    const first = rows[0]!;
+    first.designation = "Šu.00073, 019";
+    first.museum = "𒀭-šU.73";
+    first.eblIds = ["XB.00432", "XB 432"];
+    const ids = buildIdShards(rows);
+    for (const [h, shard] of ids) {
+      const entry = shard.find(([tid]) => tid === first.tid);
+      if (!entry) continue;
+      for (const alias of entry[1].split("\n").filter(Boolean)) {
+        expect(trigrams(alias).map(idShardOf)).toContain(h);
+      }
+    }
+    const local: Source = {
+      ...source,
+      catalog: () => Promise.resolve(buildCatalog(rows, ids)),
+      ids: (s) => Promise.resolve(ids.get(s)!),
+    };
+    const lookup = (text: string) => search(req({ mode: "ids", text }), keys, local);
+    for (const text of ["𒀭-Šu 073", "šu73", "Šu.073,19", "šU7"]) {
+      expect(await lookup(text)).toMatchObject({ results: [{ tid: first.tid }] });
+    }
+    expect(await lookup("xb432")).toMatchObject({ results: [{ tid: first.tid, eblRefs: first.eblIds }] });
+    expect(await lookup("XB-")).toMatchObject({ ok: false });
   });
 
   test("exact eBL references retain each matching edition and its own attribution", async () => {
