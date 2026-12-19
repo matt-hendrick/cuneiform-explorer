@@ -21,6 +21,14 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await page.keyboard.press("Space");
   await expect(panel.locator("figure").first()).toBeHidden();
   await expect(summary).toBeFocused();
+
+  await summary.press("Enter");
+  const fourth = panel.locator('a[href*="?hit="]').last();
+  await fourth.click();
+  await expect(page).toHaveURL(/tablets\/.*#line-/);
+  await page.goBack();
+  await expect(fourth).toBeFocused();
+  await expect(fourth).toBeInViewport();
 });
 
 test("a source-only photo keeps the reading available without loading an image or positions", async ({ page }) => {

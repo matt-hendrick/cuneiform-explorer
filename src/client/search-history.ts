@@ -26,13 +26,22 @@ export function rememberResult(list: HTMLElement) {
   list.addEventListener("click", (event) => {
     const link = event.target instanceof Element && event.target.closest("a");
     if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    history.replaceState({ ...history.state, searchHref: link.href }, "");
+    const searchPanel = link.closest("details")?.dataset.stripTablet;
+    history.replaceState({ ...history.state, searchHref: link.href, searchPanel }, "");
   });
 }
 
 export function restoreResult(list: HTMLElement) {
-  const href = (history.state as { searchHref?: string } | null)?.searchHref;
+  const { searchHref: href, searchPanel } = (history.state as { searchHref?: string; searchPanel?: string } | null) ?? {};
   if (!href || document.activeElement !== document.body || interacted) return;
+  // A strip can share its URL with a preview, or be the only link to a later hit.
+  // Reopen just that tablet. Its toggle handler retries once the links exist.
+  if (searchPanel) {
+    const panel = Array.from(list.querySelectorAll("details")).find((el) => el.dataset.stripTablet === searchPanel);
+    if (!panel) return;
+    panel.open = true;
+    list = panel;
+  }
   const link = Array.from(list.querySelectorAll("a")).find((a) => a.href === href);
   if (link) {
     link.focus({ preventScroll: true });

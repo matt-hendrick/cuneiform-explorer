@@ -118,6 +118,7 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   const panel = h("details", { className: "mt-1 text-sm" },
     h("summary", { className: "cursor-pointer text-link" }, summary));
   const content = h("div", { className: "mt-2 border-l-2 border-rule pl-3" });
+  panel.dataset.stripTablet = id;
   panel.append(content);
   panel.ontoggle = async () => {
     if (!panel.open) return;
@@ -125,7 +126,9 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
     content.textContent = "Checking line positions…";
     try {
       const { showStrips } = await import("./search-strips");
-      if (panel.isConnected) await showStrips(content, lookup, id, result, drafts);
+      if (!panel.isConnected) return;
+      await showStrips(content, lookup, id, result, drafts);
+      if (panel.isConnected && panel.open) restoreResult(item);
     } catch (error) {
       content.textContent = `Photo strips unavailable: ${(error as Error).message}`;
     }
