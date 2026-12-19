@@ -20,23 +20,29 @@ For a known tablet, use **Catalogue ID** with its P-number, museum number or eBL
 
 ## Run locally
 
-Use Node.js 22.18 or newer. This repository builds a static site from a separate data release. You can try it with synthetic data first.
+You need Node.js 22.18 or newer and a **Cuneiform Explorer data release**. This checkout contains the website code only. If you do not have a data release, request the archive from the project maintainer. A model download alone cannot supply the searchable corpus.
+
+1. Extract the archive. Locate the folder with `release.json`, `schema.json`, the Parquet tables and `signgrams/`. Keep them together.
+2. Create `.env` in the repository root. Replace the first value with the absolute path to that folder. On Windows use a path such as `C:/data/ur3`.
+
+```dotenv
+CUNEIFORM_RELEASE=/home/you/data/ur3
+SITE_URL=http://localhost:4321
+```
+
+3. From the repository root, run
 
 ```sh
 npm ci
-node scripts/demo.mjs
+npm run dev
 ```
 
-Copy the two printed settings into `.env` in the repository root, then run `npm run dev`. Open [localhost:4321](http://localhost:4321) and search **Signs** for `MU USZ SA`. Expect two photo readings (P100001 and P100002) and three text records. Choose P100001 to try **Cite a passage**. The demo uses invented records and placeholder photo links. Rerun the script and update `.env` if your system clears the temporary directory.
+Open [localhost:4321](http://localhost:4321). The first request can take several minutes while the site validates and indexes a full release. On **Release**, check the release ID, manifest digest and periods. Restart the server and refresh the page when switching releases.
 
-To use real data, unpack an Explorer release and point `CUNEIFORM_RELEASE` at the absolute path of the folder containing `release.json`. Keep the accompanying tables and indexes together. Restart the dev server and refresh the page after switching releases. **Release** shows the manifest digest and per-period models.
+**Try a real search.** In the Ur III release with 4,326 photo readings, search **Signs** for `MU USZ SA`. Open **P388913** and choose **Cite a passage**. The citation includes the release identifier. If your release covers different tablets, use a suggested sign sequence on its home page.
 
-## Build and verify
+## Build a static copy
 
-Set `SITE_URL` to the intended origin before building. It determines citation links, canonical URLs and the sitemap.
+Set `SITE_URL` to the intended origin for citations, canonical URLs and the sitemap. Run `npm run build` to validate the data and check links, then `npm run preview` to inspect `dist/`. Source photographs still need an internet connection. Check **Release** for credits and reuse terms.
 
-- `npm run build` validates the release, generates `dist/` and checks internal links. Run `npm run preview` to inspect it.
-- `npm run lint`, `npm run typecheck` and `npm test` check code and search behavior.
-- For the full [CI checks](.github/workflows/ci.yml), use the synthetic release, install Chromium with `npx playwright install chromium` and run `npm run check`. This also builds the site, checks page sizes and runs browser tests.
-
-See [static deployment](docs/deployment.md) for R2 rewrite rules, publishing and rollback. The **Release** page links to source credits and terms where supplied. Photo display depends on the licence recorded for each image.
+[Contributing and testing](docs/contributing.md) · [R2 deployment and rollback](docs/deployment.md)
