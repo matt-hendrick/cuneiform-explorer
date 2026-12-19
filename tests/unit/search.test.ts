@@ -341,7 +341,7 @@ describe("search", () => {
   });
 
   test("an unknown sign is an error, not an empty result", async () => {
-    expect(await search(req({ text: "udu niga" }), keys, source)).toEqual({ ok: false, error: "No sign is named UDU in this release." });
+    expect(await search(req({ text: "udu niga" }), keys, source)).toEqual({ ok: false, unknownSign: true, error: "No sign is named UDU in this release." });
   });
 });
 

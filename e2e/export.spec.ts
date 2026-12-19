@@ -274,6 +274,20 @@ test("a word link pauses instead of searching signs on a release without Words",
   await expect(page.locator("#q")).toHaveValue("niga");
 });
 
+test("pasted readings in Signs get a hint that respects the selected source", async ({ page }) => {
+  for (const source of ["drafts", "editions"]) {
+    await page.goto(`/search/?mode=signs&q=ᵈšul‑gi&texts=${source}`);
+    await expect(page.locator("[data-status]")).toContainText("No sign is named");
+    const notes = page.locator("[data-notes]");
+    await expect(notes).toContainText("Separate sign names with spaces");
+    if (source === "drafts") await expect(notes).toContainText("try Words in photo readings");
+    else await expect(notes).not.toContainText("Words");
+    await expect(page.locator("#q")).toHaveValue("ᵈšul‑gi");
+    await expect(page.locator('input[name="mode"][value="signs"]')).toBeChecked();
+    await expect(page.locator('select[name="texts"]')).toHaveValue(source);
+  }
+});
+
 test("unsearchable scopes offer a correction without changing the query silently", async ({ page }) => {
   await page.goto("/search/?mode=words&q=niga&texts=editions");
   const status = page.locator("[data-status]");

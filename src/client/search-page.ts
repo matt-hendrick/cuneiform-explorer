@@ -10,7 +10,7 @@ import { keepPair, pairEligibility } from "../lib/search/pair";
 import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
-import { SignKeys } from "../lib/search/query";
+import { SignKeys, type QueryError } from "../lib/search/query";
 import { FACETS, HIT_PREVIEW, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
 import { isEnvelope } from "../lib/envelope";
 
@@ -235,10 +235,16 @@ function offerDownload(panel: HTMLDetailsElement, matches: Matches, cat: Catalog
   }
 }
 
-function showQueryError(req: Request, keys: SignKeys, error: string, status: HTMLElement, notes: HTMLElement) {
+function showQueryError(req: Request, keys: SignKeys, failure: QueryError, status: HTMLElement, notes: HTMLElement) {
   const sign = req.mode === "signs" && keys.resolve(req.text);
   if (!sign) {
-    status.textContent = error;
+    status.textContent = failure.error;
+    if (failure.unknownSign) {
+      const words = req.texts !== "editions" && document.querySelector('input[name="mode"][value="words"]');
+      notes.append(h("li", {}, words
+        ? "Separate sign names with spaces. For readings like ᵈšul-gi, try Words in photo readings."
+        : "Separate sign names with spaces, e.g. MU UŠ SA."));
+    }
     return;
   }
   status.replaceChildren(h("a", { href: `/concordance/?sign=${encodeURIComponent(sign)}` },
@@ -327,7 +333,7 @@ export function initSearch(): void {
       if (signal.aborted) return;
       notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
       if (!out.ok) {
-        showQueryError(req, k, out.error, status, notes);
+        showQueryError(req, k, out, status, notes);
         return;
       }
       scope.results(req, out, cat);

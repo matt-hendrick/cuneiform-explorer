@@ -46,6 +46,12 @@ describe("words and ids", () => {
     expect(normaliseReading(" Šu-gi₄ ")).toBe("szu-gi4");
     expect(parseWordQuery("udu  niga")).toEqual({ ok: true, value: ["udu", "niga"] });
   });
+  test("pasted hyphens and explicit superscripts preserve word boundaries and determinatives", () => {
+    expect(parseWordQuery("ᵈšul\u2011gi ki\u2010mašᵏⁱ")).toEqual(parseWordQuery("{d}szul-gi ki-masz{ki}"));
+    expect(normaliseReading("ki-maški")).toBe("ki-maszki");
+    expect(normaliseReading("šul–gi?")).toBe("szul–gi?");
+    expect(normaliseReading("šul-gi")).toBe("szul-gi");
+  });
   test("ids compare without case, spaces, dots or leading zeros", () => {
     expect(normaliseId("BM.130 101")).toBe(normaliseId("bm 130101"));
     expect(normaliseId("CBS 08242")).toBe(normaliseId("cbs 8242"));

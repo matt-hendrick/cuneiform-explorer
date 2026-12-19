@@ -12,7 +12,8 @@ export interface Sequence {
   terms: Term[];
 }
 
-export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
+export type QueryError = { ok: false; error: string; unknownSign?: true };
+export type Parsed<T> = { ok: true; value: T } | QueryError;
 
 const LETTERS: Record<string, string> = {
   š: "sz", Š: "SZ", ṣ: "s,", Ṣ: "S,", ṭ: "t,", Ṭ: "T,", ḫ: "h", Ḫ: "H", ĝ: "g", Ĝ: "G", ŋ: "g", Ŋ: "G", ₓ: "x",
@@ -64,7 +65,7 @@ export function parseSignQuery(text: string, keys: SignKeys): Parsed<Sequence[]>
         continue;
       }
       const name = keys.resolve(tok);
-      if (name === null) return { ok: false, error: `No sign is named ${normaliseSign(tok)} in this release.` };
+      if (name === null) return { ok: false, unknownSign: true, error: `No sign is named ${normaliseSign(tok)} in this release.` };
       terms.push({ kind: "sign", name });
     }
     if (!runs(terms).some((r) => r.names.length >= 2)) {
@@ -94,7 +95,8 @@ export function runs(terms: readonly Term[]): Run[] {
 }
 
 /** A word reading typed by a visitor, in the words table's spelling (lower case, š -> sz, ₂ -> 2). */
-export const normaliseReading = (raw: string): string => foldLetters(raw.trim()).toLowerCase();
+export const normaliseReading = (raw: string): string =>
+  foldLetters(raw.trim()).toLowerCase().replace(/[\u2010\u2011]/g, "-").replace(/ᵏⁱ/g, "{ki}");
 
 /** Parses a words query: readings separated by spaces, matched as consecutive words of a line. */
 export function parseWordQuery(text: string): Parsed<string[]> {
