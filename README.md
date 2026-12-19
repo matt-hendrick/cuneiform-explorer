@@ -119,8 +119,7 @@ ZSTD-compressed); it is pure JavaScript with no native or WebAssembly step.
 - `/search/`: the search page. **Compare two occurrences** offers each matched line of a photo reading as A, then
   as B. The URL holds the choice (`compare=choose`, then A's occurrence key with its release and source digest), so
   later result pages, Back, reload and shared links keep it. B opens `/compare/` with both exact passages.
-- `/guide/`: reading and checking a reading; `/guide/methods/`, `/guide/limitations/`, `/guide/citing/`,
-  `/guide/reporting-errors/`; `/release/notes/`. Prose is fixed; the period summary, test figures, coverage table,
+- `/guide/`: reading and checking a reading; `/guide/methods/`, `/guide/limitations/`, `/guide/citing/`; `/release/notes/`. Prose is fixed; the period summary, test figures, coverage table,
   sign-only and word-search period lists, release notes and example citations come from `release.json`
   (`src/lib/guide.ts`); validation evidence about a period appears only when the release has that period.
 - `/passage/` resolves release-specific links to single lines and inclusive line ranges.

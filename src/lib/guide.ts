@@ -38,7 +38,6 @@ export const GUIDE_PAGES = [
   { href: "/guide/methods/", label: "Methods" },
   { href: "/guide/limitations/", label: "Limitations" },
   { href: "/guide/citing/", label: "Citing" },
-  { href: "/guide/reporting-errors/", label: "Reporting errors" },
   { href: "/release/notes/", label: "Release notes" },
 ] as const;
 
