@@ -14,6 +14,7 @@ interface Props {
 }
 const { similar, ownEdition, tablet, identity } = Astro.props;
 const topCount = similar[0]?.topCount ?? 0;
+const tiesPath = similar[0]?.tiesPath;
 ---
 
 {
@@ -26,6 +27,7 @@ const topCount = similar[0]?.topCount ?? 0;
         <p class="mt-2 text-sm">
           <strong>{topCount > similar.length ? `Showing ${similar.length} of ${count(topCount)} texts tied for first.` : `${count(topCount)} texts tie for first.`}</strong>{" "}
           Tied texts appear in index order.
+          {tiesPath && <a href={tiesPath}>Find all {count(topCount)} tied texts</a>}
         </p>
       )}
       <ol class="mt-1 list-decimal divide-y divide-rule pl-5 text-sm">

@@ -2,6 +2,8 @@
 // each shared gram weighted by its idf over the edited texts, log(N / df). A score cannot say whether the draft has
 // an edition at all, so the site shows candidates, never a match.
 import { lineReference } from "../passage-link";
+import { parseSignQuery, type SignKeys } from "../search/query";
+import { signName } from "../translit";
 import { gramsOf, type Shard } from "./shards";
 import type { EditedLineRow, LineRow } from "./types";
 import { ReleaseError } from "./validate";
@@ -20,6 +22,8 @@ export interface Candidate {
   shared: number;
   // Size of the highest-scoring group for this query, including texts beyond the display limit.
   topCount: number;
+  // Only on the first result, when Search can return exactly the full set of leaders.
+  tiesPath?: string;
   // One example of the rarest shared triple, first in reading order on ties.
   draft: Reading;
   start: number;
@@ -50,8 +54,32 @@ export class GramPool {
     this.n = edited.size;
   }
 
+  // Search can require several triples anywhere in the same text. Check their posting intersection
+  // against every leader, including those we omit. Equal scores can come from different triples.
+  private tiesPath(grams: string[], leaders: { tid: number }[], keys: SignKeys) {
+    const shared = grams.filter((gram) => this.texts.get(gram)!.includes(leaders[0]!.tid));
+    const q = shared.map((g) => g.split(" ").map(signName).join(" ")).join(", ");
+    const path = `/search/?${new URLSearchParams({ mode: "signs", texts: "editions", scope: "text", q })}`;
+    // Leave room for the origin in a short shareable URL. A comma inside a number can split a query.
+    if (path.length > 1800) return;
+    const parsed = parseSignQuery(q, keys);
+    if (!parsed.ok || parsed.value.length !== shared.length) return;
+    for (const [i, { terms }] of parsed.value.entries()) {
+      const names = shared[i]!.split(" ");
+      if (terms.length !== 3 || terms.some((t, j) => t.kind !== "sign" || t.name !== names[j])) return;
+    }
+
+    // Start with the rarest triple. Only inspect posting lists already used to rank this tablet.
+    let matches = new Set(this.texts.get(shared[0]!));
+    for (const gram of shared.slice(1)) {
+      matches = new Set(this.texts.get(gram)!.filter((tid) => matches.has(tid)));
+      if (matches.size < leaders.length) return;
+    }
+    return matches.size === leaders.length && leaders.every(({ tid }) => matches.has(tid)) ? path : undefined;
+  }
+
   /** Rank by distinct triples, counting each once per text even on repeated lines. */
-  rank(lines: Reading[], k: number): Candidate[] {
+  rank(lines: Reading[], k: number, keys?: SignKeys): Candidate[] {
     const query = new Map<string, { draft: Reading; start: number }>();
     for (const draft of lines) {
       for (const [start, gram] of gramsOf(draft.signs, 3)) {
@@ -77,14 +105,16 @@ export class GramPool {
       .sort((a, b) => b.score - a.score || a.tid - b.tid);
     let topCount = 0;
     while (topCount < ranked.length && ranked[topCount]!.score === ranked[0]!.score) topCount++;
+    const tiesPath = keys && topCount > k ? this.tiesPath(byRarity, ranked.slice(0, topCount), keys) : undefined;
     return ranked.slice(0, k)
-      .map((c) => {
+      .map((c, i) => {
         const gram = byRarity.find((g) => this.texts.get(g)!.includes(c.tid))!;
         const shard = this.shards.find((s) => s.head.grams[gram])!;
         const { line } = shard.postings(gram).find((p) => p.tid === c.tid)!;
         const indexed = this.lines.get(c.tid)?.[line];
         if (!indexed) throw new ReleaseError(`Missing indexed line at ${c.tid}:${line}`);
-        return { ...c, topCount, ...query.get(gram)!, indexed, frequency: this.texts.get(gram)!.length };
+        return { ...c, topCount, ...query.get(gram)!, indexed, frequency: this.texts.get(gram)!.length,
+          ...(i === 0 && tiesPath ? { tiesPath } : {}) };
       });
   }
 }

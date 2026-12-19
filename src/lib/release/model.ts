@@ -1,4 +1,6 @@
 import { isEnvelope } from "../envelope";
+import { signNames } from "../search/build";
+import { SignKeys } from "../search/query";
 // The site's view of a checked release: tablets with their lines, words and facts in reading order, the browse
 // groups, and each draft's ranked similar edited texts. Built once per build from readRelease().
 import { readRelease, type Release } from "./read";
@@ -121,6 +123,7 @@ export function buildSite(release: Release): Site {
   for (const f of t["facts.parquet"]) factsByTid.set(f.tid, [...(factsByTid.get(f.tid) ?? []), f]);
   const editedByTid = new Map(t["edited.parquet"].map((e) => [e.tid, e]));
   const editionByTid = new Map(t["editions.parquet"].map((e) => [e.tid, e]));
+  const keys = new SignKeys(signNames(release));
   const pool = new GramPool(release.shards[3]!.values(), new Set(editedByTid.keys()), t["edited_lines.parquet"]);
 
   const drafted = t["tablets.parquet"].filter((r) => r.status === "drafted");
@@ -128,7 +131,7 @@ export function buildSite(release: Release): Site {
   for (const row of drafted) {
     const lines = (linesByTid.get(row.tid) ?? []).sort((a, b) => a.line - b.line);
     const similar = pool
-      .rank(lines.filter((l) => l.included), SIMILAR_SHOWN)
+      .rank(lines.filter((l) => l.included), SIMILAR_SHOWN, keys)
       .map((c) => ({ ...c, edited: editedByTid.get(c.tid)! }));
     tablets.set(row.id, { row, period: release.info.periods[row.period]!, lines, facts: factsByTid.get(row.tid) ?? [], similar, edition: editionByTid.get(row.tid) ?? null });
   }

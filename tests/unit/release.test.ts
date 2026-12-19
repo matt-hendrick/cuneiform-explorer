@@ -8,6 +8,7 @@ import { checkInvariants } from "../../src/lib/release/invariants";
 import { exampleLocation, GramPool } from "../../src/lib/release/similar";
 import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { buildSite } from "../../src/lib/release/model";
+import { SignKeys } from "../../src/lib/search/query";
 import { schemaDifference } from "../../src/lib/release/validate";
 import { legacyMeasures, makeRelease, signOnlySecond, type Parts } from "../fixture";
 
@@ -70,6 +71,32 @@ describe("readRelease", () => {
     expect(a!.score.toFixed(1)).toBe(b!.score.toFixed(1));
     expect(a!.score).toBeGreaterThan(b!.score);
     expect(a!.topCount).toBe(1);
+  });
+
+  test("link omitted leaders only when one exact search can recover their identities", () => {
+    const line = (tid: number) => ({ tid, line: 0, surface: "obverse", column: "0", label: "", n_signs: 3 });
+    const ids = [1, 2, 3, 4];
+    const long = "A".repeat(1800);
+    const posts = (...texts: number[]) => texts.map((tid) => ({ tid, line: 0, pos: 0 }));
+    const pool = new GramPool([parseShard(encodeShard(3, "00", {
+      "A B C": posts(1, 2, 3), "D E F": posts(1, 2, 4), "G H I": posts(3, 4),
+      "01,10 G I": posts(1, 2), "2(U) G I": posts(1, 2), [`${long} G I`]: posts(1, 2),
+    }), "triples")], new Set(ids), ids.map(line));
+    const keys = new SignKeys([..."A B C D E F G H I 01,10 2(U)".split(" "), long]);
+    const rank = (grams: string[], limit = 1) => pool.rank(grams.map((g) => ({ ...line(5), signs: g.split(" ") })), limit, keys)[0]!;
+    const url = new URL(rank(["A B C", "D E F"]).tiesPath!, "https://example.org");
+    expect(url.pathname).toBe("/search/");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ mode: "signs", texts: "editions", scope: "text", q: "A B C, D E F" });
+    expect(rank(["A B C", "D E F"], 2).tiesPath).toBeUndefined();
+    expect(rank(["01,10 G I"]).tiesPath).toBeUndefined();
+    expect(rank(["2(U) G I"]).tiesPath).toBeDefined();
+    expect(rank([`${long} G I`]).tiesPath).toBeUndefined();
+    const alias = new SignKeys(["A", "B", "C"], [["A", "B"]]);
+    expect(pool.rank([{ ...line(5), signs: ["A", "B", "C"] }], 1, alias)[0]!.tiesPath).toBeUndefined();
+    // Equal score, but different triples. Neither posting list describes both leaders.
+    const split = rank(["2(U) G I", "G H I"]);
+    expect(split.topCount).toBe(4);
+    expect(split.tiesPath).toBeUndefined();
   });
 
   test("one locator per text uses the rarest triple, preserving line boundaries and first occurrences", () => {
