@@ -11,7 +11,7 @@ import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys, type QueryError } from "../lib/search/query";
-import { FACETS, HIT_PREVIEW, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
+import { FACETS, HIT_PREVIEW, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine, type Names } from "../lib/search/data";
 import { isEnvelope } from "../lib/envelope";
 
 const PAGE = 50;
@@ -125,9 +125,10 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   item.append(panel);
 }
 
-function resultLabel(designation: string | null, museum: string | null, refs?: string[]): string {
-  if (!refs) return designation ?? museum ?? "";
-  return [designation, `eBL cross-reference ${refs.join(", ")}`, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
+function resultLabel({ designation, museum, cdliId }: Names, ebl: boolean, refs?: string[]): string {
+  const cross = ebl && cdliId ? `CDLI cross-reference ${cdliId}` : null;
+  if (!refs) return [designation ?? museum, cross].filter(Boolean).join(" · ");
+  return [designation, `eBL cross-reference ${refs.join(", ")}`, cross, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
 }
 
 // Comparison controls load after the results, outside the page's first download.
@@ -159,7 +160,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
       const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
       const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
         h("a", { href, className: "mono" }, id),
-        h("span", {}, resultLabel(n.designation, n.museum, r.eblRefs)),
+        h("span", {}, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
         h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
         ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
       const hits = h("ul", { className: "mt-1 space-y-0.5" });

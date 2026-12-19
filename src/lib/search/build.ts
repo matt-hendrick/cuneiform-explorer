@@ -43,6 +43,7 @@ function facetIndex(values: (string | null)[]): { dict: string[]; idx: number[] 
 
 interface CatalogRow extends Names {
   eblIds?: string[];
+  cdliRef?: string;
   tid: number;
   kind: Kind;
   edited: 0 | 1;
@@ -65,8 +66,12 @@ export function catalogRows(r: Release): CatalogRow[] {
     })),
     ...r.tables["edited.parquet"].map((e): CatalogRow => {
       const { source, id, url } = indexedEdition(e);
+      // An eBL fragment may carry a CDLI number even when the group has no CDLI edition.
+      const cdliRef = source === "ebl" && e.cdli_id === null
+        ? /^cdli:(P(?!000000)\d{6})$/.exec(e.edition)?.[1] : undefined;
       return {
         tid: e.tid, kind: KIND[source], id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id, eblIds: e.ebl_ids,
+        ...(cdliRef && { cdliRef }),
         url, edited: 1, period: e.period, provenience: e.provenience, genre: e.genre, collection: e.collection,
       };
     }),
@@ -95,13 +100,15 @@ export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
         aliases.set(hh, bucket);
       }
     }
-    for (const hh of refs.flatMap((ref) => trigrams(normaliseId(ref))).map(idShardOf)) {
+    const references = row.cdliRef ? [...refs, row.cdliRef] : refs;
+    for (const hh of references.flatMap((ref) => trigrams(normaliseId(ref))).map(idShardOf)) {
       if (!aliases.has(hh)) aliases.set(hh, []);
     }
     for (const [hh, names] of aliases) {
       const shard = out.get(hh) ?? [];
       const local = names.join("\n");
-      shard.push(refs.length ? [row.tid, local, refs] : [row.tid, local]);
+      if (row.cdliRef) shard.push([row.tid, local, refs, row.cdliRef]);
+      else shard.push(refs.length ? [row.tid, local, refs] : [row.tid, local]);
       out.set(hh, shard);
     }
   }
@@ -112,7 +119,7 @@ export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
   const out = new Map<number, NamesChunk>();
   for (const x of rows) {
     const c = out.get(nameChunkOf(x.tid)) ?? {};
-    c[String(x.tid)] = [x.id, x.designation, x.museum, x.cdliId, x.url];
+    c[String(x.tid)] = [x.id, x.designation, x.museum, x.cdliId ?? x.cdliRef ?? null, x.url];
     if (x.photo) c[String(x.tid)]![5] = x.photo;
     if (x.envelope) c[String(x.tid)]![6] = x.envelope;
     out.set(nameChunkOf(x.tid), c);

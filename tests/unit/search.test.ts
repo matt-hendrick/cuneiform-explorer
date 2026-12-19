@@ -297,14 +297,17 @@ describe("search", () => {
     expect(await lookup("XB-")).toMatchObject({ ok: false });
   });
 
-  test("exact eBL references retain each matching edition and its own attribution", async () => {
+  test("exact CDLI and eBL references retain each matching edition and its own attribution", async () => {
     const edited = structuredClone(release.tables["edited.parquet"]);
     for (const [tid, refs] of [[3, ["ISACM-A.30044", "ISACM-A.30044"]], [4, ["ISACM A030044"]]] as const) {
       const row = edited.find((e) => e.tid === tid)!;
       row.ebl_ids.push(...refs);
       row.ebl_urls.push(...refs.map((id) => `https://ebl.invalid/${id}`));
     }
-    const rows = catalogRows({ ...release, tables: { ...release.tables, "edited.parquet": edited } });
+    const fragment = edited.find((e) => e.tid === 4)!;
+    const groups = () => catalogRows({ ...release, tables: { ...release.tables, "edited.parquet": edited } });
+    Object.assign(fragment, { cdli_id: null, cdli_url: null, edition: "cdli:P654321" });
+    const rows = groups();
     const names = buildNameChunks(rows);
     const ids = buildIdShards(rows);
     const local: Source = {
@@ -320,7 +323,14 @@ describe("search", () => {
     ]);
     const results = await resultNames(out.ok ? out.results : [], local);
     expect(results.get(3)?.url).toBe("https://cdli.invalid/P200002");
-    expect(results.get(4)?.url).toBe("https://ebl.invalid/BM.1");
+    expect(results.get(4)).toMatchObject({ id: "BM.1", cdliId: "P654321", url: "https://ebl.invalid/BM.1" });
+    expect(await lookup("p 654321")).toMatchObject({ results: [{ tid: 4 }] });
+    expect(await lookup("P65432")).toMatchObject({ results: [] });
+    expect(await search(req({ mode: "ids", text: "P654321", texts: "drafts" }), keys, local)).toMatchObject({ results: [] });
+    for (const edition of ["ebl:BM.1", "cdli:P654321-extra", "cdli:654321", "cdli:P000000", "cdli:P123"]) {
+      fragment.edition = edition;
+      expect(groups().find((r) => r.tid === 4)?.cdliRef).toBeUndefined();
+    }
     expect(await lookup("isacm")).toMatchObject({ results: [] });
   });
 

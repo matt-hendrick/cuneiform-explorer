@@ -283,8 +283,8 @@ async function idMatches(id: string, cat: Catalog, source: Source) {
   const smallest = shards.reduce((a, b) => (cat.idShards[b]! < cat.idShards[a]! ? b : a));
   const found = new Map<number, string[]>();
   if (cat.idShards[smallest] === 0) return found;
-  for (const [tid, text, refs] of await source.ids(smallest)) {
-    if (text.includes(id)) found.set(tid, []);
+  for (const [tid, text, refs, cdliRef] of await source.ids(smallest)) {
+    if (text.includes(id) || (cdliRef && normaliseId(cdliRef) === id)) found.set(tid, []);
     else if (refs) {
       const exact = refs.filter((ref) => normaliseId(ref) === id);
       if (exact.length) found.set(tid, exact);
