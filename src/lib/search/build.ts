@@ -27,6 +27,15 @@ export function searchOptions(info: Release["info"]) {
   return { modes, wordScope };
 }
 
+/** Only photo readings can have a word index. Text records may use narrower period labels. */
+export function recordOnlyPeriods(cat: Catalog) {
+  const labels = new Set(cat.facets.period);
+  cat.period.forEach((index, row) => {
+    if (index >= 0 && cat.kind[row] === KIND.drafted) labels.delete(cat.facets.period[index]!);
+  });
+  return labels;
+}
+
 /** A period filter uses the display name. If several periods share it, one word index suffices. */
 export function signOnlyPeriods(info: Release["info"]) {
   const periods = Object.values(info.periods);

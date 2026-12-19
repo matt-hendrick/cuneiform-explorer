@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { readRelease, type Release } from "../../src/lib/release/read";
-import { buildCatalog, buildNameChunks, catalogRows, facetOptions, signOnlyPeriods } from "../../src/lib/search/build";
+import { buildCatalog, buildNameChunks, catalogRows, facetOptions, recordOnlyPeriods, signOnlyPeriods } from "../../src/lib/search/build";
 import { readCatalog, writeCatalog } from "../../src/lib/search/data";
 import { search, type Request, type Source } from "../../src/lib/search/engine";
 import { exportResults } from "../../src/lib/search/export";
@@ -49,11 +49,16 @@ test("a release period includes its distinct text labels without altering links 
   expect(records[0]![header!.indexOf("search_url")]).toContain("period=Early+Dynastic+III");
   expect(await filter("Fara")).toMatchObject({ results: [{ tid: 5 }] });
   expect(await filter(period, { texts: "drafts" })).toMatchObject({ results: rows.filter((r) => r.tid < 3).map(({ tid }) => ({ tid })) });
-  const words = await filter("Fara", { mode: "words", text: "mu" });
-  if (!words.ok) throw new Error(words.error);
-  expect(words.results).toEqual([]);
-  expect(words.notes.join(" ")).toContain(period);
-  expect(scopeConflict(req({ mode: "words", text: "mu", facets: { period } }), signOnlyPeriods(info))?.field).toBe("period");
+  const only = recordOnlyPeriods(cat);
+  expect([...only]).toEqual(["ED IIIa", "ED IIIb", "Fara"]);
+  const words = req({ mode: "words", text: "mu", facets: { period: "Fara" } });
+  const signs = signOnlyPeriods(info);
+  expect(scopeConflict(words, signs, only)?.message).toContain("Fara covers text records only");
+  expect(scopeConflict({ ...words, texts: "editions" }, signs, only)).toMatchObject({ field: "texts", value: "drafts", clearPeriod: true });
+  expect(scopeConflict({ ...words, facets: { period } }, signs, only)?.field).toBe("period");
+  expect(scopeConflict({ ...words, mode: "signs" }, signs, only)).toBeUndefined();
+  expect(scopeConflict({ ...words, text: "" }, signs, only)).toBeUndefined();
+  expect(scopeConflict({ ...words, facets: { period } }, new Set(), only)).toBeUndefined();
 });
 
 test("restricted, conflicting and canonical labels stay separate even when named in another scope", () => {

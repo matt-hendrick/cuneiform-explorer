@@ -4,7 +4,7 @@ import { getConcordance } from "../lib/release/concordance";
 import { passageIdentity } from "../lib/release/passage";
 import { getSite } from "../lib/release/model";
 import { searchFiles } from "../lib/search/files";
-import { facetOptions, searchOptions, signOnlyPeriods } from "../lib/search/build";
+import { facetOptions, recordOnlyPeriods, searchOptions, signOnlyPeriods } from "../lib/search/build";
 import { FACETS } from "../lib/search/data";
 import { count } from "../lib/format";
 import { CONFIDENCE_CLASSES } from "../lib/confidence";
@@ -14,6 +14,7 @@ const identity = passageIdentity(site.release.info);
 const files = await searchFiles();
 const { lookup, tabletsById } = await getConcordance();
 const cat = files.catalog;
+const recordOnly = recordOnlyPeriods(cat);
 const signOnly = signOnlyPeriods(site.release.info);
 const { modes, wordScope } = searchOptions(site.release.info);
 const hasConfidence = site.release.tables["lines.parquet"].some(line => line.sign_p?.length);
@@ -106,7 +107,10 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
                 <select name={name} class="field">
                   <option value="">Any</option>
                   {facetOptions(cat, name).map((o) => (
-                    <option value={o.v} data-sign-only={name === "period" && signOnly.has(o.v) ? "" : undefined}>{o.v} ({count(o.n)})</option>
+                    <option value={o.v}
+                      data-record-only={name === "period" && recordOnly.has(o.v) ? "" : undefined}
+                      data-sign-only={name === "period" && signOnly.has(o.v) && !recordOnly.has(o.v) ? "" : undefined}
+                    >{o.v} ({count(o.n)})</option>
                   ))}
                 </select>
               </label>

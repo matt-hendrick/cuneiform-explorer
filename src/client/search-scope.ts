@@ -48,17 +48,23 @@ function filterLabels(req: Request, signOnly: ReadonlySet<string>) {
   return filters;
 }
 
-export function scopeConflict(req: Request, signOnly: ReadonlySet<string>) {
+export function scopeConflict(req: Request, signOnly: ReadonlySet<string>, recordOnly: ReadonlySet<string> = new Set()) {
   const period = req.facets.period;
-  if (req.mode === "words" && req.text.trim() && req.texts !== "editions" && period && signOnly.has(period)) return {
-    message: period + " photo readings have signs only. Choose Signs, enter two or more sign names and set the minimum confidence to 0%.",
-    action: "Search words across all periods", field: "period", value: "",
-  };
+  if (req.mode === "words" && req.text.trim()) {
+    if (period && (recordOnly.has(period) || signOnly.has(period))) {
+      const message = recordOnly.has(period)
+        ? period + " covers text records only. To search these records, choose Signs, include text records and enter two or more sign names."
+        : period + " photo readings have signs only. Choose Signs, enter two or more sign names and set the minimum confidence to 0%.";
+      return req.texts === "editions"
+        ? { message, action: "Search words in photo readings across all periods", field: "texts", value: "drafts", clearPeriod: true }
+        : { message, action: "Search words across all periods", field: "period", value: "" };
+    }
+    if (req.texts === "editions") return {
+      message: "Source text records have no word index. Search their signs or look up words in photo readings.",
+      action: "Search words in photo readings", field: "texts", value: "drafts",
+    };
+  }
   if (req.texts !== "editions") return undefined;
-  if (req.mode === "words" && req.text.trim()) return {
-    message: "Source text records have no word index. Search their signs or look up words in photo readings.",
-    action: "Search words in photo readings", field: "texts", value: "drafts",
-  };
   if (req.edited === "unedited") return {
     message: "The selected source contains only text records. You cannot exclude text records here.",
     action: "Include text records", field: "edited", value: "any",
@@ -71,6 +77,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   const pending = document.querySelector<HTMLElement>("[data-pending]")!;
   const fix = document.querySelector<HTMLButtonElement>("[data-fix-scope]")!;
   const signOnly = signOnlyOf(form);
+  const recordOnly = new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-record-only]"), (o) => o.value));
   let submitted: string | undefined;
   const update = () => {
     const changed = submitted !== undefined && submitted !== state();
@@ -117,7 +124,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
         return false;
       }
       submitted = state();
-      const problem = scopeConflict(req, signOnly);
+      const problem = scopeConflict(req, signOnly, recordOnly);
       if (!problem) {
         applied.textContent = describe(req, signOnly);
         return true;
@@ -126,6 +133,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
       fix.textContent = problem.action;
       fix.hidden = false;
       fix.onclick = () => {
+        if (problem.clearPeriod) form.querySelector<HTMLSelectElement>("select[name=period]")!.value = "";
         form.querySelector<HTMLSelectElement>(`select[name=${problem.field}]`)!.value = problem.value;
         form.requestSubmit();
       };
