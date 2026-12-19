@@ -4,7 +4,7 @@ import { getConcordance } from "../lib/release/concordance";
 import { passageIdentity } from "../lib/release/passage";
 import { getSite } from "../lib/release/model";
 import { searchFiles } from "../lib/search/files";
-import { searchOptions, signOnlyPeriods } from "../lib/search/build";
+import { facetOptions, searchOptions, signOnlyPeriods } from "../lib/search/build";
 import { FACETS } from "../lib/search/data";
 import { count } from "../lib/format";
 import { CONFIDENCE_CLASSES } from "../lib/confidence";
@@ -17,13 +17,6 @@ const cat = files.catalog;
 const signOnly = signOnlyPeriods(site.release.info);
 const { modes, wordScope } = searchOptions(site.release.info);
 const hasConfidence = site.release.tables["lines.parquet"].some(line => line.sign_p?.length);
-const facetOptions = FACETS.map((f) => {
-  const counts = cat.facets[f].map(() => 0);
-  cat[f].forEach((i) => {
-    if (i >= 0) counts[i]! += 1;
-  });
-  return { name: f, options: cat.facets[f].map((v, i) => ({ v, n: counts[i]! })).sort((a, b) => b.n - a.n || a.v.localeCompare(b.v)) };
-});
 const FACT_KINDS = ["year", "month", "commodity"] as const;
 const factOptions = FACT_KINDS.map((k) => ({
   kind: k,
@@ -96,16 +89,20 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
               </select>
             </label>
             <p id="edition-help" class="text-xs text-muted">A linked CDLI or eBL record may contain only notes. All source records count as “With text record”. <a href="/release/#h-edited">Search coverage</a>.</p>
-            {facetOptions.map((f) => (
-              <label class="block">{facetLabel[f.name]}
-                <select name={f.name} class="field">
+            {FACETS.filter((name) => name !== "collection").map((name) => (
+              <label class="block">{facetLabel[name]}
+                <select name={name} class="field">
                   <option value="">Any</option>
-                  {f.options.map((o) => (
-                    <option value={o.v} data-sign-only={f.name === "period" && signOnly.has(o.v) ? "" : undefined}>{o.v} ({count(o.n)})</option>
+                  {facetOptions(cat, name).map((o) => (
+                    <option value={o.v} data-sign-only={name === "period" && signOnly.has(o.v) ? "" : undefined}>{o.v} ({count(o.n)})</option>
                   ))}
                 </select>
               </label>
             ))}
+            <label class="block">{facetLabel.collection}
+              <select name="collection" class="field" disabled><option value="">Loading collections…</option></select>
+            </label>
+            <button type="button" data-retry-collections class="text-link underline" hidden>Retry collections</button>
           </fieldset>
 
           {factOptions.length > 0 && (

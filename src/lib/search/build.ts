@@ -6,9 +6,15 @@ import { ReleaseError } from "../release/validate";
 import { normaliseId, normaliseReading } from "./query";
 import {
   FACETS, ID_SHARDS, KIND, addEditedPair, editedRange, type PairCheck, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
-  type Catalog, type DraftChunk, type EditedLinesChunk, type FactsIndex, type IdShard, type Kind, type Names,
+  type Catalog, type Facet, type DraftChunk, type EditedLinesChunk, type FactsIndex, type IdShard, type Kind, type Names,
   type NamesChunk, type WordShard,
 } from "./data";
+
+export function facetOptions(cat: Catalog, f: Facet) {
+  const counts = cat.facets[f].map(() => 0);
+  for (const i of cat[f]) if (i >= 0) counts[i]! += 1;
+  return cat.facets[f].map((v, i) => ({ v, n: counts[i]! })).sort((a, b) => b.n - a.n || a.v.localeCompare(b.v));
+}
 
 export function searchOptions(info: Release["info"]) {
   const hasWords = Object.values(info.periods).some((p) => p.words !== null);

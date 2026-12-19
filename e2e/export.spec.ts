@@ -144,6 +144,46 @@ test("export from page two includes repeated hits and keeps the submitted filter
   }
 });
 
+test("opening search filters loads a native collection menu without needing a full search", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 810 });
+  const requests: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/data/search/")) requests.push(new URL(r.url()).pathname); });
+  await page.goto("/search/");
+  expect(requests).toEqual([]);
+  await page.locator("[data-filters] summary").press("Enter");
+  const collection = page.getByRole("combobox", { name: "Collection" });
+  await expect(collection).toBeEnabled();
+  await expect(collection.locator("option")).toHaveText(["Any", "Penn Museum (2)"]);
+  await collection.press("End");
+  await expect(collection).toHaveValue("Penn Museum");
+  expect(requests).toEqual(["/data/search/collections.json"]);
+  await page.locator("button[type=submit]").click();
+  await expect(page.locator("[data-results]>li")).toHaveCount(2);
+  await expect(page).toHaveURL(/collection=Penn\+Museum/);
+  await page.goBack();
+  await expect(collection).toHaveValue("");
+  await page.goForward();
+  await expect(collection).toHaveValue("Penn Museum");
+});
+
+test("a collection bookmark pauses on a missing list and retries without widening scope", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 810 });
+  let attempts = 0;
+  await page.route("**/data/search/collections.json", route => ++attempts === 1
+    ? route.fulfill({ status: 503, headers: { "Cache-Control": "no-store" } })
+    : route.continue());
+  await page.goto("/search/?q=MU+USZ&collection=Penn+Museum");
+  await expect(page.locator("[data-status]")).toContainText("Search paused");
+  await expect(page.locator("button[type=submit]")).toBeDisabled();
+  await expect(page.locator("[data-results]>li")).toHaveCount(0);
+  await expect(page.locator("[data-export]")).toBeHidden();
+  await page.getByRole("button", { name: "Retry linked search" }).click();
+  await expect(page.locator("[data-results]>li")).toHaveCount(2);
+  await expect(page.locator("select[name=collection]")).toHaveValue("Penn Museum");
+  await expect(page.locator("[data-applied]")).toContainText("Penn Museum");
+  expect(attempts).toBe(2);
+});
+
 test("a stale link waits for explicit recovery and preserves the surviving scope through history", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (r) => { if (r.url().endsWith("/data/search/catalog.json")) requests.push(r.url()); });

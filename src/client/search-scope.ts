@@ -150,3 +150,62 @@ function isEmpty(req: Request): boolean {
   return req.text.trim() === "" && !Object.keys(req.facets).length && !Object.keys(req.facts).length &&
     req.texts === "all" && req.edited === "any";
 }
+
+// The collection menu can have hundreds of entries. Keep the native select,
+// loading its labels and counts only when the filters or the URL need them.
+export function collectionMenu(form: HTMLFormElement, status: HTMLElement, restore: () => void,
+  load: () => Promise<{ v: string; n: number }[]>) {
+  const filters = form.querySelector<HTMLDetailsElement>("[data-filters]")!;
+  const collection = form.querySelector<HTMLSelectElement>("select[name=collection]")!;
+  const retry = form.querySelector<HTMLButtonElement>("[data-retry-collections]")!;
+  let loadingCollections = false;
+  let linkedCollection = false;
+  // A saved selection must be checked before running the query. A later
+  // history navigation can supersede that request while the list loads.
+  async function loadCollections() {
+    if (!collection.disabled || loadingCollections) return;
+    loadingCollections = true;
+    const retrying = !retry.hidden;
+    retry.hidden = true;
+    const option = collection.options[0]!;
+    option.text = "Loading collections…";
+    try {
+      const rows = await load();
+      collection.append(...rows.map(({ v, n }) => new Option(`${v} (${n.toLocaleString("en-US")})`, v)));
+      option.text = "Any";
+      collection.disabled = false;
+    } catch {
+      option.text = "Collections unavailable";
+      retry.textContent = linkedCollection ? "Retry linked search" : "Retry collections";
+      retry.hidden = false;
+      if (linkedCollection) {
+        form.inert = false;
+        filters.open = true;
+        status.textContent = "Search paused. Retry the linked collection or clear the form.";
+      }
+      return;
+    } finally {
+      loadingCollections = false;
+    }
+    if (linkedCollection) restore();
+    else if (retrying) collection.focus();
+  }
+  filters.open = window.matchMedia("(min-width: 64rem)").matches;
+  filters.addEventListener("toggle", () => {
+    if (filters.open && retry.hidden) void loadCollections();
+  });
+  retry.onclick = () => {
+    if (linkedCollection) restore();
+    else void loadCollections();
+  };
+  return (params?: URLSearchParams) => {
+    linkedCollection = collection.disabled && !!params?.get("collection");
+    form.inert = linkedCollection;
+    retry.textContent = "Retry collections";
+    if (linkedCollection) {
+      status.textContent = "Checking the linked collection…";
+      void loadCollections();
+    }
+    return linkedCollection;
+  };
+}

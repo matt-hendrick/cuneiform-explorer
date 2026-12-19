@@ -1,7 +1,7 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { assetPath } from "./asset-path";
-import { fillForm, searchScope, syncFilters } from "./search-scope";
+import { collectionMenu, fillForm, searchScope, syncFilters } from "./search-scope";
 import { bindJump, onHistory, rememberResult, restoreResult } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
@@ -305,8 +305,6 @@ export function initSearch(): void {
       if (!signal.aborted) loading.textContent = `Only the first ${FIRST} results on this page loaded: ${(e as Error).message}`;
     }
   };
-  const filters = form.querySelector<HTMLDetailsElement>("[data-filters]")!;
-  filters.open = window.matchMedia("(min-width: 64rem)").matches;
   const updateFilters = () => syncFilters(form, readForm(form));
   form.addEventListener("input", updateFilters);
   form.addEventListener("change", updateFilters);
@@ -371,9 +369,12 @@ export function initSearch(): void {
     clearWarning();
     void go(true);
   };
+  const waitingForCollection = collectionMenu(form, status, restore,
+    () => getJson("/data/search/collections.json", AbortSignal.timeout(15000)));
   let restoring = false;
   form.addEventListener("reset", () => {
     if (restoring) return;
+    waitingForCollection();
     clearWarning();
     active?.abort();
     setTimeout(() => {
@@ -394,11 +395,17 @@ export function initSearch(): void {
       console.warn("Sign suggestions unavailable", error);
     });
   });
-  const restore = () => {
+  function restore() {
     restoring = true;
     form.reset();
     restoring = false;
     const params = new URLSearchParams(location.search);
+    if (waitingForCollection(params)) {
+      clearResults();
+      submit.disabled = true;
+      warning.hidden = true;
+      return;
+    }
     const problems = fillForm(form, params);
     syncMode();
     syncFloor();
@@ -413,7 +420,7 @@ export function initSearch(): void {
     }
     clearWarning();
     void go(false, Math.max(0, Number(params.get("page") ?? 1) - 1));
-  };
+  }
   scope.restore.onclick = restore;
   onHistory(restore);
   restore();

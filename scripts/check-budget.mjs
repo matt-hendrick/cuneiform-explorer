@@ -39,11 +39,14 @@ function main(root) {
     ["release", "release", pageWeight(root, "release"), BUDGETS.other],
   ];
   const search = (f) => gz(join(root, "data/search", f));
-  const searchData = (search("catalog.json") + search("signs.json")) / 1000;
+  // Desktop search opens filters immediately. Include the collection menu
+  // even though mobile users only request it when they open the filters.
+  const base = search("catalog.json") + search("signs.json") + search("collections.json");
+  const searchData = base / 1000;
   rows.push(["search data, first query", "data/search", searchData, BUDGETS.searchData]);
   // A number query: the catalog and one number shard (the smallest its trigrams fall in; the largest is the bound).
   const idMax = Math.max(...readdirSync(join(root, "data/search/ids")).map((f) => search(`ids/${f}`)));
-  rows.push(["number query, largest shard", "data/search/ids", (search("catalog.json") + idMax) / 1000, BUDGETS.searchData]);
+  rows.push(["number query, largest shard", "data/search/ids", (base + idMax) / 1000, BUDGETS.searchData]);
   let failed = false;
   for (const [name, page, kb, budget] of rows) {
     const over = kb > budget;
