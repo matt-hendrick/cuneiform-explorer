@@ -10,7 +10,7 @@ import { getSite, type Tablet } from "./model";
 
 // Each tablet is stored once. A sign points to one list of tablet keys, even
 // when it occurs many times on one line. The page pins the directory digest.
-export function concordanceFiles(tablets: Iterable<Tablet>) {
+export function concordanceFiles(tablets: Iterable<Tablet>, overlayCredit?: string) {
   const files = new Map<string, string>();
   function put(value: unknown) {
     const body = JSON.stringify(value);
@@ -25,7 +25,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
   const ids: [string, number][] = [];
   const chunks: Record<number, Record<number, string>> = {};
   for (const tablet of tablets) {
-    const record = witness(tablet);
+    const record = witness(tablet, overlayCredit);
     const key = put(record);
     if (tablet.edition) {
       const { atf, lines } = tablet.edition;
@@ -71,5 +71,5 @@ export function concordanceFiles(tablets: Iterable<Tablet>) {
 
 let built: Promise<ReturnType<typeof concordanceFiles>> | undefined;
 export function getConcordance() {
-  return built ??= getSite().then((site) => concordanceFiles(site.tablets.values()));
+  return built ??= getSite().then((site) => concordanceFiles(site.tablets.values(), site.release.info.overlay_credit));
 }

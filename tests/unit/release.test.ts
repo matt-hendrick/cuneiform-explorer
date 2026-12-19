@@ -72,7 +72,7 @@ describe("readRelease", () => {
     const sample = (id: string) => fresh((p) => {
       p.tables["tablets.parquet"][0]!.envelope_photo = {
         url: `https://cdli.earth/dl/photo/${id}_e.jpg`, page_url: "https://cdli.earth/artifacts/100001",
-        source: "CDLI", credit: "Separate image", sha256: "a".repeat(64), bytes: 122, width: 22, height: 11,
+        source: "CDLI", display: "link", display_basis: "Unknown licence", credit: "Separate image", sha256: "a".repeat(64), bytes: 122, width: 22, height: 11,
       };
     });
     const release = await readRelease(await sample("P100001"));
@@ -83,11 +83,11 @@ describe("readRelease", () => {
     await expect(readRelease(await sample("P100002"))).rejects.toThrow(/invalid envelope evidence/);
   });
 
-  test.each([3, 4, 5, 6, 7, 8])("reads earlier format %i", async (version) => {
+  test.each([3, 4, 5, 6, 7, 8, 10])("reads earlier format %i", async (version) => {
     const site = buildSite(await readRelease(await fresh((p) => {
       p.schema = JSON.parse(readFileSync(join(import.meta.dirname, `../../contracts/release-${version}.schema.json`), "utf8")) as Parts["schema"];
       p.info.format = p.schema.format as typeof p.info.format;
-      legacyMeasures(p);
+      if (version < 9) legacyMeasures(p);
       if (version < 5) delete p.info.periods.ur3!.sign_only_reason;
       for (const row of p.tables["tablets.parquet"]) {
         if (version < 7) delete row.surface_coverage;
@@ -141,6 +141,8 @@ describe("readRelease", () => {
     ["a row count that disagrees", (p) => (p.info.files["words.parquet"] = { bytes: 0, sha256: "", rows: 1 }), /words\.parquet: \d+ bytes/],
     ["coverage that disagrees with the tablets", (p) => (p.info.periods.ur3!.coverage.considered = 4), /coverage ur3: 3 tablets/],
     ["a word outside its line", (p) => (p.tables["words.parquet"][0]!.signs = [9]), /spans signs outside its line/],
+    ["missing display decision", (p) => { p.tables["tablets.parquet"][0]!.photo_display = null; }, /lacks a photo display decision/],
+    ["missing inline attribution", (p) => { p.tables["tablets.parquet"][0]!.photo_credit = null; }, /lacks inline photo attribution/],
     ["an edition whose ? marks disagree with its lines", (p) => (p.tables["editions.parquet"][0]!.doubtful = 5), /editions: P100001 marks 5 signs, its lines 2/],
     ["a drafted tablet with words but no edition", (p) => p.tables["editions.parquet"].pop(), /editions: P100002 has none/],
     ["gram counts that disagree", (p) => (p.info.signgrams.grams["3"] = 1), /signgrams\/3: \d+ grams/],

@@ -1,5 +1,5 @@
-// The release contract, format "cuneiform-explorer-release-10": one type per file, field for field as the release's
-// schema.json states it (contracts/release-10.schema.json is the copy these types were written from; read.ts
+// The release contract, format "cuneiform-explorer-release-11": one type per file, field for field as the release's
+// schema.json states it (contracts/release-11.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
 
 export const LEGACY_FORMAT = "cuneiform-explorer-release-3";
@@ -9,10 +9,15 @@ export const PHOTO_FORMAT = "cuneiform-explorer-release-6";
 export const COVERAGE_FORMAT = "cuneiform-explorer-release-7";
 export const ENVELOPE_FORMAT = "cuneiform-explorer-release-8";
 export const MEASURE_FORMAT = "cuneiform-explorer-release-9";
-export const RELEASE_FORMAT = "cuneiform-explorer-release-10";
+export const SET_FORMAT = "cuneiform-explorer-release-10";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-11";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
 
 export interface EnvelopePhoto {
+  display?: "inline" | "link";
+  display_basis?: string | null;
+  licence?: string | null;
+  licence_url?: string | null;
   url: string;
   page_url: string;
   source: "CDLI";
@@ -273,7 +278,8 @@ export interface FileEntry {
 }
 
 export interface ReleaseInfo {
-  format: typeof RELEASE_FORMAT | typeof MEASURE_FORMAT | typeof ENVELOPE_FORMAT | typeof COVERAGE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
+  overlay_credit?: string;
+  format: typeof RELEASE_FORMAT | typeof SET_FORMAT | typeof MEASURE_FORMAT | typeof ENVELOPE_FORMAT | typeof COVERAGE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
   release: string;
   built: string;
   periods: Record<string, PeriodInfo>;
@@ -320,6 +326,10 @@ export interface TabletRow {
   object_type: string | null;
   dates_referenced: string | null;
   envelope_photo?: EnvelopePhoto | null;
+  photo_display?: "inline" | "link" | null;
+  photo_display_basis?: string | null;
+  photo_licence?: string | null;
+  photo_licence_url?: string | null;
   photo_url: string | null;
   photo_page_url: string | null;
   photo_source: string | null;

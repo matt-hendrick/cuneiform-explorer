@@ -51,7 +51,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li><strong>Text.</strong> The reading, in signs, in words, or both. Signs are written as sign names in capitals (UŠ, |SAL.TUG2|). Words are the word model’s guess at readings and word boundaries, shown in conventional Unicode transliteration.</li>
     <li><strong>Chance right.</strong> In periods with calibrated readings, each sign is coloured by the chance that it is right (see <a href="#confidence">Confidence</a>). The legend gives this tablet’s count of signs in each class.</li>
-    <li><strong>Photo.</strong> Loaded from CDLI or eBL when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it; otherwise <strong>Photo file</strong> opens the image file at the source. The switches for sign positions, line traces and face boxes appear once these are drawn on the photo.</li>
+    <li><strong>Photo.</strong> Open the source link when a photo is available only at its source. Photos approved for display here load when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it; otherwise <strong>Photo file</strong> opens the image file at the source. The switches for sign positions, line traces and face boxes appear once these are drawn on the photo.</li>
     {photos.coverageExample && <li><strong>Photo coverage.</strong> In a folded list above the photo, the surfaces the reader considered and what it returned from each (see <a href="#photo-coverage">Photo coverage</a>).</li>}
     <li><strong>Draft edition (ATF).</strong> A C-ATF file of the reading, with <code>?</code> after each doubtful sign and a header that records which model read it, how, and from which photo. Open it in your own ATF tools. <strong>Edit a private copy</strong> lets you correct it in the browser and download the result with a change record.</li>
     <li><strong>Similar edited texts.</strong> Edited texts that share sign sequences with the reading, ranked by the sign triples they share, rarer triples counting more. This is a list of candidates to look at, not an identification.</li>
@@ -170,8 +170,8 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   </p>
   <p>
     For other photos the site checks the image against the one the model read by SHA-256 where the source allows, or
-    otherwise by pixel size. If they differ, the page shows <strong>Photo changed at the source</strong> and draws no
-    overlay. The reading may then refer to a different image than the one you see. A size match alone cannot prove the
+    otherwise by pixel size. If they differ, the page shows <strong>Photo changed at the source</strong> and hides
+    the changed image. A size match alone cannot prove the
     image is identical.
   </p>
   <p>
@@ -219,7 +219,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="checking">Checking a reading, step by step</h2>
   <ol>
-    <li><strong>Confirm the object and photo.</strong> Check the tablet number, museum number and photo source. Load the photo and make sure no <strong>Photo changed at the source</strong> notice appears.</li>
+    <li><strong>Confirm the object and photo.</strong> Check the tablet number, museum number and photo source. Open the source page, or load the photo here and make sure no <strong>Photo changed at the source</strong> notice appears.</li>
     <li><strong>Check the surfaces.</strong> Compare the surfaces read with the views on the photo. On some photos the reverse is shown on top and the names swap; on non-flat objects a blank side may have been read instead of the inscribed one.{photos.coverageExample && <> Where the page has <a href="#photo-coverage">Photo coverage</a>, compare it with the views on the photo.</>}</li>
     <li><strong>Count the lines.</strong> Compare the number of lines on each surface with the photo. Look for <code>$</code> lines in the draft edition marking rows seen with nothing read.</li>
     <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. Select a word to light its signs on the photo and frame the line. In sign-only periods, check every sign.</li>

@@ -2,7 +2,7 @@
 // numbers rest on these, so any break stops the build.
 import type { Release } from "./read";
 import {
-  isMeasure, isStated, MEASURE_FORMAT, RELEASE_FORMAT, scoredOf, type LineRow, type Measure, type Measure9,
+  isMeasure, isStated, MEASURE_FORMAT, SET_FORMAT, RELEASE_FORMAT, scoredOf, type LineRow, type Measure, type Measure9,
 } from "./types";
 import { ReleaseError } from "./validate";
 import { EDGE_CANDIDATE } from "../photo-coverage";
@@ -34,8 +34,9 @@ function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tabl
   }
 }
 
-/** Whether the release's measures state their status, reader and sources (formats 9 and 10). */
-const statedFormat = (r: Release) => r.info.format === RELEASE_FORMAT || r.info.format === MEASURE_FORMAT;
+/** Format 10 adds counts for the full set to the stated measures introduced in format 9. */
+const setFormat = (r: Release) => r.info.format === RELEASE_FORMAT || r.info.format === SET_FORMAT;
+const statedFormat = (r: Release) => setFormat(r) || r.info.format === MEASURE_FORMAT;
 
 /** Figures a format 9 or 10 measure gives or names in `missing`; those of them, but the last three, also name a
  * source. A format 9 measure always gives numerals.predicted when it gives numerals. */
@@ -118,7 +119,7 @@ function checkMeasures(r: Release, p: Problems): void {
   for (const [key, period] of Object.entries(r.info.periods)) {
     for (const [k, m] of Object.entries(period.measured)) {
       const name = `period ${key} measured.${k}`;
-      p.add(isStated(m) === statedFormat(r) && isMeasure(m) === (r.info.format === RELEASE_FORMAT),
+      p.add(isStated(m) === statedFormat(r) && isMeasure(m) === setFormat(r),
         () => `${name}: not a measure of ${r.info.format}`);
       if (isStated(m)) {
         p.add(m.role !== "test" || m.status === "final_test", () => `${name}: a test measure must be a final_test figure`);
@@ -133,9 +134,16 @@ function checkMeasures(r: Release, p: Problems): void {
   }
 }
 
-function checkEnvelope(t: Release["tables"]["tablets.parquet"][number], p: Problems): void {
+function checkPhotos(t: Release["tables"]["tablets.parquet"][number], r: Release, p: Problems): void {
+  if (r.info.format === RELEASE_FORMAT) {
+    checkDisplay(t.id, t.photo_url, t.photo_display, t.photo_display_basis, t.photo_credit, t.photo_licence, t.photo_licence_url, p);
+  }
   const envelope = t.envelope_photo;
   if (envelope) {
+    if (r.info.format === RELEASE_FORMAT) {
+      checkDisplay(t.id + " envelope", envelope.url, envelope.display, envelope.display_basis,
+        envelope.credit, envelope.licence, envelope.licence_url, p);
+    }
     const pid = t.id.match(/^P(\d{6})$/)?.[1];
     p.add(!!pid && envelope.url === `https://cdli.earth/dl/photo/${t.id}_e.jpg`
       && envelope.page_url === `https://cdli.earth/artifacts/${Number(pid)}` && envelope.url !== t.photo_url
@@ -144,7 +152,23 @@ function checkEnvelope(t: Release["tables"]["tablets.parquet"][number], p: Probl
   }
 }
 
+function checkDisplay(
+  id: string, image: string | null, display: string | null | undefined, basis: string | null | undefined,
+  credit: string | null, licence: string | null | undefined, url: string | null | undefined, p: Problems,
+): void {
+  p.add(image ? !!display && !!basis?.trim() : display == null && basis == null,
+    () => `tablets: ${id} lacks a photo display decision`);
+  p.add(licence == null ? url == null : !!licence.trim() && !!url?.startsWith("https://"),
+    () => `tablets: ${id} has invalid photo licence information`);
+  if (display === "inline") {
+    p.add(!!(credit?.trim() && licence), () => `tablets: ${id} lacks inline photo attribution`);
+  }
+}
+
 function checkTablets(r: Release, p: Problems): void {
+  if (r.info.format === RELEASE_FORMAT) {
+    p.add(!!r.info.overlay_credit?.trim(), () => "release.json: missing overlay credit");
+  }
   const tablets = r.tables["tablets.parquet"];
   const ids = new Set<string>();
   for (const t of tablets) {
@@ -161,7 +185,7 @@ function checkTablets(r: Release, p: Problems): void {
       p.add(!!t.positions_withheld.trim(), () => `tablets: ${t.id} has a blank positions_withheld reason`);
       p.add(t.faces === null, () => `tablets: ${t.id} has face regions despite withheld positions`);
     }
-    checkEnvelope(t, p);
+    checkPhotos(t, r, p);
     const photo = [t.photo_url, t.photo_read_width, t.photo_read_height];
     p.add(withheld || photo.every((v) => v !== null), () => `tablets: drafted ${t.id} lacks its photo URL or read size`);
   }

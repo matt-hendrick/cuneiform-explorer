@@ -17,7 +17,7 @@ const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
     tid: "int", id: "string", period: "string", status: "string", withheld: "string", release: "string", model: "string",
     designation: "string", museum_no: "string", catalogue_period: "string", provenience: "string",
     genre: "string", collection: "string", object_type: "string", dates_referenced: "string", photo_url: "string",
-    photo_page_url: "string", photo_source: "string", photo_credit: "string", photo_cors: "bool", photo_sha256: "string",
+    photo_page_url: "string", photo_source: "string", photo_credit: "string", photo_display: "string", photo_display_basis: "string", photo_licence: "string", photo_licence_url: "string", photo_cors: "bool", photo_sha256: "string",
     photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces", positions_withheld: "string", surface_coverage: "coverage", envelope_photo: "envelope",
     edited: "bool", edition: "string", cdli_url: "string", ebl_url: "string", n_lines: "int", n_lines_included: "int", n_signs: "int",
     mean_sign_p: "double", words_withheld: "string",
@@ -55,8 +55,8 @@ function schemaOf(name: string, col: Col): object[] {
   ];
   if (col === "envelope") {
     return [
-      { name, repetition_type: "OPTIONAL", num_children: 8 },
-      ...["url", "page_url", "source", "credit", "sha256"].flatMap((key) => schemaOf(key, "string")),
+      { name, repetition_type: "OPTIONAL", num_children: 12 },
+      ...["url", "page_url", "source", "credit", "sha256", "display", "display_basis", "licence", "licence_url"].flatMap((key) => schemaOf(key, "string")),
       ...["bytes", "width", "height"].flatMap((key) => schemaOf(key, "int")),
     ];
   }
@@ -82,7 +82,7 @@ function schemaOf(name: string, col: Col): object[] {
 }
 
 function parquet(file: keyof Tables, rows: Record<string, unknown>[]): Uint8Array {
-  const cols = Object.entries(COLUMNS[file]).filter(([name]) => !["position_frame", "positions_withheld", "surface_coverage", "envelope_photo"].includes(name) || rows.some((row) => name in row));
+  const cols = Object.entries(COLUMNS[file]).filter(([name]) => !["position_frame", "positions_withheld", "surface_coverage", "envelope_photo", "photo_display", "photo_display_basis", "photo_licence", "photo_licence_url"].includes(name) || rows.some((row) => name in row));
   function big(v: unknown, col: Col): unknown {
     if (col === "envelope" && v) {
       const obj = v as Record<string, unknown>;
@@ -102,8 +102,10 @@ const tablet = (over: Record<string, unknown>) => ({
   period: "ur3", status: "drafted", withheld: null, release: "t0", model: "the reading model, version 2026-11-22", designation: null,
   museum_no: null, catalogue_period: "Ur III", provenience: "Nippur (mod. Nuffar)", genre: "Administrative",
   collection: "Penn Museum", object_type: "tablet", dates_referenced: null, photo_url: "https://photos.invalid/p.jpg",
-  photo_page_url: "https://photos.invalid/p", photo_source: "CDLI", photo_credit: null, photo_cors: false,
-  photo_sha256: "ab", photo_bytes: 1000, photo_read_width: 1000, photo_read_height: 2000, photo_max_side: null,
+  photo_page_url: "https://photos.invalid/p", photo_source: "CDLI", photo_credit: "Test photographer", photo_cors: false,
+  photo_display: "inline", photo_display_basis: "Verified caption for this image",
+  photo_licence: "CC0-1.0", photo_licence_url: "https://creativecommons.org/publicdomain/zero/1.0/",
+  photo_sha256: "a".repeat(64), photo_bytes: 1000, photo_read_width: 1000, photo_read_height: 2000, photo_max_side: null,
   faces: null, positions_withheld: null, surface_coverage: null, edited: false, edition: null, cdli_url: null, ebl_url: null, words_withheld: null, ...over,
 });
 
@@ -183,7 +185,8 @@ export function defaultParts(): Parts {
       { surface: "obverse", state: "text", lines: 2 }, { surface: "reverse", state: "text", lines: 1 },
       { surface: "bottom", state: "skipped", lines: 0 },
     ] }, n_lines: 3, n_lines_included: 2, n_signs: signsOf(0), mean_sign_p: 0.85 }),
-    tablet({ tid: 1, id: "P100002", positions_withheld: "The photo used for this reading could not be identified.", edited: true, edition: "P100002", cdli_url: "https://cdli.invalid/P100002", n_lines: 2, n_lines_included: 2, n_signs: signsOf(1), mean_sign_p: 0.86 }),
+    tablet({ tid: 1, id: "P100002", photo_display: "link", photo_display_basis: "No verified caption",
+      photo_credit: null, photo_licence: null, photo_licence_url: null, positions_withheld: "The photo used for this reading could not be identified.", edited: true, edition: "P100002", cdli_url: "https://cdli.invalid/P100002", n_lines: 2, n_lines_included: 2, n_signs: signsOf(1), mean_sign_p: 0.86 }),
     tablet({ tid: 2, id: "P100003", status: "withheld", withheld: "no_lines", n_lines: 0, n_lines_included: 0, n_signs: 0, mean_sign_p: null }),
   ];
   const ed = (tid: number, source: string, id: string, cdli_id: string | null) => ({
@@ -194,9 +197,9 @@ export function defaultParts(): Parts {
     provenience: "Nippur", genre: "Administrative", collection: null, cdli_id,
     n_lines: editedText[tid]!.length, n_signs: editedText[tid]!.flat().length,
   });
-  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-10.schema.json"), "utf8")) as Record<string, unknown>;
+  const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-11.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
-    format: RELEASE_FORMAT, release: "t0", built: "2026-12-01T10:00:00",
+    format: RELEASE_FORMAT, overlay_credit: "Approximate overlays by Cuneiform Explorer.", release: "t0", built: "2026-12-01T10:00:00",
     periods: {
       ur3: {
         sign_only_reason: null, period: "Ur III", model: "the reading model, version 2026-11-22", drafts_read: null,
@@ -297,6 +300,15 @@ export function signOnlySecond({ info, tables }: Parts) {
 export async function makeRelease(dir: string, edit: (p: Parts) => void = () => {}): Promise<string> {
   const parts = defaultParts();
   edit(parts);
+  if (parts.info.format !== RELEASE_FORMAT) {
+    delete parts.info.overlay_credit;
+    for (const row of parts.tables["tablets.parquet"]) {
+      delete row.photo_display;
+      delete row.photo_display_basis;
+      delete row.photo_licence;
+      delete row.photo_licence_url;
+    }
+  }
   const files = new Map<string, Uint8Array>();
   for (const [name, rows] of Object.entries(parts.tables)) files.set(name, parquet(name as keyof Tables, rows));
   const texts: [number, number, string[]][] = [

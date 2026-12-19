@@ -56,7 +56,10 @@ The release data is not in the repository. Tests use the synthetic fixture.
 
 ## Reading coverage
 
-The site accepts release formats 3 through 9. Format 9 gives each measured figure its status (final test, validation or historical), whether its tablets are a fixed set and which were not scored, the reader and decoder, whole lines, numeral signs and catalogue languages, each with its source or the reason it is missing; sign-only periods may carry measures, never a character error rate. Format 6 adds `positions_withheld` to `tablets.parquet`. When this field gives a reason, the reading remains available and the photo is for reference only. No face boxes, position frames or sign coordinates may accompany that reading. Formats 5 and 6 can combine periods with calibrated readings and periods with sign readings only. A sign-only period states why word readings, editions from the model and probability estimates are unavailable. Existing scholarly editions remain separate. The sign search includes uncalibrated readings at the default setting. Raising the minimum probability excludes them.
+The site accepts release formats 3 through 11. Format 11 records display rights for the tablet and its envelope
+separately. Only an explicit `inline` decision enables loading the image here. Earlier releases and photos marked
+`link` offer source links. Where the release has no source page the link opens the file at its source.
+The release page and tablet readings remain available in either case. Format 9 gives each measured figure its status (final test, validation or historical), whether its tablets are a fixed set and which were not scored, the reader and decoder, whole lines, numeral signs and catalogue languages, each with its source or the reason it is missing; sign-only periods may carry measures, never a character error rate. Format 6 adds `positions_withheld` to `tablets.parquet`. When this field gives a reason, the reading remains available and the photo is for reference only. No face boxes, position frames or sign coordinates may accompany that reading. Formats 5 and 6 can combine periods with calibrated readings and periods with sign readings only. A sign-only period states why word readings, editions from the model and probability estimates are unavailable. Existing scholarly editions remain separate. The sign search includes uncalibrated readings at the default setting. Raising the minimum probability excludes them.
 
 The line table uses null for unavailable sign probabilities, doubt marks and mean probability. All sign-only lines are included for comparison. There is no threshold for these periods. Raw line confidence is a decoder score and cannot be interpreted as the probability of a correct reading.
 
@@ -148,7 +151,7 @@ underlined in the colour of its least likely sign. A sign the release marks doub
 
 ### Photo
 
-The photo is never copied: the browser loads it from `photo_url` when the visitor asks, or by itself when it is
+For photos marked `inline`, the browser loads `photo_url` on request, or automatically when the file is
 under 2.5 MB and scrolls into view. Before loading, the panel shows the source and `photo_bytes`. On arrival
 `src/lib/photo-check.ts` compares it with the photo the model read: the SHA-256 when the source allows CORS reads,
 otherwise the size (the read size, scaled to `photo_max_side` when that is set, within one pixel). A mismatch shows
@@ -239,7 +242,7 @@ Each pane scrolls independently until **Scroll together** is checked. Linked scr
 line count from the chosen starts and reports when a passage runs out. It makes no inference about
 textual parallels. Choose a new start on either side to account for a gap.
 
-Each pane loads its photo separately on request. A checked image follows the top line as a strip
+Each pane can load an approved photo separately on request. A checked image follows the top line as a strip
 in photo orientation, with the full photo shown where that line lacks calibrated positions.
 The readings and links to each line remain available if a source photo fails to load.
 

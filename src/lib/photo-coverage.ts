@@ -44,5 +44,5 @@ export const INSPECT_REASONS = ["photo_small", "few_signs_detected", "no_lines"]
 /** A withheld tablet whose photo the withheld list can show: one of INSPECT_REASONS, with a photo and its read size. */
 export function inspectable(t: TabletRow): boolean {
   return (INSPECT_REASONS as readonly (string | null)[]).includes(t.withheld)
-    && !!t.photo_url && !!t.photo_read_width && !!t.photo_read_height;
+    && t.photo_display === "inline" && !!t.photo_url && !!t.photo_read_width && !!t.photo_read_height;
 }

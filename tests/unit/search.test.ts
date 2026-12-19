@@ -284,7 +284,7 @@ describe("search downloads", () => {
       const [header, main, env] = (await file.text()).split("\r\n").map((line) => line.split("\t"));
       expect(env![header!.indexOf("surface")]).toBe("envelope reverse");
       expect(main![header!.indexOf("source_url")]).not.toBe(photo.url);
-      expect(env![header!.indexOf("source_url")]).toBe(bound ? photo.url : "");
+      expect(env![header!.indexOf("source_url")]).toBe(bound ? photo.page_url : "");
       expect(env![header!.indexOf("photo_credit")]).toBe(bound ? photo.credit : "");
     }
   });

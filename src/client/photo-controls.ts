@@ -12,8 +12,12 @@ export function link(text: string, href: string) {
 
 export function envelopeLink(photo: Witness["envelope"]) {
   const p = element("p", "", "text-sm text-muted");
-  if (photo) p.append(link("Open envelope photo", photo.url), " · ", photo.credit || photo.source);
-  else p.textContent = "Envelope photo unavailable in this release.";
+  if (photo) {
+    p.append(link("Envelope photo page", photo.page_url), " · ", photo.source);
+    if (photo.credit) p.append(" · ", photo.credit);
+    if (photo.licence && photo.licence_url) p.append(" · ", link(photo.licence, photo.licence_url));
+    if (photo.display === "inline") p.append(" · ", link("Open envelope photo", photo.url));
+  } else p.textContent = "Envelope photo unavailable in this release.";
   return p;
 }
 
@@ -27,7 +31,9 @@ export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImage
   const control = element("div", "", "mt-2");
   const status = element("p", "", "text-muted");
   status.ariaLive = "polite";
-  if (draws.length) {
+  if (photo.licence && photo.licence_url) source.append(" · ", link(photo.licence, photo.licence_url));
+  if (draws.length && photo.display === "inline") {
+    if (photo.overlayCredit && !photo.positionsWithheld) source.append(" · ", photo.overlayCredit);
     const button = element("button", "Load photo", "border border-muted px-3 py-1");
     button.type = "button";
     button.onclick = async () => {

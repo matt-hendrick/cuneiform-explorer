@@ -24,8 +24,7 @@ test("inspect a zero-line photograph without fetching other photos or text overl
   const load = row.locator("[data-load-photo]");
   if (Number(await row.locator("figure").getAttribute("data-bytes")) > 2500000 || !(await row.locator("figure").getAttribute("data-bytes"))) await load.click();
   await expect(row.locator("[data-photo-status]")).toContainText("does not match");
-  await row.getByRole("button", { name: "Zoom in" }).click();
-  await row.getByRole("button", { name: "Full photo" }).click();
+  await expect(row.locator(".stage img")).toHaveCount(0);
   expect(photos).toBe(1);
   expect(overlays).toBe(0);
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(375);

@@ -395,7 +395,7 @@ test("a copied passage reopens in a fresh browser and refuses a changed release"
   await expect(lines).toHaveCount(2);
   const citation = page.locator("[data-citation]");
   await expect(citation).toContainText("P100001, obverse 2–reverse 1");
-  await expect(citation).toContainText("CDLI, https://photos.invalid/p");
+  await expect(citation).toContainText("CDLI, Test photographer, https://photos.invalid/p");
   await expect(citation).toContainText("release t0");
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   await page.getByRole("button", { name: "Copy citation" }).click();

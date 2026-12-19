@@ -127,9 +127,13 @@ async function load(fig: HTMLElement): Promise<void> {
   stage.style.setProperty("--ar", String(natural[0] / natural[1]));
   status.textContent = checkMessage(check, rec);
   fig.dataset.state = check.ok ? "checked" : "changed";
+  if (!check.ok) {
+    stage.hidden = true;
+    return;
+  }
   const view = photoView(fig, img);
   // The layer switches stay hidden unless an overlay is drawn.
-  if (!check.ok || rec.positionsWithheld) return;
+  if (rec.positionsWithheld) return;
   try {
     const pos = await positions(fig);
     const svg = overlay(pos, natural, check.scale);
@@ -180,7 +184,7 @@ function initLayers(fig: HTMLElement): void {
 }
 
 export function initPhoto(): void {
-  document.querySelectorAll<HTMLElement>("[data-photo]").forEach((fig) => {
+  document.querySelectorAll<HTMLElement>("[data-photo][data-src]").forEach((fig) => {
     initLayers(fig);
     fig.querySelector("[data-load-photo]")?.addEventListener("click", () => {
       if (fig.dataset.state === "failed") delete fig.dataset.state;

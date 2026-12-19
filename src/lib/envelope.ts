@@ -5,5 +5,5 @@ export function isEnvelope(surface: string) {
 }
 
 export function envelopeSource(photo?: EnvelopePhoto | null) {
-  return photo ? [photo.source, photo.credit, photo.url].filter(Boolean).join(", ") : "Envelope photo unavailable";
+  return photo ? [photo.source, photo.credit, photo.page_url].filter(Boolean).join(", ") : "Envelope photo unavailable";
 }

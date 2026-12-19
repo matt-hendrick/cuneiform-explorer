@@ -16,6 +16,10 @@ export interface Witness {
   model: string;
   provenience: string | null;
   photo: PhotoRecord & {
+    display?: "inline" | "link" | null;
+    licence?: string | null;
+    licence_url?: string | null;
+    overlayCredit?: string;
     url: string;
     source: string;
     credit: string | null;
@@ -25,10 +29,13 @@ export interface Witness {
   lines: Line[];
 }
 
-export function witness({ row, period, lines }: Tablet): Witness {
+export function witness({ row, period, lines }: Tablet, overlayCredit?: string): Witness {
   return {
     ...(row.envelope_photo && { envelope: row.envelope_photo }), id: row.id, period: period.period, periodKey: row.period, model: row.model, provenience: row.provenience, lines,
     photo: {
+      ...(row.photo_display && { display: row.photo_display }),
+      ...(row.photo_licence && row.photo_licence_url && { licence: row.photo_licence, licence_url: row.photo_licence_url }),
+      ...(row.photo_display === "inline" && overlayCredit && { overlayCredit }),
       positionsWithheld: row.positions_withheld ?? null,
       url: row.photo_url!, source: row.photo_source ?? new URL(row.photo_url!).hostname,
       credit: row.photo_credit, page: row.photo_page_url, bytes: row.photo_bytes,

@@ -23,15 +23,16 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await expect(summary).toBeFocused();
 });
 
-test("a reference photo keeps the reading available without loading positions", async ({ page }) => {
+test("a source-only photo keeps the reading available without loading an image or positions", async ({ page }) => {
   const requests: string[] = [];
-  page.on("request", (req) => { if (req.url().includes("/data/tablets/")) requests.push(req.url()); });
+  page.on("request", (req) => { if (req.url().includes("/data/tablets/") || req.url().startsWith("https://photos.invalid/")) requests.push(req.url()); });
   await page.route("https://photos.invalid/p.jpg", (r) => r.fulfill({ contentType: "image/svg+xml",
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' }));
   await page.goto("/tablets/P100002/");
   const fig = page.locator("[data-photo]");
   await expect(fig).toContainText("The photo used for this reading could not be identified.");
-  await expect(fig.locator(".stage img")).toBeVisible();
+  await expect(fig.getByRole("link", { name: "Photo page" })).toHaveAttribute("href", "https://photos.invalid/p");
+  await expect(fig.locator("img, [data-load-photo]")).toHaveCount(0);
   await expect(fig.locator(".overlay, [data-layer]")).toHaveCount(0);
   await expect(fig).not.toHaveAttribute("data-positions");
   await page.locator("#line-0 .tok").first().press("Enter");
@@ -41,7 +42,10 @@ test("a reference photo keeps the reading available without loading positions", 
   await page.goto("/compare/?a=P100001&b=P100002");
   const second = page.locator('[data-side="b"]');
   await expect(second).toContainText("The photo used for this reading could not be identified.");
-  await expect(second.locator("canvas")).toHaveCount(0);
+  await expect(second.locator("canvas, img, [data-load-photo]")).toHaveCount(0);
+  await expect(second.getByRole("button", { name: "Load photo" })).toHaveCount(0);
+  await expect(page.locator('[data-side="a"]').getByRole("button", { name: "Load photo" })).toBeVisible();
+  expect(requests).toEqual([]);
 });
 
 test("a cited reverse sign survives comparison, manual alignment and collection preview", async ({ page }) => {

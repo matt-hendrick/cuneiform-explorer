@@ -2,6 +2,7 @@
 // The photo at its source, loaded in the visitor's browser when asked for (or when small, as it scrolls into view),
 // checked against the photo the model read, with sign positions, line traces and face boxes drawn over it
 // (src/client/photo.ts). Each layer has its own switch, remembered across pages.
+import EnvelopeSource from "./EnvelopeSource.astro";
 import { getSite, type Line } from "../lib/release/model";
 import type { TabletRow } from "../lib/release/types";
 import { positionAsset } from "../lib/release/position-asset";
@@ -15,7 +16,7 @@ interface Props {
 }
 const { row, lines } = Astro.props;
 const { info } = (await getSite()).release;
-const { key } = positionAsset(info, row, lines);
+const inline = row.photo_display === "inline";
 const calibrated = lines.some((line) => line.frame === "photo");
 const raw = lines.some((line) => line.frame === "raw");
 const unknown = lines.some((line) => line.frame === "unknown");
@@ -36,7 +37,7 @@ const layers = [
 <figure
   class="m-0"
   data-photo
-  data-src={row.photo_url}
+  data-src={inline ? row.photo_url : undefined}
   data-bytes={row.photo_bytes ?? ""}
   data-read-w={row.photo_read_width}
   data-read-h={row.photo_read_height}
@@ -46,13 +47,13 @@ const layers = [
   data-tablet={row.id}
   data-release={info.release}
   data-positions-withheld={row.positions_withheld}
-  data-positions={row.positions_withheld ? undefined : `/data/tablets/${key}.json`}
+  data-positions={inline && !row.positions_withheld ? `/data/tablets/${positionAsset(info, row, lines).key}.json` : undefined}
 >
   {row.positions_withheld && <p class="mb-2 text-sm">
     <strong>Reference photo only.</strong> {row.positions_withheld}
   </p>}
   {row.envelope_photo && <p class="mb-2 text-sm">
-    <a href={row.envelope_photo.url}>Open separate envelope photo</a> · {row.envelope_photo.credit || row.envelope_photo.source}
+    <EnvelopeSource photo={row.envelope_photo} />
   </p>}
   {coverage && (
     <details class="coverage mb-2 text-sm">
@@ -64,7 +65,7 @@ const layers = [
             <dt class="font-medium">{heading}</dt>
             <dd class="flex flex-wrap items-center gap-2">
               {detail}
-              {zoom && !surface.startsWith("envelope") && <button type="button" hidden data-face-zoom={surface} aria-label={`Zoom to ${surface}`} class="cursor-pointer px-1 py-1 underline">Zoom</button>}
+              {inline && zoom && !surface.startsWith("envelope") && <button type="button" hidden data-face-zoom={surface} aria-label={`Zoom to ${surface}`} class="cursor-pointer px-1 py-1 underline">Zoom</button>}
             </dd>
           </div>
         ))}
@@ -72,38 +73,44 @@ const layers = [
       {coverage.edges !== "recorded" && <p class="mt-1">{coverage.edges === "unknown" ? "Edge coverage unknown." : "The reader did not check individual edges."}</p>}
     </details>
   )}
-  <p data-photo-status aria-live="polite" class="text-sm font-medium not-empty:mb-2"></p>
-  {layers.length > 0 && (
-    <fieldset class="mb-1.5 flex flex-wrap gap-x-4 text-sm" data-layers hidden>
-      <legend class="sr-only">Show on the photo</legend>
-      {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
-    </fieldset>
-  )}
-  <div data-tools class="mb-2 flex flex-wrap items-center gap-1 text-sm" hidden>
-    <button type="button" data-out aria-label="Zoom out">−</button>
-    <button type="button" data-in aria-label="Zoom in">+</button>
-    <button type="button" data-fit>Full photo</button>
-    <span data-lines hidden>
-      <button type="button" data-prev aria-label="Previous linked line">↑</button>
-      <button type="button" data-strip>Line strip</button>
-      <button type="button" data-next aria-label="Next linked line">↓</button>
-    </span>
-    <button type="button" data-to-text hidden>Go to line</button>
-  </div>
-  <div class="stage relative bg-shade" style={`--ar: ${row.photo_read_width / row.photo_read_height}`}>
-    <div class="p-4">
-      <button type="button" class="border border-ink bg-white px-3 py-1" data-load-photo>Load photo</button>
-      <span class="ml-2 text-sm text-muted">{source}, {size}</span>
+  {inline ? <>
+    <p data-photo-status aria-live="polite" class="text-sm font-medium not-empty:mb-2"></p>
+    {layers.length > 0 && (
+      <fieldset class="mb-1.5 flex flex-wrap gap-x-4 text-sm" data-layers hidden>
+        <legend class="sr-only">Show on the photo</legend>
+        {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
+      </fieldset>
+    )}
+    <div data-tools class="mb-2 flex flex-wrap items-center gap-1 text-sm" hidden>
+      <button type="button" data-out aria-label="Zoom out">−</button>
+      <button type="button" data-in aria-label="Zoom in">+</button>
+      <button type="button" data-fit>Full photo</button>
+      <span data-lines hidden>
+        <button type="button" data-prev aria-label="Previous linked line">↑</button>
+        <button type="button" data-strip>Line strip</button>
+        <button type="button" data-next aria-label="Next linked line">↓</button>
+      </span>
+      <button type="button" data-to-text hidden>Go to line</button>
     </div>
-  </div>
-  <p data-selection class="mt-2 text-sm font-semibold" aria-live="polite"></p>
+    <div class="stage relative bg-shade" style={`--ar: ${row.photo_read_width / row.photo_read_height}`}>
+      <div class="p-4">
+        <button type="button" class="border border-ink bg-white px-3 py-1" data-load-photo>Load photo</button>
+        <span class="ml-2 text-sm text-muted">{source}, {size}</span>
+      </div>
+    </div>
+    <p data-selection class="mt-2 text-sm font-semibold" aria-live="polite"></p>
+  </> : <p class="text-sm">View the tablet photo at its source. Photo overlays are unavailable here.</p>}
   <figcaption class="mt-1 text-sm">
-    {calibrated && <p data-help>Dots estimate sign positions from calibrated readings. Choose a dot, word or underlined line number. Enter selects a word. Shift + ← or → selects a sign within it.</p>}
+    {inline && calibrated && <p data-help>Dots estimate sign positions from calibrated readings. Choose a dot, word or underlined line number. Enter selects a word. Shift + ← or → selects a sign within it.</p>}
     {!row.positions_withheld && !calibrated && !raw && !unknown && <p>No sign positions are available for this tablet.</p>}
     {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
     {!row.positions_withheld && (coverage || lines.length > 0) && <p class="text-muted">The reading can leave out writing elsewhere on the photo. Check the edges and any separate fragments.</p>}
-    <p class="text-muted">{row.photo_credit ?? `Photo: ${source}`}. <a href={link.href}>{link.text}</a></p>
+    <p class="text-muted">
+      <a href={link.href}>{link.text}</a> · {source}{row.photo_credit && <> · {row.photo_credit}</>}
+      {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
+    </p>
+    {inline && !row.positions_withheld && layers.length > 0 && <p class="text-muted">{info.overlay_credit}</p>}
   </figcaption>
 </figure>
 
