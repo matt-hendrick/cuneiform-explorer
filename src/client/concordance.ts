@@ -68,7 +68,9 @@ async function showResults(entry: SignEntry, params: URLSearchParams, status: HT
   const n = Number(params.get("page"));
   const page = Number.isInteger(n) && n >= 1 && n <= pages ? n : 1;
   const results = await Promise.all(keys.slice((page - 1) * PAGE, page * PAGE).map((key) => asset<Witness>(key)));
-  document.querySelector("[data-witnesses]")!.append(...results.map((w) => card(w, name, identity)));
+  const witnesses = document.querySelector("[data-witnesses]")!;
+  witnesses.append(...results.map((w) => card(w, name, identity)));
+  document.querySelector<HTMLElement>("[data-detail-help]")!.hidden = !witnesses.querySelector("[data-load-photo]");
   status.textContent = `${signName(name)} · ${count(entry.total)} ${entry.total === 1 ? "occurrence" : "occurrences"} on ${count(keys.length)} ${keys.length === 1 ? "tablet" : "tablets"}`;
   if (pages > 1) {
     const pager = document.querySelector("[data-pages]")!;

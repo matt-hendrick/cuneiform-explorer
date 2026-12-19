@@ -7,7 +7,7 @@ const { release, source } = passageIdentity((await getSite()).release.info);
 const { directory } = await getConcordance();
 ---
 
-<Layout title="Sign concordance" description="Compare occurrences of one sign in the readings and photographs of tablets." wide>
+<Layout title="Sign concordance" description="Compare occurrences of one sign in automated readings across tablets." wide>
   <p class="mt-8 text-sm"><a href="/search/">Search</a> / Signs</p>
   <h1 class="mt-1">Sign concordance</h1>
   <p class="mt-2 max-w-3xl">Compare a sign across tablets read here. Each match shows the sign in its line and the word it belongs to, where available.</p>
@@ -19,7 +19,8 @@ const { directory } = await getConcordance();
     <button class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
   </form>
   <p class="text-sm text-muted" data-suggestions></p>
-  <p class="max-w-3xl text-sm text-muted">Load a photo from its source to see the area around each estimated position. A size check alone cannot confirm photo identity. Chance right refers to the reading. Lines below the release threshold are labelled.</p>
+  <p class="max-w-3xl text-sm text-muted">Open a line to inspect the reading on its tablet page. Use the source link to check the photograph.
+    <span hidden data-detail-help>Where <strong>Load photo</strong> appears, it shows the area around a calibrated position after an image check. A size match alone cannot confirm photo identity.</span></p>
   <div class="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
     <h2 aria-live="polite" data-status>Loading sign names…</h2>
     <nav aria-label="Concordance pages" class="flex gap-4 text-sm" data-pages></nav>

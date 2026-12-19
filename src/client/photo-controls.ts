@@ -41,6 +41,7 @@ export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImage
     if (photo.overlayCredit && !photo.positionsWithheld) source.append(" · ", photo.overlayCredit);
     const button = element("button", "Load photo", "border border-muted px-3 py-1");
     button.type = "button";
+    button.dataset.loadPhoto = "";
     button.onclick = async () => {
       button.disabled = true;
       status.textContent = "Loading photo…";

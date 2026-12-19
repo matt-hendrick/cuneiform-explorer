@@ -11,7 +11,7 @@ In the Ur III release with 4,326 photo readings, search **Signs** for `UR AN PA 
 
 ## Find and check a passage
 
-1. Choose **Signs** and enter two or more adjacent sign names, such as `MU USZ SA` (also `MU UŠ SA`). To allow one unknown sign, try `MU USZ *`. To include text records, each named sign needs a named neighbor. For a single sign, use the **photo concordance**.
+1. Choose **Signs** and enter two or more adjacent sign names, such as `MU USZ SA` (also `MU UŠ SA`). To allow one unknown sign, try `MU USZ *`. To include text records, each named sign needs a named neighbor. For a single sign, use the **sign concordance**.
 2. Open a photo reading and check the line against the clay. **Check photo** links to the source and can show a strip when the image and positions are available. Check quantities and neighboring lines closely. A confident sign can sit beside an omission.
 3. On the tablet page, choose **Cite a passage**, set **From** and **Through**, then **Copy citation**. Keep the release ID with the link. Readings can change between releases.
 

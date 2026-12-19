@@ -220,7 +220,7 @@ test("a single indexed sign compares witnesses and loads only checked photo deta
   });
   await page.goto("/search/");
   await page.locator("#q").fill("mu");
-  await page.getByRole("link", { name: "Compare one sign in photos" }).click();
+  await page.getByRole("link", { name: "Compare one sign across tablets" }).click();
   await expect(page.locator("[data-status]")).toContainText("3 occurrences on 2 tablets");
   const cards = page.locator("[data-witnesses] article");
   await expect(cards).toHaveCount(2);

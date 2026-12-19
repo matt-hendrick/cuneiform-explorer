@@ -37,14 +37,13 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="what">What a reading is</h2>
   <p>
-    A reading is the output of a computer model that looked at one photograph of a tablet. It lists the signs the model
+    A reading comes from a tablet photograph and, in some cases, a separate envelope photograph. It lists the signs the model
     found on each surface it read, line by line, in reading order. It is not an edition. No one has collated it against
     the object, and it makes no claim about restorations, scribal errors or the meaning of the text.
   </p>
   <p>
-    Where a tablet already has a scholarly edition in the source catalogues, the tablet page names the edition at the
-    top and links to it at CDLI or eBL. The edition and the machine reading are kept apart throughout the site. Search
-    results say which is which.
+    Where the release links a CDLI or eBL text record, open it to check the source reading. A record may contain
+    only notes. Search labels source records separately from automated readings.
   </p>
 
   <h2 id="tablet-page">The parts of a tablet page</h2>
@@ -53,7 +52,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Chance right.</strong> In periods with calibrated readings, each sign is coloured by the chance that it is right (see <a href="#confidence">Confidence</a>). The legend gives this tablet’s count of signs in each class.</li>
     <li><strong>Photo.</strong> Open the source link when a photo is available only at its source. Photos approved for display here load when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it; otherwise <strong>Photo file</strong> opens the image file at the source. The switches for sign positions, line traces and face boxes appear once these are drawn on the photo.</li>
     {photos.coverageExample && <li><strong>Photo coverage.</strong> In a folded list above the photo, the surfaces the reader considered and what it returned from each (see <a href="#photo-coverage">Photo coverage</a>).</li>}
-    <li><strong>Draft edition (ATF).</strong> A C-ATF file of the reading, with <code>?</code> after each doubtful sign and a header that records which model read it, how, and from which photo. Open it in your own ATF tools. <strong>Edit a private copy</strong> lets you correct it in the browser and download the result with a change record.</li>
+    <li><strong>Draft edition (ATF).</strong> For readings with words, a C-ATF file of the reading, with <code>?</code> after each doubtful sign and a header that records which model read it, how, and which photo is listed as its source. Open it in your own ATF tools. <strong>Edit a private copy</strong> lets you correct it in the browser and download the result with a change record.</li>
     <li><strong>Similar edited texts.</strong> Edited texts that share sign sequences with the reading, ranked by the sign triples they share, rarer triples counting more. This is a list of candidates to look at, not an identification.</li>
     <li><strong>Cite</strong> and <strong>Cite a passage.</strong> Citations tied to this release (see <a href="/guide/citing/">Citing</a>).</li>
   </ul>
@@ -169,23 +168,15 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     line traces or sign positions. You can still read and cite the text.
   </p>
   <p>
-    For other photos the site checks the image against the one the model read by SHA-256 where the source allows, or
+    For other photos loaded here the site checks the image against the one the model read by SHA-256 where the source allows, or
     otherwise by pixel size. If they differ, the page shows <strong>Photo changed at the source</strong> and hides
     the changed image. A size match alone cannot prove the
     image is identical.
   </p>
   <p>
-    Some tablets were considered but are not shown as readings. The <a href="/release/">Release</a> page counts them by
-    reason, and each reason has a list that links to the photo at its source:
+    <a href="/release/#h-withheld">Withheld tablets</a> lists the reasons a reading was left out of this release.
+    Choose a reason to see the affected tablets and any available photo links.
   </p>
-  <ul>
-    <li>the photo is small (under half a megapixel) and no line was read;</li>
-    <li>fewer than three signs were detected on each view and no line was read;</li>
-    <li>no line of text was read;</li>
-    <li>the photo the reading was made from is not available, so it cannot be checked;</li>
-    <li>the photo has changed since it was read;</li>
-    <li>the photo has no public address.</li>
-  </ul>
   {photos.inspectLists.length > 0 && <>
   <p>
     In the lists below, an entry whose photo can be loaded has <strong>Inspect photo</strong>. It loads the photo from
@@ -222,10 +213,10 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Confirm the object and photo.</strong> Check the tablet number, museum number and photo source. Open the source page, or load the photo here and make sure no <strong>Photo changed at the source</strong> notice appears.</li>
     <li><strong>Check the surfaces.</strong> Compare the surfaces read with the views on the photo. On some photos the reverse is shown on top and the names swap; on non-flat objects a blank side may have been read instead of the inscribed one.{photos.coverageExample && <> Where the page has <a href="#photo-coverage">Photo coverage</a>, compare it with the views on the photo.</>}</li>
     <li><strong>Count the lines.</strong> Compare the number of lines on each surface with the photo. Look for <code>$</code> lines in the draft edition marking rows seen with nothing read.</li>
-    <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. Select a word to light its signs on the photo and frame the line. In sign-only periods, check every sign.</li>
+    <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. Where the photo and calibrated sign positions appear together, select a word to highlight its signs. Otherwise, use the source link to check the line. In sign-only periods, check every sign.</li>
     <li><strong>Check numerals separately.</strong> Read each numeral on the photo. Do not take a total from the reading.</li>
     <li><strong>Check against parallels.</strong> Use <strong>Similar edited texts</strong> and the sign search to find related texts. A parallel can support a reading. It can also be the reason a model produced a plausible but wrong sequence.</li>
-    <li><strong>Keep a private copy.</strong> Choose <strong>Edit a private copy</strong> beside the draft edition. Your changes stay in this tab. Download the revised ATF and a separate change record before closing it.</li>
+    <li><strong>Keep a private copy.</strong> For readings with a draft edition, choose <strong>Edit a private copy</strong> beside it. Your changes stay in this tab. Download the revised ATF and a separate change record before closing it.</li>
   </ol>
 
   <h2 id="example">Worked example: checking a line</h2>
@@ -291,7 +282,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Download results</strong> gives every match on every result page, one row per match. The <code>searched_sources</code> and <code>search_notes</code> columns record coverage and limitations. Its <code>line_included</code> column is 0 for a line below the threshold.</li>
     <li>The whole reading, every line on every surface it covers, is on the tablet page. Follow the tablet number in the result.</li>
     <li>Text records carry no text in this release. Follow the result to CDLI or eBL to read it.</li>
-    <li><strong>Compare one sign in photos</strong>, under Search filters, opens the sign concordance. It covers all photo readings and ignores the search filters.</li>
+    <li><strong>Compare one sign across tablets</strong>, under Search filters, opens the sign concordance. It covers all photo readings and ignores the search filters.</li>
   </ul>
   <p>
     Where CDLI and eBL both hold a record of the same object, the index keeps them as one group and indexes the lines of

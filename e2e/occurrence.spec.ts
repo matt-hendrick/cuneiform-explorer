@@ -1,5 +1,15 @@
 import { expect, test } from "@playwright/test";
 
+test("a concordance page without calibrated details points to the source", async ({ page }) => {
+  await page.goto("/concordance/?sign=MU");
+  await expect(page.locator("[data-detail-help]")).toBeVisible();
+  await page.goto("/concordance/?sign=SZE");
+  await expect(page.locator("[data-witnesses] article")).toHaveCount(2);
+  await expect(page.locator("[data-detail-help]")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Load photo" })).toHaveCount(0);
+  await expect(page.locator("[data-witnesses] article").last()).toContainText("source only");
+});
+
 test("an edited example links to its exact three signs in the reading", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/tablets/P100002/");
