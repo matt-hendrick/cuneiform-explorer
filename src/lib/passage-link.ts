@@ -37,7 +37,7 @@ export function selectedPassage(params: URLSearchParams, identity: PassageIdenti
   const first = lines[start]!;
   const match = start === end ? resolveOccurrence(params, identity, id, first.line, lineKey(first.signs), first.signs.length) : undefined;
   if (params.has("hit") && !match) throw new Error("The cited sign range is unavailable.");
-  return { start, end, match };
+  return { start, end, match, identity };
 }
 
 export function comparisonPath(passage: URLSearchParams, second?: URLSearchParams) {

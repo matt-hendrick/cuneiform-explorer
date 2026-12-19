@@ -1,9 +1,8 @@
-import { tabletPath } from "../lib/occurrence";
 import type { Witness } from "../lib/concordance";
 import { comparisonPath, lineReference, passageCitation, passagePath, selectedPassage, signReference } from "../lib/passage-link";
 import { asset, fetchWitness } from "./concordance-asset";
 import { copyButton } from "./copy";
-import { rowFor } from "./passage";
+import { passageTabletPath, rowFor } from "./passage";
 import { link } from "./photo-controls";
 
 function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParams) {
@@ -35,10 +34,10 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
     const path = passagePath(identity, id, first.line, last.line, match?.key);
     const where = match ? `, ${signReference(match)}` : "";
     const tablet = root.querySelector<HTMLAnchorElement>("[data-tablet] a")!;
-    tablet.href = tabletPath(id, first.line, match?.key);
+    tablet.href = passageTabletPath(id, first, identity, match?.key);
     permalink.href = new URL(path, site).href;
     citation.textContent = passageCitation(witness, first, last, identity.release, built!, permalink.href, where);
-    selected.replaceChildren(...lines.slice(a, b + 1).map((line) => rowFor(id, line, match)));
+    selected.replaceChildren(...lines.slice(a, b + 1).map((line) => rowFor(id, line, identity, match)));
     root.querySelector<HTMLAnchorElement>("[data-compare-passage]")!.href = comparisonPath(new URL(permalink.href).searchParams);
     root.querySelector<HTMLAnchorElement>("[data-save-passage]")!.href = `/collection/#${path}`;
     history.replaceState(null, "", path);

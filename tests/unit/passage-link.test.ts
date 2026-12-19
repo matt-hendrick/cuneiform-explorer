@@ -1,4 +1,4 @@
-import { lineKey, occurrenceKey, resolveOccurrence, tabletPath } from "../../src/lib/occurrence";
+import { isWholeLine, lineKey, occurrenceKey, resolveOccurrence, tabletPath, wholeLineKey } from "../../src/lib/occurrence";
 import { expect, test } from "vitest";
 import { lineReference, passagePath, resolvePassage } from "../../src/lib/passage-link";
 import { passageIdentity } from "../../src/lib/release/passage";
@@ -32,6 +32,23 @@ test("incomplete, duplicate, reversed and stale targets cannot resolve to anothe
     const changed = passageIdentity({ release, files: { ...files, [table]: file("d") } });
     expect(() => resolvePassage(parse(1), changed, lines)).toThrow("source data differ");
   }
+});
+
+test("a cited whole line stays on its release and cannot become a sign selection", () => {
+  const key = lineKey(["MU", "USZ"]);
+  const anchor = wholeLineKey(identity, "BM.1", 8, key);
+  const path = tabletPath("BM.1", 8, anchor);
+  const params = new URL(path, "https://example.org").searchParams;
+  expect(isWholeLine(params, identity, "BM.1", 8, key)).toBe(true);
+  expect(resolveOccurrence(params, identity, "BM.1", 8, key, 2)).toBeUndefined();
+  expect(isWholeLine(params, { ...identity, release: "B" }, "BM.1", 8, key)).toBe(false);
+  expect(isWholeLine(params, { ...identity, source: "other" }, "BM.1", 8, key)).toBe(false);
+  expect(isWholeLine(params, identity, "BM.1", 8, "changed")).toBe(false);
+  expect(isWholeLine(params, identity, "BM.1", 9, key)).toBe(false);
+  expect(isWholeLine(params, identity, "BM.2", 8, key)).toBe(false);
+  params.append("hit", anchor);
+  expect(isWholeLine(params, identity, "BM.1", 8, key)).toBe(false);
+  expect(tabletPath("BM.1", 8)).toBe("/tablets/BM.1/#line-8");
 });
 
 test("repeated matches retain their own positions and reject stale or ambiguous targets", () => {

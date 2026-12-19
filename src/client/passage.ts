@@ -4,17 +4,21 @@ import type { Witness } from "../lib/concordance";
 import { confidenceClass } from "../lib/confidence";
 import { pct } from "../lib/format";
 import { lineBounds } from "../lib/line-bounds";
-import { tabletPath, type resolveOccurrence } from "../lib/occurrence";
-import { lineReference as label, signReference, type selectedPassage } from "../lib/passage-link";
+import { lineKey, tabletPath, wholeLineKey, type resolveOccurrence } from "../lib/occurrence";
+import { lineReference as label, signReference, type PassageIdentity, type selectedPassage } from "../lib/passage-link";
 import { linkedLine } from "../lib/passages";
 import type { Line } from "../lib/release/model";
 import { reading, signName } from "../lib/translit";
 import { element, link, photoControls } from "./photo-controls";
 import { stripCanvas } from "./strip-canvas";
 
-export function rowFor(id: string, line: Line, match?: ReturnType<typeof resolveOccurrence>) {
+export function passageTabletPath(id: string, line: Line, identity?: PassageIdentity, hit?: string) {
+  return tabletPath(id, line.line, hit ?? (identity && wholeLineKey(identity, id, line.line, lineKey(line.signs))));
+}
+
+export function rowFor(id: string, line: Line, identity?: PassageIdentity, match?: ReturnType<typeof resolveOccurrence>) {
   const row = element("div");
-  row.append(link(label(line), tabletPath(id, line.line, match?.key)));
+  row.append(link(label(line), passageTabletPath(id, line, identity, match?.key)));
   if (match) row.append(` · ${signReference(match)}`);
   if (!line.included) row.append(element("span", " · Below line threshold", "text-xs text-muted"));
   if (line.tokens.some((token) => token.reading !== null)) {
@@ -70,7 +74,7 @@ export function passage(section: HTMLElement, witness: Witness, start: number, s
   pane.ariaLabel = `Reading of ${id}`;
   const rows = lines.map((line, i) => {
     select.add(new Option(label(line), String(line.line)));
-    const row = rowFor(id, line, selected?.start === i ? selected.match : undefined);
+    const row = rowFor(id, line, selected?.identity, selected?.start === i ? selected.match : undefined);
     if (selected && i >= selected.start && i <= selected.end) row.classList.add("bg-shade");
     return row;
   });

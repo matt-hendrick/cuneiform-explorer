@@ -1,7 +1,7 @@
 // Lighting a line's signs at once in the text and on the photo: what the tablet view and the photo overlay share.
 
 import { comparisonPath } from "../lib/passage-link";
-import { occurrenceKey, resolveOccurrence } from "../lib/occurrence";
+import { isWholeLine, occurrenceKey, resolveOccurrence } from "../lib/occurrence";
 
 const textLine = (line: number) => document.querySelector<HTMLElement>(`.line[data-line="${line}"]`);
 
@@ -98,8 +98,13 @@ export function initPassageSelection(enterAt: (row: HTMLElement) => void) {
     if (row) {
       const meta = new URL(initial).searchParams;
       const identity = { release: meta.get("release")!, source: meta.get("source")! };
-      const hit = resolveOccurrence(new URLSearchParams(location.search), identity,
-        meta.get("tablet")!, Number(line), row.dataset.lineKey!, Number(row.dataset.count));
+      const params = new URLSearchParams(location.search);
+      const tablet = meta.get("tablet")!;
+      const signature = row.dataset.lineKey!;
+      if (isWholeLine(params, identity, tablet, Number(line), signature)) {
+        cite.dataset.verifiedQuery = location.search;
+      }
+      const hit = resolveOccurrence(params, identity, tablet, Number(line), signature, Number(row.dataset.count));
       if (hit) {
         cite.dataset.verifiedQuery = location.search;
         select(Number(line), hit.signs, hit.key);

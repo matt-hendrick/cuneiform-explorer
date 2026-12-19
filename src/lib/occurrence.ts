@@ -16,6 +16,16 @@ export function occurrenceKey(identity: PassageIdentity, tablet: string, key: st
   return `${hit.start + 1}-${hit.start + hit.length}.${key}.${hit.line}.${tablet}.${identity.source}.${identity.release}`;
 }
 
+// A whole-line citation has no sign range. Keep its identity on the way back to the photo.
+export function wholeLineKey(identity: PassageIdentity, tablet: string, line: number, signature: string) {
+  return `line.${signature}.${line}.${tablet}.${identity.source}.${identity.release}`;
+}
+
+export function isWholeLine(params: URLSearchParams, identity: PassageIdentity, tablet: string, line: number, signature: string) {
+  const keys = params.getAll("hit");
+  return keys.length === 1 && keys[0] === wholeLineKey(identity, tablet, line, signature);
+}
+
 export function tabletPath(id: string, line: number, hit?: string): string {
   return `/tablets/${id}/${hit ? "?" + new URLSearchParams({ hit }).toString() : ""}#line-${line}`;
 }
