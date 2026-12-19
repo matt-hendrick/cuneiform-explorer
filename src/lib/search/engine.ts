@@ -10,7 +10,7 @@
 // run of visible signs. A named sign with no named neighbor cannot be checked on an edited text, so such a
 // query searches the drafts only, and the outcome says so.
 import { smallerIdShard } from "./id-shard";
-import { parseSignQuery, parseWordQuery, runs, normaliseId, type SignKeys, type Sequence, type QueryError } from "./query";
+import { parseSignQuery, parseWordQuery, mentionsCount, runs, normaliseId, type SignKeys, type Sequence, type QueryError } from "./query";
 import {
   coversEditedSpan, periodNote, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
   type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard,
@@ -182,6 +182,11 @@ function pairMatches(check: PairCheck | undefined, p: Place, draft: boolean, bef
   return (check >>> 16) >= before && (check & 65535) >= after;
 }
 
+function addSignNotes(notes: string[], seqs: Sequence[], unavailable: boolean, matches: number) {
+  if (unavailable) notes.push("The confidence filter excluded candidate sequences without calibrated sign probabilities.");
+  if (matches && mentionsCount(seqs)) notes.push("A match can be part of a longer number. Check the whole line and photo.");
+}
+
 async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
   isDraft: (tid: number) => boolean, notes: string[]) {
   const per: Place[][] = [];
@@ -228,7 +233,6 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
       return draftMatches(seq, line, place.start, req.floor);
     });
   }
-  if (unavailable) notes.push("The confidence filter excluded candidate sequences without calibrated sign probabilities.");
   intersect();
   const hits = new Map<number, Hit[]>();
   per.forEach((ps, i) => {
@@ -236,6 +240,7 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
       hits.set(p.tid, [...(hits.get(p.tid) ?? []), { line: p.line, start: p.start, length: seqs[i]!.terms.length }]);
     }
   });
+  addSignNotes(notes, seqs, unavailable, hits.size);
   return hits;
 }
 

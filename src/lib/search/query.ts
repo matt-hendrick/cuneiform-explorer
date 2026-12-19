@@ -76,6 +76,11 @@ export function parseSignQuery(text: string, keys: SignKeys): Parsed<Sequence[]>
   return { ok: true, value: sequences };
 }
 
+// A digit suffix such as the 3 in SILA3 identifies a sign. Bare sign names can have nonnumeric readings.
+export function mentionsCount(sequences: Sequence[]) {
+  return sequences.some((s) => s.terms.some((t) => t.kind === "sign" && /^(?:\d|N\()/.test(t.name)));
+}
+
 export interface Run {
   /** Offset of the run's first sign in its sequence. */
   offset: number;

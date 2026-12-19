@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { SignKeys, normaliseId, normaliseReading, normaliseSign, parseSignQuery, parseWordQuery, runs } from "../../src/lib/search/query";
+import { SignKeys, mentionsCount, normaliseId, normaliseReading, normaliseSign, parseSignQuery, parseWordQuery, runs } from "../../src/lib/search/query";
 
 const keys = new SignKeys(["MU", "USZ", "SA", "SZE", "GIR3", "|AMAR×PAP|", "2(DISZ)", "LU"]);
 
@@ -21,6 +21,18 @@ describe("sign names", () => {
 });
 
 describe("parseSignQuery", () => {
+  test("explicit counts include fractions and unknown counts, unlike sign indices and wildcards", () => {
+    const signs = new SignKeys(["SILA3", "NI", "1(DISZ)", "1/2(DISZ)", "N(DISZ)"]);
+    for (const [query, expected] of [
+      ["1(diš) sila₃ ni", true], ["sila3 ni, 1/2(disz) ni", true], ["N(DISZ) SILA3", true],
+      ["* SILA3 NI", false], ["sila₃ ni", false],
+    ] as const) {
+      const parsed = parseSignQuery(query, signs);
+      if (!parsed.ok) throw new Error(parsed.error);
+      expect(mentionsCount(parsed.value)).toBe(expected);
+    }
+  });
+
   test("sequences, wildcards and their runs", () => {
     const q = parseSignQuery("mu usz *, sze 2(disz)", keys);
     expect(q.ok && q.value.map((s) => s.terms.map((t) => (t.kind === "any" ? "*" : t.name)))).toEqual([
