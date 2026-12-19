@@ -79,11 +79,14 @@ export function initTabletView(): void {
   document.querySelectorAll<HTMLInputElement>("input[name='view-mode']").forEach((input) =>
     input.addEventListener("change", () => setMode(root, input.value)),
   );
+  const setEntry = (tok: HTMLElement) => {
+    root.querySelector<HTMLElement>('.tok[tabindex="0"]')?.setAttribute("tabindex", "-1");
+    tok.tabIndex = 0;
+  };
   root.addEventListener("focusin", (e) => {
     const tok = (e.target as HTMLElement).closest<HTMLElement>(".tok");
     if (tok) {
-      root.querySelector<HTMLElement>('.tok[tabindex="0"]')?.setAttribute("tabindex", "-1");
-      tok.tabIndex = 0;
+      setEntry(tok);
       lightToken(tok);
     }
   });
@@ -107,5 +110,9 @@ export function initTabletView(): void {
   });
   bindTextSelection(root);
   roving(root);
-  initPassageSelection();
+  // Keep the full match highlighted until the visitor moves focus.
+  initPassageSelection((row) => {
+    const tok = row.querySelector<HTMLElement>(".tok.lit") ?? row.querySelector<HTMLElement>(".tok");
+    if (tok) setEntry(tok);
+  });
 }

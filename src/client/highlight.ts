@@ -81,7 +81,7 @@ export function linkedOccurrence() {
   return selected?.hit ? selected : undefined;
 }
 
-export function initPassageSelection() {
+export function initPassageSelection(enterAt: (row: HTMLElement) => void) {
   const cite = document.querySelector<HTMLAnchorElement>("[data-cite-passage]");
   if (!cite) return;
   const initial = cite.href;
@@ -103,6 +103,7 @@ export function initPassageSelection() {
       if (hit) {
         cite.dataset.verifiedQuery = location.search;
         select(Number(line), hit.signs, hit.key);
+        enterAt(row);
         return;
       }
     }
@@ -118,6 +119,7 @@ export function initPassageSelection() {
       return;
     }
     // Preserve invalid line IDs so the passage resolver reports them instead of citing the first line.
+    if (row) enterAt(row);
     if (line !== undefined) citeLine(line);
     else citeLine(new URL(initial).searchParams.get("from")!);
   };

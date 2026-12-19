@@ -112,6 +112,16 @@ test("a search hit without photo positions clears the previous strip selection",
   await page.keyboard.press("Enter");
   await expect(page.locator("#line-2").getByText("Below line threshold")).toBeVisible();
   await expect(page.locator("#line-0")).not.toContainText("Below line threshold");
+  // The hit starts at sign 2 of the final line. Enter keyboard navigation
+  // there without changing the two-sign citation as focus moves.
+  const entry = page.locator('.tok[tabindex="0"]');
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toHaveAttribute("data-signs", "1");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#line-2 .tok").nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#line-2 .tok").nth(2)).toBeFocused();
+  await expect(page.locator("[data-cite-passage]")).toHaveAttribute("href", /from=2&to=2&hit=2-3\./);
   await expect(page.locator("#line-1 .tok").first()).toHaveRole("button");
   await page.locator("#line-1 .tok").first().press("ArrowDown");
   await expect(page.locator("#line-2 .tok").first()).toBeFocused();
