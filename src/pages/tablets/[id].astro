@@ -76,7 +76,7 @@ const facts = period.facts;
       </nav>
       <h1 class="mt-1">{name}</h1>
       {editions.length > 0 && (
-        <p class="mt-1 font-semibold">Text record: {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)} <span class="font-normal text-muted">A record can contain notes alone.</span></p>
+        <p class="mt-1 font-semibold">Text record: {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)}</p>
       )}
       <dl class="meta mt-3 text-sm">
         <div><dt>Number</dt><dd class="mono">{row.id}</dd></div>

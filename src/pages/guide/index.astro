@@ -42,8 +42,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     the object, and it makes no claim about restorations, scribal errors or the meaning of the text.
   </p>
   <p>
-    Where the release links a CDLI or eBL text record, open it to check the source reading. A record may contain
-    only notes. Search labels source records separately from automated readings.
+    Where the release links a CDLI or eBL text record, open it to check the source reading. Search labels source records separately from automated readings.
   </p>
 
   <h2 id="tablet-page">The parts of a tablet page</h2>
@@ -263,7 +262,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <p>Search covers two kinds of text, and covers them differently.</p>
   <ul>
     <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
-    <li><strong>Text records</strong> from CDLI and eBL include records with notes alone. Only records with an indexed pair of adjacent signs can match a sign query. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
+    <li><strong>Text records</strong> from CDLI and eBL can match a sign query only if two indexed signs are adjacent on a line. Try an ID lookup for records without a pair. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
     <li><code>*</code> matches one indexed sign position and cannot cross a gap. In a photo reading, <code>* SILA3 NI</code> can match <code>N(DIŠ) SILA3 NI</code>, where the count is unknown.</li>
     <li>Photo readings and editions can use different sign names for the same quantity. An exact search can miss one spelling. Try searching for the surrounding signs, then check the <a href="#numerals">numeral</a> in context.</li>
     <li>In text records each named sign needs a named neighbor. For example, <code>MU USZ *</code> searches both sources. In <code>MU USZ * KI</code>, KI stands alone, so only photo readings can be checked.</li>
