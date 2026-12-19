@@ -8,6 +8,7 @@ import { gramsOf, type Shard } from "./shards";
 import type { EditedLineRow, LineRow } from "./types";
 import { ReleaseError } from "./validate";
 
+type TieSearch = { keys: SignKeys; manifest: string };
 type Reading = Pick<LineRow, "line" | "surface" | "column" | "label" | "signs">;
 
 export function exampleLocation(row: Pick<Reading, "surface" | "column" | "label">) {
@@ -56,10 +57,10 @@ export class GramPool {
 
   // Search can require several triples anywhere in the same text. Check their posting intersection
   // against every leader, including those we omit. Equal scores can come from different triples.
-  private tiesPath(grams: string[], leaders: { tid: number }[], keys: SignKeys) {
+  private tiesPath(grams: string[], leaders: { tid: number }[], { keys, manifest }: TieSearch) {
     const shared = grams.filter((gram) => this.texts.get(gram)!.includes(leaders[0]!.tid));
     const q = shared.map((g) => g.split(" ").map(signName).join(" ")).join(", ");
-    const path = `/search/?${new URLSearchParams({ mode: "signs", texts: "editions", scope: "text", q })}`;
+    const path = `/search/?${new URLSearchParams({ mode: "signs", texts: "editions", scope: "text", q, tieIndex: manifest })}`;
     // Leave room for the origin in a short shareable URL. A comma inside a number can split a query.
     if (path.length > 1800) return;
     const parsed = parseSignQuery(q, keys);
@@ -79,7 +80,7 @@ export class GramPool {
   }
 
   /** Rank by distinct triples, counting each once per text even on repeated lines. */
-  rank(lines: Reading[], k: number, keys?: SignKeys): Candidate[] {
+  rank(lines: Reading[], k: number, search?: TieSearch): Candidate[] {
     const query = new Map<string, { draft: Reading; start: number }>();
     for (const draft of lines) {
       for (const [start, gram] of gramsOf(draft.signs, 3)) {
@@ -105,7 +106,7 @@ export class GramPool {
       .sort((a, b) => b.score - a.score || a.tid - b.tid);
     let topCount = 0;
     while (topCount < ranked.length && ranked[topCount]!.score === ranked[0]!.score) topCount++;
-    const tiesPath = keys && topCount > k ? this.tiesPath(byRarity, ranked.slice(0, topCount), keys) : undefined;
+    const tiesPath = search && topCount > k ? this.tiesPath(byRarity, ranked.slice(0, topCount), search) : undefined;
     return ranked.slice(0, k)
       .map((c, i) => {
         const gram = byRarity.find((g) => this.texts.get(g)!.includes(c.tid))!;

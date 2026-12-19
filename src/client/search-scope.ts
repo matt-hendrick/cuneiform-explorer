@@ -142,12 +142,19 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   };
 }
 
+function tieProblems(params: URLSearchParams, manifest: string): string[] {
+  const values = params.getAll("tieIndex");
+  if (!values.length) return [];
+  if (values.length !== 1 || !values[0]) return ["The tied-text link has an invalid release reference."];
+  return values[0] === manifest ? [] : ["The release has changed. This search may no longer return the texts that tied."];
+}
+
 // Catalogue options come from this release. An absent select (e.g. year) is also unavailable.
-export function fillForm(form: HTMLFormElement, params: URLSearchParams): string[] {
-  const problems: string[] = [];
+export function fillForm(form: HTMLFormElement, params: URLSearchParams, manifest: string): string[] {
+  const problems = tieProblems(params, manifest);
   for (const key of new Set(params.keys())) {
     // The page and the comparison are not form settings.
-    if (key === "page" || key === PAIR) continue;
+    if (["page", PAIR, "tieIndex"].includes(key)) continue;
     const values = params.getAll(key);
     const value = values[0]!;
     const field = form.elements.namedItem(key);

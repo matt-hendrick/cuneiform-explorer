@@ -51,7 +51,21 @@ test("the choice is carried to other result pages and Back, and is not a form se
   expect(carryPair(page1, [])?.has(PAIR)).toBe(false);
   expect(carryPair(search, page2.getAll(PAIR))).toBeUndefined();
   expect(carryPair(page2, page2.getAll(PAIR))).toBeUndefined();
-  expect(fillForm(document.querySelector("form")!, writePair(search, key("P1", 2, 0)))).toEqual([]);
+  expect(fillForm(document.querySelector("form")!, writePair(search, key("P1", 2, 0)), "current")).toEqual([]);
+});
+
+test("a tie search pauses after an index change and keeps the query for explicit reuse", () => {
+  document.body.innerHTML = '<form><input name="q" /></form>';
+  const form = document.querySelector("form")!;
+  const params = new URLSearchParams({ q: "A B C", tieIndex: "original" });
+  expect(fillForm(form, params, "original")).toEqual([]);
+  form.reset();
+  expect(fillForm(form, params, "changed")[0]).toContain("release has changed");
+  expect(form.querySelector("input")!.value).toBe("A B C");
+  params.append("tieIndex", "original");
+  expect(fillForm(form, params, "original")).toHaveLength(1);
+  params.delete("tieIndex");
+  expect(fillForm(form, params, "changed")).toEqual([]);
 });
 
 test("the comparison link cites both exact occurrences in this release", () => {

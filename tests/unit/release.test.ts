@@ -83,16 +83,17 @@ describe("readRelease", () => {
       "01,10 G I": posts(1, 2), "2(U) G I": posts(1, 2), [`${long} G I`]: posts(1, 2),
     }), "triples")], new Set(ids), ids.map(line));
     const keys = new SignKeys([..."A B C D E F G H I 01,10 2(U)".split(" "), long]);
-    const rank = (grams: string[], limit = 1) => pool.rank(grams.map((g) => ({ ...line(5), signs: g.split(" ") })), limit, keys)[0]!;
+    const search = { keys, manifest: "a".repeat(64) };
+    const rank = (grams: string[], limit = 1) => pool.rank(grams.map((g) => ({ ...line(5), signs: g.split(" ") })), limit, search)[0]!;
     const url = new URL(rank(["A B C", "D E F"]).tiesPath!, "https://example.org");
     expect(url.pathname).toBe("/search/");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ mode: "signs", texts: "editions", scope: "text", q: "A B C, D E F" });
+    expect(Object.fromEntries(url.searchParams)).toEqual({ mode: "signs", texts: "editions", scope: "text", q: "A B C, D E F", tieIndex: search.manifest });
     expect(rank(["A B C", "D E F"], 2).tiesPath).toBeUndefined();
     expect(rank(["01,10 G I"]).tiesPath).toBeUndefined();
     expect(rank(["2(U) G I"]).tiesPath).toBeDefined();
     expect(rank([`${long} G I`]).tiesPath).toBeUndefined();
     const alias = new SignKeys(["A", "B", "C"], [["A", "B"]]);
-    expect(pool.rank([{ ...line(5), signs: ["A", "B", "C"] }], 1, alias)[0]!.tiesPath).toBeUndefined();
+    expect(pool.rank([{ ...line(5), signs: ["A", "B", "C"] }], 1, { ...search, keys: alias })[0]!.tiesPath).toBeUndefined();
     // Equal score, but different triples. Neither posting list describes both leaders.
     const split = rank(["2(U) G I", "G H I"]);
     expect(split.topCount).toBe(4);

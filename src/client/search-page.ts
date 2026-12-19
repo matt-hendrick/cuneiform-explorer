@@ -34,13 +34,26 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEle
 
 /** The form's non-default fields, for the URL. */
 const DEFAULTS: Record<string, string> = { floor: "0", texts: "all", edited: "any", scope: "line" };
-function urlParams(form: HTMLFormElement, page: number): URLSearchParams {
+function urlParams(form: HTMLFormElement): URLSearchParams {
   const params = new URLSearchParams();
   for (const [k, v] of new FormData(form)) {
     if (typeof v === "string" && v !== "" && DEFAULTS[k] !== v) params.set(k, v);
   }
-  if (page) params.set("page", String(page + 1));
   return params;
+}
+
+function submitQuery(form: HTMLFormElement, push: boolean, page: number, fromPager: boolean) {
+  const current = new URLSearchParams(location.search);
+  const query = urlParams(form);
+  // Keep the verified index for restored links, exports and paging. New submissions use this release.
+  const index = current.get("tieIndex");
+  if ((!push || fromPager) && index) query.set("tieIndex", index);
+  if (push) {
+    const next = new URLSearchParams(query);
+    if (page) next.set("page", String(page + 1));
+    history.pushState(null, "", `?${keepPair(current, next)}`);
+  }
+  return query;
 }
 
 function readForm(form: HTMLFormElement): Request {
@@ -253,6 +266,7 @@ export function initSearch(): void {
   const pause = (paused: boolean) => buttons.forEach((button) => { button.disabled = paused; });
   const warning = form.querySelector<HTMLElement>("[data-link-problems]")!;
   const recover = form.querySelector<HTMLButtonElement>("[data-recover]")!;
+  const recoverLabel = recover.textContent;
   let active: AbortController | undefined;
   const appendRest = async (rest: Result[], cat: Catalog, chunks: Source, signal: AbortSignal) => {
     if (!rest.length) return;
@@ -267,7 +281,7 @@ export function initSearch(): void {
   const updateFilters = () => syncFilters(form, readForm(form));
   form.addEventListener("input", updateFilters);
   form.addEventListener("change", updateFilters);
-  const scope = searchScope(form, status, pager, () => urlParams(form, 0).toString());
+  const scope = searchScope(form, status, pager, () => urlParams(form).toString());
   const clearResults = () => {
     scope.clear();
     active?.abort();
@@ -280,10 +294,8 @@ export function initSearch(): void {
     if (apply.disabled) return;
     const req = readForm(form);
     syncFilters(form, req);
-    const query = urlParams(form, 0);
+    const query = submitQuery(form, push, page, fromPager);
     clearResults();
-    // A comparison in progress stays on later pages and new searches until cancelled.
-    if (push) history.pushState(null, "", `?${keepPair(new URLSearchParams(location.search), urlParams(form, page))}`);
     active = new AbortController();
     const { signal } = active;
     const source = querySource(signal, downloads.dataset.manifest!);
@@ -366,7 +378,7 @@ export function initSearch(): void {
       warning.hidden = true;
       return;
     }
-    const problems = fillForm(form, params);
+    const problems = fillForm(form, params, downloads.dataset.manifest!);
     syncMode();
     syncFloor();
     if (problems.length) {
@@ -374,6 +386,7 @@ export function initSearch(): void {
       clearResults();
       status.textContent = "Search paused. Check the settings in the form.";
       warning.querySelector("ul")!.replaceChildren(...problems.map((p) => h("li", {}, p)));
+      recover.textContent = params.has("tieIndex") ? "Search this release instead" : recoverLabel;
       warning.hidden = false;
       pause(true);
       return;
