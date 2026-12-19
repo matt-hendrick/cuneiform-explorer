@@ -134,6 +134,57 @@ describe("search", () => {
       .rejects.toThrow("Missing pair check");
   });
 
+  test("broad wildcard triples verify one pair at the right offset, including damage on either side", async () => {
+    // A mixed draft and edition index. Each edition would otherwise need a separate file.
+    const cat = await source.catalog();
+    cat.tid = Array.from({ length: 41 }, (_, i) => i * 128);
+    cat.kind = cat.tid.map((tid) => tid ? 1 : 0);
+    cat.edited = cat.tid.map((tid) => tid ? 1 : 0);
+    const places = cat.tid.map((tid) => ({ tid, line: 0, pos: 1 }));
+    const triples = parseShard(encodeShard(3, "00", { "MU USZ SA": places }), "triples");
+    const pairs = parseShard(encodeShard(2, "00", { "MU USZ": places }), "pairs");
+    const checks = cat.tid.map((tid, i) => {
+      if (!tid) return [5, null] as [number, null];
+      // The triple itself is visible. Every other line has a visible sign on the left,
+      // and every third line has one on the right.
+      return (i % 2) * 65536 + 1 + Number(i % 3 === 0);
+    });
+    const noLines = (): never => { throw new Error("Fetched line chunks"); };
+    const index: Source = {
+      ...source, catalog: () => Promise.resolve(cat), shard: (n) => Promise.resolve(n === 2 ? pairs : triples),
+      checks: () => Promise.resolve(checks), drafts: noLines, editedLines: noLines,
+    };
+    for (const [left, right] of [[1, 0], [0, 1], [1, 1]] as const) {
+      const text = (left ? "* " : "") + "MU USZ SA" + (right ? " *" : "");
+      const out = await search(req({ text }), keys, index);
+      if (!out.ok) throw new Error(out.error);
+      expect(out.results).toEqual(cat.tid.flatMap((tid, row) =>
+        !tid || ((!left || row % 2) && (!right || row % 3 === 0))
+          ? [{ row, tid, hits: [{ line: 0, start: 1 - left, length: 3 + left + right }] }] : []));
+    }
+    const query = req({ text: "MU USZ SA *" });
+    // A confidence floor needs probabilities for all three signs. Check that
+    // the draft with unknown probabilities stays out even on a broad query.
+    const filtered = await search({ ...query, floor: 0.5 }, keys, {
+      ...index,
+      drafts: () => Promise.resolve({ 0: { id: "P100001", lines: [{
+        line: 0, label: "1", surface: "obverse", column: "0", included: true, signs: ["AN", "MU", "USZ", "SA", "DU"], p: null,
+      }] } }),
+      editedLines: (chunk) => {
+        const left = chunk % 2;
+        const right = Number(chunk % 3 === 0);
+        return Promise.resolve({ [chunk * 128]: [["obverse", "0", "1", 3 + left + right, 6 + left + right * 8]] });
+      },
+    });
+    if (!filtered.ok) throw new Error(filtered.error);
+    expect(filtered.results.map((r) => r.tid)).toEqual(cat.tid.filter((tid, row) => tid && row % 3 === 0));
+    expect(filtered.notes.join(" ")).toContain("without calibrated sign probabilities");
+    const incomplete = parseShard(encodeShard(2, "00", { "MU USZ": places.slice(1) }), "incomplete");
+    await expect(search(query, keys, { ...index, shard: (n) => Promise.resolve(n === 2 ? incomplete : triples) }))
+      .rejects.toThrow("Missing pair posting");
+    await expect(search(query, keys, { ...index, checks: () => Promise.resolve([]) })).rejects.toThrow("Missing pair check");
+  });
+
   test("the confidence floor applies to every matched drafted sign", async () => {
     expect(await tids({ text: "mu usz sa", floor: 0.65 })).toEqual([0, 3, 4, 5]);
   });

@@ -3,7 +3,8 @@
 //
 // Sign sequences: the pair and triple shards give the places where every run of two or more named signs of a
 // sequence stands at the right offsets. A named pair with optional surrounding wildcards can be checked
-// from the corresponding pair shard and its compact span and confidence data. For other queries on drafts,
+// from the corresponding pair shard and its compact span and confidence data. Broad wildcard searches
+// can also use the span when all named signs have been matched. For other queries on drafts,
 // check wildcards and confidence floors against the drafted line itself. Edited texts carry no text in the
 // release, only their n-gram postings and line metadata. Wildcards must stay within one contiguous
 // run of visible signs. A named sign with no named neighbor cannot be checked on an edited text, so such a
@@ -71,7 +72,7 @@ interface Place {
   posting: number;
 }
 
-const placeKey = (p: Place): string => `${p.tid}:${p.line}:${p.start}`;
+const placeKey = (p: Pick<Place, "tid" | "line" | "start">): string => `${p.tid}:${p.line}:${p.start}`;
 
 class Loader {
   private readonly cache = new Map<string, Promise<unknown>>();
@@ -138,6 +139,34 @@ async function checked<T>(items: T[], matches: (item: T) => Promise<boolean>): P
   return (await Promise.all(ranges)).flat();
 }
 
+// For sparse queries, reading a few line chunks costs less than fetching another
+// pair shard and its checks. At 32 chunks the six readers need at least six
+// rounds of requests. A pair and its checks take two rounds.
+function manyChunks(places: Place[], isDraft: (tid: number) => boolean): boolean {
+  const chunks = new Set<string>();
+  for (const { tid } of places) {
+    chunks.add(isDraft(tid) ? `d${draftChunkOf(tid)}` : `e${editedChunkOf(tid)}`);
+    if (chunks.size >= 32) return true;
+  }
+  return false;
+}
+
+// A triple's posting number cannot index the pair checks. Align by tablet,
+// line and position, keeping the order of the surviving candidates.
+async function alignPair(places: Place[], load: Loader, hh: string, gram: string, offset: number) {
+  const shard = await load.shard(2, hh);
+  const pending = new Map(places.map((p) => [placeKey(p), p]));
+  for (const [i, { tid, line, pos }] of shard.postings(gram).entries()) {
+    const key = placeKey({ tid, line, start: pos - offset });
+    const p = pending.get(key);
+    if (p) {
+      p.posting = shard.head.grams[gram]![0] + i;
+      pending.delete(key);
+    }
+  }
+  if (pending.size) throw new Error("Missing pair posting for a matched sequence");
+}
+
 function pairMatches(check: PairCheck | undefined, p: Place, draft: boolean, before: number, after: number, floor: number) {
   if (Array.isArray(check) && draft) {
     const [length, min] = check;
@@ -170,24 +199,27 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
   intersect();
   for (const [i, seq] of seqs.entries()) {
     const exact = seq.terms.every((t) => t.kind !== "any");
-    if (exact && req.floor === 0) continue;
-    // A single named pair covers all the confidence checks. Wildcards
-    // next to it need only the edges of the same visible run.
+    const places = per[i]!;
+    if (!places.length || (exact && (req.floor === 0 || !places.some((p) => isDraft(p.tid))))) continue;
+    // One pair checks the visible span of the whole sequence. Its confidence
+    // only covers two signs, and an isolated named sign still needs a draft.
     const named = runs(seq.terms);
-    if (named.length === 1 && named[0]!.names.length === 2 && per[i]!.length &&
-        (!exact || per[i]!.some((p) => isDraft(p.tid)))) {
+    const singlePair = named.length === 1 && named[0]!.names.length === 2;
+    if (singlePair || (req.floor === 0 && named.every((run) => run.names.length >= 2) && manyChunks(places, isDraft))) {
       const { names, offset } = named[0]!;
-      const hh = await shardOf(names.join(" "));
+      const gram = names.slice(0, 2).join(" ");
+      const hh = await shardOf(gram);
+      if (!singlePair) await alignPair(places, load, hh, gram, offset);
       const checks = await load.checks(hh);
       const after = seq.terms.length - offset - 2;
-      per[i] = per[i]!.filter((p) => {
+      per[i] = places.filter((p) => {
         const keep = pairMatches(checks[p.posting], p, isDraft(p.tid), offset, after, req.floor);
         if (keep === "uncalibrated") unavailable = true;
         return keep === true;
       });
       continue;
     }
-    per[i] = await checked(per[i]!, async (place) => {
+    per[i] = await checked(places, async (place) => {
       if (!isDraft(place.tid)) return exact || editedKeeps(seq.terms.length, place, load);
       const line = await load.draftLine(place.tid, place.line);
       if (!line) throw new Error(`Missing draft line at ${place.tid}:${place.line}`);
