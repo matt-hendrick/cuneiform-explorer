@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { checkMessage, checksBytes, keptSize, photoCheck, photoLink, type PhotoRecord } from "../../src/lib/photo-check";
+import { checkMessage, checksBytes, keptSize, photoCheck, photoDetail, photoLink, type PhotoRecord } from "../../src/lib/photo-check";
 
 const rec = (over: Partial<PhotoRecord> = {}): PhotoRecord => ({ read: [2400, 1600], maxSide: null, sha256: null, cors: false, ...over });
+
+test("CDLI detail locators distinguish a reference photo and omit URL parameters", () => {
+  const url = "https://cdli.earth/dl/photo/P200751_d.jpg";
+  expect(photoDetail(url, null)).toBe("Detail file P200751_d.jpg");
+  expect(photoDetail(url + "?x=ignored", "Unverified")).toBe("Reference detail file P200751_d.jpg");
+  expect(photoDetail(url.replace("_d", ""), null)).toBeNull();
+  expect(photoDetail(url.replace("cdli.earth", "example.org"), null)).toBeNull();
+});
 
 describe("photoCheck", () => {
   test("the size read passes, and marks scale by received / read", () => {

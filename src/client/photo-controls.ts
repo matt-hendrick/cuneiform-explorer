@@ -1,6 +1,6 @@
 import type { Witness } from "../lib/concordance";
 import { bytes } from "../lib/format";
-import { checkMessage, photoLink } from "../lib/photo-check";
+import { checkMessage, photoDetail, photoLink } from "../lib/photo-check";
 import { loadPhoto } from "./load-photo";
 
 export function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = "") {
@@ -27,6 +27,8 @@ export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImage
   const inline = photo.display === "inline";
   if (!inline) source.append(link(at.text, at.href), " at ", photo.source, " (source only)");
   else source.append(photo.source);
+  const detail = photoDetail(photo.url, photo.positionsWithheld);
+  if (detail) source.append(" \u00b7 ", detail);
   source.append(" · ", photo.bytes === null ? "size not recorded" : bytes(photo.bytes));
   if (photo.credit) source.append(" · ", photo.credit);
   if (photo.positionsWithheld) source.append(" · ", photo.positionsWithheld);

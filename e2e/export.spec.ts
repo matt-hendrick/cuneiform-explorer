@@ -251,7 +251,15 @@ test("an isolated sign limits search coverage and exports, never a false zero fo
   expect(text).toContain("searched_sources");
   expect(text).toContain("Text records not searched");
   await page.goto(url + "&texts=drafts&floor=0.95");
-  await expect(status).toHaveText("No match");
+  await expect(status).toHaveText("No match with the current confidence minimum");
+  const retry = page.getByRole("button", { name: "Search without the confidence minimum" });
+  await retry.click();
+  await expect(status).toHaveText("1 photo reading");
+  await expect(page.locator("#floor")).toHaveValue("0");
+  await expect(page.locator("[data-floor-out]")).toHaveText("0%");
+  await expect(retry).toBeHidden();
+  expect(new URL(page.url()).searchParams.get("texts")).toBe("drafts");
+  expect(new URL(page.url()).searchParams.has("floor")).toBe(false);
 });
 
 test("a word link pauses instead of searching signs on a release without Words", async ({ page }) => {

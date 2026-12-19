@@ -8,7 +8,7 @@ import type { TabletRow } from "../lib/release/types";
 import { positionAsset } from "../lib/release/position-asset";
 import { bytes } from "../lib/format";
 import { coverageCue, coverageEntry } from "../lib/photo-coverage";
-import { photoLink } from "../lib/photo-check";
+import { photoDetail, photoLink } from "../lib/photo-check";
 
 interface Props {
   row: TabletRow;
@@ -28,6 +28,7 @@ const size = row.photo_bytes === null ? "size not recorded" : bytes(row.photo_by
 const coverage = row.surface_coverage;
 const cue = coverageCue(coverage);
 const link = photoLink(row.photo_page_url, row.photo_url);
+const detail = photoDetail(row.photo_url, row.positions_withheld);
 const layers = [
   ...(calibrated ? [["dots", "Sign positions"], ["paths", "Line traces"]] : []),
   ...(row.faces?.length ? [["faces", "Face boxes"]] : []),
@@ -107,7 +108,7 @@ const layers = [
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
     {!row.positions_withheld && (coverage || lines.length > 0) && <p class="text-muted">The reading can leave out writing elsewhere on the photo. Check the edges and any separate fragments.</p>}
     <p class="text-muted">
-      <a data-photo-source href={link.href}>{link.text}</a> · {source}{row.photo_credit && <> · {row.photo_credit}</>}
+      <a data-photo-source href={link.href}>{link.text}</a> · {source}{detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
       {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
     </p>
     {inline && !row.positions_withheld && layers.length > 0 && <p class="text-muted">{info.overlay_credit}</p>}

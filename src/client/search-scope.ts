@@ -30,12 +30,16 @@ export function describe(req: Request, signOnly: ReadonlySet<string> = new Set()
   return [label, ...filterLabels(req, signOnly)].join(" · ");
 }
 
+function hasMinimum(req: Request) {
+  return req.floor > 0 && req.mode !== "ids" && !!req.text.trim() && req.texts !== "editions";
+}
+
 function filterLabels(req: Request, signOnly: ReadonlySet<string>) {
   const words = req.mode === "words" && !!req.text.trim() && req.texts !== "editions";
   const filters = [sourceLabel(req, words, signOnly)];
   if (req.edited !== "any") filters.push(req.edited === "edited" ? "With text record" : "Without text record");
   if (req.mode === "signs" && req.scope === "text") filters.push("Across lines");
-  if (req.floor > 0 && req.mode !== "ids" && req.text.trim() && req.texts !== "editions") {
+  if (hasMinimum(req)) {
     filters.push(Math.round(req.floor * 100) + "% minimum on " + (words ? "word signs" : "named photo signs"));
   }
   for (const [key, value] of Object.entries({ ...req.facets, ...req.facts })) {
@@ -89,7 +93,17 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
       applied.textContent = describe({ ...req, texts: sources }, signOnly);
       const n = results.length;
       const f = (x: number) => x.toLocaleString("en-US");
-      if (!n) status.textContent = "No match";
+      if (!n && hasMinimum(req)) {
+        status.textContent = "No match with the current confidence minimum";
+        fix.textContent = "Search without the confidence minimum";
+        fix.onclick = () => {
+          const floor = form.querySelector<HTMLInputElement>("#floor")!;
+          floor.value = "0";
+          floor.dispatchEvent(new Event("input", { bubbles: true }));
+          form.requestSubmit();
+        };
+        update();
+      } else if (!n) status.textContent = "No match";
       else if (sources === "drafts") status.textContent = `${f(n)} photo reading${n === 1 ? "" : "s"}`;
       else if (sources === "editions") status.textContent = `${f(n)} text record${n === 1 ? "" : "s"}`;
       else {

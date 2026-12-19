@@ -2,6 +2,7 @@ import { envelopeSource, isEnvelope } from "./envelope";
 import { lineKey, resolveOccurrence } from "./occurrence";
 import type { Witness } from "./concordance";
 import type { Line } from "./release/model";
+import { photoDetail } from "./photo-check";
 import { citationText } from "./seo";
 
 export interface PassageIdentity {
@@ -55,7 +56,7 @@ export function lineReference(line: Pick<Line, "surface" | "column" | "label">) 
 }
 
 export function photoSource(photo: Witness["photo"]) {
-  const source = [photo.source, photo.credit, photo.page ?? photo.url].filter(Boolean).join(", ");
+  const source = [photo.source, photoDetail(photo.url, photo.positionsWithheld), photo.credit, photo.page ?? photo.url].filter(Boolean).join(", ");
   return photo.positionsWithheld ? `${source}. ${photo.positionsWithheld.replace(/\.$/, "")}` : source;
 }
 

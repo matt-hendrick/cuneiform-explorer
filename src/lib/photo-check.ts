@@ -46,6 +46,13 @@ export function photoCheck(rec: PhotoRecord, natural: readonly [number, number],
 /** Whether the browser should fetch the bytes to check their SHA-256 (else it loads the image and checks the size). */
 export const checksBytes = (rec: PhotoRecord): boolean => rec.cors && rec.sha256 !== null;
 
+/** A catalogue page can list several images. Identify a separate CDLI detail without linking the file. */
+export function photoDetail(url: string, positionsWithheld?: string | null): string | null {
+  const file = /^https:\/\/cdli\.earth\/dl\/photo\/(P\d{6}_d\.jpg)(?:[?#]|$)/.exec(url)?.[1];
+  if (!file) return null;
+  return (positionsWithheld ? "Reference detail file " : "Detail file ") + file;
+}
+
 /** The link to a photo at its source: its page where the release has one, else the photo file itself. */
 export function photoLink(page: string | null, url: string): { href: string; text: "Photo page" | "Photo file" } {
   return page ? { href: page, text: "Photo page" } : { href: url, text: "Photo file" };
