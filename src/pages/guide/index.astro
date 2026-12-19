@@ -132,11 +132,11 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="numerals">Numerals</h2>
   <p>
-    Numerals are written as count and unit sign, as in C-ATF: <code>2(DISZ)</code>, <code>1(U)</code>, <code>5(DISZ)</code>.
-    Each such token is one sign for scoring and for confidence.
+    A numeral may appear as a count with a sign name, such as <code>5(DISZ)</code>, or as the name of the sign alone.
+    The same sign can have different numerical values depending on context.
   </p>
   <ul>
-    <li>A numeral in the reading is a sign the model saw. It is not a verified amount. The model does not check that a total adds up, and it does not read units of measure as such.</li>
+    <li>A sign match alone cannot confirm the amount or unit. Check the original line and any totals against the photograph.</li>
     <li>One cluster of wedges can be read as two numeral signs at one position. On the photo both then share one dot. Selecting the dot selects both.</li>
     <li>Validation shows numerals recovered unevenly across periods. In Late Babylonian, decoding with the sign language model found more numeral signs but also wrote more numeral signs that the published transliterations do not have.{hasLateBabylonian && <> See <a href="/guide/limitations/#numerals">Limitations: numerals</a>.</>}</li>
   </ul>
@@ -264,6 +264,8 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
     <li><strong>Text records</strong> from CDLI and eBL include records with notes alone. Only records with an indexed pair of adjacent signs can match a sign query. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
+    <li><code>*</code> matches one indexed sign position and cannot cross a gap. In a photo reading, <code>* SILA3 NI</code> can match <code>N(DIŠ) SILA3 NI</code>, where the count is unknown.</li>
+    <li>Photo readings and editions can use different sign names for the same quantity. An exact search can miss one spelling. Try searching for the surrounding signs, then check the <a href="#numerals">numeral</a> in context.</li>
     <li>In text records each named sign needs a named neighbor. For example, <code>MU USZ *</code> searches both sources. In <code>MU USZ * KI</code>, KI stands alone, so only photo readings can be checked.</li>
   </ul>
 
