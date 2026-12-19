@@ -108,6 +108,7 @@ test("a search hit without photo positions clears the previous strip selection",
   await page.setViewportSize({ width: 360, height: 740 });
   const bar = page.locator("[data-reading-place]");
   await expect(bar).toContainText("P100001");
+  await expect(bar).toContainText("Automated reading");
   await expect(bar.locator("a")).toHaveAttribute("href", /from=2&to=2&hit=/);
   await bar.getByRole("button", { name: "Show photo" }).click();
   await expect(page.locator("[data-photo]")).toBeInViewport();
@@ -115,6 +116,8 @@ test("a search hit without photo positions clears the previous strip selection",
   await expect(page.locator("#line-2")).toBeInViewport();
   await expect(page.locator("#line-2 .sign.lit")).toHaveCount(2);
   await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("heading", { name: /Automated reading.*P100001/ })).toBeVisible();
+  await expect(bar).toBeHidden();
   const copy = await page.locator("[data-tablet-text]").evaluate((text) => {
     const selection = window.getSelection()!;
     selection.selectAllChildren(text);

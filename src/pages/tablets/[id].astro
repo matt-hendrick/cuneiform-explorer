@@ -98,14 +98,20 @@ const facts = period.facts;
     <section class="text" aria-labelledby="text-h">
       <nav data-reading-place hidden aria-label="Selected passage" class="lg:hidden">
         <div class="flex items-center gap-3 border-b border-muted bg-white py-2 text-sm">
-          <span class="min-w-0 flex-1 break-words">{row.id} &middot; <strong data-current-line></strong></span>
+          <span class="min-w-0 flex-1 break-words">
+            <span class="block text-xs text-muted sm:inline sm:mr-2">Automated reading</span>
+            {row.id} &middot; <strong data-current-line></strong>
+          </span>
           <button type="button" class="underline" data-show-source>{row.photo_display === "inline" ? "Show photo" : "Photo source"}</button>
           <a data-current-cite>Cite</a>
         </div>
       </nav>
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink pb-1.5">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink pb-1.5 lg:sticky lg:top-0 lg:z-2 lg:bg-white lg:pt-1">
         <div class="flex items-baseline gap-3">
-          <h2 id="text-h">Text</h2>
+          <h2 id="text-h" class="lg:text-sm">
+            <span class="lg:hidden">Text</span>
+            <span class="hidden lg:inline">Automated reading &middot; {row.id}</span>
+          </h2>
           <a class="text-sm" data-compare-passage href={`/compare/?a=${encodeURIComponent(row.id)}`}>Compare tablets</a>
           {lines[0] && <a class="text-sm" data-cite-passage href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite a passage</a>}
         </div>
@@ -157,7 +163,10 @@ const facts = period.facts;
         {row.n_lines_included === 0 ? (
           <p class="mt-2 text-muted">No comparison available. All lines fall below the threshold.</p>
         ) : (
-          <SimilarTexts similar={tablet.similar} ownEdition={row.edition} />
+          <>
+            <p class="mt-2 text-sm">This ranking uses shared sequences of three signs across the tablet's included lines. Rarer sequences count more. Follow the source links to check whether a passage corresponds.</p>
+            <SimilarTexts similar={tablet.similar} ownEdition={row.edition} />
+          </>
         )}
       </section>
 
@@ -193,10 +202,8 @@ const facts = period.facts;
   .head { grid-area: head; }
   .photo { grid-area: photo; }
   .text { grid-area: text; }
-  @media (max-width: 1023px) {
-    [data-reading-place] { position: sticky; top: 0; z-index: 2; }
-    .text :global(.line), .text :global(.tok) { scroll-margin-top: 5rem; }
-  }
+  [data-reading-place] { position: sticky; top: 0; z-index: 2; }
+  .text :global(.line), .text :global(.tok) { scroll-margin-top: 5rem; }
   .rest { grid-area: rest; }
 
   .meta {
