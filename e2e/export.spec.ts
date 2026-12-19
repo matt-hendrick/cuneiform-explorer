@@ -72,6 +72,39 @@ test("Back restores the selected result beyond the first ten", async ({ page }) 
   await expect(selected).toBeFocused();
 });
 
+for (const file of ["catalog", "signs"]) {
+  test(`a temporary ${file} failure allows a new search without a reload`, async ({ page }) => {
+    const errors: Error[] = [];
+    page.on("pageerror", error => errors.push(error));
+    let attempts = 0;
+    await page.route(`**/data/search/${file}.json`, route => ++attempts === 1
+      ? route.fulfill({ status: 503, headers: { "Cache-Control": "no-store" } })
+      : route.continue());
+    await page.goto("/search/?mode=signs&q=MU+USZ+SA");
+    await expect(page.locator("[data-status]")).toContainText("HTTP 503");
+    await page.locator("#q").fill("MU USZ");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(page.locator("[data-results] > li").first()).toBeVisible();
+    expect(attempts).toBe(2);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("a failed autocomplete request can retry on focus", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", error => errors.push(error));
+  await page.route("**/data/search/signs.json", route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto("/search/");
+  const failed = page.waitForResponse(response => response.status() === 503);
+  const q = page.locator("#q");
+  await q.focus();
+  await failed;
+  await q.blur();
+  await q.focus();
+  await expect(page.locator("#sign-names option").first()).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
 test("a missing later chunk marks the page as incomplete", async ({ page }) => {
   const ids = await manyReadings(page);
   await page.route("**/data/search/names/1.json", (r) => r.fulfill({ status: 503 }));

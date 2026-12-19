@@ -3,7 +3,7 @@
 import { assetPath } from "./asset-path";
 import { fillForm, searchScope, syncFilters } from "./search-scope";
 import { bindJump, onHistory, rememberResult, restoreResult } from "./search-history";
-import { pageSource } from "./search-chunks";
+import { pageSource, shared } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
 import { pairSlot, searchOccurrence, signsView } from "./search-occurrence";
 import { keepPair, pairEligibility } from "../lib/search/pair";
@@ -25,10 +25,7 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 // The catalog and sign keys are shared across queries. Only cancel query-specific fetches.
-let catalog: Promise<Catalog> | undefined;
-let names: Promise<string[]> | undefined;
-let keys: Promise<SignKeys> | undefined;
-const getCatalog = () => (catalog ??= getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
+const getCatalog = shared(() => getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
 function querySource(signal: AbortSignal, manifest: string): Source {
   const pairs = new Map<string, Promise<string>>();
   return {
@@ -58,8 +55,8 @@ function querySource(signal: AbortSignal, manifest: string): Source {
   };
 }
 
-const signNames = () => (names ??= getJson<string[]>("/data/search/signs.json"));
-const signKeys = () => (keys ??= signNames().then((n) => new SignKeys(n)));
+const signNames = shared(() => getJson<string[]>("/data/search/signs.json"));
+const signKeys = shared(() => signNames().then((n) => new SignKeys(n)));
 
 const HELP: Record<string, [string, string]> = {
   signs: ["Sign names", "* one visible sign, never a gap; a comma starts another sequence; š or sz, ₂ or 2."],
@@ -395,11 +392,15 @@ export function initSearch(): void {
   form.querySelectorAll("input[name='mode']").forEach((r) => r.addEventListener("change", syncMode));
   form.querySelector("#floor")!.addEventListener("input", syncFloor);
   q.addEventListener("focus", () => {
+    const dl = document.querySelector("#sign-names")!;
+    if (dl.childElementCount) return;
     void signNames().then((all) => {
-      const dl = document.querySelector("#sign-names")!;
       if (!dl.childElementCount) dl.append(...all.map((n) => h("option", { value: signName(n) })));
+    }).catch((error: unknown) => {
+      // Suggestions are optional. A submitted search reports its own failure in the result status.
+      console.warn("Sign suggestions unavailable", error);
     });
-  }, { once: true });
+  });
   const restore = () => {
     restoring = true;
     form.reset();
