@@ -10,18 +10,18 @@ function letters(s: string): string {
     .replace(/sz/g, "š").replace(/SZ/g, "Š")
     .replace(/s,/g, "ṣ").replace(/S,/g, "Ṣ")
     .replace(/t,/g, "ṭ").replace(/T,/g, "Ṭ")
-    .replace(/h/g, "ḫ").replace(/H/g, "Ḫ")
-    .replace(/j/g, "ĝ").replace(/J/g, "Ĝ");
+    .replace(/h/g, "ḫ").replace(/H/g, "Ḫ");
 }
 
-/** A sign name for display: letters converted, indices left as digits. */
+/** Keep J literal in sign names. Search reads Ĝ as G, and JIR2@G and GIR2@G are distinct index keys. */
 export const signName = (name: string): string => letters(name);
 
 /** A reading's plain-text form: letters converted, value indices subscript, determinatives in braces. */
 export function reading(ascii: string): string {
   // An index follows a lower-case value: kiszib3, e2, dux. Counts such as 3(disz) and sign names in capitals keep
   // their digits.
-  return letters(ascii).replace(/(?<=[a-zšṣṭḫĝ'])(\d+|x)(?![\d(a-z])/g, (d) => [...d].map((c) => SUB[c]!).join(""));
+  return letters(ascii).replace(/j/g, "ĝ").replace(/J/g, "Ĝ")
+    .replace(/(?<=[a-zšṣṭḫĝ'])(\d+|x)(?![\d(a-z])/g, (d) => [...d].map((c) => SUB[c]!).join(""));
 }
 
 export interface Part {

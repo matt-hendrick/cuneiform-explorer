@@ -19,6 +19,11 @@ describe("transliteration display", () => {
     expect(signName("USZ")).toBe("UŠ");
     expect(signName("|HI×BAD|")).toBe("|ḪI×BAD|");
   });
+  it("keeps a copied J sign separate from the existing Ĝ alias for G", () => {
+    expect(normaliseSign(signName("JIR2@G"))).toBe("JIR2@G");
+    expect(normaliseSign("ĜIR2@G")).toBe("GIR2@G");
+    expect(reading("jir2")).toBe("ĝir₂");
+  });
   it("cuts out determinatives for superscript", () => {
     expect(readingParts("{d}szul-gi")).toEqual([{ text: "d", determinative: true }, { text: "šul-gi", determinative: false }]);
   });
