@@ -121,14 +121,14 @@ export function buildSite(release: Release): Site {
   for (const f of t["facts.parquet"]) factsByTid.set(f.tid, [...(factsByTid.get(f.tid) ?? []), f]);
   const editedByTid = new Map(t["edited.parquet"].map((e) => [e.tid, e]));
   const editionByTid = new Map(t["editions.parquet"].map((e) => [e.tid, e]));
-  const pool = new GramPool(release.shards[3]!.values(), new Set(editedByTid.keys()));
+  const pool = new GramPool(release.shards[3]!.values(), new Set(editedByTid.keys()), t["edited_lines.parquet"]);
 
   const drafted = t["tablets.parquet"].filter((r) => r.status === "drafted");
   const tablets = new Map<string, Tablet>();
   for (const row of drafted) {
     const lines = (linesByTid.get(row.tid) ?? []).sort((a, b) => a.line - b.line);
     const similar = pool
-      .rank(lines.filter((l) => l.included).map((l) => l.signs), SIMILAR_SHOWN)
+      .rank(lines.filter((l) => l.included), SIMILAR_SHOWN)
       .map((c) => ({ ...c, edited: editedByTid.get(c.tid)! }));
     tablets.set(row.id, { row, period: release.info.periods[row.period]!, lines, facts: factsByTid.get(row.tid) ?? [], similar, edition: editionByTid.get(row.tid) ?? null });
   }

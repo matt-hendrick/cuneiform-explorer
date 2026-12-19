@@ -5,6 +5,8 @@ import { describe, expect, test } from "vitest";
 import { releaseChanged } from "../../scripts/dev-release.mjs";
 import { readRelease } from "../../src/lib/release/read";
 import { checkInvariants } from "../../src/lib/release/invariants";
+import { exampleLocation, GramPool } from "../../src/lib/release/similar";
+import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { buildSite } from "../../src/lib/release/model";
 import { schemaDifference } from "../../src/lib/release/validate";
 import { legacyMeasures, makeRelease, signOnlySecond, type Parts } from "../fixture";
@@ -50,6 +52,29 @@ describe("readRelease", () => {
     expect(t.edition?.doubtful).toBe(2);
     // The edition of P100002 shares its rarest triple, so it ranks first.
     expect(site.tablets.get("P100002")!.similar[0]!.edited.edition).toBe("P100002");
+  });
+
+  test("one locator per text uses the rarest triple, preserving line boundaries and first occurrences", () => {
+    const shard = parseShard(encodeShard(3, "00", {
+      "A B C": [{ tid: 1, line: 0, pos: 0 }, { tid: 2, line: 0, pos: 0 }],
+      "B C D": [{ tid: 1, line: 0, pos: 1 }],
+      "D E F": [{ tid: 1, line: 2, pos: 1 }, { tid: 1, line: 2, pos: 5 }, { tid: 1, line: 4, pos: 0 }],
+    }), "triples");
+    const line = (tid: number, n: number) => ({ tid, line: n, surface: "reverse", column: "2", label: "", n_signs: 9 });
+    const pool = new GramPool([shard], new Set([1, 2, 3]), [line(1, 0), line(2, 0), line(1, 4), line(1, 2)]);
+    const ranked = pool.rank([
+      { ...line(10, 0), signs: ["A", "B", "C"] },
+      { ...line(10, 1), signs: ["D", "E", "F", "D", "E", "F"] },
+    ], 5);
+    expect(ranked).toMatchObject([
+      { tid: 1, shared: 2, frequency: 1, draft: { line: 1 }, start: 0, indexed: line(1, 2) },
+      { tid: 2, shared: 1, frequency: 2, draft: { line: 0 }, start: 0, indexed: line(2, 0) },
+    ]);
+    expect(ranked[0]!.score).toBeCloseTo(Math.log(3 / 2) + Math.log(3));
+    expect(exampleLocation(ranked[0]!.indexed)).toBe("reverse col. 2 unlabelled line");
+    expect(exampleLocation({ surface: "reverse", column: "2", label: "0" })).toBe("reverse col. 2 line 0");
+    const incomplete = new GramPool([shard], new Set([1, 2]), [line(1, 0)]);
+    expect(() => incomplete.rank([ranked[0]!.draft], 1)).toThrow("Missing indexed line");
   });
 
   test("sign-only and measured readings coexist without synthetic probabilities", async () => {

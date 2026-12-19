@@ -1,5 +1,17 @@
 import { expect, test } from "@playwright/test";
 
+test("an edited example links to its exact three signs in the reading", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/tablets/P100002/");
+  const row = page.getByRole("region", { name: "Similar edited texts" }).getByRole("listitem").first();
+  await expect(row).toContainText("this tablet’s edition");
+  await expect(row).toContainText("Edition obverse 2 · 1 text");
+  await expect(row.getByRole("link", { name: "P100002" })).toHaveAttribute("href", "https://cdli.invalid/P100002");
+  await row.getByRole("link", { name: "Draft obverse 2" }).click();
+  await expect(page.locator("#line-1 .tok.lit")).toHaveCount(3);
+  await expect(page.locator("[data-current-cite]")).toHaveAttribute("href", /from=1&to=1&hit=/);
+});
+
 test("crowded search results flag low lines and expose every match by keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/search/?mode=signs&q=MU+USZ,USZ+SA,A+MU&scope=text&texts=drafts");

@@ -2,21 +2,44 @@
 // each shared gram weighted by its idf over the edited texts, log(N / df), as the release builder measured the ranking
 // alongside the release. A ranking only: a score cannot say whether the draft has
 // an edition at all, so the site shows candidates, never a match.
+import { lineReference } from "../passage-link";
 import { gramsOf, type Shard } from "./shards";
+import type { EditedLineRow, LineRow } from "./types";
+import { ReleaseError } from "./validate";
+
+type Reading = Pick<LineRow, "line" | "surface" | "column" | "label" | "signs">;
+
+export function exampleLocation(row: Pick<Reading, "surface" | "column" | "label">) {
+  const column = row.column.trim() || "0";
+  const label = row.label.trim();
+  return lineReference({ surface: row.surface, column, label: label ? (column === "0" ? label : `line ${label}`) : "unlabelled line" });
+}
 
 export interface Candidate {
   tid: number;
   score: number;
   shared: number;
+  // One example of the rarest shared triple, first in reading order on ties.
+  draft: Reading;
+  start: number;
+  indexed: EditedLineRow;
+  frequency: number;
 }
 
 export class GramPool {
   private readonly texts = new Map<string, number[]>();
+  private readonly shards: Shard[];
+  private readonly lines = new Map<number, EditedLineRow[]>();
   readonly n: number;
 
-  /** SHARDS: the 3-gram shards; EDITED: the tids of the edited texts (the pool; drafts' postings are skipped). */
-  constructor(shards: Iterable<Shard>, edited: ReadonlySet<number>) {
-    for (const shard of shards) {
+  constructor(shards: Iterable<Shard>, edited: ReadonlySet<number>, lines: EditedLineRow[]) {
+    this.shards = [...shards];
+    for (const line of lines) {
+      const rows = this.lines.get(line.tid) ?? [];
+      rows[line.line] = line;
+      this.lines.set(line.tid, rows);
+    }
+    for (const shard of this.shards) {
       for (const gram of Object.keys(shard.head.grams)) {
         const tids = new Set<number>();
         for (const p of shard.postings(gram)) if (edited.has(p.tid)) tids.add(p.tid);
@@ -26,13 +49,17 @@ export class GramPool {
     this.n = edited.size;
   }
 
-  /** The K best-scoring edited texts for a draft of LINES (sign names per line); texts scoring 0 are left out. */
-  rank(lines: readonly (readonly string[])[], k: number): Candidate[] {
-    const query = new Set(lines.flatMap((signs) => gramsOf(signs, 3).map(([, g]) => g)));
-    const scores = new Map<number, Candidate>();
-    for (const gram of query) {
-      const tids = this.texts.get(gram);
-      if (!tids) continue;
+  /** Rank by distinct triples, counting each once per text even on repeated lines. */
+  rank(lines: Reading[], k: number): Candidate[] {
+    const query = new Map<string, { draft: Reading; start: number }>();
+    for (const draft of lines) {
+      for (const [start, gram] of gramsOf(draft.signs, 3)) {
+        if (!query.has(gram) && this.texts.has(gram)) query.set(gram, { draft, start });
+      }
+    }
+    const scores = new Map<number, Pick<Candidate, "tid" | "score" | "shared">>();
+    for (const gram of query.keys()) {
+      const tids = this.texts.get(gram)!;
       const idf = Math.log(this.n / tids.length);
       for (const tid of tids) {
         const c = scores.get(tid) ?? { tid, score: 0, shared: 0 };
@@ -41,9 +68,20 @@ export class GramPool {
         scores.set(tid, c);
       }
     }
+    // Look up examples only for the displayed results. Common triples can
+    // score many thousands of texts on a single draft.
+    const byRarity = [...query.keys()].sort((a, b) => this.texts.get(a)!.length - this.texts.get(b)!.length);
     return [...scores.values()]
       .filter((c) => c.score > 0)
       .sort((a, b) => b.score - a.score || a.tid - b.tid)
-      .slice(0, k);
+      .slice(0, k)
+      .map((c) => {
+        const gram = byRarity.find((g) => this.texts.get(g)!.includes(c.tid))!;
+        const shard = this.shards.find((s) => s.head.grams[gram])!;
+        const { line } = shard.postings(gram).find((p) => p.tid === c.tid)!;
+        const indexed = this.lines.get(c.tid)?.[line];
+        if (!indexed) throw new ReleaseError(`Missing indexed line at ${c.tid}:${line}`);
+        return { ...c, ...query.get(gram)!, indexed, frequency: this.texts.get(gram)!.length };
+      });
   }
 }

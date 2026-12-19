@@ -163,10 +163,7 @@ const facts = period.facts;
         {row.n_lines_included === 0 ? (
           <p class="mt-2 text-muted">No comparison available. All lines fall below the threshold.</p>
         ) : (
-          <>
-            <p class="mt-2 text-sm">This ranking uses shared sequences of three signs across the tablet's included lines. Rarer sequences count more. Follow the source links to check whether a passage corresponds.</p>
-            <SimilarTexts similar={tablet.similar} ownEdition={row.edition} />
-          </>
+          <SimilarTexts similar={tablet.similar} ownEdition={row.edition} tablet={row.id} identity={passageIdentity(info)} />
         )}
       </section>
 
