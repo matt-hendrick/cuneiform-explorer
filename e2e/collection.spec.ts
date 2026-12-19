@@ -13,6 +13,33 @@ async function download(page: Page) {
 
 const file = (text: string) => ({ name: "collection.json", mimeType: "application/json", buffer: Buffer.from(text) });
 
+test("same-tab passage links replace stale confirmations without losing private entries", async ({ page }) => {
+  await page.goto("/collection/");
+  const identity = await page.locator("[data-collection]").evaluate(({ dataset }) => ({
+    source: dataset.source!, release: dataset.release!,
+  }));
+  const open = (id: string, line = 0) => page.goto("/collection/#" + passagePath(identity, id, line));
+  const pending = page.locator("[data-pending]");
+  const confirm = page.getByRole("button", { name: "Add passage" });
+  await expect(page.locator("[data-id]")).toBeEnabled();
+  await open("P100001");
+  await confirm.click();
+  await page.locator("textarea").fill("keep this note");
+  await open("P100001", 1);
+  await expect(pending).toContainText("P100001");
+  await open("P100003"); // Withheld
+  await expect(pending).toContainText("Enter a tablet ID");
+  await expect(confirm).toHaveCount(0);
+  await open("P100001", 1);
+  await expect(pending).toContainText("P100001");
+  await open("P100002");
+  await expect(pending).toContainText("P100002");
+  await confirm.click();
+  expect(parseCollection(await download(page))).toMatchObject([
+    { tablet: "P100001", from: 0, note: "keep this note" }, { tablet: "P100002", from: 0 },
+  ]);
+});
+
 for (const width of [360, 1280]) {
   test(`passage confirmation and download stay in view at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });

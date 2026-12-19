@@ -68,19 +68,24 @@ function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry, passage
     return { entry: { ...ref, citation: resolved.citation, note: "" }, label: resolved.label };
   }
   // A passage forwarded in the fragment stays local until the reader confirms.
-  if (location.hash.startsWith("#/passage/")) {
-    const pending = root.querySelector<HTMLElement>("[data-pending]")!;
-    pending.hidden = false;
+  const pending = root.querySelector<HTMLElement>("[data-pending]")!;
+  function showPending() {
+    const hash = location.hash;
+    pending.replaceChildren();
+    pending.hidden = !hash.startsWith("#/passage/");
+    if (pending.hidden) return;
     try {
-      const { entry, label } = entryFor(location.hash.slice(1));
+      const { entry, label } = entryFor(hash.slice(1));
       const passage = `${entry.tablet} · ${label}`;
       const button = element("button", "Add passage", "mt-2");
       button.type = "button";
       button.onclick = () => {
+        // The URL can change just before its hashchange event arrives.
+        if (location.hash !== hash) return;
         add(entry, passage);
-        pending.hidden = true;
-        status.focus();
         history.replaceState(null, "", location.pathname + location.search);
+        showPending();
+        status.focus();
       };
       pending.append(element("h2", "Passage to add"), element("p", passage, "mt-1 font-semibold"),
         element("p", "Confirm to add this passage to the collection in this tab."), button);
@@ -88,6 +93,8 @@ function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry, passage
       pending.textContent = (error as Error).message;
     }
   }
+  window.addEventListener("hashchange", showPending);
+  showPending();
   form.onsubmit = (event) => {
     event.preventDefault();
     try {
