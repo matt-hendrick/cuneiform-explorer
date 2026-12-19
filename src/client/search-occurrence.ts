@@ -1,16 +1,41 @@
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import type { Hit } from "../lib/search/engine";
-import type { DraftLine } from "../lib/search/data";
+import { HIT_PREVIEW, type DraftLine } from "../lib/search/data";
 import { confidenceClass } from "../lib/confidence";
 import { signName } from "../lib/translit";
+import { lineReference, signReference } from "../lib/passage-link";
+import type { pairEligibility } from "../lib/search/pair";
+import { element, link } from "./photo-controls";
 
-export function signsView({ signs, p }: DraftLine, { start, length }: Hit) {
+/** Keep the first three occurrence links, then fill unused line slots in search order. */
+export function previewGroups(hits: Hit[], drafted: boolean): Hit[][] {
+  if (!drafted) return hits.slice(0, HIT_PREVIEW).map((hit) => [hit]);
+  const lines = new Map<number, Hit[]>();
+  for (const [i, hit] of hits.entries()) {
+    if (lines.size === HIT_PREVIEW) break;
+    const group = lines.get(hit.line);
+    if (!group) lines.set(hit.line, [hit]);
+    else if (i < HIT_PREVIEW) group.push(hit);
+  }
+  return [...lines.values()];
+}
+
+export function signsView({ signs, p }: DraftLine, hits: Hit[]) {
   const box = document.createElement("span");
-  box.className = "inline-flex flex-wrap gap-1";
+  box.className = "inline-flex max-w-full flex-wrap gap-1";
+  // Long runs can otherwise fill a phone screen. Keep context around each visible match.
+  let omitted = false;
   signs.forEach((name, i) => {
+    if (signs.length > 36 && !hits.some(({ start, length }) => i >= start - 3 && i < start + length + 3)) {
+      if (!omitted) box.append("…");
+      omitted = true;
+      return;
+    }
+    omitted = false;
     const sign = document.createElement("span");
     const cls = p ? confidenceClass(p[i]!).key : "";
-    sign.className = `sign ${cls}${i >= start && i < start + length ? " hit" : ""}`;
+    const selected = hits.some(({ start, length }) => i >= start && i < start + length);
+    sign.className = `sign ${cls}${selected ? " hit" : ""}`;
     sign.textContent = signName(name);
     box.append(sign);
   });
@@ -28,9 +53,38 @@ export function searchOccurrence(id: string, signs: string[], hit: Hit) {
 
 // A result line's comparison slot: its occurrence key (when it can be compared) and label.
 // src/client/search-pair.ts fills it from the URL.
-export function pairSlot(href: string, label: string, eligible: boolean) {
+function pairSlot(href: string, label: string, eligible: boolean) {
   const slot = Object.assign(document.createElement("span"), { className: "pair-slot block text-xs" });
   if (eligible) slot.dataset.pairKey = new URL(href, location.origin).searchParams.get("hit")!;
   slot.dataset.label = label;
   return slot;
+}
+
+// One line of context, with a separate link and comparison control for each previewed position.
+export function draftPreview(id: string, d: DraftLine, hits: Hit[], eligible: ReturnType<typeof pairEligibility>) {
+  const label = lineReference(d);
+  const view = signsView(d, hits);
+  const note = d.included ? "" : "Below line threshold";
+  if (note) view.append(element("strong", note, "ml-1 self-center text-xs text-muted"));
+  const multi = hits.length > 1;
+  const gutter = element("span", multi ? label : "", "mono w-20 shrink-0 text-xs leading-6");
+  const body = element("div", "", "min-w-0");
+  body.append(view);
+  const links = element("div", "", "flex flex-wrap gap-x-3 text-xs");
+  for (const hit of hits) {
+    const href = searchOccurrence(id, d.signs, hit);
+    const position = signReference({ start: hit.start, end: hit.start + hit.length });
+    const reference = `${label}, ${position}`;
+    const anchor = link(multi ? position : label, href);
+    anchor.ariaLabel = note ? `${reference}, ${note}` : reference;
+    anchor.className = "inline-block min-h-6 leading-6";
+    const target = multi ? element("span") : body;
+    if (multi) links.append(target);
+    (multi ? target : gutter).append(anchor);
+    if (eligible !== "ineligible") target.append(pairSlot(href, `${id} ${reference}`, eligible === "eligible"));
+  }
+  if (multi) body.append(links);
+  const item = element("li", "", "flex items-start gap-3");
+  item.append(gutter, body);
+  return item;
 }

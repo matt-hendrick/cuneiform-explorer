@@ -27,7 +27,17 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await page.goto("/search/?mode=signs&q=MU+USZ,USZ+SA,A+MU&scope=text&texts=drafts");
   const result = page.locator("[data-results] > li").first();
   const preview = result.locator("ul > li");
-  await expect(preview).toHaveCount(3);
+  await expect(preview).toHaveCount(2);
+  // MU USZ and USZ SA overlap on one line. Each remains a separate comparison target.
+  const first = preview.first();
+  await expect(first.locator(".sign.hit")).toHaveText(["MU", "UŠ", "SA"]);
+  await expect(first.getByRole("link")).toHaveText(["signs 1-2", "signs 2-3"]);
+  for (const [i, span] of ["1-2", "2-3"].entries()) {
+    const href = await first.getByRole("link").nth(i).getAttribute("href");
+    const key = new URL(href!, page.url()).searchParams.get("hit")!;
+    expect(key).toMatch(new RegExp(`^${span}\\.`));
+    await expect(first.locator("[data-pair-key]").nth(i)).toHaveAttribute("data-pair-key", key);
+  }
   await expect(preview.first()).not.toContainText("Below line threshold");
   await expect(preview.nth(1).getByText("Below line threshold")).toBeVisible();
   await expect(preview.nth(1).getByRole("link")).toHaveAccessibleName(/reverse 1.*Below line threshold/);

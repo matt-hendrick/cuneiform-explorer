@@ -1,0 +1,28 @@
+// @vitest-environment happy-dom
+import { expect, test } from "vitest";
+import { previewGroups, signsView } from "../../src/client/search-occurrence";
+
+const hit = (line: number, start: number) => ({ line, start, length: 2 });
+const row = { line: 1, label: "2", column: "0", surface: "obverse", included: true, p: null };
+
+test("two quantities on the same line leave room for the next line without dropping either position", () => {
+  const hits = [hit(0, 0), hit(1, 0), hit(1, 3), hit(2, 0), hit(3, 0)];
+  const preview = previewGroups(hits, true);
+  expect(previewGroups(hits, false)).toEqual(hits.slice(0, 3).map((h) => [h]));
+  expect(preview).toEqual([[hit(0, 0)], [hit(1, 0), hit(1, 3)], [hit(2, 0)]]);
+  const signs = ["5(DISZ)", "SILA3", "SZE", "5(DISZ)", "SILA3"];
+  const view = signsView({ ...row, signs }, preview[1]!);
+  expect([...view.querySelectorAll(".hit")].map((s) => s.textContent)).toEqual(["5(DIŠ)", "SILA3", "5(DIŠ)", "SILA3"]);
+  expect(view.querySelector(".sign:not(.hit)")?.textContent).toBe("ŠE");
+});
+
+test("overlapping repeats preview three exact positions in bounded context without changing all matches", () => {
+  const hits = Array.from({ length: 172 }, (_, i) => hit(1, i));
+  const preview = previewGroups(hits, true);
+  expect(preview).toEqual([[hit(1, 0), hit(1, 1), hit(1, 2)]]);
+  const view = signsView({ ...row, signs: Array<string>(173).fill("U") }, preview[0]!);
+  expect(view.querySelectorAll(".sign.hit")).toHaveLength(4);
+  expect(view.querySelectorAll(".sign")).toHaveLength(7);
+  expect(view.textContent).toMatch(/…$/);
+  expect(hits).toHaveLength(172);
+});

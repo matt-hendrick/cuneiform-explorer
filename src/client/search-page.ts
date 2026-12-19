@@ -5,11 +5,11 @@ import { collectionMenu, fillForm, searchScope, syncFilters } from "./search-sco
 import { bindJump, onHistory, rememberResult, restoreResult } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { sha256Hex } from "./load-photo";
-import { pairSlot, searchOccurrence, signsView } from "./search-occurrence";
+import { draftPreview, previewGroups } from "./search-occurrence";
 import { keepPair, pairEligibility } from "../lib/search/pair";
-import { lineReference, signReference } from "../lib/passage-link";
+import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
-import type { Hit, Matches, Request, Result, Source } from "../lib/search/engine";
+import type { Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys } from "../lib/search/query";
 import { FACETS, HIT_PREVIEW, KIND, readCatalog, type Catalog, type CatalogFile, type CheckShard, type DraftLine } from "../lib/search/data";
 import { isEnvelope } from "../lib/envelope";
@@ -125,19 +125,6 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   item.append(panel);
 }
 
-// A matched line of a photo reading, with its comparison slot when it is a candidate.
-function draftHit(id: string, d: DraftLine, hit: Hit, eligible: ReturnType<typeof pairEligibility>) {
-  const href = searchOccurrence(id, d.signs, hit);
-  const label = lineReference(d);
-  const reference = `${label}, ${signReference({ start: hit.start, end: hit.start + hit.length })}`;
-  const view = signsView(d, hit);
-  const note = d.included ? "" : "Below line threshold";
-  if (note) view.append(h("strong", { className: "ml-1 self-center text-xs text-muted" }, note));
-  return h("li", { className: "flex items-start gap-3" },
-    h("a", { href, ariaLabel: note ? `${reference}, ${note}` : reference, className: "mono inline-block min-h-6 w-20 shrink-0 text-xs leading-6" }, label),
-    eligible === "ineligible" ? view : h("div", { className: "min-w-0" }, view, pairSlot(href, `${id} ${reference}`, eligible === "eligible")));
-}
-
 function resultLabel(designation: string | null, museum: string | null, refs?: string[]): string {
   if (!refs) return designation ?? museum ?? "";
   return [designation, `eBL cross-reference ${refs.join(", ")}`, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
@@ -176,12 +163,13 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
         ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
       const hits = h("ul", { className: "mt-1 space-y-0.5" });
-      for (const hit of r.hits.slice(0, HIT_PREVIEW)) {
+      for (const group of previewGroups(r.hits, drafted)) {
+        const hit = group[0]!;
         const key = `${r.tid}:${hit.line}`;
         const d = lines.drafts.get(key);
         const e = lines.edited.get(key);
         if (d) {
-          hits.append(draftHit(id, d, hit, pairEligibility(drafted, isEnvelope(d.surface) ? !!n.envelope : !!n.photo)));
+          hits.append(draftPreview(id, d, group, pairEligibility(drafted, isEnvelope(d.surface) ? !!n.envelope : !!n.photo)));
         } else if (e) {
           hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slot ${hit.start + 1}`));
         }
