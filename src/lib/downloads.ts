@@ -3,19 +3,18 @@ import { TABLE_FILES, type ReleaseInfo } from "./release/types";
 
 export const DOWNLOADS = ["release.json", "schema.json", ...TABLE_FILES] as const;
 
-/** The release's sources, credits and terms: served, linked and listed only when release.json lists it. */
-export const NOTICE = "NOTICE.md";
+/** The release's sources, credits and terms: only the files listed in release.json are served. */
+const NOTICE = "NOTICE.md";
+const NOTICE_FILES = [NOTICE, "NOTICES.json"];
 /** The notices for the third-party code and fonts the site itself ships, written by the build (scripts/notices.mjs). */
 export const SITE_NOTICES = "/THIRD-PARTY-NOTICES.txt";
 
-/** Whether the release lists its notice file. */
-export const hasNotice = (info: ReleaseInfo): boolean => NOTICE in info.files;
-
-/** The files a release offers for download: the fixed ones, and its notice when it lists one. */
-export const downloadsOf = (info: ReleaseInfo): string[] => [...DOWNLOADS, ...(hasNotice(info) ? [NOTICE] : [])];
+export const downloadsOf = (info: ReleaseInfo): string[] => [
+  ...DOWNLOADS, ...NOTICE_FILES.filter((file) => file in info.files),
+];
 
 /** The notice's address in the downloads, or null when the release lists none. */
-export const noticeHref = (info: ReleaseInfo): string | null => (hasNotice(info) ? `/downloads/${info.release}/${NOTICE}` : null);
+export const noticeHref = (info: ReleaseInfo): string | null => (NOTICE in info.files ? `/downloads/${info.release}/${NOTICE}` : null);
 
 /** The Content-Type a download is served with. */
 export const downloadType = (file: string): string =>

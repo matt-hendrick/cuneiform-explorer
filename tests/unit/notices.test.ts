@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
@@ -12,6 +12,7 @@ const NOTICE_TEXT = "# Sources, credits and terms\n\nA test notice.\n";
 test("a release that lists NOTICE.md offers it for download and links it; one without it does neither", async () => {
   const withNotice = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "notice-")), (p) => { p.extra = { "NOTICE.md": NOTICE_TEXT }; }));
   expect(downloadsOf(withNotice.info)).toContain("NOTICE.md");
+  expect(downloadsOf(withNotice.info)).not.toContain("NOTICES.json");
   expect(noticeHref(withNotice.info)).toBe(`/downloads/${withNotice.info.release}/NOTICE.md`);
   expect(new TextDecoder().decode(withNotice.files.get("NOTICE.md"))).toBe(NOTICE_TEXT);
   expect(downloadType("NOTICE.md")).toBe("text/markdown; charset=utf-8");
@@ -19,6 +20,21 @@ test("a release that lists NOTICE.md offers it for download and links it; one wi
   const without = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "no-notice-"))));
   expect(downloadsOf(without.info)).not.toContain("NOTICE.md");
   expect(noticeHref(without.info)).toBeNull();
+});
+
+test("machine-readable notices use the exact release bytes and require a matching digest", async () => {
+  const file = "NOTICES.json";
+  const json = JSON.stringify({ format: "cuneiform-notices-1" }) + "\n";
+  const dir = await makeRelease(mkdtempSync(join(tmpdir(), "notices-")), (p) => {
+    p.extra = { "NOTICE.md": NOTICE_TEXT, [file]: json };
+  });
+  const release = await readRelease(dir);
+  expect(downloadsOf(release.info)).toEqual(expect.arrayContaining(["NOTICE.md", file]));
+  expect(new TextDecoder().decode(release.files.get(file))).toBe(json);
+  expect(downloadType(file)).toBe("application/json");
+
+  writeFileSync(join(dir, file), json.replace("-1", "-2"));
+  await expect(readRelease(dir)).rejects.toThrow(/NOTICES\.json: its SHA-256 differs/);
 });
 
 test("the shipped packages come from the emitted files' modules, assets, banners and Vite's inlined preload helper", () => {
