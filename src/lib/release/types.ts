@@ -279,6 +279,7 @@ export interface FileEntry {
 
 export interface ReleaseInfo {
   overlay_credit?: string;
+  inline_licences?: string[];
   format: typeof RELEASE_FORMAT | typeof SET_FORMAT | typeof MEASURE_FORMAT | typeof ENVELOPE_FORMAT | typeof COVERAGE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
   release: string;
   built: string;

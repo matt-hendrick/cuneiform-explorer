@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { releaseChanged } from "../../scripts/dev-release.mjs";
 import { readRelease } from "../../src/lib/release/read";
+import { checkInvariants } from "../../src/lib/release/invariants";
 import { buildSite } from "../../src/lib/release/model";
 import { schemaDifference } from "../../src/lib/release/validate";
 import { legacyMeasures, makeRelease, signOnlySecond, type Parts } from "../fixture";
@@ -81,6 +82,28 @@ describe("readRelease", () => {
     expect(tablet.row.envelope_photo?.credit).toBe("Separate image");
     expect(tablet.lines[0]?.points).toBeNull();
     await expect(readRelease(await sample("P100002"))).rejects.toThrow(/invalid envelope evidence/);
+  });
+
+  test("the release policy controls the exact licence of each photo independently", async () => {
+    const release = await readRelease(await fresh());
+    const t = release.tables["tablets.parquet"][0]!;
+    t.envelope_photo = {
+      url: "https://cdli.earth/dl/photo/P100001_e.jpg", page_url: "https://cdli.earth/artifacts/100001",
+      source: "CDLI", display: "inline", display_basis: "Verified caption", credit: "Separate image",
+      licence: "CC-BY-NC-4.0", licence_url: "https://creativecommons.org/licenses/by-nc/4.0/",
+      sha256: "b".repeat(64), bytes: 122, width: 22, height: 11,
+    };
+    const check = () => checkInvariants(release);
+    expect(check).toThrow(/P100001 envelope licence not in inline_licences/);
+    release.info.inline_licences = ["CC-BY-NC-4.0", "CC0-1.0"];
+    expect(check).not.toThrow();
+    t.envelope_photo.display = "link";
+    release.info.inline_licences = [];
+    expect(check).toThrow(/P100001 licence not in inline_licences/);
+    for (const row of release.tables["tablets.parquet"]) row.photo_display = "link";
+    expect(check).not.toThrow();
+    release.info.inline_licences = ["CC0-1.0", "CC0-1.0"];
+    expect(check).toThrow(/sorted, distinct/);
   });
 
   test.each([3, 4, 5, 6, 7, 8, 10])("reads earlier format %i", async (version) => {

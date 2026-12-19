@@ -1087,6 +1087,12 @@
     },
     "overlay_credit": {
      "type": "string"
+    },
+    "inline_licences": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
     }
    },
    "required": [
@@ -1099,7 +1105,8 @@
     "signgrams",
     "files",
     "withheld_reasons",
-    "overlay_credit"
+    "overlay_credit",
+    "inline_licences"
    ],
    "type": "object"
   },

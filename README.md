@@ -57,7 +57,8 @@ The release data is not in the repository. Tests use the synthetic fixture.
 ## Reading coverage
 
 The site accepts release formats 3 through 11. Format 11 records display rights for the tablet and its envelope
-separately. Only an explicit `inline` decision enables loading the image here. Earlier releases and photos marked
+separately. A photo can load here only if its display decision is `inline` and its licence is listed in
+`release.json` under `inline_licences`. A contradictory decision stops the build. Earlier releases and photos marked
 `link` offer source links. Where the release has no source page the link opens the file at its source.
 The release page and tablet readings remain available in either case. Format 9 gives each measured figure its status (final test, validation or historical), whether its tablets are a fixed set and which were not scored, the reader and decoder, whole lines, numeral signs and catalogue languages, each with its source or the reason it is missing; sign-only periods may carry measures, never a character error rate. Format 6 adds `positions_withheld` to `tablets.parquet`. When this field gives a reason, the reading remains available and the photo is for reference only. No face boxes, position frames or sign coordinates may accompany that reading. Formats 5 and 6 can combine periods with calibrated readings and periods with sign readings only. A sign-only period states why word readings, editions from the model and probability estimates are unavailable. Existing scholarly editions remain separate. The sign search includes uncalibrated readings at the default setting. Raising the minimum probability excludes them.
 

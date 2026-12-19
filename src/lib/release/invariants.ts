@@ -134,41 +134,68 @@ function checkMeasures(r: Release, p: Problems): void {
   }
 }
 
-function checkPhotos(t: Release["tables"]["tablets.parquet"][number], r: Release, p: Problems): void {
-  if (r.info.format === RELEASE_FORMAT) {
-    checkDisplay(t.id, t.photo_url, t.photo_display, t.photo_display_basis, t.photo_credit, t.photo_licence, t.photo_licence_url, p);
+// Format 11 caption vocabulary. The release selects the permitted subset, including the empty set.
+const licencePages = new Map([
+  ["CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"],
+  ["CC-PDM-1.0", "https://creativecommons.org/publicdomain/mark/1.0/"],
+  ["CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/"],
+  ["CC-BY-NC-4.0", "https://creativecommons.org/licenses/by-nc/4.0/"],
+  ["CC-BY-NC-SA-4.0", "https://creativecommons.org/licenses/by-nc-sa/4.0/"],
+]);
+
+function checkPhotos(t: Release["tables"]["tablets.parquet"][number], allowed: Set<string> | undefined, p: Problems): void {
+  if (allowed) {
+    checkDisplay(t.id, {
+      url: t.photo_url, source: t.photo_source, sha256: t.photo_sha256, credit: t.photo_credit,
+      display: t.photo_display, display_basis: t.photo_display_basis, licence: t.photo_licence, licence_url: t.photo_licence_url,
+    }, allowed, p);
   }
   const envelope = t.envelope_photo;
   if (envelope) {
-    if (r.info.format === RELEASE_FORMAT) {
-      checkDisplay(t.id + " envelope", envelope.url, envelope.display, envelope.display_basis,
-        envelope.credit, envelope.licence, envelope.licence_url, p);
-    }
+    if (allowed) checkDisplay(t.id + " envelope", envelope, allowed, p);
     const pid = t.id.match(/^P(\d{6})$/)?.[1];
-    p.add(!!pid && envelope.url === `https://cdli.earth/dl/photo/${t.id}_e.jpg`
+    p.add(!t.withheld && !!pid && envelope.url === `https://cdli.earth/dl/photo/${t.id}_e.jpg`
       && envelope.page_url === `https://cdli.earth/artifacts/${Number(pid)}` && envelope.url !== t.photo_url
       && envelope.width > 0 && envelope.height > 0 && envelope.bytes > 0 && /^[0-9a-f]{64}$/.test(envelope.sha256),
     () => `tablets: ${t.id} has invalid envelope evidence`);
   }
 }
 
-function checkDisplay(
-  id: string, image: string | null, display: string | null | undefined, basis: string | null | undefined,
-  credit: string | null, licence: string | null | undefined, url: string | null | undefined, p: Problems,
-): void {
-  p.add(image ? !!display && !!basis?.trim() : display == null && basis == null,
+interface PhotoEvidence {
+  url: string | null;
+  source: string | null;
+  sha256: string | null;
+  credit: string | null;
+  display?: string | null | undefined;
+  display_basis?: string | null | undefined;
+  licence?: string | null | undefined;
+  licence_url?: string | null | undefined;
+}
+
+function checkDisplay(id: string, photo: PhotoEvidence, allowed: Set<string>, p: Problems): void {
+  const { url, display, display_basis: basis, licence, licence_url: page } = photo;
+  p.add(url ? !!display && !!basis?.trim() : display == null && basis == null && licence == null,
     () => `tablets: ${id} lacks a photo display decision`);
-  p.add(licence == null ? url == null : !!licence.trim() && !!url?.startsWith("https://"),
+  p.add(licence == null ? page == null : !!page && licencePages.get(licence) === page,
     () => `tablets: ${id} has invalid photo licence information`);
   if (display === "inline") {
-    p.add(!!(credit?.trim() && licence), () => `tablets: ${id} lacks inline photo attribution`);
+    p.add(!!licence && allowed.has(licence), () => `tablets: ${id} licence not in inline_licences`);
+    p.add(!!photo.credit?.trim() && photo.source === "CDLI" && /^[0-9a-f]{64}$/.test(photo.sha256 ?? ""),
+      () => `tablets: ${id} lacks inline photo attribution or a CDLI checksum`);
   }
 }
 
+function checkPolicy(r: Release, p: Problems) {
+  if (r.info.format !== RELEASE_FORMAT) return;
+  p.add(!!r.info.overlay_credit?.trim(), () => "release.json: missing overlay credit");
+  const labels = r.info.inline_licences!;
+  p.add(labels.every((label, i) => licencePages.has(label) && (i === 0 || labels[i - 1]! < label)),
+    () => "release.json: inline_licences must be sorted, distinct, known licence labels");
+  return new Set(labels);
+}
+
 function checkTablets(r: Release, p: Problems): void {
-  if (r.info.format === RELEASE_FORMAT) {
-    p.add(!!r.info.overlay_credit?.trim(), () => "release.json: missing overlay credit");
-  }
+  const allowed = checkPolicy(r, p);
   const tablets = r.tables["tablets.parquet"];
   const ids = new Set<string>();
   for (const t of tablets) {
@@ -185,7 +212,7 @@ function checkTablets(r: Release, p: Problems): void {
       p.add(!!t.positions_withheld.trim(), () => `tablets: ${t.id} has a blank positions_withheld reason`);
       p.add(t.faces === null, () => `tablets: ${t.id} has face regions despite withheld positions`);
     }
-    checkPhotos(t, r, p);
+    checkPhotos(t, allowed, p);
     const photo = [t.photo_url, t.photo_read_width, t.photo_read_height];
     p.add(withheld || photo.every((v) => v !== null), () => `tablets: drafted ${t.id} lacks its photo URL or read size`);
   }

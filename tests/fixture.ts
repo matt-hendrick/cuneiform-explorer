@@ -199,7 +199,7 @@ export function defaultParts(): Parts {
   });
   const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-11.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
-    format: RELEASE_FORMAT, overlay_credit: "Approximate overlays by Cuneiform Explorer.", release: "t0", built: "2026-12-01T10:00:00",
+    format: RELEASE_FORMAT, inline_licences: ["CC0-1.0"], overlay_credit: "Approximate overlays by Cuneiform Explorer.", release: "t0", built: "2026-12-01T10:00:00",
     periods: {
       ur3: {
         sign_only_reason: null, period: "Ur III", model: "the reading model, version 2026-11-22", drafts_read: null,
@@ -302,6 +302,7 @@ export async function makeRelease(dir: string, edit: (p: Parts) => void = () => 
   edit(parts);
   if (parts.info.format !== RELEASE_FORMAT) {
     delete parts.info.overlay_credit;
+    delete parts.info.inline_licences;
     for (const row of parts.tables["tablets.parquet"]) {
       delete row.photo_display;
       delete row.photo_display_basis;
