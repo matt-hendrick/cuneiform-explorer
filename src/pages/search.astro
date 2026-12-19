@@ -4,7 +4,7 @@ import { getConcordance } from "../lib/release/concordance";
 import { passageIdentity } from "../lib/release/passage";
 import { getSite } from "../lib/release/model";
 import { searchFiles } from "../lib/search/files";
-import { signOnlyPeriods } from "../lib/search/build";
+import { searchOptions, signOnlyPeriods } from "../lib/search/build";
 import { FACETS } from "../lib/search/data";
 import { count } from "../lib/format";
 import { CONFIDENCE_CLASSES } from "../lib/confidence";
@@ -15,6 +15,8 @@ const files = await searchFiles();
 const { lookup, tabletsById } = await getConcordance();
 const cat = files.catalog;
 const signOnly = signOnlyPeriods(site.release.info);
+const { modes, wordScope } = searchOptions(site.release.info);
+const hasConfidence = site.release.tables["lines.parquet"].some(line => line.sign_p?.length);
 const facetOptions = FACETS.map((f) => {
   const counts = cat.facets[f].map(() => 0);
   cat[f].forEach((i) => {
@@ -34,7 +36,7 @@ const drafts = site.tablets.size;
 const facetLabel: Record<string, string> = { period: "Period", provenience: "Provenience", genre: "Genre", collection: "Collection" };
 ---
 
-<Layout title="Search" description={`Search ${count(drafts)} photo readings and ${count(total - drafts)} source text records by catalogue ID or indexed sign sequence. Word search covers photo readings with word splits.`} wide>
+<Layout title="Search" description={`Search ${count(drafts)} photo readings and ${count(total - drafts)} source text records by catalogue ID or indexed sign sequence. ${wordScope}`} wide>
   <div class="mt-4 lg:mt-8 flex items-baseline justify-between">
     <h1>Search</h1>
     <button hidden data-jump type="button" class="py-1 text-sm text-link underline lg:hidden">Jump to results</button>
@@ -46,7 +48,7 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
     <form id="search-form" class="min-w-0 space-y-2 lg:space-y-4 text-sm" role="search" aria-label="Search">
       <fieldset class="modes flex">
         <legend class="sr-only">Search by</legend>
-        {[["signs", "Signs"], ["words", "Words"], ["ids", "Catalogue ID"]].map(([v, l], i) => (
+        {modes.map(([v, l], i) => (
           <label><input type="radio" name="mode" value={v} checked={i === 0} class="sr-only" /><span>{l}</span></label>
         ))}
       </fieldset>
@@ -136,10 +138,10 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
       <h2 id="results-h" class="sr-only">Results</h2>
       <div class="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink pb-1">
         <p data-status tabindex="-1" aria-live="polite"></p>
-        <p class="flex flex-wrap gap-x-3 text-xs text-muted">
+        {hasConfidence && <p class="flex flex-wrap gap-x-3 text-xs text-muted">
           <span>Chance right:</span>
           {CONFIDENCE_CLASSES.map((c) => <span class:list={["inline-flex items-center gap-1", c.key]}><span class="swatch" aria-hidden="true"></span>{c.label}</span>)}
-        </p>
+        </p>}
       </div>
       <p data-applied class="mt-1 text-sm break-words"></p>
       <div data-pending hidden class="mt-2 border-l-2 border-ink pl-2 text-sm" role="status">

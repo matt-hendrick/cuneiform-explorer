@@ -126,7 +126,9 @@ export function fillForm(form: HTMLFormElement, params: URLSearchParams): string
       if (field.value === value || (key === "floor" && value.trim() && Number(field.value) === Number(value))) continue;
       field.value = initial;
     }
-    problems.push(`Unavailable ${key}: ${value}`);
+    problems.push(key === "mode" && value === "words"
+      ? "This release has no word index. Check the sign names or enter a catalogue ID before searching."
+      : `Unavailable ${key}: ${value}`);
   }
   return problems;
 }

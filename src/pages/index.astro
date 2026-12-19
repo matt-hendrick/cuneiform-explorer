@@ -1,4 +1,5 @@
 ---
+import { searchOptions } from "../lib/search/build";
 import Layout from "../layouts/Layout.astro";
 import { getSite, type Site } from "../lib/release/model";
 import { passageIdentity } from "../lib/release/passage";
@@ -26,6 +27,7 @@ function example(site: Site) {
 
 const site = await getSite();
 const info = site.release.info;
+const { modes, wordScope } = searchOptions(info);
 const edited = info.edited.tablets;
 const drafted = site.tablets.size;
 const sample = example(site);
@@ -35,17 +37,17 @@ const pair = sample?.line.signs.slice(sample.start, sample.start + 2).join(" ");
 const search = (q: string) => "/search/?" + new URLSearchParams({ mode: "signs", q });
 ---
 
-<Layout title={SITE_NAME} description={`Search ${count(drafted)} photo readings and ${count(edited)} CDLI and eBL text records by catalogue ID or indexed sign sequence. Word search covers photo readings with words.`}>
+<Layout title={SITE_NAME} description={`Search ${count(drafted)} photo readings and ${count(edited)} CDLI and eBL text records by catalogue ID or indexed sign sequence. ${wordScope}`}>
   <div class="grid grid-cols-1 items-center gap-7 py-7 md:grid-cols-2 md:gap-10 md:py-14">
     <section aria-labelledby="find">
       <h1 id="find" class="text-3xl tracking-tight sm:text-4xl">Search cuneiform texts</h1>
       <p class="mt-3 max-w-lg">
-        Find sign sequences in <strong>{count(drafted)} photo readings</strong> and the index of <strong>{count(edited)} CDLI and eBL text records</strong>. Search words only in photo readings that include them.
+        Find sign sequences in <strong>{count(drafted)} photo readings</strong> and the index of <strong>{count(edited)} CDLI and eBL text records</strong>. {wordScope}
       </p>
       <form action="/search/" method="get" class="mt-6" role="search">
         <fieldset class="flex min-w-0 flex-wrap gap-x-2 text-sm sm:gap-x-4 sm:text-base gap-y-1">
           <legend class="sr-only">Search by</legend>
-          {[["signs", "Signs"], ["words", "Words"], ["ids", "Catalogue ID"]].map(([value, label], i) =>
+          {modes.map(([value, label], i) =>
             <label class="flex items-center gap-1.5 py-1"><input type="radio" name="mode" value={value} checked={i === 0} />{label}</label>
           )}
         </fieldset>

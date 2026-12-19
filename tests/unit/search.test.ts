@@ -6,7 +6,7 @@ import { encodeShard, parseShard, type Posting } from "../../src/lib/release/sha
 import { readRelease, type Release } from "../../src/lib/release/read";
 import {
   buildCatalog, buildDraftChunks, buildPairChecks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
-  signNames, signOnlyPeriods,
+  searchOptions, signNames, signOnlyPeriods,
 } from "../../src/lib/search/build";
 import { exportResults, record } from "../../src/lib/search/export";
 import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
@@ -75,6 +75,9 @@ describe("search", () => {
     expect(scopeConflict({ ...words, texts: "editions" }, only)?.field).toBe("texts");
     info.periods.ur3!.period = "Old Assyrian";
     expect(signOnlyPeriods(info).size).toBe(0);
+    expect(searchOptions(info).modes.map(([key]) => key)).toEqual(["signs", "words", "ids"]);
+    info.periods.ur3!.words = null;
+    expect(searchOptions(info).modes.map(([key]) => key)).toEqual(["signs", "ids"]);
   });
 
   test("an unknown collection cannot match rows without a collection", async () => {

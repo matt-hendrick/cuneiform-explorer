@@ -161,6 +161,18 @@ test("repeated or absent periods never become Any until cleared", async ({ page 
   await expect(page.locator("[data-export]")).toBeHidden();
 });
 
+test("a word link pauses instead of searching signs on a release without Words", async ({ page }) => {
+  // Simulate a release without the optional word index before the client reads the URL.
+  await page.addInitScript(() => document.addEventListener("readystatechange", () => {
+    if (document.readyState === "interactive") document.querySelector('input[name=mode][value=words]')?.closest("label")?.remove();
+  }));
+  await page.goto("/search/?mode=words&q=niga");
+  await expect(page.locator("[data-link-problems]")).toContainText("This release has no word index");
+  await expect(page.locator("[data-status]")).toContainText("Search paused");
+  await expect(page.locator("[data-export]")).toBeHidden();
+  await expect(page.locator("#q")).toHaveValue("niga");
+});
+
 test("unsearchable scopes offer a correction without changing the query silently", async ({ page }) => {
   await page.goto("/search/?mode=words&q=niga&texts=editions");
   const status = page.locator("[data-status]");

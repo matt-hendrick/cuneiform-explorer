@@ -10,6 +10,14 @@ import {
   type NamesChunk, type WordShard,
 } from "./data";
 
+export function searchOptions(info: Release["info"]) {
+  const hasWords = Object.values(info.periods).some((p) => p.words !== null);
+  const modes = [["signs", "Signs"], ["words", "Words"], ["ids", "Catalogue ID"]]
+    .filter(([key]) => hasWords || key !== "words");
+  const wordScope = hasWords ? "Word search covers only photo readings with word splits." : "This release has no word index.";
+  return { modes, wordScope };
+}
+
 /** A period filter uses the display name. If several periods share it, one word index suffices. */
 export function signOnlyPeriods(info: Release["info"]) {
   const periods = Object.values(info.periods);
