@@ -31,7 +31,7 @@ const link = photoLink(row.photo_page_url, row.photo_url);
 const detail = photoDetail(row.photo_url, row.positions_withheld);
 const layers = [
   ...(calibrated ? [["dots", "Sign positions"], ["paths", "Line traces"]] : []),
-  ...(row.faces?.length ? [["faces", "Face boxes"]] : []),
+  ...(row.faces?.length ? [["faces", "Inferred faces"]] : []),
 ];
 ---
 
@@ -186,6 +186,17 @@ const layers = [
     stroke-dasharray: 6 4;
     vector-effect: non-scaling-stroke;
   }
+  .stage :global(.face-name) {
+    /* Keep surface names readable at every photo zoom without intercepting sign selection. */
+    font-size: calc(var(--radius) * 2.8px);
+    font-weight: 600;
+    fill: white;
+    stroke: #132d31;
+    stroke-width: 0.32em;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    pointer-events: none;
+  }
   .stage :global(.overlay.focused .dot:not(.lit)),
   .stage :global(.overlay.focused .path:not(.lit)) {
     opacity: 0.3;
@@ -200,7 +211,8 @@ const layers = [
   }
   .stage :global(.overlay.no-dots .dot),
   .stage :global(.overlay.no-paths .path),
-  .stage :global(.overlay.no-faces .face) {
+  .stage :global(.overlay.no-faces .face),
+  .stage :global(.overlay.no-faces .face-name) {
     display: none;
   }
 </style>

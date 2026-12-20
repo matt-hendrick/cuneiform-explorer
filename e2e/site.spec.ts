@@ -95,15 +95,24 @@ for (const width of [375, 1366]) {
     const line = page.locator("#line-0");
     const label = line.locator("[data-line-label]");
     const frame = await line.getAttribute("data-frame");
+    await fig.getByRole("button", { name: "Load photo" }).click();
+    const names = fig.locator(".overlay .face-name");
+    await expect(names).toHaveText(["Obverse", "Reverse"]);
+    await expect(names.first()).toBeVisible();
+    await expect(fig.locator("[data-face-zoom]:not([hidden])")).toHaveCount(0);
+    const layer = fig.getByLabel("Inferred faces");
+    await layer.press("Space");
+    await expect(names.first()).toBeHidden();
+    await expect(fig.locator(".overlay .face").first()).toBeHidden();
+    await layer.press("Space");
+    await expect(names.last()).toBeVisible();
     if (frame === "raw" || frame === "unknown") {
-      await fig.getByRole("button", { name: "Load photo" }).click();
       await expect(fig.locator(".overlay")).toHaveCount(1);
       await expect(fig.locator(".dot, .path")).toHaveCount(0);
       await expect(label).toBeDisabled();
       await expect(fig.locator("[data-strip]")).toBeHidden();
       return;
     }
-    await fig.getByRole("button", { name: "Load photo" }).click();
     await expect(label).toBeEnabled();
     await expect(page.locator("#line-2 [data-line-label]")).toBeDisabled();
     await expect(page.locator("#line-2 .unlocated")).toBeVisible();

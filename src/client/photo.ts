@@ -64,7 +64,14 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string,
 function overlay(pos: Positions, natural: [number, number], scale: readonly [number, number]): SVGSVGElement {
   const [sx, sy] = scale;
   const svg = el("svg", { class: "overlay", viewBox: `0 0 ${natural[0]} ${natural[1]}`, "aria-hidden": "true" });
-  for (const f of pos.faces ?? []) svg.append(el("rect", { class: "face", x: f.x * sx, y: f.y * sy, width: f.w * sx, height: f.h * sy }));
+  for (const { surface, x, y, w, h } of pos.faces ?? []) {
+    if (!(w > 0 && h > 0 && x >= 0 && y >= 0 && (x + w) * sx <= natural[0] && (y + h) * sy <= natural[1])) continue;
+    svg.append(el("rect", { class: "face", x: x * sx, y: y * sy, width: w * sx, height: h * sy }));
+    if (surface !== "obverse" && surface !== "reverse") continue;
+    const label = el("text", { class: "face-name", x: x * sx, y: y * sy, dx: "0.45em", dy: "1.2em" });
+    label.textContent = surface === "obverse" ? "Obverse" : "Reverse";
+    svg.append(label);
+  }
   const r = Math.max(natural[0], natural[1]) / 170;
   const traceSize = traceScale(pos.lines.map(([, xs, ys]) => ({ xs, ys })));
   for (const [line, xs, ys, ps] of pos.lines) {

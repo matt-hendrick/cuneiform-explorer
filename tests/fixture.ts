@@ -197,7 +197,10 @@ export function defaultParts(): Parts {
   const editedText = EDITED_SIGNS;
   const signsOf = (tid: number) => lines.filter((l) => l.tid === tid).flatMap((l) => l.signs).length;
   const tablets = [
-    tablet({ tid: 0, id: "P100001", surface_coverage: { edges: "recorded", surfaces: [
+    tablet({ tid: 0, id: "P100001", faces: [
+      { surface: "obverse", x: 100, y: 100, w: 800, h: 800 },
+      { surface: "reverse", x: 100, y: 1100, w: 800, h: 800 },
+    ], surface_coverage: { edges: "recorded", surfaces: [
       { surface: "obverse", state: "text", lines: 2 }, { surface: "reverse", state: "text", lines: 1 },
       { surface: "bottom", state: "skipped", lines: 0 },
     ] }, n_lines: 3, n_lines_included: 2, n_signs: signsOf(0), mean_sign_p: 0.85 }),
