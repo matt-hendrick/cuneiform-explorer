@@ -9,7 +9,7 @@ type SurfaceState = NonNullable<TabletRow["surface_coverage"]>["surfaces"][numbe
 export const SURFACE_STATE_TEXT: Record<SurfaceState, string> = {
   text: "Read",
   partial: "Partly read",
-  empty: "Checked, no lines found",
+  empty: "Checked, no lines returned",
   skipped: "Not read",
   unavailable: "View unavailable",
   catalogue: "Catalogue mention only",

@@ -18,5 +18,5 @@ test("an edge candidate region reads as another area of the photo, counts as not
   expect(coverageCue({ edges: "recorded", surfaces: [{ surface: "obverse", state: "text", lines: 2 }, edge] })).toBe("Some views not read");
   expect(coverageEntry(edge)).toEqual({ heading: "Another area of the photo", detail: "Skipped as an edge. It may overlap a view above.", zoom: false });
   expect(coverageEntry({ surface: "obverse", state: "text", lines: 2 })).toEqual({ heading: "Obverse", detail: "Read \u00b7 2 lines", zoom: true });
-  expect(coverageEntry({ surface: "left", state: "empty", lines: 0 })).toEqual({ heading: "Left", detail: "Checked, no lines found", zoom: true });
+  expect(coverageEntry({ surface: "left", state: "empty", lines: 0 })).toEqual({ heading: "Left", detail: "Checked, no lines returned", zoom: true });
 });
