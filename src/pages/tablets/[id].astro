@@ -114,7 +114,7 @@ const facts = period.facts;
           <a data-current-cite>Cite / find</a>
         </div>
       </nav>
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink pb-1.5 lg:sticky lg:top-0 lg:z-2 lg:bg-paper lg:pt-1">
+      <div class="reading-controls flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink pb-1.5 lg:sticky lg:top-0 lg:z-2 lg:bg-paper lg:pt-1">
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 id="text-h" class="text-sm">Automated reading <span class="sr-only">{row.id}</span></h2>
           <a class="text-sm" data-compare-passage href={`/compare/?a=${encodeURIComponent(row.id)}`}>Compare tablets</a>
@@ -219,6 +219,15 @@ const facts = period.facts;
   .photo { grid-area: photo; }
   .text { grid-area: text; }
   [data-reading-place] { position: sticky; top: 0; z-index: 2; }
+  /* A pinned bar can cover the control reached by Shift+Tab. */
+  :global(html:has(:focus-visible)) :is([data-reading-place], .reading-controls) { position: static; }
+  @media (max-height: 24rem) {
+    [data-reading-place], .reading-controls { position: static; }
+  }
+  @media (max-width: 24rem) {
+    [data-reading-place] > div { flex-wrap: wrap; row-gap: 0.2rem; }
+    [data-reading-place] > div > span { flex-basis: 100%; }
+  }
   .text :global(.line), .text :global(.tok) { scroll-margin-top: 5rem; }
   .rest { grid-area: rest; }
 

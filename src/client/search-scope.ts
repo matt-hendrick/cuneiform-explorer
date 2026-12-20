@@ -1,3 +1,5 @@
+import type { SignKeys } from "../lib/search/query";
+import { signName } from "../lib/translit";
 import { KIND, type Catalog } from "../lib/search/data";
 import type { Matches, Request } from "../lib/search/engine";
 import { PAIR } from "../lib/search/pair";
@@ -242,5 +244,26 @@ export function collectionMenu(form: HTMLFormElement, status: HTMLElement, resto
       void loadCollections();
     }
     return linkedCollection;
+  };
+}
+
+// Both tools run independently of the sequence search and its filters.
+export function photoLookup(req: Request, keys: SignKeys) {
+  if (req.mode !== "signs") return;
+  const sign = keys.resolve(req.text);
+  if (sign) return {
+    href: "/concordance/?sign=" + encodeURIComponent(sign),
+    label: `Find ${signName(sign)} in the sign concordance`,
+    scope: "The concordance searches all photo readings. It excludes edited texts and ignores search filters.",
+  };
+  const gap = /^([^,\s*]+)\s+\*(?:\s+\*)?\s+([^,\s*]+)$/.exec(req.text.trim());
+  if (!gap) return;
+  const first = keys.resolve(gap[1]!);
+  const last = keys.resolve(gap[2]!);
+  if (!first || !last) return;
+  return {
+    href: "/between/?" + new URLSearchParams({ first, last }).toString(),
+    label: `Search photo readings for ${signName(first)} and ${signName(last)} with zero to two signs between them`,
+    scope: "Sequence search needs two adjacent sign names. This broader lookup searches all photo readings on one line, without filters or edited texts.",
   };
 }

@@ -38,3 +38,18 @@ test("bad requests and missing or stale assets never become empty results", asyn
     await expect(page.locator("[data-context] li")).toHaveCount(0);
   }
 });
+
+test("a wildcard gap offers a separate photo lookup without losing the original query", async ({ page }) => {
+  const original = "/search/?mode=signs&q=MU+*+USZ&texts=editions";
+  await page.goto(original);
+  const lookup = page.getByRole("link", { name: /zero to two signs/ });
+  await expect(page.locator("[data-notes]")).toContainText("without filters or edited texts");
+  await lookup.press("Enter");
+  await expect(page.getByRole("status")).toContainText("3 occurrences on 2 tablets");
+  await page.goBack();
+  await expect(page.locator("#q")).toHaveValue("MU * USZ");
+  await expect(page.locator('[name="texts"]')).toHaveValue("editions");
+  await page.goto("/search/?mode=signs&q=MU+*+*+*+USZ");
+  await expect(page.locator("[data-status]")).toContainText("needs two sign names");
+  await expect(lookup).toHaveCount(0);
+});

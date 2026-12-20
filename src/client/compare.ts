@@ -40,6 +40,15 @@ function connect(panes: (Pane | undefined)[], params: URLSearchParams) {
   if (complete && !chooser.contains(document.activeElement)) chooser.open = false;
   if (complete) chooser.querySelector("summary")!.textContent = "Change tablets";
   document.querySelector<HTMLElement>("[data-navigation]")!.hidden = !panes.some(Boolean);
+  if (complete) {
+    // A long reading can put dozens of line links between the two selectors.
+    const skip = document.createElement("button");
+    skip.type = "button";
+    skip.className = "sr-only focus:not-sr-only focus:underline";
+    skip.textContent = "Jump to tablet B starting line";
+    skip.onclick = () => document.getElementById("start-b")!.focus();
+    document.getElementById("start-a")!.after(skip);
+  }
   sync.disabled = !complete;
   reset.disabled = !panes.some(Boolean);
   function restore() { panes.forEach((p) => p?.reset()); }

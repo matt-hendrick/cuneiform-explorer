@@ -112,7 +112,7 @@ export async function initBetween() {
     nav.append(`${label(selected)} · ${offset + 1}–${offset + rows.length} of ${matches.length}`);
     if (offset) nav.append(link("Previous", url(selected, Number(page) - 1)));
     if (offset + PAGE < matches.length) nav.append(link("Next", url(selected, Number(page) + 1)));
-    result.append(nav, element("p", "Open a tablet to inspect the marked signs on its photograph.", "mb-3 text-sm"), list);
+    result.append(nav, element("p", "Open a line for the reading and photo source. Sign positions may be unavailable.", "mb-3 text-sm"), list);
   } catch (error) {
     status.textContent = "Cannot show passages. " + (error as Error).message;
   }

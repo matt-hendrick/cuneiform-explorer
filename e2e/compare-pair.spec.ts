@@ -185,6 +185,11 @@ test("a complete pair opens on the readings and keeps the tablet chooser accessi
   await page.goto("/compare/?a=P100001&b=P100002&start-b=1");
   const chooser = page.getByText("Change tablets", { exact: true });
   await expect(chooser).toBeVisible();
+  await page.locator("#start-a").press("Tab");
+  const skip = page.getByRole("button", { name: "Jump to tablet B starting line" });
+  await expect(skip).toBeFocused();
+  await skip.press("Enter");
+  await expect(page.locator("#start-b")).toBeFocused();
   await expect(page.locator('[data-side="b"] [data-start] .sign').first()).toBeInViewport();
   await expect(page.locator('[name="b"]')).toBeHidden();
   await chooser.press("Enter");

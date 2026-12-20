@@ -1,7 +1,7 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { getJson, querySource } from "./search-source";
-import { collectionMenu, fillForm, searchScope, syncFilters } from "./search-scope";
+import { collectionMenu, fillForm, photoLookup, searchScope, syncFilters } from "./search-scope";
 import { bindJump, onHistory, rememberResult, restoreResult } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { draftPreview, previewGroups } from "./search-occurrence";
@@ -233,8 +233,8 @@ function offerDownload(panel: HTMLDetailsElement, matches: Matches, cat: Catalog
 }
 
 function showQueryError(req: Request, keys: SignKeys, failure: QueryError, status: HTMLElement, notes: HTMLElement) {
-  const sign = req.mode === "signs" && keys.resolve(req.text);
-  if (!sign) {
+  const lookup = photoLookup(req, keys);
+  if (!lookup) {
     status.textContent = failure.error;
     if (failure.unknownSign) {
       const words = req.texts !== "editions" && document.querySelector('input[name="mode"][value="words"]');
@@ -244,9 +244,8 @@ function showQueryError(req: Request, keys: SignKeys, failure: QueryError, statu
     }
     return;
   }
-  status.replaceChildren(h("a", { href: `/concordance/?sign=${encodeURIComponent(sign)}` },
-    `Find ${signName(sign)} in the sign concordance`));
-  notes.append(h("li", {}, "The concordance searches all photo readings. It excludes edited texts and ignores search filters."));
+  status.replaceChildren(h("a", { href: lookup.href }, lookup.label));
+  notes.append(h("li", {}, lookup.scope));
 }
 
 export function initSearch(): void {

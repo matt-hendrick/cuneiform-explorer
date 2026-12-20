@@ -20,6 +20,17 @@ test("an edited example links to its exact three signs in the reading", async ({
   await expect(row.getByRole("link", { name: "P100002" })).toHaveAttribute("href", "https://cdli.invalid/P100002");
   await row.getByRole("link", { name: "Draft obverse 2" }).click();
   await expect(page.locator("#line-1 .tok.lit")).toHaveCount(3);
+  await page.setViewportSize({ width: 320, height: 240 });
+  await page.locator(".tok[tabindex='0']").first().focus();
+  for (const label of ["Download or edit", "Reading key"]) {
+    await page.keyboard.press("Shift+Tab");
+    const focused = page.locator(":focus");
+    await expect(focused).toHaveText(label);
+    expect(await focused.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    })).toBe(true);
+  }
   await expect(page.locator("[data-current-cite]")).toHaveAttribute("href", /from=1&to=1&hit=/);
 });
 
