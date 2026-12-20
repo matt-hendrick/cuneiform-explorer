@@ -48,7 +48,7 @@ function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness,
   const region = line.frame === "photo" && points
     ? lineBounds(points[0].map((x, i) => [x, points[1][i]!]), witness.photo.read)
     : undefined;
-  const caption = region ? label(line) : "Full photo · No calibrated strip here";
+  const caption = region ? `Estimated strip · ${label(line)}` : "Full photo · No calibrated strip here";
   const visual = region ? stripCanvas(img, witness.photo.read, region) : img;
   detail.replaceChildren(visual, link(caption, href));
 }
@@ -56,10 +56,11 @@ function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness,
 export function passage(section: HTMLElement, witness: Witness, start: number, selected?: ReturnType<typeof selectedPassage>) {
   const { id, period, provenience, lines, photo } = witness;
   const title = element("h2", "", "flex flex-wrap items-baseline gap-x-3 py-1");
-  title.append(link(id, `/tablets/${id}/`), element("span", [period, provenience].filter(Boolean).join(" · "), "text-sm font-normal"));
+  title.append(element("span", section.dataset.side!.toUpperCase(), "text-sm text-clay"), link(id, `/tablets/${id}/`), element("span", [period, provenience].filter(Boolean).join(" · "), "text-sm font-normal"));
   const source = element("div", "", "source");
   const detail = element("div", "", "detail");
-  const controls = element("div", "", "my-2 flex flex-wrap items-center gap-2");
+  const header = element("div", "", "my-1 flex flex-wrap items-center justify-between gap-x-3");
+  const controls = element("div", "", "flex flex-wrap items-center gap-2");
   const select = element("select", "", "max-w-full border border-muted p-1");
   select.disabled = true;
   select.id = `start-${section.dataset.side}`;
@@ -79,7 +80,8 @@ export function passage(section: HTMLElement, witness: Witness, start: number, s
     return row;
   });
   pane.append(...rows);
-  section.replaceChildren(title, source, controls, detail, pane);
+  header.append(title, controls);
+  section.replaceChildren(header, source, detail, pane);
 
   let image: HTMLImageElement | undefined;
   let current = start;

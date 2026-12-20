@@ -35,7 +35,12 @@ async function openSide(side: Side, form: HTMLFormElement, ids: Map<string, numb
 function connect(panes: (Pane | undefined)[], params: URLSearchParams) {
   const sync = document.querySelector<HTMLInputElement>("[data-sync]")!;
   const reset = document.querySelector<HTMLButtonElement>("[data-reset]")!;
-  sync.disabled = !panes.every(Boolean);
+  const complete = panes.every(Boolean);
+  const chooser = document.querySelector<HTMLDetailsElement>("[data-chooser]")!;
+  if (complete && !chooser.contains(document.activeElement)) chooser.open = false;
+  if (complete) chooser.querySelector("summary")!.textContent = "Change tablets";
+  document.querySelector<HTMLElement>("[data-navigation]")!.hidden = !panes.some(Boolean);
+  sync.disabled = !complete;
   reset.disabled = !panes.some(Boolean);
   function restore() { panes.forEach((p) => p?.reset()); }
   reset.onclick = restore;
@@ -68,6 +73,7 @@ export async function initComparison() {
       options.append(...entries.map(([id]) => new Option(id, id)));
     }, { once: true });
     message.textContent = "Opening readings…";
+    document.querySelector<HTMLElement>(".pair")!.hidden = !sides.some((side) => params.get(side)?.trim());
     const panes = await Promise.all(sides.map((side) => openSide(side, form, ids, params)));
     connect(panes, params);
     // Preserve a selected start when replacing the tablet on the other side.

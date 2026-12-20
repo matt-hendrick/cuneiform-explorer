@@ -178,3 +178,18 @@ test("cancelling where no line can be compared keeps focus on the results", asyn
   await expect(page.locator("[data-pair]")).toBeHidden();
   await expect(page.locator("[data-status]")).toBeFocused();
 });
+
+
+test("a complete pair opens on the readings and keeps the tablet chooser accessible", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/compare/?a=P100001&b=P100002&start-b=1");
+  const chooser = page.getByText("Change tablets", { exact: true });
+  await expect(chooser).toBeVisible();
+  await expect(page.locator('[data-side="b"] [data-start] .sign').first()).toBeInViewport();
+  await expect(page.locator('[name="b"]')).toBeHidden();
+  await chooser.press("Enter");
+  await expect(page.locator('[name="b"]')).toHaveValue("P100002");
+  await page.goto("/compare/?a=P100001&b=unknown");
+  await expect(page.locator('[data-side="b"]')).toContainText("Choose a tablet ID");
+  await expect(page.locator('[name="b"]')).toBeVisible();
+});

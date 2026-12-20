@@ -25,7 +25,7 @@ export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImage
   const source = element("p", "", "text-muted");
   const at = photoLink(photo.page, photo.url);
   const inline = photo.display === "inline";
-  if (!inline) source.append(link(at.text, at.href), " at ", photo.source, " (source only)");
+  if (!inline) source.append(link(at.text, at.href), photo.credit === `Photo via ${photo.source}` ? "" : ` at ${photo.source}`, " (source only)");
   else source.append(photo.source);
   const detail = photoDetail(photo.url, photo.positionsWithheld);
   if (detail) source.append(" \u00b7 ", detail);
