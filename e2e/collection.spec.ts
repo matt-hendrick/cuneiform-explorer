@@ -22,7 +22,11 @@ test("same-tab passage links replace stale confirmations without losing private 
   const pending = page.locator("[data-pending]");
   const confirm = page.getByRole("button", { name: "Add passage" });
   await expect(page.locator("[data-id]")).toBeEnabled();
+  const backups = page.getByRole("link", { name: "Import or restore" });
+  await expect(backups).toBeVisible();
+  await expect(page.locator("[data-download]")).toBeHidden();
   await open("P100001");
+  await expect(backups).toBeHidden();
   await confirm.click();
   await page.locator("textarea").fill("keep this note");
   await open("P100001", 1);

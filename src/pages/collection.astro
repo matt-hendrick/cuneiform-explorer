@@ -13,32 +13,9 @@ const { release, source } = passageIdentity(info);
   <h1 class="mt-6">My collection</h1>
   <div data-collection data-index={references} data-release={release} data-source={source}
     data-site={Astro.site!.origin} data-built={info.built} class="mt-5 text-sm">
+    <p class="mb-4">Notes are never submitted. <a class="inline-block" href="#backups" data-backups-link>Import or restore</a></p>
     <div data-pending hidden class="mb-3 border-l-4 border-ink pl-3 wrap-anywhere"></div>
     <p data-status role="status" tabindex="-1" class="my-2 font-semibold">Loading tablet references…</p>
-    <p class="mb-3 max-w-3xl">Download a copy before leaving. The file includes private notes in plain text.
-      Browser recovery is off by default.</p>
-    <div class="flex flex-wrap items-center gap-3 border-y border-rule py-3">
-      <button type="button" data-download disabled>Download collection</button>
-      <label class="min-w-0">Preview a file
-        <input class="block max-w-full file:mr-2 file:border file:border-muted file:px-2 file:py-1 sm:ml-2 sm:inline-block"
-          type="file" accept=".json,application/json" data-file disabled />
-      </label>
-    </div>
-    <section class="mt-3 border-b border-rule pb-3" aria-labelledby="recovery-title">
-      <h2 id="recovery-title">Browser recovery</h2>
-      <p class="mt-1 max-w-3xl text-muted">Autosave keeps bookmarks and citations in this browser. Anyone using this profile can read them.
-        Storage can fill up or be cleared. Keep a downloaded backup.</p>
-      <fieldset class="mt-2 min-w-0" data-recovery disabled>
-        <legend class="sr-only">Browser copy</legend>
-        <label><input type="checkbox" data-save-notes autocomplete="off" /> Include private notes in autosave</label>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" data-resume hidden>Restore saved copy</button>
-          <button type="button" data-auto>Start autosave</button>
-          <button type="button" data-clear-copy hidden>Clear browser copy</button>
-        </div>
-      </fieldset>
-      <p class="mt-1 text-muted" role="status" data-recovery-status></p>
-    </section>
     <section data-preview hidden aria-labelledby="preview-h" class="my-4 border border-muted p-4">
       <h2 id="preview-h">Import preview</h2>
       <p class="mb-3">Exact duplicates are skipped. If notes or citations differ for the same reference,
@@ -49,27 +26,54 @@ const { release, source } = passageIdentity(info);
         <button type="button" data-cancel>Cancel</button>
       </div>
     </section>
-    <fieldset data-editor disabled class="min-w-0">
-      <legend class="sr-only">Edit collection</legend>
-      <form autocomplete="off" class="my-5 flex flex-wrap items-end gap-3">
-        <label class="min-w-0 flex-1 basis-52">Tablet ID or passage link
-          <input data-id list="collection-ids" autocomplete="off" spellcheck="false" class="mono block w-full" required />
+    <div class="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_18rem] md:gap-10">
+      <fieldset data-editor disabled class="min-w-0">
+        <legend class="sr-only">Edit collection</legend>
+        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2>Add a tablet or passage</h2>
+          <a href="/search/" target="_blank" rel="noopener">Find tablets in a new tab</a>
+        </div>
+        <form autocomplete="off" class="mb-4 flex flex-wrap items-end gap-3">
+          <label class="min-w-0 w-full">Tablet ID or passage link
+            <input data-id list="collection-ids" autocomplete="off" spellcheck="false" class="mono block w-full" required />
+          </label>
+          <datalist id="collection-ids"></datalist>
+          <label class="min-w-0">From
+            <select data-from><option value="">Whole tablet</option></select>
+          </label>
+          <label class="min-w-0 has-[select:disabled]:hidden">Through
+            <select disabled data-to><option value="">—</option></select>
+          </label>
+          <button type="submit">Add</button>
+        </form>
+        <div data-backup class="flex flex-wrap items-center justify-between gap-2 border-y border-ink py-2">
+          <h2 data-count>0 entries</h2>
+          <button type="button" data-download disabled>Download collection</button>
+        </div>
+        <p class="mt-2 text-muted">Download before leaving. The file includes private notes in plain text.</p>
+        <ol data-entries class="divide-y divide-rule"></ol>
+      </fieldset>
+      <aside aria-label="Import and recovery" id="backups">
+        <label class="block min-w-0 border-t border-rule pt-3 text-base font-semibold">Preview a collection file
+          <input class="block max-w-full file:mr-2 file:border file:border-muted file:px-2 file:py-1 mt-1 text-sm font-normal"
+            type="file" accept=".json,application/json" data-file disabled />
         </label>
-        <datalist id="collection-ids"></datalist>
-        <label class="min-w-0">From
-          <select data-from><option value="">Whole tablet</option></select>
-        </label>
-        <label class="min-w-0">Through
-          <select disabled data-to><option value="">—</option></select>
-        </label>
-        <button type="submit">Add</button>
-      </form>
-      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-1">
-        <h2 data-count>0 entries</h2>
-        <a href="/search/" target="_blank" rel="noopener">Find tablets in a new tab</a>
-      </div>
-      <ol data-entries class="divide-y divide-rule"></ol>
-    </fieldset>
+        <section class="mt-3 border-b border-rule pb-3" aria-labelledby="recovery-title">
+          <h2 id="recovery-title">Browser recovery</h2>
+          <p class="my-1 font-semibold" role="status" data-recovery-status></p>
+          <p class="mt-1 max-w-3xl text-muted">Anyone using this browser profile can read saved bookmarks and notes. Keep a file backup in case storage is cleared.</p>
+          <fieldset class="mt-2 min-w-0" data-recovery disabled>
+            <legend class="sr-only">Browser copy</legend>
+            <label><input type="checkbox" data-save-notes autocomplete="off" /> Include private notes in autosave</label>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" data-resume hidden>Restore saved copy</button>
+              <button type="button" data-auto>Start autosave</button>
+              <button type="button" data-clear-copy hidden>Clear browser copy</button>
+            </div>
+          </fieldset>
+        </section>
+      </aside>
+    </div>
   </div>
 </Layout>
 
@@ -81,6 +85,8 @@ const { release, source } = passageIdentity(info);
   }
   [data-collection] :is(select, [data-id]) { display: block; margin-top: 0.25rem; }
   [data-collection] :is(button, input, select):disabled { opacity: 0.6; }
+  [data-collection]:has([data-pending]:not([hidden])) [data-backups-link] { display: none; }
+  [data-collection] [data-editor]:has([data-entries]:empty) :is([data-backup], [data-backup] + p) { display: none; }
   [data-collection] button:enabled { cursor: pointer; }
   [data-collection] :is([data-pending] button, [type=submit], [data-merge], [data-download]) { background: var(--color-ink); color: white; }
   [data-collection] li { padding-block: 0.9rem; overflow-wrap: anywhere; }
