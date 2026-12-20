@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { encodeShard, parseShard, type Posting } from "../../src/lib/release/shards";
+import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { readRelease, type Release } from "../../src/lib/release/read";
 import {
   buildCatalog, buildDraftChunks, buildPairChecks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
@@ -13,7 +13,7 @@ import { resultNames, search, type Request, type Source } from "../../src/lib/se
 import { SignKeys } from "../../src/lib/search/query";
 import { idShardOf, trigrams, readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
 import { describe as describeSearch, scopeConflict } from "../../src/client/search-scope";
-import { EDITED_SIGNS, makeRelease, signOnlySecond } from "../fixture";
+import { damagedEdition, EDITED_SIGNS, makeRelease, signOnlySecond } from "../fixture";
 
 let release: Release;
 let source: Source;
@@ -196,18 +196,12 @@ describe("search", () => {
   });
 
   test("edited wildcards require consecutive pairs at every slot, including gaps beyond a bitset word", async () => {
-    // Pair starts at 0, 3, and 29..33. The two early pairs are separated
-    // by damage. The last six signs are visible despite a large leading gap.
-    const pairs: Record<string, Posting[]> = {};
-    for (const [pos, gram] of [[0, "MU USZ"], [3, "SA DU"], [29, "MU USZ"], [30, "USZ SA"],
-      [31, "SA DU"], [32, "DU KI"], [33, "KI LU"]] as const) {
-      (pairs[gram] ??= []).push({ tid: 3, line: 0, pos });
-    }
+    const { slots, pairs } = damagedEdition();
     const shard = parseShard(encodeShard(2, "00", pairs), "pairs");
     const chunks = buildEditedChunks({
       ...release,
       tables: { ...release.tables, "edited_lines.parquet": [
-        { tid: 3, line: 0, surface: "reverse", column: "0", label: "2", n_signs: 10 },
+        { tid: 3, line: 0, surface: "reverse", column: "0", label: "2", n_signs: slots.filter((s) => s !== "_").length },
       ] },
       shards: { 2: new Map([["00", shard]]) },
     });
@@ -223,14 +217,16 @@ describe("search", () => {
       if (!result.ok) throw new Error(result.error);
       return result.results.flatMap((r) => r.hits.map((hit) => hit.start));
     }
-    expect(await starts("MU USZ")).toEqual([0, 29]);
-    expect(await starts("MU USZ *")).toEqual([29]);
-    expect(await starts("* SA DU")).toEqual([30]);
-    expect(await starts("MU USZ * SA DU")).toEqual([]);
-    expect(await starts("MU USZ * * KI LU")).toEqual([29]);
-    expect(await starts("* * MU USZ")).toEqual([]);
-    expect(await starts("DU KI *")).toEqual([32]);
-    expect(await starts("KI LU *")).toEqual([]);
+    // Compare every returned slot with a direct scan. A wildcard consumes one visible sign.
+    for (const text of ["MU USZ", "MU USZ *", "* SA DU", "MU USZ * SA DU", "MU USZ * * KI LU",
+      "* * MU USZ", "DU KI *", "KI LU *", "* USZ SA *", "* USZ SA * KI LU", "MU USZ * * * *"]) {
+      const terms = text.split(" ");
+      const expected = slots.flatMap((_, start) => terms.every((term, i) => {
+        const sign = slots[start + i];
+        return sign !== undefined && sign !== "_" && (term === "*" || sign === term);
+      }) ? [start] : []);
+      expect(await starts(text), text).toEqual(expected);
+    }
   });
 
   test("several sequences share a line, or a text", async () => {

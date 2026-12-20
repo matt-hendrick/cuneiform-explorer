@@ -109,6 +109,22 @@ const tablet = (over: Record<string, unknown>) => ({
   faces: null, positions_withheld: null, surface_coverage: null, edited: false, edition: null, cdli_url: null, ebl_url: null, words_withheld: null, ...over,
 });
 
+/** All 64 damage masks. The first visible six-sign run spans slots 29..34 across a bitset word. */
+export function damagedEdition() {
+  const slots = "MU USZ _ SA DU".split(" ").concat(Array<string>(24).fill("_"));
+  const run = ["MU", "USZ", "SA", "DU", "KI", "LU"];
+  for (let mask = 0; mask < 64; mask++) {
+    slots.push(...run.map((s, i) => (mask & (1 << i)) ? "_" : s), "_");
+  }
+  slots.push(...run);
+  const pairs: Record<string, Posting[]> = {};
+  for (const [pos, sign] of slots.entries()) {
+    const next = slots[pos + 1];
+    if (next && sign !== "_" && next !== "_") (pairs[sign + " " + next] ??= []).push({ tid: 3, line: 0, pos });
+  }
+  return { slots, pairs };
+}
+
 /** The edited texts' signs: the release carries only their n-grams, so the fixture keeps them here. */
 export const EDITED_SIGNS: Record<number, string[][]> = {
   3: [["MU", "USZ", "SA", "DU"]],
