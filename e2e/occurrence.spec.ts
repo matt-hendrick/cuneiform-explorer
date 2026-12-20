@@ -15,6 +15,7 @@ test("an edited example links to its exact three signs in the reading", async ({
   await page.goto("/tablets/P100002/");
   const row = page.getByRole("region", { name: "Similar edited texts" }).getByRole("listitem").first();
   await expect(row).toContainText("this tablet’s edition");
+  await expect(row.locator("[data-shared-signs]")).toHaveText("LU ŠE GUR");
   await expect(row).toContainText("Edition obverse 2 · 1 text");
   await expect(row.getByRole("link", { name: "P100002" })).toHaveAttribute("href", "https://cdli.invalid/P100002");
   await row.getByRole("link", { name: "Draft obverse 2" }).click();

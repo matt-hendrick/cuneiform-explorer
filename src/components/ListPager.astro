@@ -19,16 +19,16 @@ const near = [...new Set([0, ...Array.from({ length: 7 }, (_, i) => list.page - 
 
 {
   list.pages > 1 && (
-    <nav aria-label={end ? "Pages of the list, below it" : "Pages of the list"} class="my-3 flex flex-wrap items-baseline gap-x-3 text-sm">
-      {!end && <span class="mr-2">Tablets {count(first)} to {count(last)} of {count(list.total)}, page {list.page + 1} of {list.pages}</span>}
-      {list.page > 0 && <a href={pageHref(list.base, list.page - 1)} rel="prev" class="inline-block min-h-6">Previous page</a>}
+    <nav aria-label={end ? "Pages of the list, below it" : "Pages of the list"} class="my-3 flex flex-wrap items-baseline gap-x-2 text-sm">
+      {!end && <span class="mr-2 basis-full sm:basis-auto">Tablets {count(first)} to {count(last)} of {count(list.total)}, page {list.page + 1} of {list.pages}</span>}
+      {list.page > 0 && <a href={pageHref(list.base, list.page - 1)} rel="prev" class="inline-block min-h-9 py-2">Previous page</a>}
       {near.map((k, i) => (
         <>
           {i > 0 && k - near[i - 1]! > 1 && <span aria-hidden="true">…</span>}
-          {k === list.page ? <span aria-current="page" class="inline-block min-h-6 min-w-6 text-center font-semibold">{k + 1}</span> : <a href={pageHref(list.base, k)} class="inline-block min-h-6 min-w-6 text-center">{k + 1}</a>}
+          {k === list.page ? <span aria-current="page" class="inline-block min-h-9 py-2 min-w-7 text-center font-semibold">{k + 1}</span> : <a href={pageHref(list.base, k)} class="inline-block min-h-9 py-2 min-w-7 text-center">{k + 1}</a>}
         </>
       ))}
-      {list.page + 1 < list.pages && <a href={pageHref(list.base, list.page + 1)} rel="next" class="inline-block min-h-6">Next page</a>}
+      {list.page + 1 < list.pages && <a href={pageHref(list.base, list.page + 1)} rel="next" class="inline-block min-h-9 py-2">Next page</a>}
     </nav>
   )
 }

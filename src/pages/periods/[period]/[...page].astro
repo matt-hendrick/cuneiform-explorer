@@ -3,7 +3,6 @@ import type { GetStaticPaths } from "astro";
 import Layout from "../../../layouts/Layout.astro";
 import TabletTable from "../../../components/TabletTable.astro";
 import ListPager from "../../../components/ListPager.astro";
-import PeriodNumbers from "../../../components/PeriodNumbers.astro";
 import { getSite } from "../../../lib/release/model";
 import { listPages, type ListPage } from "../../../lib/paging";
 import { count } from "../../../lib/format";
@@ -12,23 +11,38 @@ export const getStaticPaths = (async () => {
   const site = await getSite();
   return Object.keys(site.release.info.periods).flatMap((period) => {
     const tablets = [...site.tablets.values()].filter((t) => t.row.period === period).map((t) => t.row);
-    return listPages(tablets, `/periods/${period}/`).map(({ page, list }) => ({ params: { period, page }, props: { list } }));
+    const hasVariants = tablets.some(t => t.catalogue_period && t.catalogue_period !== site.release.info.periods[period]!.period);
+    return listPages(tablets, `/periods/${period}/`).map(({ page, list }) => ({ params: { period, page }, props: { list, hasVariants } }));
   });
 }) satisfies GetStaticPaths;
 
 const site = await getSite();
 const key = Astro.params.period;
 const period = site.release.info.periods[key]!;
-const { list } = Astro.props as { list: ListPage };
+const { list, hasVariants } = Astro.props as { list: ListPage; hasVariants: boolean };
+// Search facets use display names, while the stable period URL identifies a release key.
+const unique = Object.values(site.release.info.periods).filter(p => p.period === period.period).length === 1;
+const filters = new URLSearchParams({ texts: "drafts", period: period.period });
 const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
 ---
 
-<Layout title={`${period.period} tablets${of}`} description={`${count(list.total)} ${period.period} tablets read sign by sign from their photographs, with the model's measured error rates.${of ? ` Page ${list.page + 1} of ${list.pages}.` : ""}`} wide>
-  <h1 class="mt-8">{period.period}</h1>
-  <p class="mt-1 text-muted">{count(list.total)} tablets read by {period.model}, release {site.release.info.release}.</p>
-  {list.page === 0 && <div class="mt-4"><PeriodNumbers period={period} /></div>}
-  <h2 class="mt-8 border-b border-ink pb-1">Tablets</h2>
-  <ListPager list={list} />
-  <TabletTable tablets={list.rows} />
-  <ListPager list={list} end />
+<Layout title={`${period.period} tablets${of}`} description={`${count(list.total)} ${period.period} tablets read sign by sign from their photographs, with links to coverage and accuracy.${of ? ` Page ${list.page + 1} of ${list.pages}.` : ""}`} wide>
+  <h1 class="mt-6">{period.period} tablets</h1>
+  <p class="mt-1">
+    {count(list.total)} of {count(period.coverage.considered)} photographed tablets read by {period.model}
+    {period.coverage.sample && ` (sample of ${count(period.coverage.sample.of)})`}.
+    {!period.words && " Signs only."}
+  </p>
+  {hasVariants && <p class="mt-1 text-sm text-muted">
+    This list uses the period assigned for reading. Some tablets have a different catalogue period on their record.
+  </p>}
+  <div class="mb-2 flex flex-wrap gap-x-6 border-b border-ink">
+    {list.total > 0 && unique && <a class="py-3 font-semibold" href={`/search/?${filters}`}>Filter these readings</a>}
+    <a class="py-3" href={`/release/#h-${key}`}>Coverage and accuracy · {site.release.info.release}</a>
+  </div>
+  {list.total > 0 ? <>
+    <ListPager list={list} />
+    <TabletTable tablets={list.rows} />
+    <ListPager list={list} end />
+  </> : <a class="inline-block py-3" href="/browse/">Browse other periods</a>}
 </Layout>

@@ -1,29 +1,79 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { getSite } from "../lib/release/model";
-import { count } from "../lib/format";
+import { count, counted } from "../lib/format";
 
 const site = await getSite();
-const periods = Object.entries(site.release.info.periods).map(([key, p]) => ({
-  key,
-  name: p.period,
-  n: [...site.tablets.values()].filter((t) => t.row.period === key).length,
-}));
+const periods = Object.entries(site.release.info.periods);
 const groups = [
-  { id: "period", title: "Period", items: periods.map((p) => ({ href: `/periods/${p.key}/`, name: p.name, n: p.n })) },
-  { id: "provenience", title: "Provenience", items: site.proveniences.map((g) => ({ href: `/proveniences/${g.slug}/`, name: g.name, n: g.tablets.length })) },
-  { id: "collection", title: "Collection", items: site.collections.map((g) => ({ href: `/collections/${g.slug}/`, name: g.name, n: g.tablets.length })) },
+  { title: "Provenience", path: "proveniences", items: site.proveniences },
+  { title: "Collection", path: "collections", items: site.collections },
 ];
+// The model ranks groups by size. Keep a short starting list and let
+// someone looking for a name scan the complete index alphabetically.
+const preview = 5;
 ---
 
 <Layout title="Browse" description="The tablets read for Cuneiform Explorer by period, provenience and collection.">
-  <h1 class="mt-8">Browse</h1>
-  {
-    groups.map((g) => (
-      <table class="data mt-6 w-full">
-        <thead><tr><th scope="col">{g.title}</th><th scope="col" class="r">Tablets</th></tr></thead>
-        <tbody>{g.items.map((i) => <tr><td><a href={i.href}>{i.name}</a></td><td class="r num">{count(i.n)}</td></tr>)}</tbody>
-      </table>
-    ))
-  }
+  <h1 class="mt-6">Browse tablets</h1>
+  <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-5">
+    <p>{counted(site.tablets.size, "automated photo reading")}</p>
+    {site.tablets.size > 0 && <a href="/search/?texts=drafts" class="py-3">Filter all photo readings</a>}
+  </div>
+  <section aria-labelledby="period">
+    <h2 id="period" class="font-serif text-2xl font-normal">Period</h2>
+    <table class="data mt-1 w-full">
+      <thead><tr><th scope="col">Tablet list</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th></tr></thead>
+      <tbody>
+        {periods.map(([key, {period, coverage}]) =>
+          <tr>
+            <th scope="row"><a href={`/periods/${key}/`}>{period}</a>{coverage.sample && " (sample)"}</th>
+            <td class="r num">{count(coverage.considered)}</td>
+            <td class="r num">{count(coverage.drafted)}</td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </section>
+  <div class="mt-7 grid gap-7 md:grid-cols-2 md:gap-12">
+    {groups.map(({title, path, items}) =>
+      <section aria-labelledby={path}>
+        <h2 id={path} class="border-b border-ink pb-2 font-serif text-2xl font-normal">{title}</h2>
+        {items.length === 0 && <p class="py-2 text-muted">None recorded.</p>}
+        {items.length > 0 && <>
+          <ul>
+            {items.slice(0, preview).map(g =>
+              <li><a href={`/${path}/${g.slug}/`}>{g.name}<span class="num">{count(g.tablets.length)}</span></a></li>
+            )}
+          </ul>
+          {items.length > preview &&
+            <details>
+              <summary class="py-3 font-semibold text-link">All {count(items.length)} {path} A–Z</summary>
+              <ul>
+                {[...items].sort((a, b) => a.name.localeCompare(b.name, "en")).map(g =>
+                  <li><a href={`/${path}/${g.slug}/`}>{g.name}<span class="num">{count(g.tablets.length)}</span></a></li>
+                )}
+              </ul>
+            </details>
+          }
+        </>}
+      </section>
+    )}
+  </div>
 </Layout>
+
+<style>
+  .data :is(td,th) { padding: .5rem 0 .5rem .5rem; }
+  .data th:first-child { padding-left: 0; overflow-wrap: anywhere; }
+  li a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 44px;
+    padding-block: .625rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  li a:hover { background: var(--color-shade); }
+  li span { color: var(--color-ink); }
+</style>

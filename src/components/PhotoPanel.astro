@@ -103,7 +103,7 @@ const layers = [
   </> : null}
   <figcaption class="mt-1 text-sm">
     <p class="text-muted">
-      <a data-photo-source class="font-semibold" href={link.href}>{link.text}</a> at {source}{detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
+      <a data-photo-source class="font-semibold" href={link.href}>{link.text}</a>{row.photo_credit !== `Photo via ${source}` && ` at ${source}`}{detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
       {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
     </p>
 

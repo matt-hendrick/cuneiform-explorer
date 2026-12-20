@@ -20,7 +20,7 @@ export function syncFilters(form: HTMLFormElement, req: Request) {
 function sourceLabel(req: Request, words: boolean, signOnly: ReadonlySet<string>) {
   // A word search across periods cannot match photo readings without words: name them, never skip them silently.
   if (words && !req.facets.period && signOnly.size) return "Photo readings with words, not " + [...signOnly].join(", ") + " (signs only)";
-  if (words || req.texts === "drafts") return "Photo readings only";
+  if (words || req.texts === "drafts" || (req.texts === "all" && req.edited === "unedited")) return "Photo readings only";
   return req.texts === "editions" ? "Text records only" : "Photo readings and text records";
 }
 

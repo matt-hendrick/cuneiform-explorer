@@ -4,6 +4,7 @@ import { indexedEdition } from "../lib/release/edition";
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import { exampleLocation } from "../lib/release/similar";
 import type { PassageIdentity } from "../lib/passage-link";
+import { signName } from "../lib/translit";
 import { count } from "../lib/format";
 
 interface Props {
@@ -22,7 +23,13 @@ const tiesPath = similar[0]?.tiesPath;
     <p class="mt-2 text-muted">No edited text shares a sign triple with the lines used for comparison.</p>
   ) : (
     <>
-      <p class="mt-2 text-sm">Ranked by shared three-sign sequences across all indexed periods. Rarer triples count more. Common formulas can link unrelated tablets. The draft link highlights one shared triple. Its count shows how many indexed texts contain it.</p>
+      <p class="mt-2 text-sm">Common formulas can link unrelated tablets.</p>
+      <details class="mt-1 text-sm text-muted">
+        <summary class="cursor-pointer text-link">How matches are ranked</summary>
+        <p>Each distinct shared sequence of three signs counts once. Rarer sequences carry more weight.
+          Each example links to a line here and identifies a line in the edition.
+          The count beside it covers all indexed texts with that sequence.</p>
+      </details>
       {topCount > 1 && (
         <p class="mt-2 text-sm">
           <strong>{topCount > similar.length ? `Showing ${similar.length} of ${count(topCount)} texts tied for first.` : `${count(topCount)} texts tie for first.`}</strong>{" "}
@@ -35,14 +42,16 @@ const tiesPath = similar[0]?.tiesPath;
           const { id, source, url } = indexedEdition(s.edited);
           const { draft, indexed } = s;
           const hit = occurrenceKey(identity, tablet, lineKey(draft.signs), { line: draft.line, start: s.start, length: 3 });
+          const example = draft.signs.slice(s.start, s.start + 3).map(signName).join(" ");
           const label = [s.edited.designation ?? s.edited.museum_no, s.edited.period ?? "Period unknown", s.edited.provenience].filter(Boolean).join(" · ");
           return (
             <li class="py-2 break-words">
               <div class="flex flex-wrap justify-between gap-x-2">
                 <span><a class="mono" href={url}>{id}</a> {source === "cdli" ? "CDLI" : "eBL"}{ownEdition !== null && s.edited.edition === ownEdition && ", this tablet’s edition"}</span>
-                <span class="num text-muted">{count(s.shared)} shared {s.shared === 1 ? "triple" : "triples"} · score {s.score.toFixed(1)}</span>
+                <span class="num text-muted">{count(s.shared)} shared {s.shared === 1 ? "triple" : "triples"}</span>
               </div>
               {label && <p class="text-muted">{label}</p>}
+              <p class="my-1 font-mono text-base wrap-anywhere" data-shared-signs>{example}</p>
               <a href={tabletPath(tablet, draft.line, hit)}>Draft {exampleLocation(draft)}</a> → Edition {exampleLocation(indexed)} · {count(s.frequency)}&nbsp;{s.frequency === 1 ? "text" : "texts"}
             </li>
           );
