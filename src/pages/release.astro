@@ -21,9 +21,39 @@ const notice = noticeHref(info);
 
 <Layout title={`Release ${info.release}`} description={`Release ${info.release}: coverage, the model and its measured error rates, calibration, source snapshots and files.`}>
   <h1 class="mt-8">Release {info.release}</h1>
-  <p class="mt-1 text-muted">Built <time datetime={info.built}>{info.built}</time>.</p>
-  <p class="mt-1 text-sm text-muted">SHA-256 of release.json <span class="mono break-all">{site.release.manifestSha256}</span></p>
-  <p class="mt-1 text-sm"><a href="/release/notes/">Release notes</a></p>
+  <p class="mt-1 text-muted">Built <time datetime={info.built}>{day(info.built)}</time>.</p>
+  <nav aria-label="Release sections" class="mt-4 flex flex-wrap gap-x-5 gap-y-3 border-y border-rule py-3">
+    <a href="#scorecard">Accuracy by period</a>
+    <a href="#h-withheld">Withheld tablets</a>
+    <a href="#downloads">Files and credits</a>
+    <a href="/guide/citing/">How to cite</a>
+    <a href="/release/notes/">Release notes</a>
+  </nav>
+  <section aria-labelledby="h-edited" class="mt-6 max-w-3xl">
+    <h2 id="h-edited" class="border-b border-ink pb-1">Search coverage</h2>
+    <TableScroll label="Search coverage by source">
+      <table class="data mt-2 w-full max-sm:text-sm">
+        <thead><tr><th scope="col">Source</th><th scope="col" class="r">Total</th><th scope="col" class="r">Sign pairs</th><th scope="col" class="r">Words</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Photo readings</th><td class="r num">{count(scope.drafts)}</td><td class="r num">{count(scope.draftPairs)}</td><td class="r num">{count(scope.draftWords)}</td></tr>
+          <tr><th scope="row">Text records</th><td class="r num">{count(scope.records)}</td><td class="r num">{count(scope.withPairs)}</td><td class="r">Excluded</td></tr>
+        </tbody>
+      </table>
+    </TableScroll>
+    <p class="mt-2">Counts show how many records have an adjacent pair of indexed signs or searchable words.{" "}
+      <a href="/guide/#search-coverage">Why a passage may be missing</a></p>
+    <details class="mt-2">
+      <summary class="cursor-pointer text-link">Which source texts were indexed?</summary>
+      <p class="mt-2">{count(scope.withSigns)} text records have at least one indexed sign.
+        {scope.withSigns < scope.records && " Records without indexed signs can include catalogue notes alone."}</p>
+      <p class="mt-2">Source texts before grouping by tablet: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}.</p>
+      <ul class="mt-1 text-sm text-muted">
+        {Object.entries(info.edited.scope).map(([k, s]) => (
+          <li>{info.periods[k]?.period ?? k}: CDLI {s.cdli_periods.join(", ")} from {s.cdli_proveniences.join("; ") || "any provenience"}; eBL {s.ebl_periods.join(", ")} from {s.ebl_sites.join(", ") || "any site"}.</li>
+        ))}
+      </ul>
+    </details>
+  </section>
 
   <Scorecard info={info} />
 
@@ -80,21 +110,6 @@ const notice = noticeHref(info);
     })
   }
 
-  <section aria-labelledby="h-edited" class="mt-8">
-    <h2 id="h-edited" class="border-b border-ink pb-1">Search coverage</h2>
-    <p class="mt-2">Source text records: {count(scope.records)} total, {count(scope.withSigns)} with indexed signs and
-      {" "}{count(scope.withPairs)} with an adjacent pair, the minimum for a sign query.
-      {scope.withSigns < scope.records && " Records without indexed signs can include catalogue notes alone."}</p>
-    <p class="mt-2">Photo readings: {count(scope.drafts)} total, {count(scope.draftPairs)} with an indexed sign pair and
-      {" "}{count(scope.draftWords)} with searchable words. Word search excludes source text records.</p>
-    <p class="mt-2">Source texts before grouping by tablet: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}.</p>
-    <ul class="mt-1 text-sm text-muted">
-      {Object.entries(info.edited.scope).map(([k, s]) => (
-        <li>{info.periods[k]?.period ?? k}: CDLI {s.cdli_periods.join(", ")} from {s.cdli_proveniences.join("; ") || "any provenience"}; eBL {s.ebl_periods.join(", ")} from {s.ebl_sites.join(", ") || "any site"}.</li>
-      ))}
-    </ul>
-  </section>
-
   <section aria-labelledby="h-sources" class="mt-8">
     <h2 id="h-sources" class="border-b border-ink pb-1">Source snapshots</h2>
     <TableScroll label="Source snapshots">
@@ -132,6 +147,7 @@ const notice = noticeHref(info);
       Site code and guide &copy; The Cuneiform Explorer authors.
     </p>
     <p class="mt-2 max-w-3xl text-sm text-muted">The licences of the third-party code and fonts this site ships: <a href={SITE_NOTICES}>THIRD-PARTY-NOTICES.txt</a>.</p>
+    <p class="mt-1 text-sm text-muted">SHA-256 of release.json <span class="mono break-all">{site.release.manifestSha256}</span></p>
     <TableScroll label="Release files">
       <table class="data min-w-[42rem] mt-1 w-full">
         <thead><tr><th scope="col">File</th><th scope="col" class="r">Rows</th><th scope="col" class="r">Size</th><th scope="col">SHA-256</th></tr></thead>

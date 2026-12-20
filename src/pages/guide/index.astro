@@ -27,30 +27,88 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 };
 ---
 
-<GuidePage title="Reading and checking a machine reading" description="What a reading on Cuneiform Explorer shows, how to check it against the photograph, and what it cannot tell you.">
-  <h1>Reading and checking a machine reading</h1>
+<GuidePage title="Check a reading" description="Check a passage against the photograph, interpret missing matches and cite the evidence.">
+  <h1>Check a reading</h1>
+  <p id="what">
+    A photo reading is an automated proposal. Check it against the clay before citing it as evidence. Open the tablet number to see the full reading and its photo source.
+    Text records link to CDLI or eBL.
+  </p>
+  <nav aria-label="Reading tasks" class="mt-4 flex flex-wrap gap-x-5 gap-y-3 border-y border-rule py-3">
+    <a href="#checking">Verify a line</a>
+    <a href="#search-coverage">No matches?</a>
+    <a href="#confidence">Read the colours</a>
+    <a href="#numerals">Check a quantity</a>
+    <a href="#damage">Assess damage</a>
+    <a href="/guide/citing/">Cite a passage</a>
+  </nav>
+
+  <h2 id="checking">Verify a line</h2>
+  <ol>
+    <li><strong>Confirm the object and photo.</strong> Check the tablet number, museum number and photo source. Open the source page, or load the photo here and make sure no <strong>Photo changed at the source</strong> notice appears.</li>
+    <li><strong>Check the surfaces.</strong> Compare the surfaces read with the views on the photo. On some photos the reverse is shown on top and the names swap. On non-flat objects a blank side may have been read instead of the inscribed one.{photos.coverageExample && <> Where the page has <a href="#photo-coverage">Photo coverage</a>, compare it with the views on the photo.</>}</li>
+    <li><strong>Count the lines.</strong> Compare the number of lines on each surface with the photo. Look for <code>$</code> lines in the draft edition marking rows seen with nothing read.</li>
+    <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. Where the photo and calibrated sign positions appear together, select a word to highlight its signs. Otherwise, use the source link to check the line. In sign-only periods, check every sign.</li>
+    <li><strong>Check numerals separately.</strong> Read each numeral on the photo. Do not take a total from the reading.</li>
+    <li><strong>Check against parallels.</strong> Use <strong>Similar edited texts</strong> and the sign search to find related texts. A parallel can support a reading. It can also be the reason a model produced a plausible but wrong sequence.</li>
+    <li><strong>Keep a private copy.</strong> For readings with a draft edition, choose <strong>Edit a private copy</strong> beside it. Your changes stay in this tab. Download the revised ATF and a separate change record before closing it.</li>
+  </ol>
+
+  <p><a href="#example">See a line that looks complete but contains two wrong signs</a></p>
+
+  <h2 id="search-coverage">When search misses a passage</h2>
+  <ol>
+    <li>Check the sources listed with the results. If you searched for a word, try its signs instead to include indexed text records.</li>
+    <li>Check <strong>Search filters</strong>. Remove catalogue restrictions and set minimum confidence to 0% to include uncalibrated signs.</li>
+    <li>Try two neighbouring signs you trust. Widen the context on the tablet page and check the missing or disputed sign on the photo.</li>
+  </ol>
+  <p><a href="/search/">Start a new search</a> or <a href="/release/#h-edited">check how many records each mode covers</a>.</p>
+  <h3>What can match</h3>
+  <ul>
+    <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
+    <li><strong>Text records</strong> from CDLI and eBL can match a sign query only if two indexed signs are adjacent on a line. Try an ID lookup for records without a pair. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
+    <li><code>*</code> matches one indexed sign position and cannot cross a gap. In a photo reading, <code>* SILA3 NI</code> can match <code>N(DIŠ) SILA3 NI</code>, where the count is unknown.</li>
+    <li>Photo readings and editions can use different sign names for the same quantity. An exact search can miss one spelling. Try searching for the surrounding signs, then check the <a href="#numerals">numeral</a> in context.</li>
+    <li>In text records each named sign needs a named neighbor. For example, <code>MU USZ *</code> searches both sources. In <code>MU USZ * KI</code>, KI stands alone, so only photo readings can be checked.</li>
+  </ul>
+
+  <h3 id="search-default">What a search includes by default</h3>
+  <ul>
+    <li><strong>Both sources.</strong> <strong>Match source</strong> starts at photo readings and text records, with no catalogue filter.</li>
+    <li><strong>Every line of a reading.</strong> Lines below the line threshold are searched too. Their matches carry the note <strong>Below line threshold</strong>.</li>
+    <li><strong>Every sign.</strong> <strong>Minimum confidence</strong> starts at 0%, so signs without a calibrated chance match. Any minimum above 0% leaves them out; a sign search notes when that removed a match.</li>
+    <li><strong>One line at a time.</strong> Several sign sequences must stand in the same line. To find them anywhere in a text, set <strong>Sequences in the same</strong> to <em>text</em> under <strong>Search filters</strong>.</li>
+    <li><strong>Read tablets only.</strong> Withheld tablets have no reading and are not searched. The <a href="/release/#h-withheld">Release</a> page counts them by reason and links to the lists.</li>
+  </ul>
+
+  <h3 id="search-all">Reaching all the text</h3>
+  <ul>
+    <li>For a photo reading, expand <strong>All <em>n</em> matches</strong> to see the other occurrences, or <strong>Match details</strong> for a single hit. Follow the photo link to the source. For a text record, the preview shows up to {HIT_PREVIEW} matches.</li>
+    <li><strong>Download results</strong> gives every match on every result page, one row per match. The <code>searched_sources</code> and <code>search_notes</code> columns record coverage and limitations. Its <code>line_included</code> column is 0 for a line below the threshold.</li>
+    <li>The whole reading, every line on every surface it covers, is on the tablet page. Follow the tablet number in the result.</li>
+    <li>Text records carry no text in this release. Follow the result to CDLI or eBL to read it.</li>
+    <li><strong>Compare one sign across tablets</strong>, under Search filters, opens the sign concordance. It covers all photo readings and ignores the search filters.</li>
+  </ul>
   <p>
-    This page explains what a reading on Cuneiform Explorer shows, how to check it against the photograph, and what it
-    cannot tell you. How the readings are made and measured is on <a href="/guide/methods/">Methods</a>. Where they work
-    poorly is on <a href="/guide/limitations/">Limitations</a>. How to cite them is on <a href="/guide/citing/">Citing</a>.
+    Where CDLI and eBL both hold a record of the same object, the index keeps them as one group and indexes the lines of
+    one source: the one with the most indexable signs. A sequence that appears only in the other source’s version will
+    not be found.
+  </p>
+  <p>
+    <strong>No match does not mean no edition.</strong> The index covers only the CDLI and eBL snapshots named on the{" "}
+    <a href="/release/">Release</a> page, only the periods and places listed there, and only signs that can be indexed.
+    Editions in other databases or in print are not included. A tablet with no text record link here may still be published.
+  </p>
+  <p>
+    The site says which sources each search covered. Each tablet page credits its photo and, where the source has one,
+    links its photo page; the page footer names the CDLI and eBL snapshots.
   </p>
 
-  <h2 id="what">What a reading is</h2>
-  <p>
-    A reading comes from a tablet photograph and, in some cases, a separate envelope photograph. It lists the signs the model
-    found on each surface it read, line by line, in reading order. It is not an edition. No one has collated it against
-    the object, and it makes no claim about restorations, scribal errors or the meaning of the text.
-  </p>
-  <p>
-    Where the release links a CDLI or eBL text record, open it to check the source reading. Search labels source records separately from automated readings.
-  </p>
-
-  <h2 id="tablet-page">The parts of a tablet page</h2>
+  <h2 id="tablet-page">Read the tablet page</h2>
   <ul>
     <li><strong>Text.</strong> The reading, in signs, in words, or both. Signs are written as sign names in capitals (UŠ, |SAL.TUG2|). Words are the word model’s guess at readings and word boundaries, shown in conventional Unicode transliteration.</li>
     <li><strong>Chance right.</strong> In periods with calibrated readings, each sign is coloured by the chance that it is right (see <a href="#confidence">Confidence</a>). The legend gives this tablet’s count of signs in each class.</li>
     <li><strong>Photo.</strong> Open the source link when a photo is available only at its source. Photos approved for display here load when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it; otherwise <strong>Photo file</strong> opens the image file at the source. The switches for sign positions, line traces and face boxes appear once these are drawn on the photo.</li>
-    {photos.coverageExample && <li><strong>Photo coverage.</strong> In a folded list above the photo, the surfaces the reader considered and what it returned from each (see <a href="#photo-coverage">Photo coverage</a>).</li>}
+    {photos.coverageExample && <li><strong>Photo coverage.</strong> Expand this list to see the surfaces the reader considered and what it returned from each (see <a href="#photo-coverage">Photo coverage</a>).</li>}
     <li><strong>Draft edition (ATF).</strong> For readings with words, a C-ATF file of the reading, with <code>?</code> after each doubtful sign and a header that records which model read it, how, and which photo is listed as its source. Open it in your own ATF tools. <strong>Edit a private copy</strong> lets you correct it in the browser and download the result with a change record.</li>
     <li><strong>Similar edited texts.</strong> Explorer compares the included lines with edited texts from every period in the index. Each distinct shared three-sign sequence counts once. Rarer sequences weigh more, so scores can change when the index changes. Use the ranking to find passages to check.</li>
     <li><strong>Cite</strong> and <strong>Cite a passage.</strong> Citations tied to this release (see <a href="/guide/citing/">Citing</a>).</li>
@@ -59,7 +117,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <h2 id="confidence">Confidence</h2>
   <h3 id="calibrated">Periods with calibrated readings</h3>
   <p>
-    In these periods each sign carries a number: the chance that it is right. The number comes from the model’s own
+    In these periods each sign carries an estimated chance of being right. The number comes from the model’s own
     confidence, mapped onto how often signs at that confidence turned out right on tablets with published
     transliterations (the <em>calibration</em>; the bins are on the <a href="/release/">Release</a> page for each period).
     The site shows four classes:
@@ -208,17 +266,6 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   </p>
   </>}
 
-  <h2 id="checking">Checking a reading, step by step</h2>
-  <ol>
-    <li><strong>Confirm the object and photo.</strong> Check the tablet number, museum number and photo source. Open the source page, or load the photo here and make sure no <strong>Photo changed at the source</strong> notice appears.</li>
-    <li><strong>Check the surfaces.</strong> Compare the surfaces read with the views on the photo. On some photos the reverse is shown on top and the names swap; on non-flat objects a blank side may have been read instead of the inscribed one.{photos.coverageExample && <> Where the page has <a href="#photo-coverage">Photo coverage</a>, compare it with the views on the photo.</>}</li>
-    <li><strong>Count the lines.</strong> Compare the number of lines on each surface with the photo. Look for <code>$</code> lines in the draft edition marking rows seen with nothing read.</li>
-    <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. Where the photo and calibrated sign positions appear together, select a word to highlight its signs. Otherwise, use the source link to check the line. In sign-only periods, check every sign.</li>
-    <li><strong>Check numerals separately.</strong> Read each numeral on the photo. Do not take a total from the reading.</li>
-    <li><strong>Check against parallels.</strong> Use <strong>Similar edited texts</strong> and the sign search to find related texts. A parallel can support a reading. It can also be the reason a model produced a plausible but wrong sequence.</li>
-    <li><strong>Keep a private copy.</strong> For readings with a draft edition, choose <strong>Edit a private copy</strong> beside it. Your changes stay in this tab. Download the revised ATF and a separate change record before closing it.</li>
-  </ol>
-
   <h2 id="example">Worked example: checking a line</h2>
   <p>
     This example comes from an earlier decoder study. The Late Babylonian validation tablet
@@ -261,45 +308,4 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Which side?</strong> On Old Akkadian validation tablet <strong>P217574</strong> the published transliteration places all the text on the reverse, while both decoders assigned their lines to the obverse. Surface names in a reading come from the photo layout. Where a reading and an edition disagree about the side, check the photo before citing a surface.</li>
   </ul>
 
-  <h2 id="search-coverage">Searching: readings and editions</h2>
-  <p>Search covers two kinds of text, and covers them differently.</p>
-  <ul>
-    <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
-    <li><strong>Text records</strong> from CDLI and eBL can match a sign query only if two indexed signs are adjacent on a line. Try an ID lookup for records without a pair. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
-    <li><code>*</code> matches one indexed sign position and cannot cross a gap. In a photo reading, <code>* SILA3 NI</code> can match <code>N(DIŠ) SILA3 NI</code>, where the count is unknown.</li>
-    <li>Photo readings and editions can use different sign names for the same quantity. An exact search can miss one spelling. Try searching for the surrounding signs, then check the <a href="#numerals">numeral</a> in context.</li>
-    <li>In text records each named sign needs a named neighbor. For example, <code>MU USZ *</code> searches both sources. In <code>MU USZ * KI</code>, KI stands alone, so only photo readings can be checked.</li>
-  </ul>
-
-  <h3 id="search-default">What a search includes by default</h3>
-  <ul>
-    <li><strong>Both sources.</strong> <strong>Match source</strong> starts at photo readings and text records, with no catalogue filter.</li>
-    <li><strong>Every line of a reading.</strong> Lines below the line threshold are searched too. Their matches carry the note <strong>Below line threshold</strong>.</li>
-    <li><strong>Every sign.</strong> <strong>Minimum confidence</strong> starts at 0%, so signs without a calibrated chance match. Any minimum above 0% leaves them out; a sign search notes when that removed a match.</li>
-    <li><strong>One line at a time.</strong> Several sign sequences must stand in the same line. To find them anywhere in a text, set <strong>Sequences in the same</strong> to <em>text</em> under <strong>Search filters</strong>.</li>
-    <li><strong>Read tablets only.</strong> Withheld tablets have no reading and are not searched. The <a href="/release/#h-withheld">Release</a> page counts them by reason and links to the lists.</li>
-  </ul>
-
-  <h3 id="search-all">Reaching all the text</h3>
-  <ul>
-    <li>Each result lists its first {HIT_PREVIEW} matching lines. Under a photo reading with more, <strong>All <em>n</em> matches and photo source</strong> opens every matching line. <strong>Check photo</strong> or the expanded list links to the source and offers strips where image display and line positions are available. A text record states how many more matches it has.</li>
-    <li><strong>Download results</strong> gives every match on every result page, one row per match. The <code>searched_sources</code> and <code>search_notes</code> columns record coverage and limitations. Its <code>line_included</code> column is 0 for a line below the threshold.</li>
-    <li>The whole reading, every line on every surface it covers, is on the tablet page. Follow the tablet number in the result.</li>
-    <li>Text records carry no text in this release. Follow the result to CDLI or eBL to read it.</li>
-    <li><strong>Compare one sign across tablets</strong>, under Search filters, opens the sign concordance. It covers all photo readings and ignores the search filters.</li>
-  </ul>
-  <p>
-    Where CDLI and eBL both hold a record of the same object, the index keeps them as one group and indexes the lines of
-    one source: the one with the most indexable signs. A sequence that appears only in the other source’s version will
-    not be found.
-  </p>
-  <p>
-    <strong>No match does not mean no edition.</strong> The index covers only the CDLI and eBL snapshots named on the{" "}
-    <a href="/release/">Release</a> page, only the periods and places listed there, and only signs that can be indexed.
-    Editions in other databases or in print are not included. A tablet with no text record link here may still be published.
-  </p>
-  <p>
-    The site says which sources each search covered. Each tablet page credits its photo and, where the source has one,
-    links its photo page; the page footer names the CDLI and eBL snapshots.
-  </p>
 </GuidePage>
