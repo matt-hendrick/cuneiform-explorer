@@ -42,7 +42,7 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await expect(preview.nth(1).getByText("Below line threshold")).toBeVisible();
   await expect(preview.nth(1).getByRole("link")).toHaveAccessibleName(/reverse 1.*Below line threshold/);
   const summary = result.locator("summary");
-  await expect(summary).toHaveText("All 4 matches and photo source");
+  await expect(summary).toHaveText("All 4 matches");
   await preview.last().getByRole("link").press("Tab");
   await expect(summary).toBeFocused();
   await page.keyboard.press("Enter");
@@ -150,7 +150,10 @@ test("a search hit without photo positions clears the previous strip selection",
   await page.route("https://photos.invalid/p.jpg", (r) => r.fulfill({ contentType: "image/svg+xml",
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' }));
   await page.goto("/search/?mode=signs&q=MU+USZ");
-  const link = page.locator('[data-results] a[href*="P100001/?hit="][href$="#line-2"]');
+  const panel = page.locator('[data-strip-tablet="P100001"]');
+  await panel.locator("summary").press("Enter");
+  const link = panel.locator('figcaption a[href*="P100001/?hit="][href$="#line-2"]');
+  await expect(link).toBeVisible();
   await link.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#line-2").getByText("Below line threshold")).toBeVisible();
@@ -252,4 +255,19 @@ test("a stale tablet hit cannot cite a reused line number until a new selection"
   await expect(page.locator("#line-2[data-selected]")).toBeVisible();
   await cite.click();
   await expect(page.locator("[data-citation]")).toContainText("reverse 1");
+});
+
+test("a photo preview links the named source directly and restores the submitted query on edits", async ({ page }) => {
+  await page.goto("/search/?mode=signs&q=MU+USZ");
+  const result = page.locator("[data-results] > li").first();
+  const link = result.getByRole("link", { name: /CDLI photo source.*opens in new tab/ });
+  await expect(link).toHaveAttribute("href", "https://photos.invalid/p");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await link.focus();
+  await expect(link).toBeFocused();
+  await expect(result.locator("ul > li:visible")).toHaveCount(1);
+  await expect(page.locator("[data-applied]")).toBeHidden();
+  await page.locator("#q").fill("SA");
+  await expect(page.locator("[data-applied]")).toContainText("MU USZ");
+  await expect(page.locator("[data-applied]")).toBeVisible();
 });

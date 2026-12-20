@@ -78,9 +78,11 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   const fix = document.querySelector<HTMLButtonElement>("[data-fix-scope]")!;
   const signOnly = signOnlyOf(form);
   const recordOnly = new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-record-only]"), (o) => o.value));
+  let sameScope = false;
   let submitted: string | undefined;
   const update = () => {
     const changed = submitted !== undefined && submitted !== state();
+    applied.hidden = sameScope && !changed;
     pending.hidden = !changed || !!fix.onclick;
     // Paging would otherwise submit the unsent edits on a later result page.
     pager.hidden = !pending.hidden;
@@ -91,6 +93,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   return {
     restore: pending.querySelector("button")!,
     clear() {
+      sameScope = false;
       submitted = undefined;
       fix.onclick = null;
       applied.textContent = "";
@@ -98,6 +101,9 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
     },
     results(req: Request, { sources, results }: Matches, cat: Catalog) {
       applied.textContent = describe({ ...req, texts: sources }, signOnly);
+      sameScope = sources === req.texts && results.length > 0 && req.mode !== "words"
+        && req.texts === "all" && filterLabels(req, signOnly).length === 1;
+      update();
       const n = results.length;
       const f = (x: number) => x.toLocaleString("en-US");
       if (!n && hasMinimum(req)) {
@@ -115,7 +121,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
       else if (sources === "editions") status.textContent = `${f(n)} text record${n === 1 ? "" : "s"}`;
       else {
         const read = results.filter((r) => cat.kind[r.row] === KIND.drafted).length;
-        status.textContent = `${f(n)} ${n === 1 ? "text" : "texts"}: ${f(read)} read here, ${f(n - read)} text records`;
+        status.textContent = `${f(n)} ${n === 1 ? "text" : "texts"}: ${f(read)} photo readings, ${f(n - read)} text records`;
       }
     },
     apply(req: Request) {

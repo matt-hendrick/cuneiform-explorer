@@ -44,6 +44,8 @@ export function restoreResult(list: HTMLElement) {
   }
   const link = Array.from(list.querySelectorAll("a")).find((a) => a.href === href);
   if (link) {
+    // A compact preview may hide the second or third line after leaving comparison mode.
+    link.closest("ul > li")?.setAttribute("data-restored", "");
     link.focus({ preventScroll: true });
     link.scrollIntoView({ block: "center" });
   }

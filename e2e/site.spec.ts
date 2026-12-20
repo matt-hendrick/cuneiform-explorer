@@ -185,7 +185,7 @@ test("search: signs, an unknown sign, and a link from a result to its tablet", a
   await page.goto("/search/");
   await page.locator("#q").fill("mu usz sa");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.locator("[data-status]")).toContainText(/\d+ texts: \d+ read here/);
+  await expect(page.locator("[data-status]")).toContainText(/\d+ texts: \d+ photo readings/);
   await expect(page).toHaveURL(/q=mu\+usz\+sa/);
   await page.locator("#q").fill("udu niga");
   await page.getByRole("button", { name: "Search", exact: true }).click();

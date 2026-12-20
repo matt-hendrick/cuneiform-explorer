@@ -12,6 +12,7 @@ import type { Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys, type QueryError } from "../lib/search/query";
 import { FACETS, HIT_PREVIEW, KIND, type Catalog, type DraftLine, type Names } from "../lib/search/data";
 import { isEnvelope } from "../lib/envelope";
+import { previewPhoto, resultSurface } from "./search-photo";
 
 const PAGE = 50;
 const FIRST = 10;
@@ -78,7 +79,7 @@ function readForm(form: HTMLFormElement): Request {
 
 function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts: Map<string, DraftLine>, lookup: string) {
   if (!result.hits.length) return;
-  const summary = result.hits.length > HIT_PREVIEW ? `All ${result.hits.length} matches and photo source` : "Check photo";
+  const summary = result.hits.length > 1 ? `All ${result.hits.length} matches` : "Match details";
   const panel = h("details", { className: "mt-1 text-sm" },
     h("summary", { className: "cursor-pointer text-link" }, summary));
   const content = h("div", { className: "mt-2 border-l-2 border-rule pl-3" });
@@ -94,6 +95,7 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
       await showStrips(content, lookup, id, result, drafts);
       if (panel.isConnected && panel.open) restoreResult(item);
     } catch (error) {
+      item.dataset.expand = "";
       content.textContent = `Photo details unavailable: ${(error as Error).message}`;
     }
   };
@@ -116,6 +118,28 @@ function showPair(list: HTMLElement) {
   });
 }
 
+function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surface?: string) {
+  const id = n.id;
+  const href = drafted ? `/tablets/${id}/` : n.url!;
+  const where = drafted ? "Automated reading" : cat.kind[r.row] === KIND.cdli ? "CDLI text record" : "eBL text record";
+  const period = cat.facets.period[cat.period[r.row]!] ?? "Period unknown";
+  const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
+  const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
+    h("a", { href, className: "mono font-semibold" }, id),
+    h("span", { className: "text-sm wrap-anywhere" }, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
+    h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
+    ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
+  if (drafted) {
+    const photo = previewPhoto(n, surface);
+    if (photo) head.append(h("a", {
+      href: photo.href, target: "_blank", rel: "noopener", className: "ml-auto text-sm font-semibold",
+      title: photo.credit ?? photo.label,
+      ariaLabel: [photo.label, id, photo.credit, "opens in new tab"].filter(Boolean).join(", "),
+    }, photo.label + " ↗"));
+  }
+  return head;
+}
+
 async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
   const { hitLines, resultNames } = await import("../lib/search/engine");
   if (signal.aborted) return;
@@ -129,15 +153,8 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
       const drafted = cat.kind[r.row] === KIND.drafted;
       const n = names.get(r.tid)!;
       const id = n.id;
-      const href = drafted ? `/tablets/${id}/` : n.url!;
-      const where = drafted ? "read here" : cat.kind[r.row] === KIND.cdli ? "CDLI text record" : "eBL text record";
-      const period = cat.facets.period[cat.period[r.row]!] ?? "Period unknown";
-      const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
-      const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
-        h("a", { href, className: "mono" }, id),
-        h("span", {}, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
-        h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
-        ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
+      const surface = drafted ? resultSurface(r.hits.map(hit => lines.drafts.get(`${r.tid}:${hit.line}`)?.surface)) : undefined;
+      const head = resultHeader(r, n, cat, drafted, surface);
       const hits = h("ul", { className: "mt-1 space-y-0.5" });
       for (const group of previewGroups(r.hits, drafted)) {
         const hit = group[0]!;
@@ -152,7 +169,11 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
       }
       if (!drafted && r.hits.length > HIT_PREVIEW) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - HIT_PREVIEW} more`));
       const item = h("li", { className: "border-b border-rule py-2" }, head, hits);
-      if (drafted) appendPhotoStrips(item, id, r, lines.drafts, list.dataset.lookup!);
+      if (drafted) {
+        // Distinct objects need distinct evidence. Never fold an envelope into a tablet preview.
+        if (!surface) item.dataset.expand = "";
+        appendPhotoStrips(item, id, r, lines.drafts, list.dataset.lookup!);
+      }
       return item;
     }),
   );
@@ -313,6 +334,8 @@ export function initSearch(): void {
         showQueryError(req, k, out, status, notes);
         return;
       }
+      // Keep the supporting lines together when the query can match across lines.
+      list.toggleAttribute("data-compact", req.scope === "line");
       scope.results(req, out, cat);
       const shown = out.results.slice(page * PAGE, (page + 1) * PAGE);
       const chunks = pageSource(source);

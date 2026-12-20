@@ -64,7 +64,7 @@ test("Back restores the selected result beyond the first ten", async ({ page }) 
   await manyReadings(page);
   await page.route("**/tablets/P100037/", (route) => route.fulfill({ contentType: "text/html", body: "Reading" }));
   await page.goto(query);
-  const selected = page.getByRole("link", { name: "P100037" });
+  const selected = page.getByRole("link", { name: "P100037", exact: true });
   await selected.click();
   await expect(page).toHaveURL(/tablets\/P100037\/$/);
   await page.goBack();

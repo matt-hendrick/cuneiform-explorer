@@ -51,7 +51,6 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         <label for="q" class="sr-only" data-q-label>Signs</label>
         <input id="q" name="q" autocomplete="off" spellcheck="false" list="sign-names" class="mono w-full text-base border border-muted px-2 py-1.5" aria-describedby="q-help" />
         <datalist id="sign-names"></datalist>
-        <p id="q-help" class="mt-1 text-xs text-muted" data-q-help></p>
       </div>
 
       <div hidden data-link-problems role="alert" class="space-y-2 border-l-2 border-ink pl-3">
@@ -63,87 +62,94 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
       <div class="flex flex-wrap items-center gap-2">
         <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white disabled:opacity-50">Search</button>
         <button type="reset" class="border border-muted px-3 py-1.5">Clear</button>
-        <a href="/guide/#search-coverage">What search covers</a>
       </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <details>
+          <summary class="cursor-pointer py-1 text-link">Search tips</summary>
+          <p id="q-help" class="my-1 text-sm text-muted" data-q-help></p>
+          <a href="/guide/#search-coverage">What search covers</a>
+        </details>
+        <details data-filters>
+          <summary class="cursor-pointer py-1 font-semibold text-link">
+            Search filters
+            <span data-filter-summary class="block text-sm font-normal text-ink wrap-anywhere"></span>
+          </summary>
+          <div class="space-y-4 pt-2">
+            <fieldset data-sign-options>
+              <legend class="font-semibold">Sequences in the same</legend>
+              <label class="mr-3"><input type="radio" name="scope" value="line" checked /> line</label>
+              <label><input type="radio" name="scope" value="text" /> text</label>
+              <p class="mt-2"><a href="/concordance/" data-compare>Compare one sign across tablets</a></p>
+              <p class="mt-2"><a href="/between/">Find what’s read between two signs</a></p>
+            </fieldset>
+            <div data-floor-controls>
+              <label for="floor" class="font-semibold"><span data-floor-label>Minimum confidence per named sign</span> <output for="floor" class="num" data-floor-out>0%</output></label>
+              <p class="text-sm text-muted" data-floor-help>Applies to photo readings only. Wildcards and text records are exempt.</p>
+              <input id="floor" name="floor" type="range" min="0" max="0.95" step="0.05" value="0" class="mt-1 w-full" />
+            </div>
 
-      <details data-filters>
-        <summary class="cursor-pointer py-1 font-semibold text-link">
-          Search filters
-          <span data-filter-summary class="block text-sm font-normal text-ink wrap-anywhere"></span>
-        </summary>
-        <div class="space-y-4 pt-2">
-          <fieldset data-sign-options>
-            <legend class="font-semibold">Sequences in the same</legend>
-            <label class="mr-3"><input type="radio" name="scope" value="line" checked /> line</label>
-            <label><input type="radio" name="scope" value="text" /> text</label>
-            <p class="mt-2"><a href="/concordance/" data-compare>Compare one sign across tablets</a></p>
-            <p class="mt-2"><a href="/between/">Find what’s read between two signs</a></p>
-          </fieldset>
-          <div data-floor-controls>
-            <label for="floor" class="font-semibold"><span data-floor-label>Minimum confidence per named sign</span> <output for="floor" class="num" data-floor-out>0%</output></label>
-            <p class="text-sm text-muted" data-floor-help>Applies to photo readings only. Wildcards and text records are exempt.</p>
-            <input id="floor" name="floor" type="range" min="0" max="0.95" step="0.05" value="0" class="mt-1 w-full" />
-          </div>
-
-          <fieldset class="space-y-2">
-            <legend class="font-semibold">Source and catalogue</legend>
-            <label class="block">Match source
-              <select name="texts" class="field">
-                <option value="all">Photo readings and text records</option>
-                <option value="drafts">Photo readings only</option>
-                <option value="editions">Text records only</option>
-              </select>
-            </label>
-            <label class="block">Text record link
-              <select name="edited" class="field" aria-describedby="edition-help">
-                <option value="any">Any</option>
-                <option value="edited">With text record</option>
-                <option value="unedited">Without text record</option>
-              </select>
-            </label>
-            <p id="edition-help" class="text-xs text-muted">“With text record” includes every linked CDLI or eBL record, even those without an indexed sign pair. <a href="/release/#h-edited">Search coverage</a>.</p>
-            {FACETS.filter((name) => name !== "collection").map((name) => (
-              <label class="block">{facetLabel[name]}
-                <select name={name} class="field">
-                  <option value="">Any</option>
-                  {facetOptions(cat, name).map((o) => (
-                    <option value={o.v}
-                      data-record-only={name === "period" && recordOnly.has(o.v) ? "" : undefined}
-                      data-sign-only={name === "period" && signOnly.has(o.v) && !recordOnly.has(o.v) ? "" : undefined}
-                    >{o.v} ({count(o.n)})</option>
-                  ))}
+            <fieldset class="space-y-2">
+              <legend class="font-semibold">Source and catalogue</legend>
+              <label class="block">Match source
+                <select name="texts" class="field">
+                  <option value="all">Photo readings and text records</option>
+                  <option value="drafts">Photo readings only</option>
+                  <option value="editions">Text records only</option>
                 </select>
               </label>
-            ))}
-            <label class="block">{facetLabel.collection}
-              <select name="collection" class="field" disabled><option value="">Loading collections…</option></select>
-            </label>
-            <button type="button" data-retry-collections class="text-link underline" hidden>Retry collections</button>
-          </fieldset>
-
-          {factOptions.length > 0 && (
-            <fieldset class="space-y-2">
-              <legend class="font-semibold">Ur III facts</legend>
-              {factOptions.map((f) => (
-                <label class="block">{f.kind[0]!.toUpperCase() + f.kind.slice(1)}
-                  <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+              <label class="block">Text record link
+                <select name="edited" class="field" aria-describedby="edition-help">
+                  <option value="any">Any</option>
+                  <option value="edited">With text record</option>
+                  <option value="unedited">Without text record</option>
+                </select>
+              </label>
+              <p id="edition-help" class="text-xs text-muted">“With text record” includes every linked CDLI or eBL record, even those without an indexed sign pair. <a href="/release/#h-edited">Search coverage</a>.</p>
+              {FACETS.filter((name) => name !== "collection").map((name) => (
+                <label class="block">{facetLabel[name]}
+                  <select name={name} class="field">
+                    <option value="">Any</option>
+                    {facetOptions(cat, name).map((o) => (
+                      <option value={o.v}
+                        data-record-only={name === "period" && recordOnly.has(o.v) ? "" : undefined}
+                        data-sign-only={name === "period" && signOnly.has(o.v) && !recordOnly.has(o.v) ? "" : undefined}
+                      >{o.v} ({count(o.n)})</option>
+                    ))}
+                  </select>
                 </label>
               ))}
+              <label class="block">{facetLabel.collection}
+                <select name="collection" class="field" disabled><option value="">Loading collections…</option></select>
+              </label>
+              <button type="button" data-retry-collections class="text-link underline" hidden>Retry collections</button>
             </fieldset>
-          )}
-          <button type="submit" data-apply-filters class="border border-ink px-3 py-1.5 disabled:opacity-50">Apply filters</button>
-        </div>
-      </details>
+
+            {factOptions.length > 0 && (
+              <fieldset class="space-y-2">
+                <legend class="font-semibold">Ur III facts</legend>
+                {factOptions.map((f) => (
+                  <label class="block">{f.kind[0]!.toUpperCase() + f.kind.slice(1)}
+                    <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <button type="submit" data-apply-filters class="border border-ink px-3 py-1.5 disabled:opacity-50">Apply filters</button>
+          </div>
+        </details>
+      </div>
     </form>
 
     <section aria-labelledby="results-h" class="min-w-0">
       <h2 id="results-h" class="sr-only">Results</h2>
       <div class="flex flex-wrap items-baseline justify-between gap-3 border-b border-ink pb-1">
         <p data-status tabindex="-1" aria-live="polite"></p>
-        {hasConfidence && <p class="flex flex-wrap gap-x-3 text-xs text-muted">
-          <span>Chance right:</span>
-          {CONFIDENCE_CLASSES.map((c) => <span class:list={["inline-flex items-center gap-1", c.key]}><span class="swatch" aria-hidden="true"></span>{c.label}</span>)}
-        </p>}
+        {hasConfidence && <details class="text-sm">
+          <summary class="cursor-pointer text-link">Sign confidence</summary>
+          <p class="flex flex-wrap gap-x-3 text-xs text-muted">
+            {CONFIDENCE_CLASSES.map((c) => <span class:list={["inline-flex items-center gap-1", c.key]}><span class="swatch" aria-hidden="true"></span>{c.label}</span>)}
+          </p>
+        </details>}
       </div>
       <p data-applied class="mt-1 text-sm break-words"></p>
       <div data-pending hidden class="mt-2 border-l-2 border-ink pl-2 text-sm" role="status">
@@ -152,21 +158,23 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
       </div>
       <button data-fix-scope hidden type="button" class="mt-1 underline text-link"></button>
       <ul data-notes class="mt-1 text-sm"></ul>
-      <details hidden class="my-2 text-sm" data-export data-manifest={site.release.manifestSha256} data-release={identity.release} data-source={identity.source} data-site={Astro.site!.origin}>
-        <summary class="cursor-pointer text-link">Download results · <span data-total></span></summary>
-        <p class="mt-2 max-w-2xl text-muted">All pages, in search order. One row per match or one per text for catalogue searches.
-          Positions start at one. They count signs in photo readings and index slots including gaps in editions.
-          For photo matches, <code>line_included</code> is 0 below the line threshold and 1 otherwise.
-          Both appear in search. Edition text is unavailable in this release.</p>
-        <div class="mt-2 flex flex-wrap items-baseline gap-2">
-          <button type="button" class="border border-muted px-3 py-1" data-format="csv">Download CSV</button>
-          <button type="button" class="border border-muted px-3 py-1" data-format="tsv">Download TSV</button>
-          <span data-progress aria-live="polite"></span>
+      <div class="flex flex-wrap items-baseline gap-x-4">
+        <details hidden class="my-2 text-sm" data-export data-manifest={site.release.manifestSha256} data-release={identity.release} data-source={identity.source} data-site={Astro.site!.origin}>
+          <summary class="cursor-pointer text-link">Download results · <span data-total></span></summary>
+          <p class="mt-2 max-w-2xl text-muted">All pages, in search order. One row per match or one per text for catalogue searches.
+            Positions start at one. They count signs in photo readings and index slots including gaps in editions.
+            For photo matches, <code>line_included</code> is 0 below the line threshold and 1 otherwise.
+            Both appear in search. Edition text is unavailable in this release.</p>
+          <div class="mt-2 flex flex-wrap items-baseline gap-2">
+            <button type="button" class="border border-muted px-3 py-1" data-format="csv">Download CSV</button>
+            <button type="button" class="border border-muted px-3 py-1" data-format="tsv">Download TSV</button>
+            <span data-progress aria-live="polite"></span>
+          </div>
+        </details>
+        <div hidden data-pair class="my-2 flex flex-wrap items-baseline gap-x-3 text-sm">
+          <button type="button" data-pair-toggle class="min-h-7 underline text-link">Compare two occurrences</button>
+          <span data-pair-note aria-live="polite"></span>
         </div>
-      </details>
-      <div hidden data-pair class="my-2 flex flex-wrap items-baseline gap-x-3 text-sm">
-        <button type="button" data-pair-toggle class="min-h-7 underline text-link">Compare two occurrences</button>
-        <span data-pair-note aria-live="polite"></span>
       </div>
       <ol data-results data-lookup={lookup} data-ids={tabletsById}></ol>
       <p data-loading role="status" class="text-sm text-muted"></p>
@@ -176,6 +184,13 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
 </Layout>
 
 <style>
+  /* All hits stay reachable through the disclosure. Comparison needs the preview buttons. */
+  [data-compact] > :global(li:not([data-expand]):has(> details):not(:has([data-state])) > ul > li:nth-child(n+2):not([data-restored])) {
+    display: none;
+  }
+  [data-filters] {
+    min-width: 0;
+  }
   details[open] [data-filter-summary] {
     display: none;
   }
