@@ -4,7 +4,7 @@ For a real corpus, use [the release setup](../README.md#run-locally). For repeat
 
 ## Run the browser tests
 
-From a checkout with Node.js 22.22 or newer, run
+From a checkout with Node.js 22.22 or a later 22.x release, or Node.js 24.8 or newer, run
 
 ```sh
 npm ci

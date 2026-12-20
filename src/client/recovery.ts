@@ -13,6 +13,7 @@ export function setupRecovery(root: HTMLElement, entries: Entry[], append: (entr
   let restored = false;
   let release: (() => void) | undefined;
   let invalid = false;
+  // Browsers may restore a checkbox state on reload; private notes are autosaved only when chosen again.
   notes.checked = false;
 
   function render(text: string) {
