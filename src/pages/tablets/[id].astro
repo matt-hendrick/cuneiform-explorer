@@ -69,25 +69,33 @@ const facts = period.facts;
 ---
 
 <Layout title={title} description={description} citation={citationMeta(citation)} jsonLd={serializeJsonLd(tabletJsonLd(citation, crumbs))} wide>
-  <div class="tablet mt-4">
+  <div class:list={["tablet mt-4", { external: row.photo_display !== "inline" }]}>
     <header class="head">
-      <nav aria-label="Breadcrumb" class="text-sm text-muted">
-        <a href="/browse/">Browse</a>{row.provenience && <> / <a href={`/proveniences/${slugify(row.provenience)}/`}>{place}</a></>} / {row.id}
-      </nav>
-      <h1 class="mt-1">{name}</h1>
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h1 class="wrap-anywhere">{name}</h1>
+        {row.id !== name && <span class="mono text-muted">{row.id}</span>}
+      </div>
+      <p class="mt-1 text-sm text-muted">
+        {row.catalogue_period ?? period.period}
+        {place && <> · <a href={`/proveniences/${slugify(row.provenience!)}/`}>{place}</a></>}
+        {row.genre && <> · {row.genre}</>}
+      </p>
       {editions.length > 0 && (
         <p class="mt-1 font-semibold">Text record: {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)}</p>
       )}
-      <dl class="meta mt-3 text-sm">
-        <div><dt>Number</dt><dd class="mono">{row.id}</dd></div>
-        {museumNo && <div><dt>Museum no.</dt><dd>{museumNo}</dd></div>}
-        <div><dt>Period</dt><dd>{row.catalogue_period ?? period.period}</dd></div>
-        {row.dates_referenced && <div><dt>Date (catalogue)</dt><dd>{row.dates_referenced}</dd></div>}
-        {row.provenience && <div><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></div>}
-        {row.genre && <div><dt>Genre</dt><dd>{row.genre}{row.object_type && `, ${row.object_type}`}</dd></div>}
-        {row.collection && <div class="wide"><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></div>}
-      </dl>
-      <p class="mt-3 text-sm text-muted">{row.positions_withheld ? "Read by" : "Read from the photo by"} {row.model}, <a href={`/release/#h-${row.period}`}>release {row.release}</a>. {period.sign_only_reason && <><a href="/guide/#sign-only">Sign readings only</a>. {period.sign_only_reason} </>}{test && <>Sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(scoredOf(test))} held-out {period.period} tablets.</>}</p>
+      <details class="mt-2 text-sm">
+        <summary class="cursor-pointer text-link">Catalogue and model</summary>
+        <dl class="meta mt-3 text-sm">
+          <div><dt>Number</dt><dd class="mono">{row.id}</dd></div>
+          {museumNo && <div><dt>Museum no.</dt><dd>{museumNo}</dd></div>}
+          <div><dt>Period</dt><dd>{row.catalogue_period ?? period.period}</dd></div>
+          {row.dates_referenced && <div><dt>Date (catalogue)</dt><dd>{row.dates_referenced}</dd></div>}
+          {row.provenience && <div><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></div>}
+          {row.genre && <div><dt>Genre</dt><dd>{row.genre}{row.object_type && `, ${row.object_type}`}</dd></div>}
+          {row.collection && <div class="wide"><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></div>}
+        </dl>
+        <p class="mt-3 text-sm text-muted">{row.positions_withheld ? "Read by" : "Read from the photo by"} {row.model}, <a href={`/release/#h-${row.period}`}>release {row.release}</a>. {period.sign_only_reason && <><a href="/guide/#sign-only">Sign readings only</a>. {period.sign_only_reason} </>}{test && <>Sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(scoredOf(test))} held-out {period.period} tablets.</>}</p>
+      </details>
     </header>
 
     <aside class="photo" aria-label="Photo">
@@ -97,7 +105,7 @@ const facts = period.facts;
 
     <section class="text" aria-labelledby="text-h">
       <nav data-reading-place hidden aria-label="Selected passage" class="lg:hidden">
-        <div class="flex items-center gap-3 border-b border-muted bg-white py-2 text-sm">
+        <div class="flex items-center gap-3 border-b border-muted bg-paper py-2 text-sm">
           <span class="min-w-0 flex-1 break-words">
             <span class="block text-xs text-muted sm:inline sm:mr-2">Automated reading</span>
             {row.id} &middot; <strong data-current-line></strong>
@@ -106,14 +114,11 @@ const facts = period.facts;
           <a data-current-cite>Cite / find</a>
         </div>
       </nav>
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink pb-1.5 lg:sticky lg:top-0 lg:z-2 lg:bg-white lg:pt-1">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink pb-1.5 lg:sticky lg:top-0 lg:z-2 lg:bg-paper lg:pt-1">
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 id="text-h" class="lg:text-sm">
-            <span class="lg:hidden">Text</span>
-            <span class="hidden lg:inline">Automated reading &middot; {row.id}</span>
-          </h2>
+          <h2 id="text-h" class="text-sm">Automated reading <span class="sr-only">{row.id}</span></h2>
           <a class="text-sm" data-compare-passage href={`/compare/?a=${encodeURIComponent(row.id)}`}>Compare tablets</a>
-          {lines[0] && <a class="text-sm" data-cite-passage href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite a passage or find parallels</a>}
+          {lines[0] && <a class="text-sm" data-cite-passage href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite a passage or search editions</a>}
         </div>
         <fieldset class="modes flex text-sm">
           <legend class="sr-only">Show</legend>
@@ -125,32 +130,41 @@ const facts = period.facts;
       <p hidden data-stale-hit role="alert" class="mt-2 font-semibold">
         This link no longer identifies the cited line or sign range in this reading. Select a word or sign to cite or compare a new passage.
       </p>
-      <p class="mt-2 text-sm text-muted">
-        <a href="/guide/limitations/#surfaces">Side names follow the photo layout</a> and can differ from the edition.
-      </p>
-      {test && period.calibration && <div class="mt-2"><ConfidenceLegend ps={allP} anchor={`model-${row.period}`} /></div>}
-      {period.line_threshold && row.n_lines_included < row.n_lines && (
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <details class="mt-2 text-sm text-muted">
+        <summary class="cursor-pointer text-link">Reading key</summary>
         <p class="mt-2 text-sm text-muted">
-          <strong>{row.n_lines_included ? `${row.n_lines_included} of ${row.n_lines} lines` : "No lines"} meet the threshold.</strong>{" "}
-          To find similar texts, Explorer uses only lines with a mean sign confidence of at least {period.line_threshold.value} before calibration.
-          {facts && " The same threshold applies to fact extraction."}
+          <a href="/guide/limitations/#surfaces">Side names follow the photo layout</a> and can differ from the edition.
         </p>
-      )}
+        {test && period.calibration && <div class="mt-2"><ConfidenceLegend ps={allP} anchor={`model-${row.period}`} /></div>}
+        {period.line_threshold && row.n_lines_included < row.n_lines && (
+          <p class="mt-2 text-sm text-muted">
+            <strong>{row.n_lines_included ? `${row.n_lines_included} of ${row.n_lines} lines` : "No lines"} meet the threshold.</strong>{" "}
+            To find similar texts, Explorer uses only lines with a mean sign confidence of at least {period.line_threshold.value} before calibration.
+            {facts && " The same threshold applies to fact extraction."}
+          </p>
+        )}
+      </details>
+      {tablet.edition && <a class="mt-2" href="#edition-h">Download or edit</a>}
+      </div>
       {row.words_withheld && <p class="mt-2 text-sm text-muted">No words: {row.words_withheld}</p>}
+      <div class="mt-3"><TabletText lines={lines} envelope={row.envelope_photo ?? null} /></div>
+    </section>
+
+    <div class="rest space-y-10">
       {tablet.edition && (
-        <p class="mt-2 text-sm">
+        <section aria-labelledby="edition-h">
+          <h2 id="edition-h" class="border-b border-ink pb-1.5">Private edition</h2>
+          <p class="mt-2 text-sm">
           <a href={`${process.env.EXPLORER_ASSET_PREFIX}/tablets/${row.id}.atf`} download>Draft edition (ATF)</a>
           <span class="text-muted">: {counted(tablet.edition.lines, "line")}, {counted(tablet.edition.doubtful, "sign")} marked ? (<a href={`/release/#doubt-${row.period}`} class="text-muted">why</a>)</span>
           {!row.envelope_photo && lines.some((line) => isEnvelope(line.surface)) && (
             <span class="block text-muted">Envelope lines have no verified photo in this release. The tablet photo in the download covers only the tablet.</span>
           )}
           <a class="ml-2" href={`/edit/?tablet=${encodeURIComponent(row.id)}`}>Edit a private copy</a>
-        </p>
+          </p>
+        </section>
       )}
-      <div class="mt-3"><TabletText lines={lines} envelope={row.envelope_photo ?? null} /></div>
-    </section>
-
-    <div class="rest space-y-10">
       {facts && (
         <section aria-labelledby="facts-h">
           <h2 id="facts-h" class="border-b border-ink pb-1.5">Year, month, commodities</h2>
@@ -183,17 +197,22 @@ const facts = period.facts;
      kept in view while the text scrolls. */
   .tablet {
     display: grid;
-    gap: 2rem;
+    gap: 1rem;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "head" "photo" "text" "rest";
   }
   @media (min-width: 1024px) {
     .tablet {
       column-gap: 2.5rem;
-      row-gap: 2rem;
+      row-gap: 1.25rem;
       grid-template-columns: minmax(0, 1fr) minmax(20rem, 40%);
       grid-template-rows: auto auto 1fr;
       grid-template-areas: "head photo" "text photo" "rest photo";
+    }
+    /* Without an inline image, keep witnesses beside the reading. */
+    .tablet.external {
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "head photo" "text rest";
     }
   }
   .head { grid-area: head; }
@@ -217,7 +236,7 @@ const facts = period.facts;
   }
   .modes span {
     display: inline-block;
-    padding: 0.1rem 0.6rem;
+    padding: 0.35rem 0.6rem;
     border: 1px solid var(--color-rule);
     margin-left: -1px;
     cursor: pointer;

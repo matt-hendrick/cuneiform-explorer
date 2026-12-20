@@ -100,17 +100,21 @@ const layers = [
       </div>
     </div>
     <p data-selection class="mt-2 text-sm font-semibold" aria-live="polite"></p>
-  </> : <p class="text-sm">View the tablet photo at its source. Photo overlays are unavailable here.</p>}
+  </> : null}
   <figcaption class="mt-1 text-sm">
-    {inline && calibrated && <p data-help>Dots estimate sign positions from calibrated readings. Choose a dot, word or underlined line number. Enter selects a word. Shift + ← or → selects a sign within it.</p>}
+    <p class="text-muted">
+      <a data-photo-source class="font-semibold" href={link.href}>{link.text}</a> at {source}{detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
+      {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
+    </p>
+
+    {inline && calibrated && <details data-help>
+      <summary class="cursor-pointer text-link">How to inspect estimated positions</summary>
+      Choose a dot, word or line number. Enter selects a word. Shift + ← or → selects a sign within it.
+    </details>}
     {!row.positions_withheld && !calibrated && !raw && !unknown && <p>No sign positions are available for this tablet.</p>}
     {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
-    {!row.positions_withheld && (coverage || lines.length > 0) && <p class="text-muted">The reading can leave out writing elsewhere on the photo. Check the edges and any separate fragments.</p>}
-    <p class="text-muted">
-      <a data-photo-source href={link.href}>{link.text}</a> · {source}{detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
-      {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
-    </p>
+    {!row.positions_withheld && (coverage || lines.length > 0) && <p class="text-muted">Check edges and fragments for missed writing.</p>}
     {inline && !row.positions_withheld && layers.length > 0 && <p class="text-muted">{info.overlay_credit}</p>}
   </figcaption>
 </figure>
