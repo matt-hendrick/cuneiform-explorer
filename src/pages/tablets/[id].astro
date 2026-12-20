@@ -111,7 +111,7 @@ const facts = period.facts;
             {row.id} &middot; <strong data-current-line></strong>
           </span>
           <button type="button" class="underline" data-show-source>{row.photo_display === "inline" ? "Show photo" : "Photo source"}</button>
-          <a data-current-cite>Cite / find</a>
+          {lines[0] && <a data-current-cite href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite / find</a>}
         </div>
       </nav>
       <div class="reading-controls flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink pb-1.5 lg:sticky lg:top-0 lg:z-2 lg:bg-paper lg:pt-1">

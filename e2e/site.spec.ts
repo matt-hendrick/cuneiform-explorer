@@ -1,8 +1,5 @@
-// The main pages of the built site: no WCAG 2.2 A/AA violation (axe), and the tablet view and search work.
-import AxeBuilder from "@axe-core/playwright";
+import { noViolations } from "./accessibility";
 import { expect, test, type Page } from "@playwright/test";
-
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** The tablet used below: the first tablet listed on the period page with a photo the model read at a known size. */
 async function firstTablet(page: Page): Promise<string> {
@@ -12,22 +9,8 @@ async function firstTablet(page: Page): Promise<string> {
   return href;
 }
 
-async function noViolations(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-}
-
-for (const path of ["/", "/release/", "/browse/", "/periods/ur3/", "/search/?mode=signs&q=MU+USZ+SA", "/guide/", "/guide/limitations/", "/guide/citing/"]) {
-  test(`${path} has no accessibility violations`, async ({ page }) => {
-    await page.goto(path);
-    if (path.startsWith("/search")) await expect(page.locator("[data-results] > li").first()).toBeVisible();
-    await noViolations(page);
-  });
-}
-
 test("a tablet page: accessible, its views switch, words light their signs, links work by keyboard", async ({ page }) => {
   await page.goto(await firstTablet(page));
-  await noViolations(page);
   const text = page.locator("[data-tablet-text]");
   await page.getByText("Signs", { exact: true }).click();
   await expect(page.locator("[data-tablet-text] .line").first()).toBeVisible();

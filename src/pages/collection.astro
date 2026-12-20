@@ -20,7 +20,9 @@ const { release, source } = passageIdentity(info);
       <h2 id="preview-h">Import preview</h2>
       <p class="mb-3">Exact duplicates are skipped. If notes or citations differ for the same reference,
         both entries are kept separately. Your existing notes stay intact.</p>
-      <ul data-proposed class="max-h-72 overflow-auto divide-y divide-rule" tabindex="0" aria-label="Entries in file"></ul>
+      <div role="region" tabindex="0" aria-label="Entries in file" class="max-h-72 overflow-auto">
+        <ul data-proposed class="divide-y divide-rule"></ul>
+      </div>
       <div class="mt-3 flex flex-wrap gap-2">
         <button type="button" data-merge>Import</button>
         <button type="button" data-cancel>Cancel</button>

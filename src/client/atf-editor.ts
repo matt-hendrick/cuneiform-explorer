@@ -2,7 +2,7 @@ import { assetPath } from "./asset-path";
 import { parseEdition, readingProblem, reviseEdition, type Edition, type EditionSource, type Reading } from "../lib/atf";
 import { asset } from "./concordance-asset";
 import { sha256Hex } from "./load-photo";
-import { element } from "./photo-controls";
+import { element, link } from "./photo-controls";
 
 function download(name: string, text: string, type: string) {
   const file = new Blob([text], { type: `${type};charset=utf-8` });
@@ -110,7 +110,6 @@ export async function initEditor() {
     if (!tablet || !entry) throw new Error("Choose a tablet with a released ATF edition.");
     const [, sha256, count, photo] = entry;
     const path = assetPath(`/tablets/${tablet}.atf`);
-    root.querySelector<HTMLAnchorElement>("[data-tablet]")!.href = `/tablets/${tablet}/`;
     const res = await fetch(path);
     if (!res.ok) throw new Error(`Original ATF unavailable (HTTP ${res.status}).`);
     const bytes = await res.arrayBuffer();
@@ -120,7 +119,12 @@ export async function initEditor() {
     const source = { tablet, release: release!, photo, url: new URL(path, site).href, sha256 };
     root.querySelector<HTMLElement>("[data-heading]")!.textContent = `${tablet} · ${count} lines · Release ${release}`;
     root.querySelector<HTMLElement>("[data-photo-source]")!.textContent = `Photo source · ${photo}`;
-    root.querySelector<HTMLAnchorElement>("[data-original]")!.href = path;
+    const check = link("Check the tablet in a new tab", `/tablets/${tablet}/`);
+    check.target = "_blank";
+    check.rel = "noopener";
+    const original = link("Download original ATF", path);
+    original.download = "";
+    root.querySelector("[data-edition-links]")!.replaceChildren(check, original);
     root.querySelector<HTMLElement>("[data-raw]")!.textContent = text;
     setupEditor(root, edition, source);
     root.querySelector<HTMLElement>("[data-editor]")!.hidden = false;

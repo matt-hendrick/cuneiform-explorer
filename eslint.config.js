@@ -6,6 +6,12 @@ export default defineConfig(
   { ignores: ["dist/**", ".claude/worktrees/**", ".astro/**", "playwright-report/**", "test-results/**", "coverage/**"] },
   ...tseslint.configs.recommended,
   ...eslintPluginAstro.configs.recommended,
+  ...eslintPluginAstro.configs["jsx-a11y-strict"],
+  {
+    files: ["**/*.astro"],
+    // Labelled scroll regions need keyboard focus to pan wide tables and long previews.
+    rules: { "astro/jsx-a11y/no-noninteractive-tabindex": ["error", { roles: ["region"] }] },
+  },
   // Type-aware rules for .ts files (astro-eslint-parser cannot use projectService; .astro files keep the
   // recommended rules).
   {
