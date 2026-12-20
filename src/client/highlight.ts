@@ -34,8 +34,8 @@ export function clear(): void {
 }
 
 function reset(): void {
-  document.querySelectorAll(".lit, .lit-line").forEach((el) => el.classList.remove("lit", "lit-line"));
-  document.querySelectorAll(".overlay.focused").forEach((el) => el.classList.remove("focused"));
+  document.querySelectorAll(".lit, .lit-line").forEach((el) => { el.classList.remove("lit", "lit-line"); });
+  document.querySelectorAll(".overlay.focused").forEach((el) => { el.classList.remove("focused"); });
 }
 
 /** Lights the signs SIGNS (indices) of LINE, or the whole line when SIGNS is null. */
@@ -57,7 +57,7 @@ export function light(line: number, signs: number[] | null): void {
   document.querySelectorAll<SVGElement>(`.dot[data-line="${line}"]`).forEach((dot) => {
     if (all || want.has(Number(dot.dataset.i))) dot.classList.add("lit");
   });
-  document.querySelectorAll(`.path[data-line="${line}"]`).forEach((p) => p.classList.add("lit"));
+  document.querySelectorAll(`.path[data-line="${line}"]`).forEach((p) => { p.classList.add("lit"); });
   if (row?.hasAttribute("data-linked")) document.querySelector(".overlay")?.classList.add("focused");
 }
 
@@ -174,7 +174,7 @@ function photoReturn(initial: string) {
     history.replaceState({ ...history.state, photoReturn: { initial, url: url.href, signs } }, "", url);
   }
   for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-photo-source]")) a.addEventListener("click", save);
-  type Saved = { initial: string; url: string; signs?: unknown };
+  interface Saved { initial: string; url: string; signs?: unknown }
   const saved = (history.state as { photoReturn?: Saved } | null)?.photoReturn;
   if (saved?.initial !== initial || saved.url !== location.href) return;
   const row = document.getElementById(location.hash.slice(1));

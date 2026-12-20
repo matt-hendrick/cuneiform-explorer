@@ -76,9 +76,9 @@ function bindTextSelection(root: HTMLElement) {
 export function initTabletView(): void {
   const root = document.querySelector<HTMLElement>("[data-tablet-text]");
   if (!root) return;
-  document.querySelectorAll<HTMLInputElement>("input[name='view-mode']").forEach((input) =>
-    input.addEventListener("change", () => setMode(root, input.value)),
-  );
+  document.querySelectorAll<HTMLInputElement>("input[name='view-mode']").forEach((input) => {
+    input.addEventListener("change", () => { setMode(root, input.value); });
+  });
   const setEntry = (tok: HTMLElement) => {
     root.querySelector<HTMLElement>('.tok[tabindex="0"]')?.setAttribute("tabindex", "-1");
     tok.tabIndex = 0;

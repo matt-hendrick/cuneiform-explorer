@@ -63,7 +63,7 @@ export interface Result {
   eblRefs?: string[];
 }
 
-export type Matches = { ok: true; results: Result[]; notes: string[]; sources: Request["texts"] };
+export interface Matches { ok: true; results: Result[]; notes: string[]; sources: Request["texts"] }
 export type Outcome = Matches | QueryError;
 
 interface Place {
@@ -258,7 +258,7 @@ async function wordHits(words: string[], req: Request, load: Loader, keep: (tid:
   // Word spans are validated against drafts at build time.
   const kept = req.floor === 0 ? spans : await checked(spans, async ({ tid, hit }) => {
     const line = await load.draftLine(tid, hit.line);
-    return line !== undefined && line.p !== null && line.p.slice(hit.start, hit.start + hit.length).every((p) => p >= req.floor);
+    return line?.p?.slice(hit.start, hit.start + hit.length).every((p) => p >= req.floor) ?? false;
   });
   const hits = new Map<number, Hit[]>();
   for (const { tid, hit } of kept) hits.set(tid, [...(hits.get(tid) ?? []), hit]);
@@ -271,7 +271,7 @@ function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): string
     return v === undefined ? [] : [[f, cat.facets[f].indexOf(v)] as const];
   });
   // An unknown value would otherwise match rows with missing metadata (index -1).
-  for (const [f, i] of facetIdx) if (i < 0) return `Unavailable ${f}: ${req.facets[f]}`;
+  for (const [f, i] of facetIdx) if (i < 0) return `Unavailable ${f}: ${req.facets[f]!}`;
   const factTids = Object.entries(req.facts).flatMap(([kind, value]) =>
     value === undefined ? [] : [new Set(facts?.[kind]?.[value] ?? [])],
   );

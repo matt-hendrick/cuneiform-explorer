@@ -20,7 +20,9 @@ test("inspect a zero-line photograph without fetching other photos or text overl
   await expect(row).toBeVisible();
   expect(photos).toBe(0);
   await row.locator("summary").click();
-  await expect(page).toHaveURL(new RegExp("#" + await row.getAttribute("id") + "$"));
+  const id = await row.getAttribute("id");
+  if (!id) throw new Error("The withheld row has no id");
+  await expect(page).toHaveURL(new RegExp(`#${id}$`));
   const load = row.locator("[data-load-photo]");
   if (Number(await row.locator("figure").getAttribute("data-bytes")) > 2500000 || !(await row.locator("figure").getAttribute("data-bytes"))) await load.click();
   await expect(row.locator("[data-photo-status]")).toContainText("does not match");

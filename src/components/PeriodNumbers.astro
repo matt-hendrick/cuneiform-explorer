@@ -14,7 +14,7 @@ const { period } = Astro.props;
 const measures = Object.values(period.measured);
 const notes = measures.flatMap((m) => [
   ...(m.why ? [`${m.label[0]!.toUpperCase()}${m.label.slice(1)}: ${m.why}`] : []),
-  ...(cerMissing(m) ? [`Character error rate: ${cerMissing(m)}`] : []),
+  ...(cerMissing(m) ? [`Character error rate: ${cerMissing(m)!}`] : []),
 ]);
 const tested = measures.some((m) => statusLabel(m) === STATUS_LABELS.final_test);
 ---

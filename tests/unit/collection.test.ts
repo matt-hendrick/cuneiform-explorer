@@ -64,8 +64,8 @@ test("a stale writer cannot replace an updated or externally cleared copy", () =
     getItem: (): string | null => "newer", setItem: () => { throw new Error("unexpected write"); },
     removeItem: () => { throw new Error("unexpected clear"); },
   };
-  expect(() => updateCopy(storage, "older", "newest")).toThrow("changed");
-  expect(() => updateCopy(storage, "older", null)).toThrow("changed");
+  expect(() => { updateCopy(storage, "older", "newest"); }).toThrow("changed");
+  expect(() => { updateCopy(storage, "older", null); }).toThrow("changed");
   storage.getItem = () => null;
-  expect(() => updateCopy(storage, "newer", "newest")).toThrow("changed");
+  expect(() => { updateCopy(storage, "newer", "newest"); }).toThrow("changed");
 });

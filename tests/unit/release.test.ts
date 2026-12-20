@@ -164,7 +164,7 @@ describe("readRelease", () => {
       licence: "CC-BY-NC-4.0", licence_url: "https://creativecommons.org/licenses/by-nc/4.0/",
       sha256: "b".repeat(64), bytes: 122, width: 22, height: 11,
     };
-    const check = () => checkInvariants(release);
+    const check = () => { checkInvariants(release); };
     expect(check).toThrow(/P100001 envelope licence not in inline_licences/);
     release.info.inline_licences = ["CC-BY-NC-4.0", "CC0-1.0"];
     expect(check).not.toThrow();

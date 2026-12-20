@@ -52,7 +52,7 @@ function setupAdd(root: HTMLElement, cat: Catalogue, add: (entry: Entry, passage
     const lines = cat.tablets.get(id)?.[2] ?? [];
     for (const field of [from, to]) {
       field.length = 1;
-      lines.forEach(([n, label], i) => field.add(new Option(`${i + 1} · ${label}`, String(n))));
+      lines.forEach(([n, label], i) => { field.add(new Option(`${i + 1} · ${label}`, String(n))); });
     }
     selectLines();
   }
@@ -184,7 +184,7 @@ function setupEditor(root: HTMLElement, cat: Catalogue) {
     const save = link("", href);
     save.download = "cuneiform-collection.json";
     save.click();
-    setTimeout(() => URL.revokeObjectURL(href), 30000);
+    setTimeout(() => { URL.revokeObjectURL(href); }, 30000);
     dirty = false;
     status.textContent = "Download requested. Check your file before leaving.";
   };

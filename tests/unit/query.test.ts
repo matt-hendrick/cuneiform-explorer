@@ -10,9 +10,9 @@ describe("sign names", () => {
     ["gir₃", "GIR3"],
     ["2(diš)", "2(DISZ)"],
     ["|amarxpap|", "|AMAR×PAP|"],
-  ])("%s is %s", (typed, name) => expect(keys.resolve(typed)).toBe(name));
+  ])("%s is %s", (typed, name) => { expect(keys.resolve(typed)).toBe(name); });
 
-  test("x outside a compound stays a letter", () => expect(normaliseSign("x")).toBe("X"));
+  test("x outside a compound stays a letter", () => { expect(normaliseSign("x")).toBe("X"); });
 
   test("a sign list drops in as extra keys: readings resolve to their sign", () => {
     expect(keys.resolve("udu")).toBeNull();

@@ -12,7 +12,7 @@ export const GET: APIRoute = async ({ params }) => {
   const { drafts, edited } = await searchFiles();
   return json({
     manifest: release.manifestSha256,
-    pairs: release.info.files[`signgrams/2/${params.shard}.bin`]!.sha256,
+    pairs: release.info.files[`signgrams/2/${params.shard!}.bin`]!.sha256,
     checks: buildPairChecks(release.shards[2]!.get(params.shard!)!, drafts, edited),
   } satisfies CheckShard);
 };

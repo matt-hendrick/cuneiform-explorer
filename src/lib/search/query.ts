@@ -12,7 +12,7 @@ export interface Sequence {
   terms: Term[];
 }
 
-export type QueryError = { ok: false; error: string; unknownSign?: true };
+export interface QueryError { ok: false; error: string; unknownSign?: true }
 export type Parsed<T> = { ok: true; value: T } | QueryError;
 
 const LETTERS: Record<string, string> = {

@@ -21,7 +21,7 @@ export function reading(ascii: string): string {
   // An index follows a lower-case value: kiszib3, e2, dux. Counts such as 3(disz) and sign names in capitals keep
   // their digits.
   return letters(ascii).replace(/j/g, "ĝ").replace(/J/g, "Ĝ")
-    .replace(/(?<=[a-zšṣṭḫĝ'])(\d+|x)(?![\d(a-z])/g, (d) => [...d].map((c) => SUB[c]!).join(""));
+    .replace(/(?<=[a-zšṣṭḫĝ'])(\d+|x)(?![\d(a-z])/g, (d) => d.replace(/[\dx]/g, (c) => SUB[c]!));
 }
 
 export interface Part {

@@ -8,7 +8,7 @@ export interface Directory { names: string[]; shards: Record<string, string> }
 export function indexLine(pairs: Map<string, Match[]>, tid: number, { signs, line }: Pick<Line, "signs" | "line">) {
   for (let i = 0; i < signs.length; i++) {
     for (let j = i + 1; j <= i + 3 && j < signs.length; j++) {
-      const key = `${signs[i]} ${signs[j]}`;
+      const key = `${signs[i]!} ${signs[j]!}`;
       const hits = pairs.get(key) ?? [];
       hits.push([tid, line, i, signs.slice(i + 1, j)]);
       pairs.set(key, hits);

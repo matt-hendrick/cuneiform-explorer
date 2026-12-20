@@ -17,7 +17,7 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const site = await getSite();
-const key = Astro.params.period;
+const key = Astro.params.period!;
 const period = site.release.info.periods[key]!;
 const { list, hasVariants } = Astro.props as { list: ListPage; hasVariants: boolean };
 // Search facets use display names, while the stable period URL identifies a release key.

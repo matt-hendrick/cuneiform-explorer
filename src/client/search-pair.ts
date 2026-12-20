@@ -74,11 +74,11 @@ function fillSlot(slot: HTMLElement, chosen: Chosen, set: Update, list: HTMLElem
   // The same slot's action keeps focus when its state changes.
   const action = () => list.querySelector<HTMLElement>(`.pair-slot[data-pair-key="${CSS.escape(key)}"] .pair-action`);
   if (chosen.first?.key === key) {
-    slot.replaceChildren(element("strong", "A", "mr-3"), button("Clear A", `Clear A · ${where}`, () => set(CHOOSE, action)));
+    slot.replaceChildren(element("strong", "A", "mr-3"), button("Clear A", `Clear A · ${where}`, () => { set(CHOOSE, action); }));
     return;
   }
   const verb = chosen.first ? "Use as A" : "Choose as A";
-  const choose = button(verb, `${verb} · ${where}`, () => set(key, action));
+  const choose = button(verb, `${verb} · ${where}`, () => { set(key, action); });
   if (!chosen.first) {
     slot.replaceChildren(choose);
     return;
@@ -106,7 +106,7 @@ export async function renderPair(list: HTMLElement, identity: PassageIdentity) {
     window.dispatchEvent(new Event("pairchange"));
     void renderPair(list, identity).then(() => focus?.()?.focus());
   };
-  toggle.onclick = () => set(pair.state === "off" ? CHOOSE : null);
+  toggle.onclick = () => { set(pair.state === "off" ? CHOOSE : null); };
 
   if (pair.state === "off") {
     const focused = bar.contains(document.activeElement);
@@ -129,7 +129,7 @@ export async function renderPair(list: HTMLElement, identity: PassageIdentity) {
   note.textContent = chosen.first ? `A · ${chosen.label}. Choose B to open the comparison, or choose another A.`
     : chosen.problem ? `A is unavailable. ${chosen.problem} Choose another A or cancel.`
       : `${list.querySelector("[data-pair-key]") ? "Choose A, then B." : "No line on this page can be compared."} Only photo readings can be compared. Edition text is unavailable in this release.`;
-  slots.forEach((slot) => fillSlot(slot, chosen, set, list));
+  slots.forEach((slot) => { fillSlot(slot, chosen, set, list); });
   // Back to a page whose links only appear here: finish focus restoration now.
   restoreResult(list);
 }

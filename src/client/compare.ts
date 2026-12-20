@@ -46,7 +46,7 @@ function connect(panes: (Pane | undefined)[], params: URLSearchParams) {
     skip.type = "button";
     skip.className = "sr-only focus:not-sr-only focus:underline";
     skip.textContent = "Jump to tablet B starting line";
-    skip.onclick = () => document.getElementById("start-b")!.focus();
+    skip.onclick = () => { document.getElementById("start-b")!.focus(); };
     document.getElementById("start-a")!.after(skip);
   }
   sync.disabled = !complete;

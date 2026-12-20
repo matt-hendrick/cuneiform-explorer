@@ -145,7 +145,7 @@ function readShards(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchem
     const want = { grams: info.signgrams.grams[String(n)], postings: info.signgrams.postings[String(n)] };
     if (grams !== want.grams || postings !== want.postings) {
       throw new ReleaseError(
-        `signgrams/${n}: ${grams} grams and ${postings} postings, release.json says ${want.grams} and ${want.postings}`,
+        `signgrams/${n}: ${grams} grams and ${postings} postings, release.json says ${String(want.grams)} and ${String(want.postings)}`,
       );
     }
   }

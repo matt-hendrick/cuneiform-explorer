@@ -37,7 +37,7 @@ const { release, source } = passageIdentity(info);
         </div>
         <form autocomplete="off" class="mb-4 flex flex-wrap items-end gap-3">
           <label class="min-w-0 w-full">Tablet ID or passage link
-            <input data-id list="collection-ids" autocomplete="off" spellcheck="false" class="mono block w-full" required />
+            <input type="text" data-id list="collection-ids" autocomplete="off" spellcheck="false" class="mono block w-full" required />
           </label>
           <datalist id="collection-ids"></datalist>
           <label class="min-w-0">From
@@ -66,7 +66,7 @@ const { release, source } = passageIdentity(info);
           <p class="mt-1 max-w-3xl text-muted">Anyone using this browser profile can read saved bookmarks and notes. Keep a file backup in case storage is cleared.</p>
           <fieldset class="mt-2 min-w-0" data-recovery disabled>
             <legend class="sr-only">Browser copy</legend>
-            <label><input type="checkbox" data-save-notes autocomplete="off" /> Include private notes in autosave</label>
+            <label><input type="checkbox" data-save-notes /> Include private notes in autosave</label>
             <div class="mt-2 flex flex-wrap gap-2">
               <button type="button" data-resume hidden>Restore saved copy</button>
               <button type="button" data-auto>Start autosave</button>

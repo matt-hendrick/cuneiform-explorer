@@ -37,7 +37,7 @@ const sample = example(site);
 const hasMeasure = site.release.tables["lines.parquet"].some(l => l.included &&
   l.signs.some((s, i) => s === "1(DISZ)" && l.signs[i + 1] === "SILA3"));
 const pair = sample?.line.signs.slice(sample.start, sample.start + 2).join(" ");
-const search = (q: string) => "/search/?" + new URLSearchParams({ mode: "signs", q });
+const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q }).toString()}`;
 ---
 
 <Layout title={SITE_NAME} description={`Search sign sequences in ${readings} and ${records}. ${wordScope}`}>
@@ -54,9 +54,9 @@ const search = (q: string) => "/search/?" + new URLSearchParams({ mode: "signs",
       </fieldset>
       <div class="flex">
         <label for="home-q" class="sr-only">Search terms</label>
-        <input id="home-q" name="q" required spellcheck="false" autocapitalize="off" aria-describedby="home-help"
+        <input type="text" id="home-q" name="q" required spellcheck="false" autocapitalize="off" aria-describedby="home-help"
           class="min-h-12 min-w-0 flex-1 border border-muted px-3 py-2 font-mono sm:text-xl" />
-        <button class="bg-ink px-4 py-2 font-semibold text-white hover:bg-link sm:px-9">Search</button>
+        <button type="submit" class="bg-ink px-4 py-2 font-semibold text-white hover:bg-link sm:px-9">Search</button>
       </div>
       <div id="home-help" class="mt-2 text-sm text-muted sm:text-base">
         <div class="signs">

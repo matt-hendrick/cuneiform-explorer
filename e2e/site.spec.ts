@@ -44,7 +44,7 @@ test("the photo: a photo of another size is reported as changed and gets no over
   await expect(fig.locator("[data-strip]")).toBeHidden();
   await expect(page.locator("[data-line-label]:enabled")).toHaveCount(0);
 
-  await page.evaluate(() => localStorage.removeItem("photo-layers"));
+  await page.evaluate(() => { localStorage.removeItem("photo-layers"); });
   await load(w!, h!);
   await expect(status).toContainText("cannot confirm photo identity");
   await expect(fig.locator(".overlay")).toHaveCount(1);

@@ -87,7 +87,7 @@ export function reviseEdition(edition: Edition, source: EditionSource, edits: Ma
     if (revised === undefined || revised === line.original) continue;
     const problem = readingProblem(revised);
     if (problem) throw new Error(`${line.section} ${line.label} · ${problem}`);
-    const ending = rows[line.row]!.match(/\r?\n$/)?.[0] ?? "";
+    const ending = /\r?\n$/.exec(rows[line.row]!)?.[0] ?? "";
     rows[line.row] = line.prefix + revised + ending;
     changes.push({ originalRow: line.row + 1, section: line.section, label: line.label, original: line.original, revised });
   }

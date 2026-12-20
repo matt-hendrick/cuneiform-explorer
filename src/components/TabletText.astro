@@ -21,7 +21,7 @@ const SHORT: Record<string, string> = { obverse: "o", reverse: "r", left: "l.e."
 const surfaces: { name: string; column: string; lines: Line[] }[] = [];
 for (const l of lines) {
   const last = surfaces.at(-1);
-  if (last && last.name === l.surface && last.column === l.column) last.lines.push(l);
+  if (last?.name === l.surface && last.column === l.column) last.lines.push(l);
   else surfaces.push({ name: l.surface, column: l.column, lines: [l] });
 }
 const hasPhotoLines = lines.some((l) => l.frame === "photo");
@@ -62,7 +62,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                       )}
                       <span class="signs" aria-hidden="true">
                         {t.signs.map((i) => (
-                          <span class:list={["sign", l.signP && confidenceClass(l.signP![i]!).key]} data-i={i} title={!l.signP ? signName(l.signs[i]!) : `${signName(l.signs[i]!)}: ${pct(l.signP![i]!, 0)} chance right${l.signDoubt?.[i] ? ", marked ? in the draft edition" : ""}`}>
+                          <span class:list={["sign", l.signP && confidenceClass(l.signP[i]!).key]} data-i={i} title={!l.signP ? signName(l.signs[i]!) : `${signName(l.signs[i]!)}: ${pct(l.signP[i]!, 0)} chance right${l.signDoubt?.[i] ? ", marked ? in the draft edition" : ""}`}>
                             {signName(l.signs[i]!)}{l.signDoubt?.[i] && <span class="doubt">?</span>}
                           </span>
                         ))}

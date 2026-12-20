@@ -187,7 +187,7 @@ function renderPager(nav: HTMLElement, total: number, page: number, go: (p: numb
   if (pages <= 1) return;
   const btn = (label: string, p: number) => {
     const b = h("button", { type: "button", className: "border border-muted px-2 py-0.5 disabled:opacity-40", disabled: p < 0 || p >= pages }, label);
-    b.addEventListener("click", () => go(p));
+    b.addEventListener("click", () => { go(p); });
     return b;
   };
   nav.append(btn("Previous", page - 1), h("span", { className: "text-sm" }, `Page ${page + 1} of ${pages}`), btn("Next", page + 1));
@@ -220,8 +220,8 @@ function offerDownload(panel: HTMLDetailsElement, matches: Matches, cat: Catalog
         });
         if (signal.aborted) return;
         const href = URL.createObjectURL(file);
-        h("a", { href, download: `explorer-${release}.${format}` }).click();
-        setTimeout(() => URL.revokeObjectURL(href), 30000);
+        h("a", { href, download: `explorer-${query.release}.${format}` }).click();
+        setTimeout(() => { URL.revokeObjectURL(href); }, 30000);
         progress.textContent = `Prepared ${label}.`;
       } catch (error) {
         if (!signal.aborted) progress.textContent = `Export failed: ${(error as Error).message}`;
@@ -283,7 +283,7 @@ export function initSearch(): void {
 
   const apply = form.querySelector<HTMLButtonElement>("[data-apply-filters]")!;
   const buttons = form.querySelectorAll<HTMLButtonElement>("button[type=submit]");
-  const pause = (paused: boolean) => buttons.forEach((button) => { button.disabled = paused; });
+  const pause = (paused: boolean) => { buttons.forEach((button) => { button.disabled = paused; }); };
   const warning = form.querySelector<HTMLElement>("[data-link-problems]")!;
   const recover = form.querySelector<HTMLButtonElement>("[data-recover]")!;
   const recoverLabel = recover.textContent;
@@ -298,7 +298,7 @@ export function initSearch(): void {
       if (!signal.aborted) loading.textContent = `Only the first ${FIRST} results on this page loaded: ${(e as Error).message}`;
     }
   };
-  const updateFilters = () => syncFilters(form, readForm(form));
+  const updateFilters = () => { syncFilters(form, readForm(form)); };
   form.addEventListener("input", updateFilters);
   form.addEventListener("change", updateFilters);
   const scope = searchScope(form, status, pager, () => urlParams(form).toString());
@@ -307,7 +307,7 @@ export function initSearch(): void {
     active?.abort();
     downloads.hidden = true;
     jump.hidden = true;
-    [list, notes, pager, loading].forEach((e) => e.replaceChildren());
+    [list, notes, pager, loading].forEach((e) => { e.replaceChildren(); });
     showPair(list);
   };
   const go = async (push: boolean, page = 0, fromPager = false) => {
@@ -377,7 +377,7 @@ export function initSearch(): void {
       void go(true);
     });
   });
-  form.querySelectorAll("input[name='mode']").forEach((r) => r.addEventListener("change", syncMode));
+  form.querySelectorAll("input[name='mode']").forEach((r) => { r.addEventListener("change", syncMode); });
   form.querySelector("#floor")!.addEventListener("input", syncFloor);
   q.addEventListener("focus", () => {
     const dl = document.querySelector("#sign-names")!;

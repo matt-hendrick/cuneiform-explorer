@@ -39,7 +39,7 @@ const editions = [
   ...(row.cdli_url ? [{ source: "CDLI", url: row.cdli_url }] : []),
   ...(row.ebl_url ? [{ source: "eBL", url: row.ebl_url }] : []),
 ].map((e) => ({ ...e, id: decodeURIComponent(new URL(e.url).pathname.split("/").filter(Boolean).at(-1) ?? "") }));
-if (row.edited !== editions.length > 0) throw new Error(`${row.id}: edited is ${row.edited}, with ${editions.length} edition URLs`);
+if (row.edited !== editions.length > 0) throw new Error(`${row.id}: edited is ${String(row.edited)}, with ${editions.length} edition URLs`);
 const place = row.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? null;
 const title = `${row.id} · ${name}`;
 const url = new URL(Astro.url.pathname, Astro.site).href;
@@ -100,7 +100,7 @@ const facts = period.facts;
 
     <aside class="photo" aria-label="Photo">
       <div class="lg:sticky lg:top-4"><PhotoPanel row={row} lines={lines} /></div>
-      <button class="mt-2 text-sm underline lg:hidden" data-return-line hidden>Return to selected line</button>
+      <button type="button" class="mt-2 text-sm underline lg:hidden" data-return-line hidden>Return to selected line</button>
     </aside>
 
     <section class="text" aria-labelledby="text-h">
@@ -156,7 +156,7 @@ const facts = period.facts;
         <section aria-labelledby="edition-h">
           <h2 id="edition-h" class="border-b border-ink pb-1.5">Private edition</h2>
           <p class="mt-2 text-sm">
-          <a href={`${process.env.EXPLORER_ASSET_PREFIX}/tablets/${row.id}.atf`} download>Draft edition (ATF)</a>
+          <a href={`${process.env.EXPLORER_ASSET_PREFIX!}/tablets/${row.id}.atf`} download>Draft edition (ATF)</a>
           <span class="text-muted">: {counted(tablet.edition.lines, "line")}, {counted(tablet.edition.doubtful, "sign")} marked ? (<a href={`/release/#doubt-${row.period}`} class="text-muted">why</a>)</span>
           {!row.envelope_photo && lines.some((line) => isEnvelope(line.surface)) && (
             <span class="block text-muted">Envelope lines have no verified photo in this release. The tablet photo in the download covers only the tablet.</span>

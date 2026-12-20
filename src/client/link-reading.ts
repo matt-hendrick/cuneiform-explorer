@@ -31,7 +31,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   const toText = fig.querySelector<HTMLButtonElement>("[data-to-text]")!;
   const regions = new Map<HTMLElement, Region>();
   for (const row of text.querySelectorAll<HTMLElement>('.line[data-frame="photo"]')) {
-    const dots = view.plane.querySelectorAll<SVGCircleElement>(`.dot[data-line="${row.dataset.line}"]`);
+    const dots = view.plane.querySelectorAll<SVGCircleElement>(`.dot[data-line="${row.dataset.line!}"]`);
     const region = lineBounds([...dots].map((d) => [d.cx.baseVal.value, d.cy.baseVal.value]), natural);
     if (!region) continue;
     groupPositions(dots);
@@ -42,7 +42,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     });
     const label = row.querySelector<HTMLButtonElement>("[data-line-label]")!;
     label.disabled = false;
-    label.ariaLabel = `Inspect ${row.closest("section")!.ariaLabel}, line ${label.textContent.trim()}`;
+    label.ariaLabel = `Inspect ${row.closest("section")!.ariaLabel!}, line ${label.textContent.trim()}`;
   }
   if (!regions.size) return;
   fig.dataset.linked = "";
@@ -57,8 +57,8 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   let chosen: number[] | null = null;
   let previous = -1;
   let following = 0;
-  prev.onclick = () => inspect(rows[previous]!, null, "controls");
-  next.onclick = () => inspect(rows[following]!, null, "controls");
+  prev.onclick = () => { inspect(rows[previous]!, null, "controls"); };
+  next.onclick = () => { inspect(rows[following]!, null, "controls"); };
   strip.onclick = () => {
     const row = rows[Math.max(0, current)]!;
     const occurrence = linkedOccurrence();
@@ -96,8 +96,8 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
 
   function describe(row: HTMLElement, signs: number[] | null, label: HTMLElement) {
     const names = [...row.querySelectorAll(signs ? ".sign.lit" : ".sign")].map((s) => s.textContent).join(" ");
-    summary.textContent = `${row.closest("section")!.ariaLabel} · ${label.textContent.trim()}${names ? " · " + names : ""}`;
-    if (signs && view.plane.querySelector(`.dot.lit[data-line="${row.dataset.line}"][data-shared]`)) {
+    summary.textContent = `${row.closest("section")!.ariaLabel!} · ${label.textContent.trim()}${names ? " · " + names : ""}`;
+    if (signs && view.plane.querySelector(`.dot.lit[data-line="${row.dataset.line!}"][data-shared]`)) {
       summary.textContent += " (shared estimated position)";
     }
   }
@@ -116,8 +116,8 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     prev.disabled = current === 0;
     next.disabled = current === rows.length - 1;
     const label = row.querySelector<HTMLElement>("[data-line-label]")!;
-    const word = signs && row.querySelector<HTMLElement>(`.sign[data-i="${signs[0]}"]`)?.closest<HTMLElement>(".tok");
-    const target = word || label;
+    const word = signs && row.querySelector<HTMLElement>(`.sign[data-i="${signs[0]!}"]`)?.closest<HTMLElement>(".tok");
+    const target = word ?? label;
     select(Number(row.dataset.line), signs, hit);
     describe(row, signs, label);
     view.select(region, source !== "mark");
@@ -144,7 +144,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   view.plane.addEventListener("click", (event) => {
     const mark = (event.target as Element).closest<SVGElement>(".dot, .path");
     if (!mark) return;
-    const row = document.getElementById(`line-${mark.dataset.line}`)!;
+    const row = document.getElementById(`line-${mark.dataset.line!}`)!;
     inspect(row, markSigns(mark), "mark");
   });
   function activate(target: Element) {

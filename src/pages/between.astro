@@ -16,12 +16,12 @@ const { release, source } = passageIdentity((await getSite()).release.info);
     <form class="my-5 flex flex-wrap items-end gap-3 text-sm" role="search" action="/between/">
       {["first", "last"].map((key) => (
         <label class="font-semibold">{key === "first" ? "First sign" : "Last sign"}
-          <input name={key} required autocomplete="off" spellcheck="false" list="names"
+          <input type="text" name={key} required autocomplete="off" spellcheck="false" list="names"
             class="mono mt-1 block w-36 border border-muted px-2 py-1.5 font-normal"/>
         </label>
       ))}
       <datalist id="names"></datalist>
-      <button class="border border-ink bg-ink px-4 py-1.5 text-white">Find passages</button>
+      <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white">Find passages</button>
     </form>
     <p class="text-sm text-muted">Photo readings in release {release} only. Includes lines below the confidence threshold.
       Adjacent readings can miss signs visible in the photograph.</p>

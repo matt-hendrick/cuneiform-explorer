@@ -12,6 +12,6 @@ export const getStaticPaths = (async () => {
 export const GET: APIRoute = async ({ params }) => {
   const site = await getSite();
   const bytes = site.release.shardBytes[Number(params.n)]?.get(params.hh!);
-  if (!bytes) throw new Error(`no shard ${params.n}/${params.hh}`);
+  if (!bytes) throw new Error(`no shard ${params.n!}/${params.hh!}`);
   return new Response(new Uint8Array(bytes), { headers: { "Content-Type": "application/octet-stream" } });
 };

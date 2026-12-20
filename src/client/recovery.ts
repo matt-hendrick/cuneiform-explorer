@@ -83,7 +83,10 @@ export function setupRecovery(root: HTMLElement, entries: Entry[], append: (entr
           render("Another tab is saving this collection. Stop autosave there before changing the browser copy.");
           return;
         }
-        if (remove) return erase();
+        if (remove) {
+          erase();
+          return;
+        }
         await new Promise<void>((finish) => {
           release = finish;
           notify(save());

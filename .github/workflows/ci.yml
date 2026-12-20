@@ -29,6 +29,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Here rather than in `npm run check`: the advisory database changes without any change to the code and needs
+      # the network, so a local check would stop passing on its own and fail offline.
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Write the synthetic release
         env:
           CUNEIFORM_RELEASE: ${{ runner.temp }}/cuneiform-release

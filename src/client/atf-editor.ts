@@ -10,7 +10,7 @@ function download(name: string, text: string, type: string) {
   link.href = URL.createObjectURL(file);
   link.download = name;
   link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  setTimeout(() => { URL.revokeObjectURL(link.href); }, 30000);
 }
 
 function rowEditor(line: Reading, onEdit: (value: string, invalid: boolean) => void) {
@@ -117,7 +117,7 @@ export async function initEditor() {
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     const edition = parseEdition(text, tablet, count);
     const source = { tablet, release: release!, photo, url: new URL(path, site).href, sha256 };
-    root.querySelector<HTMLElement>("[data-heading]")!.textContent = `${tablet} · ${count} lines · Release ${release}`;
+    root.querySelector<HTMLElement>("[data-heading]")!.textContent = `${tablet} · ${count} lines · Release ${source.release}`;
     root.querySelector<HTMLElement>("[data-photo-source]")!.textContent = `Photo source · ${photo}`;
     const check = link("Check the tablet in a new tab", `/tablets/${tablet}/`);
     check.target = "_blank";

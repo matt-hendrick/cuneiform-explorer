@@ -13,10 +13,10 @@ const { directory } = await getConcordance();
   <p class="mt-2 max-w-3xl">Compare a sign across tablets read here. Each match shows the sign in its line and the word it belongs to, where available.</p>
   <form class="my-5 flex flex-wrap items-end gap-2 text-sm" role="search" data-directory={directory} data-release={release} data-source={source}>
     <label class="font-semibold">Sign name
-      <input class="mono mt-1 block w-48 border border-muted px-2 py-1.5 font-normal" name="sign" required list="sign-options" spellcheck="false" autocomplete="off" />
+      <input type="text" class="mono mt-1 block w-48 border border-muted px-2 py-1.5 font-normal" name="sign" required list="sign-options" spellcheck="false" autocomplete="off" />
     </label>
     <datalist id="sign-options"></datalist>
-    <button class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
+    <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
   </form>
   <p class="text-sm text-muted" data-suggestions></p>
   <p class="max-w-3xl text-sm text-muted">Open a line to inspect the reading on its tablet page. Use the source link to check the photograph.

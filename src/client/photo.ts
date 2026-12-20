@@ -29,7 +29,7 @@ async function positions(fig: HTMLElement): Promise<Positions> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
   const digest = await sha256Hex(bytes);
-  if (url !== `/data/tablets/${tablet}.${digest}.json`) throw new Error("Position digest mismatch");
+  if (url !== `/data/tablets/${tablet!}.${digest}.json`) throw new Error("Position digest mismatch");
   const data = JSON.parse(new TextDecoder().decode(bytes)) as Positions;
   const rows = document.querySelectorAll<HTMLElement>('.line[data-frame="photo"]');
   if (data.frame !== "photo" || data.tablet !== tablet || data.release !== release ||
@@ -96,7 +96,7 @@ function enableFaceZoom(fig: HTMLElement, pos: Positions, view: ReturnType<typeo
     if (matches?.length !== 1) continue;
     const { x, y, w, h } = matches[0]!;
     if (!(w > 0 && h > 0 && x >= 0 && y >= 0 && (x + w) * sx <= natural[0] && (y + h) * sy <= natural[1])) continue;
-    button.onclick = () => view.focusFace({ x: (x + w / 2) * sx, y: (y + h / 2) * sy, width: w * sx, height: h * sy });
+    button.onclick = () => { view.focusFace({ x: (x + w / 2) * sx, y: (y + h / 2) * sy, width: w * sx, height: h * sy }); };
     button.hidden = false;
   }
 }
@@ -108,7 +108,7 @@ async function load(fig: HTMLElement): Promise<void> {
   const stage = fig.querySelector<HTMLElement>(".stage")!;
   const rec = record(fig);
   // The photo's space is reserved from here on, so the page does not jump when it arrives.
-  stage.style.aspectRatio = `${fig.dataset.readW} / ${fig.dataset.readH}`;
+  stage.style.aspectRatio = `${fig.dataset.readW!} / ${fig.dataset.readH!}`;
   stage.dataset.sized = "";
   stage.querySelector("[data-load-photo]")?.setAttribute("disabled", "");
   let loaded;
@@ -171,15 +171,15 @@ function applyLayers(fig: HTMLElement): void {
 }
 
 function initLayers(fig: HTMLElement): void {
-  fig.querySelectorAll<HTMLInputElement>("[data-layer]").forEach((box) =>
+  fig.querySelectorAll<HTMLInputElement>("[data-layer]").forEach((box) => {
     box.addEventListener("change", () => {
       const off = hidden();
       if (box.checked) off.delete(box.dataset.layer!);
       else off.add(box.dataset.layer!);
       localStorage.setItem(LAYERS_KEY, JSON.stringify([...off]));
       applyLayers(fig);
-    }),
-  );
+    });
+  });
   applyLayers(fig);
 }
 

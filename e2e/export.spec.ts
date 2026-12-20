@@ -28,12 +28,12 @@ const query = "/search/?mode=words&q=sze&texts=drafts";
 test("first results stay usable during loading, export and page navigation", async ({ page }) => {
   const ids = await manyReadings(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  const initial = Promise.withResolvers<void>();
+  const initial = Promise.withResolvers<undefined>();
   await page.route("**/data/search/names/0.json", async (route) => {
     await initial.promise;
     await route.fallback();
   }, { times: 1 });
-  const gate = Promise.withResolvers<void>();
+  const gate = Promise.withResolvers<undefined>();
   await page.route("**/data/search/names/1.json", async (route) => {
     await gate.promise;
     await route.abort();
@@ -42,7 +42,7 @@ test("first results stay usable during loading, export and page navigation", asy
   const links = page.locator("[data-results] p > a.mono");
   await page.getByRole("button", { name: "Jump to results" }).click();
   await expect(page.locator("[data-status]")).toBeFocused();
-  initial.resolve();
+  initial.resolve(undefined);
   await expect(links).toHaveText(ids.slice(0, 10));
   await expect(links.first()).toBeInViewport();
   await page.locator("[data-export] summary").click();
@@ -54,7 +54,7 @@ test("first results stay usable during loading, export and page navigation", asy
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page).toHaveURL(/&page=2$/);
   await expect(links).toHaveText(ids.slice(50));
-  gate.resolve();
+  gate.resolve(undefined);
   await page.goBack();
   await expect(links).toHaveText(ids.slice(0, 50));
   await expect(page.locator("[data-loading]")).toHaveText("Page loaded.");
@@ -265,9 +265,11 @@ test("an isolated sign limits search coverage and exports, never a false zero fo
 
 test("a word link pauses instead of searching signs on a release without Words", async ({ page }) => {
   // Simulate a release without the optional word index before the client reads the URL.
-  await page.addInitScript(() => document.addEventListener("readystatechange", () => {
-    if (document.readyState === "interactive") document.querySelector('input[name=mode][value=words]')?.closest("label")?.remove();
-  }));
+  await page.addInitScript(() => {
+    document.addEventListener("readystatechange", () => {
+      if (document.readyState === "interactive") document.querySelector('input[name=mode][value=words]')?.closest("label")?.remove();
+    });
+  });
   await page.goto("/search/?mode=words&q=niga");
   await expect(page.locator("[data-link-problems]")).toContainText("This release has no word index");
   await expect(page.locator("[data-status]")).toContainText("Search paused");

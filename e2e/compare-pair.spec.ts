@@ -41,7 +41,7 @@ async function expectComparison(page: Page, a: string, b: string) {
   const release = await page.locator("footer a[href='/release/']").first().textContent();
   for (const [side, where] of [["a", a], ["b", b]] as const) {
     const passage = new URLSearchParams(params.get(`passage-${side}`)!);
-    expect(`Release ${passage.get("release")}`).toBe(release);
+    expect(`Release ${String(passage.get("release"))}`).toBe(release);
     expect(passage.get("hit")).toMatch(/^\d+-\d+\./);
     expect(params.get(side)).toBe(where.split(" ")[0]);
     const pane = page.locator(`[data-side="${side}"]`);

@@ -21,7 +21,7 @@ export function resolvePassage(params: URLSearchParams, identity: PassageIdentit
   for (const key of ["tablet", "release", "source", "from", "to"]) {
     if (params.getAll(key).length !== 1 || !params.get(key)) throw new Error("The passage link is incomplete or ambiguous.");
   }
-  const release = params.get("release");
+  const release = params.get("release")!;
   if (release !== identity.release) throw new Error(`This link cites release ${release}. This site serves ${identity.release}.`);
   if (params.get("source") !== identity.source) throw new Error("The source data differ from the cited release.");
   const start = lines.findIndex((line) => String(line.line) === params.get("from"));

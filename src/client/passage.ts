@@ -63,7 +63,7 @@ export function passage(section: HTMLElement, witness: Witness, start: number, s
   const controls = element("div", "", "flex flex-wrap items-center gap-2");
   const select = element("select", "", "max-w-full border border-muted p-1");
   select.disabled = true;
-  select.id = `start-${section.dataset.side}`;
+  select.id = `start-${section.dataset.side!}`;
   const caption = element("label", "Start");
   caption.htmlFor = select.id;
   const note = element("strong", "", "text-xs");

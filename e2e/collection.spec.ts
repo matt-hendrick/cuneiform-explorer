@@ -179,7 +179,7 @@ test("another tab cannot overwrite or silently revive a saved copy", async ({ pa
   await second.locator("[data-auto]").click();
   await expect(second.locator("[data-recovery-status]")).toContainText("Another tab");
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("second tab");
-  await second.evaluate(() => localStorage.clear());
+  await second.evaluate(() => { localStorage.clear(); });
   await expect(page.locator("[data-recovery-status]")).toContainText("changed elsewhere");
   await page.locator("textarea").fill("first tab");
   expect(await page.evaluate(() => localStorage.length)).toBe(0);

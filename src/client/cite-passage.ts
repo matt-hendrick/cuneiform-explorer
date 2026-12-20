@@ -14,7 +14,7 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
   const { start, end, match: occurrence } = selectedPassage(params, identity, witness);
   const { model, periodKey, photo } = witness;
   const attribution = root.querySelector("[data-attribution]")!;
-  attribution.append("Automated reading · ", link(`Release ${release}`, `/release/#model-${periodKey}`));
+  attribution.append("Automated reading · ", link(`Release ${identity.release}`, `/release/#model-${periodKey}`));
   root.querySelector("[data-model]")!.textContent = model;
   const credit = root.querySelector("[data-source-links]")!;
   const records = recordSearch(root);
@@ -25,7 +25,7 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
   const citation = root.querySelector<HTMLElement>("[data-citation]")!;
   const permalink = root.querySelector<HTMLAnchorElement>("[data-permalink]")!;
   for (const select of [from, through]) {
-    lines.forEach((line, i) => select.add(new Option(`${i + 1} · ${lineReference(line)}`, String(line.line))));
+    lines.forEach((line, i) => { select.add(new Option(`${i + 1} · ${lineReference(line)}`, String(line.line))); });
   }
   from.selectedIndex = start;
   through.selectedIndex = end;

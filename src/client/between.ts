@@ -101,7 +101,7 @@ export async function initBetween() {
       return "/between/?" + new URLSearchParams({ first: pair[0], last: pair[1], inside, page: String(n) }).toString();
     }
     const choose = element("button", "Show group", "mt-2 border border-muted px-3 py-1 text-sm");
-    choose.onclick = () => location.assign(url(select.value, 1));
+    choose.onclick = () => { location.assign(url(select.value, 1)); };
     groups.append(caption, select, choose);
     const rows = matches.slice(offset, offset + PAGE);
     const data = await witnesses(lookup!, rows);

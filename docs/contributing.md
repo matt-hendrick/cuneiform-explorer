@@ -4,7 +4,7 @@ For a real corpus, use [the release setup](../README.md#run-locally). For repeat
 
 ## Run the browser tests
 
-From a checkout with Node.js 22.18 or newer, run
+From a checkout with Node.js 22.22 or newer, run
 
 ```sh
 npm ci
@@ -18,4 +18,4 @@ npx playwright install chromium
 npm run check
 ```
 
-This runs lint, type checking, unit tests, the static build, size checks and browser tests. The build replaces `dist/`. Run `npm run preview` and search **Signs** for `MU USZ SA` to check the result manually. Expect two photo readings and three text records. The external links and images are placeholders.
+This runs lint, type checking, unit tests, the static build with its internal link check, HTML validation, size checks and browser tests. CI also audits the runtime dependencies for high-severity advisories. The build replaces `dist/`. Run `npm run preview` and search **Signs** for `MU USZ SA` to check the result manually. Expect two photo readings and three text records. The external links and images are placeholders.

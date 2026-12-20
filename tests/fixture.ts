@@ -168,8 +168,8 @@ export function legacyMeasures({ info }: Parts) {
 /** A format 10 measure in the shape of format 9: excluded and unavailable tablets become refusals, numerals lose
  * their kind (format 9 gave the predicted count always). */
 export function measure9(m: Measure): Measure9 {
-  const rest: Record<string, unknown> = { ...m };
-  for (const k of ["scored", "excluded", "excluded_reasons", "eligible", "unavailable", "unavailable_reasons", "numerals"]) delete rest[k];
+  const dropped = new Set(["scored", "excluded", "excluded_reasons", "eligible", "unavailable", "unavailable_reasons", "numerals"]);
+  const rest = Object.fromEntries(Object.entries(m).filter(([k]) => !dropped.has(k)));
   const { numerals } = m;
   return {
     ...(rest as Omit<Measure9, "tablets" | "refusals" | "numerals">), tablets: m.scored,

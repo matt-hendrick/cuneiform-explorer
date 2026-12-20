@@ -15,12 +15,12 @@ const { lookup, tabletsById } = await getConcordance();
     <form class="my-4 flex flex-wrap items-end gap-2 text-sm" data-release={release} data-source={source} data-ids={tabletsById} data-lookup={lookup}>
       {["a", "b"].map((side) => (
         <label class="min-w-0 font-semibold">Tablet {side.toUpperCase()}
-          <input name={side} class="mono mt-1 block w-36 max-w-full border border-muted px-2 py-1.5 font-normal"
+          <input type="text" name={side} class="mono mt-1 block w-36 max-w-full border border-muted px-2 py-1.5 font-normal"
             required autocomplete="off" spellcheck="false" list="tablet-ids" />
         </label>
       ))}
       <datalist id="tablet-ids"></datalist>
-      <button disabled class="border border-ink bg-ink px-4 py-1.5 text-white disabled:opacity-60">Compare</button>
+      <button type="submit" disabled class="border border-ink bg-ink px-4 py-1.5 text-white disabled:opacity-60">Compare</button>
       <a class="px-2 py-1.5" href="/search/">Find a tablet</a>
     </form>
   </details>

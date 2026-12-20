@@ -8,7 +8,7 @@ import { gramsOf, type Shard } from "./shards";
 import type { EditedLineRow, LineRow } from "./types";
 import { ReleaseError } from "./validate";
 
-type TieSearch = { keys: SignKeys; manifest: string };
+interface TieSearch { keys: SignKeys; manifest: string }
 type Reading = Pick<LineRow, "line" | "surface" | "column" | "label" | "signs">;
 
 export function exampleLocation(row: Pick<Reading, "surface" | "column" | "label">) {

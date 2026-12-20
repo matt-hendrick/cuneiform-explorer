@@ -42,7 +42,7 @@ function filterLabels(req: Request, signOnly: ReadonlySet<string>) {
   if (req.edited !== "any") filters.push(req.edited === "edited" ? "With text record" : "Without text record");
   if (req.mode === "signs" && req.scope === "text") filters.push("Across lines");
   if (hasMinimum(req)) {
-    filters.push(Math.round(req.floor * 100) + "% minimum on " + (words ? "word signs" : "named photo signs"));
+    filters.push(`${Math.round(req.floor * 100)}% minimum on ${words ? "word signs" : "named photo signs"}`);
   }
   for (const [key, value] of Object.entries({ ...req.facets, ...req.facts })) {
     if (value) filters.push(key + " " + value);

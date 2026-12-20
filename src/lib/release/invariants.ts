@@ -153,7 +153,7 @@ function checkPhotos(t: Release["tables"]["tablets.parquet"][number], allowed: S
   const envelope = t.envelope_photo;
   if (envelope) {
     if (allowed) checkDisplay(t.id + " envelope", envelope, allowed, p);
-    const pid = t.id.match(/^P(\d{6})$/)?.[1];
+    const pid = /^P(\d{6})$/.exec(t.id)?.[1];
     p.add(!t.withheld && !!pid && envelope.url === `https://cdli.earth/dl/photo/${t.id}_e.jpg`
       && envelope.page_url === `https://cdli.earth/artifacts/${Number(pid)}` && envelope.url !== t.photo_url
       && envelope.width > 0 && envelope.height > 0 && envelope.bytes > 0 && /^[0-9a-f]{64}$/.test(envelope.sha256),
@@ -204,10 +204,10 @@ function checkTablets(r: Release, p: Problems): void {
     p.add(t.period in r.info.periods, () => `tablets: ${t.id} has period ${t.period}, not in release.json`);
     p.add(t.release === r.info.release, () => `tablets: ${t.id} is of release ${t.release}`);
     const withheld = t.status === "withheld";
-    p.add(withheld === (t.withheld !== null), () => `tablets: ${t.id} is ${t.status} with reason ${t.withheld}`);
-    p.add(t.withheld === null || t.withheld in r.info.withheld_reasons, () => `tablets: ${t.id}: unknown reason ${t.withheld}`);
+    p.add(withheld === (t.withheld !== null), () => `tablets: ${t.id} is ${t.status} with reason ${String(t.withheld)}`);
+    p.add(t.withheld === null || t.withheld in r.info.withheld_reasons, () => `tablets: ${t.id}: unknown reason ${String(t.withheld)}`);
     p.add(!withheld || t.n_lines === 0, () => `tablets: withheld ${t.id} has ${t.n_lines} lines`);
-    p.add(t.edited === (t.cdli_url !== null || t.ebl_url !== null), () => `tablets: ${t.id}: edited ${t.edited} disagrees with its links`);
+    p.add(t.edited === (t.cdli_url !== null || t.ebl_url !== null), () => `tablets: ${t.id}: edited ${String(t.edited)} disagrees with its links`);
     if (t.positions_withheld != null) {
       p.add(!!t.positions_withheld.trim(), () => `tablets: ${t.id} has a blank positions_withheld reason`);
       p.add(t.faces === null, () => `tablets: ${t.id} has face regions despite withheld positions`);
@@ -250,8 +250,8 @@ function checkCalibratedLine(l: LineRow, p: Problems): void {
     p.add(false, () => `${at}: missing calibrated evidence`);
     return;
   }
-  p.add(n > 0 && l.sign_p.length === n, () => `${at} has ${n} signs and ${l.sign_p?.length} confidences`);
-  p.add(l.sign_doubt.length === n, () => `${at} has ${n} signs and ${l.sign_doubt?.length} doubt marks`);
+  p.add(n > 0 && l.sign_p.length === n, () => `${at} has ${n} signs and ${String(l.sign_p?.length)} confidences`);
+  p.add(l.sign_doubt.length === n, () => `${at} has ${n} signs and ${String(l.sign_doubt?.length)} doubt marks`);
   if (l.position_frame !== undefined) {
     p.add((l.position_frame === null) === (l.sign_x === null), () => `${at}: position frame and coordinates disagree`);
   }

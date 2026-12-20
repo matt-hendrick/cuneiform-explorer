@@ -68,7 +68,7 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
     render(Math.min((stage.offsetWidth - 20) / region.width, (stage.offsetHeight - 20) / region.height), region);
   }
 
-  zoomIn.onclick = () => render(scale * 1.6, center());
+  zoomIn.onclick = () => { render(scale * 1.6, center()); };
   zoomOut.onclick = () => {
     if (scale / 1.6 <= Math.min(stage.offsetWidth / w, stage.offsetHeight / h)) full();
     else render(scale / 1.6, center());
@@ -79,7 +79,11 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
     face = box;
     render(Math.min(stage.clientWidth / box.width, stage.clientHeight / box.height) * 0.96, box);
   }
-  window.addEventListener("resize", () => face ? fitFace(face) : inStrip ? focusLine() : full());
+  window.addEventListener("resize", () => {
+    if (face) fitFace(face);
+    else if (inStrip) focusLine();
+    else full();
+  });
   full();
 
   // Touch and keyboard panning are native. Capture a mouse only after movement
