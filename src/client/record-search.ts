@@ -1,0 +1,79 @@
+import type { Line } from "../lib/release/model";
+import { signName } from "../lib/translit";
+
+function validRange(restore: string, first: HTMLSelectElement, last: HTMLSelectElement) {
+  const span = /^#records=([1-9]\d*)-([1-9]\d*)$/.exec(restore);
+  const has = (select: HTMLSelectElement, value: string) => Array.from(select.options).some(o => o.value === value);
+  if (!span || !has(first, span[1]!) || !has(last, span[2]!) || Number(span[1]) >= Number(span[2])) return;
+  return span;
+}
+
+// The cited hit remains fixed. Only the exact search window can grow around it.
+export function recordSearch(root: HTMLElement) {
+  const panel = root.querySelector<HTMLElement>("[data-records]")!;
+  const form = panel.querySelector("form")!;
+  const [first, last] = Array.from(form.querySelectorAll("select")) as [HTMLSelectElement, HTMLSelectElement];
+  const status = panel.querySelector<HTMLElement>("[role=status]")!;
+  const found = panel.querySelector<HTMLElement>("[data-found]")!;
+  let pending: AbortController | undefined;
+  let initial = location.hash;
+  function clear() {
+    pending?.abort();
+    found.replaceChildren();
+    status.textContent = "";
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  }
+  return (line?: Line, match?: { start: number; end: number }) => {
+    clear();
+    const restore = initial;
+    initial = "";
+    panel.hidden = !line || line.signs.length < 2;
+    if (!line || panel.hidden) return;
+    const signs = line.signs;
+    const option = (i: number) => new Option(`${i + 1} · ${signName(signs[i]!)}`, String(i + 1));
+    first.replaceChildren(...signs.slice(0, Math.min(signs.length - 1, (match?.start ?? signs.length) + 1)).map((_, i) => option(i)));
+    const minEnd = Math.max(2, match?.end ?? 2);
+    last.replaceChildren(...signs.slice(minEnd - 1).map((_, i) => option(minEnd - 1 + i)));
+    first.value = String(Math.min(signs.length - 1, (match?.start ?? 0) + 1));
+    last.value = String(Math.max(minEnd, Number(first.value) + 1, match?.end ?? Math.min(signs.length, 5)));
+    const selected = () => signs.slice(Number(first.value) - 1, Number(last.value));
+    function preview() {
+      clear();
+      if (Number(last.value) <= Number(first.value)) last.value = String(Number(first.value) + 1);
+      for (const opt of last.options) opt.disabled = Number(opt.value) <= Number(first.value);
+      panel.querySelector("[data-sequence]")!.textContent = selected().map(signName).join(" ");
+    }
+    form.onchange = preview;
+    async function run() {
+      clear();
+      pending = new AbortController();
+      const { signal } = pending;
+      const hash = `#records=${first.value}-${last.value}`;
+      history.replaceState(null, "", hash);
+      status.textContent = "Searching edited texts…";
+      try {
+        const { findRecords } = await import("./record-results");
+        if (signal.aborted) return;
+        const result = await findRecords(selected(), root.dataset.manifest!, signal);
+        if (signal.aborted) return;
+        status.textContent = result.message;
+        found.append(result.content);
+      } catch (err) {
+        if (!signal.aborted) status.textContent = `Search failed: ${(err as Error).message}`;
+      }
+    }
+    form.onsubmit = event => { event.preventDefault(); void run(); };
+    preview();
+    if (restore.startsWith("#records=")) {
+      const span = validRange(restore, first, last);
+      if (!span) {
+        status.textContent = "The linked search range is unavailable.";
+        return;
+      }
+      first.value = span[1]!;
+      last.value = span[2]!;
+      preview();
+      void run();
+    }
+  };
+}

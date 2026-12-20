@@ -3,7 +3,9 @@ import { comparisonPath, lineReference, passageCitation, passagePath, selectedPa
 import { asset, fetchWitness } from "./concordance-asset";
 import { copyButton } from "./copy";
 import { passageTabletPath, rowFor } from "./passage";
-import { link } from "./photo-controls";
+import { isEnvelope } from "../lib/envelope";
+import { recordSearch } from "./record-search";
+import { envelopeLink, link } from "./photo-controls";
 
 function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParams) {
   const { release, source, built, site } = root.dataset;
@@ -11,9 +13,11 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
   const { lines, id } = witness;
   const { start, end, match: occurrence } = selectedPassage(params, identity, witness);
   const { model, periodKey, photo } = witness;
-  root.querySelector("[data-attribution]")!.append(
-    `Automated reading by ${model} · `, link(`Release ${release}`, `/release/#model-${periodKey}`),
-    " · Photo from ", link(photo.source, photo.page ?? photo.url));
+  const attribution = root.querySelector("[data-attribution]")!;
+  attribution.append("Automated reading · ", link(`Release ${release}`, `/release/#model-${periodKey}`));
+  root.querySelector("[data-model]")!.textContent = model;
+  const credit = root.querySelector("[data-source-links]")!;
+  const records = recordSearch(root);
   root.querySelector<HTMLElement>(lines[start]!.signP ? "[data-calibrated]" : "[data-uncalibrated]")!.hidden = false;
   const from = root.querySelector<HTMLSelectElement>('[name="from"]')!;
   const through = root.querySelector<HTMLSelectElement>('[name="through"]')!;
@@ -40,7 +44,16 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
     selected.replaceChildren(...lines.slice(a, b + 1).map((line) => rowFor(id, line, identity, match)));
     root.querySelector<HTMLAnchorElement>("[data-compare-passage]")!.href = comparisonPath(new URL(permalink.href).searchParams);
     root.querySelector<HTMLAnchorElement>("[data-save-passage]")!.href = `/collection/#${path}`;
+    const range = lines.slice(a, b + 1);
+    credit.replaceChildren();
+    if (range.some(l => !isEnvelope(l.surface))) {
+      credit.append(link("Photo at " + photo.source, photo.page ?? photo.url));
+      if (photo.display !== "inline") credit.append(" ↗");
+      if (photo.positionsWithheld) credit.append(" · ", photo.positionsWithheld);
+    }
+    if (range.some(l => isEnvelope(l.surface))) credit.append(envelopeLink(witness.envelope));
     history.replaceState(null, "", path);
+    records(a === b ? first : undefined, match);
   }
   from.onchange = () => {
     through.selectedIndex = from.selectedIndex;
@@ -64,11 +77,14 @@ export async function initPassage() {
     const tid = ids.get(id);
     if (tid === undefined) throw new Error(`${id} has no reading in this release.`);
     const tablet = root.querySelector<HTMLElement>("[data-tablet]")!;
-    tablet.append(link(`Open tablet ${id}`, `/tablets/${id}/`));
+    const open = link(id, `/tablets/${id}/`);
+    open.setAttribute("aria-label", `Open tablet ${id}`);
+    tablet.replaceChildren(open);
     const witness = await fetchWitness(root.dataset.lookup!, tid);
     if (witness.id !== id) throw new Error("Tablet mismatch.");
     showPassage(root, witness, params);
-    tablet.append(" · ", [witness.period, witness.provenience].filter(Boolean).join(" · "));
+    const info = [witness.period, witness.provenience].filter(Boolean).join(" · ");
+    if (info) tablet.append(" · ", info);
     message.textContent = "";
   } catch (error) {
     message.textContent = `Cannot open the cited passage. ${(error as Error).message}`;

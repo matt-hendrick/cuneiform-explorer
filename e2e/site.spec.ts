@@ -26,8 +26,7 @@ for (const path of ["/", "/release/", "/browse/", "/periods/ur3/", "/search/?mod
 }
 
 test("a tablet page: accessible, its views switch, words light their signs, links work by keyboard", async ({ page }) => {
-  const href = await firstTablet(page);
-  await page.goto(href);
+  await page.goto(await firstTablet(page));
   await noViolations(page);
   const text = page.locator("[data-tablet-text]");
   await page.getByText("Signs", { exact: true }).click();
@@ -44,8 +43,7 @@ test("a tablet page: accessible, its views switch, words light their signs, link
 });
 
 test("the photo: a photo of another size is reported as changed and gets no overlay; the right size gets one", async ({ page }) => {
-  const href = await firstTablet(page);
-  await page.goto(href);
+  await page.goto(await firstTablet(page));
   const fig = page.locator("[data-photo]");
   const [w, h, src] = await Promise.all(["data-read-w", "data-read-h", "data-src"].map(async (a) => (await fig.getAttribute(a))!));
   const svg = (width: string, height: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#c96"/></svg>`;
@@ -285,6 +283,7 @@ test("search strips keep matching lines in place and fetch one source photo only
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-citation]")).toContainText("signs 1-2");
   await expect(page.locator("[data-lines] a")).toHaveAttribute("href", path!);
+  await page.getByText("Change lines", { exact: true }).click();
   await page.getByLabel("Through").selectOption("2");
   await expect(page.locator("[data-permalink]")).not.toHaveAttribute("href", /hit=/);
 });
@@ -333,7 +332,7 @@ test("comparison keeps manual starts and labels unequal ends during linked scrol
   await expect.poll(top).toBeGreaterThan(0);
   await a.locator("select").selectOption("1");
   await expect.poll(top).toBe(0);
-  await expect(a.locator("[data-start] a")).toHaveAttribute("href", "/tablets/P100001/#line-1");
+  await expect(a.locator("[data-start] a")).toHaveAttribute("href", /^\/tablets\/P100001\/\?hit=line\.[^.]+\.1\.P100001\.[0-9a-f]{64}\.t0#line-1$/);
   await expect(page).toHaveURL(/start-a=1/);
   await left.press("End");
   await expect.poll(top).toBeGreaterThan(0);
@@ -391,6 +390,7 @@ test("a copied passage reopens in a fresh browser and refuses a changed release"
   const lines = page.locator("[data-lines] > div");
   await expect(lines).toHaveCount(1);
   await expect(lines).toContainText("LUGAL");
+  await page.getByText("Change lines", { exact: true }).click();
   await page.getByLabel("Through").selectOption("2");
   await expect(lines).toHaveCount(2);
   const citation = page.locator("[data-citation]");

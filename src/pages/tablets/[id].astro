@@ -103,17 +103,17 @@ const facts = period.facts;
             {row.id} &middot; <strong data-current-line></strong>
           </span>
           <button type="button" class="underline" data-show-source>{row.photo_display === "inline" ? "Show photo" : "Photo source"}</button>
-          <a data-current-cite>Cite</a>
+          <a data-current-cite>Cite / find</a>
         </div>
       </nav>
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink pb-1.5 lg:sticky lg:top-0 lg:z-2 lg:bg-white lg:pt-1">
-        <div class="flex items-baseline gap-3">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 id="text-h" class="lg:text-sm">
             <span class="lg:hidden">Text</span>
             <span class="hidden lg:inline">Automated reading &middot; {row.id}</span>
           </h2>
           <a class="text-sm" data-compare-passage href={`/compare/?a=${encodeURIComponent(row.id)}`}>Compare tablets</a>
-          {lines[0] && <a class="text-sm" data-cite-passage href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite a passage</a>}
+          {lines[0] && <a class="text-sm" data-cite-passage href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite a passage or find parallels</a>}
         </div>
         <fieldset class="modes flex text-sm">
           <legend class="sr-only">Show</legend>
