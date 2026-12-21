@@ -76,12 +76,15 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     </table>
   </TableScroll>
   <p>
-    A period without words has no word search, no word view and no draft edition. A period without calibrated chances
+    For periods with signs only, search by sign sequence and check the matching line. The same signs can occur
+    inside a longer word or across two words. Word search, word view and draft editions are unavailable for these periods.
+    A period without calibrated chances
     shows signs without colours or <code>?</code> marks. See <a href="/guide/#sign-only">Guide: sign readings only</a>.
   </p>
 
   <h2 id="measured">Measured quality</h2>
-  <p>Every figure by period, with the tablets it rests on, its status and what is not measured: <a href="/release/#scorecard">Release: scorecard by period</a>.</p>
+  <p>The <a href="/release/#scorecard">scorecard</a> reports results on specific sets of tablets.
+    A collection with many readings here may have few or no examples in the evaluation.</p>
   {tested.length > 0 && <>
   <h3 id="test">Test results</h3>
   <p>When citing release {info.release}, specify the set, reader and decoder. Some test sets were used in
@@ -167,7 +170,8 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </>}
 
   <h2 id="languages">Languages and scripts</h2>
-  <p>A period label says when a tablet was written. It does not say which languages or scripts the reader can read.</p>
+  <p>Period labels follow the source catalogues. The reader can group several labels under one period.
+    For a dated text, check the date formula and the cited edition. A period alone cannot identify the language or script.</p>
   <ul>
     {has.has("ach") && (
     <li>
