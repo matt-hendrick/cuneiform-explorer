@@ -101,11 +101,12 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   const signOnly = signOnlyOf(form);
   const recordOnly = new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-record-only]"), (o) => o.value));
   let sameScope = false;
+  let hasResults = false;
   let submitted: string | undefined;
   const update = () => {
     const changed = submitted !== undefined && submitted !== state();
     applied.hidden = sameScope && !changed;
-    pending.hidden = !changed || !!fix.onclick;
+    pending.hidden = !changed || (!hasResults && !!fix.onclick);
     // Paging would otherwise submit the unsent edits on a later result page.
     pager.hidden = !pending.hidden;
     fix.hidden = changed || !fix.onclick;
@@ -113,6 +114,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   form.addEventListener("input", update);
   form.addEventListener("change", update);
   return {
+    signOnly,
     forDownload(req: Request, matches: Matches) {
       const note = wordScope(req, signOnly);
       return note ? { ...matches, notes: [...matches.notes, note] } : matches;
@@ -120,19 +122,20 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
     restore: pending.querySelector("button")!,
     clear() {
       sameScope = false;
+      hasResults = false;
       submitted = undefined;
       fix.onclick = null;
       applied.textContent = "";
       update();
     },
-    results(req: Request, { sources, results }: Matches, cat: Catalog) {
+    results(req: Request, { sources, results, excludedByFloor }: Matches, cat: Catalog) {
       applied.textContent = describe({ ...req, texts: sources }, signOnly);
-      sameScope = sources === req.texts && results.length > 0 && req.mode !== "words"
+      hasResults = results.length > 0;
+      sameScope = sources === req.texts && hasResults && req.mode !== "words"
         && req.texts === "all" && filterLabels(req, signOnly).length === 1;
       update();
       const n = results.length;
-      if (!n && hasMinimum(req)) {
-        status.textContent = "No match with the current confidence minimum";
+      if ((!n || excludedByFloor) && hasMinimum(req)) {
         fix.textContent = "Search without the confidence minimum";
         fix.onclick = () => {
           const floor = form.querySelector<HTMLInputElement>("#floor")!;
@@ -141,7 +144,8 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
           form.requestSubmit();
         };
         update();
-      } else if (!n) status.textContent = "No match";
+      }
+      if (!n) status.textContent = hasMinimum(req) ? "No match with the current confidence minimum" : "No match";
       else if (sources === "drafts") status.textContent = counted(n, "photo reading");
       else if (sources === "editions") status.textContent = counted(n, "text record");
       else {

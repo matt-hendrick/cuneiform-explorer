@@ -63,7 +63,7 @@ export interface Result {
   eblRefs?: string[];
 }
 
-export interface Matches { ok: true; results: Result[]; notes: string[]; sources: Request["texts"] }
+export interface Matches { ok: true; results: Result[]; notes: string[]; sources: Request["texts"]; excludedByFloor?: boolean }
 export type Outcome = Matches | QueryError;
 
 interface Place {
@@ -182,13 +182,8 @@ function pairMatches(check: PairCheck | undefined, p: Place, draft: boolean, bef
   return (check >>> 16) >= before && (check & 65535) >= after;
 }
 
-function addSignNotes(notes: string[], seqs: Sequence[], unavailable: boolean, matches: number) {
-  if (unavailable) notes.push("The confidence filter excluded candidate sequences without calibrated sign probabilities.");
-  if (matches && mentionsCount(seqs)) notes.push("A match can be part of a longer number. Check the whole line in the photo or linked edition.");
-}
-
 async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
-  isDraft: (tid: number) => boolean, notes: string[]) {
+  isDraft: (tid: number) => boolean) {
   const per: Place[][] = [];
   let unavailable = false;
   for (const seq of seqs) {
@@ -251,8 +246,7 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
       else hits.set(p.tid, [hit]);
     }
   });
-  addSignNotes(notes, seqs, unavailable, hits.size);
-  return hits;
+  return { hits, unavailable };
 }
 
 async function wordHits(words: string[], req: Request, load: Loader, keep: (tid: number) => boolean) {
@@ -336,9 +330,34 @@ function planSearch(req: Request, keys: SignKeys) {
   return { ok: true as const, sources, facts, notes, sequences };
 }
 
+function searchRows(cat: Catalog, req: Request, keep: (row: number) => boolean, signOnly?: ReadonlySet<string>) {
+  // Check coverage before looking for matching sequences. An uncalibrated period
+  // can be out of scope even when no sign pair from that period matches.
+  const checkFloor = req.mode === "signs" && req.text.trim() && req.floor > 0 && req.texts !== "editions" && signOnly?.size;
+  const excluded = new Set<string>();
+  const rowOf = new Map<number, number>();
+  cat.tid.forEach((tid, row) => {
+    rowOf.set(tid, row);
+    if (checkFloor && cat.kind[row] === KIND.drafted) {
+      const period = cat.facets.period[cat.period[row]!];
+      if (period && signOnly.has(period) && !excluded.has(period) && keep(row)) excluded.add(period);
+    }
+  });
+  return { rowOf, excluded };
+}
+
+function addSignNotes(notes: string[], seqs: Sequence[], excluded: Set<string>, unavailable: boolean, matches: number) {
+  if (excluded.size) {
+    notes.push(`This minimum excludes all photo readings from ${[...excluded].sort().join(", ")} because they lack calibrated confidence.`);
+  } else if (unavailable) {
+    notes.push("The confidence filter excluded candidate sequences without calibrated sign probabilities.");
+  }
+  if (matches && mentionsCount(seqs)) notes.push("A match can be part of a longer number. Check the whole line in the photo or linked edition.");
+}
+
 /** Runs REQ. KEYS resolves sign names. Results: the tablets read here first, then edited texts; within each, most
  * hits first, then catalogue order. */
-export async function search(req: Request, keys: SignKeys, source: Source): Promise<Outcome> {
+export async function search(req: Request, keys: SignKeys, source: Source, signOnly?: ReadonlySet<string>): Promise<Outcome> {
   const load = new Loader(source);
   const cat = await source.catalog();
   const plan = planSearch(req, keys);
@@ -347,9 +366,9 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
   const grouping = periodNote(cat, req.facets.period, sources === "drafts");
   if (grouping) notes.push(grouping);
   const facts = plan.facts ? await source.facts() : null;
-  const rowOf = new Map(cat.tid.map((t, r) => [t, r]));
   const keep = rowFilter(cat, { ...req, texts: sources }, facts);
   if (typeof keep === "string") return { ok: false, error: keep };
+  const { rowOf, excluded } = searchRows(cat, req, keep, signOnly);
   const keepTid = (tid: number) => keep(rowOf.get(tid)!);
   const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
   let references: Map<number, string[]> | undefined;
@@ -361,7 +380,9 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
     references = await idMatches(id, cat, source);
     hits = new Map([...references.keys()].map((tid) => [tid, []]));
   } else if (plan.sequences.length) {
-    hits = await signHits(plan.sequences, req, load, keepTid, isDraft, notes);
+    const found = await signHits(plan.sequences, req, load, keepTid, isDraft);
+    hits = found.hits;
+    addSignNotes(notes, plan.sequences, excluded, found.unavailable, hits.size);
   } else if (req.mode === "words" && req.text.trim() !== "") {
     const parsed = parseWordQuery(req.text);
     if (!parsed.ok) return parsed;
@@ -377,7 +398,7 @@ export async function search(req: Request, keys: SignKeys, source: Source): Prom
       return { row, tid, hits: hits?.get(tid) ?? [], ...(eblRefs?.length ? { eblRefs } : {}) };
     })
     .sort((a, b) => drafted(b) - drafted(a) || b.hits.length - a.hits.length || a.row - b.row);
-  return { ok: true, results, notes, sources };
+  return { ok: true, results, notes, sources, excludedByFloor: excluded.size > 0 };
 }
 
 // Each result needs at most one chunk per kind. Bound parallel fetches
