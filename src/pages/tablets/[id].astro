@@ -54,7 +54,7 @@ const citation: Citation = {
 };
 const describe = [
   `Sign-by-sign reading of ${name} (${row.id})`,
-  [period.period, row.genre?.toLowerCase(), row.object_type].filter(Boolean).join(" "),
+  [row.catalogue_period, row.genre?.toLowerCase(), row.object_type].filter(Boolean).join(" "),
   place && `from ${place}`,
 ].filter(Boolean).join(", ");
 const firstWords = lines.flatMap((l) => l.tokens.map((t) => (t.reading === null ? signName(l.signs[t.signs[0]!]!) : reading(t.reading)))).slice(0, 14).join(" ");
@@ -76,7 +76,7 @@ const facts = period.facts;
         {row.id !== name && <span class="mono text-muted">{row.id}</span>}
       </div>
       <p class="mt-1 text-sm text-muted">
-        {row.catalogue_period ?? period.period}
+        {row.catalogue_period ?? `Reader group: ${period.period}`}
         {place && <> · <a href={`/proveniences/${slugify(row.provenience!)}/`}>{place}</a></>}
         {row.genre && <> · {row.genre}</>}
       </p>
@@ -88,8 +88,9 @@ const facts = period.facts;
         <dl class="meta mt-3 text-sm">
           <div><dt>Number</dt><dd class="mono">{row.id}</dd></div>
           {museumNo && <div><dt>Museum no.</dt><dd>{museumNo}</dd></div>}
-          <div><dt>Period</dt><dd>{row.catalogue_period ?? period.period}</dd></div>
-          {row.dates_referenced && <div><dt>Date (catalogue)</dt><dd>{row.dates_referenced}</dd></div>}
+          {row.catalogue_period && <div><dt>Catalogue period</dt><dd>{row.catalogue_period}</dd></div>}
+          {row.catalogue_period !== period.period && <div><dt>Reader group</dt><dd>{period.period}</dd></div>}
+          {row.dates_referenced && <div><dt>Dates referenced in catalogue</dt><dd>{row.dates_referenced}</dd></div>}
           {row.provenience && <div><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></div>}
           {row.genre && <div><dt>Genre</dt><dd>{row.genre}{row.object_type && `, ${row.object_type}`}</dd></div>}
           {row.collection && <div class="wide"><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></div>}
