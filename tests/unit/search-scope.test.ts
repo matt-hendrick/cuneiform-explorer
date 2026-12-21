@@ -1,3 +1,4 @@
+import { wordScope } from "../../src/client/search-scope";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,6 +22,9 @@ test("word scope distinguishes a sign-only period from a word index with no hits
   expect(scopeConflict({ ...words, mode: "signs" }, only)).toBeUndefined();
   expect(scopeConflict({ ...words, facets: {} }, only)).toBeUndefined();
   expect(scopeConflict({ ...words, facets: { period: "Ur III" } }, only)).toBeUndefined();
+  expect(wordScope({ ...words, facets: {} }, only)).toContain("Old Assyrian (signs only)");
+  expect(wordScope(words, only)).toBeUndefined();
+  expect(wordScope({ ...words, text: " ", facets: {} }, only)).toBeUndefined();
   // Across periods the applied search names the periods whose photo readings it cannot match.
   expect(describeSearch({ ...words, facets: {} }, only)).toContain("not Old Assyrian (signs only)");
   expect(describeSearch({ ...words, facets: { period: "Ur III" } }, only)).not.toContain("signs only");

@@ -31,6 +31,9 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
 ---
 
 <div class="tablet-text mode-both" data-tablet-text role="group" aria-label="Text (arrow keys move between words)">
+  {lines.some((l) => l.tokens.some((t) => t.reading === null)) && (
+    <p class="word-gaps text-sm text-muted">Where no word reading is available, the signs remain visible.</p>
+  )}
   {
     surfaces.map((s) => (
       <section aria-label={`${s.name}${multiColumn ? `, column ${s.column}` : ""}`}>
@@ -166,8 +169,9 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
   .tablet-text .tok.lit .reading {
     font-weight: 600;
   }
+  .tablet-text:not(.mode-words) .word-gaps,
   .tablet-text.mode-signs .reading,
-  .tablet-text.mode-words .signs {
+  .tablet-text.mode-words .reading + .signs {
     display: none;
   }
   .tablet-text.mode-signs .toks {

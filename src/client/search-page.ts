@@ -329,7 +329,7 @@ export function initSearch(): void {
       await appendResults(shown.slice(0, FIRST), cat, list, chunks, signal);
       if (signal.aborted) return;
       finishJump();
-      offerDownload(downloads, out, cat, query, source, signal);
+      offerDownload(downloads, scope.forDownload(req, out), cat, query, source, signal);
       renderPager(pager, out.results.length, currentPage, (p) => void go(true, p, true));
       await appendRest(shown.slice(FIRST), cat, chunks, signal);
     } catch (e) {

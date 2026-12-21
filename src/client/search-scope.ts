@@ -20,9 +20,15 @@ export function syncFilters(form: HTMLFormElement, req: Request) {
     : "Applies to photo readings only. Wildcards and text records are exempt.";
 }
 
+export function wordScope(req: Request, signOnly: ReadonlySet<string>) {
+  if (req.mode !== "words" || !req.text.trim() || req.texts === "editions" || req.facets.period || !signOnly.size) return;
+  return "Photo readings with words, not " + [...signOnly].join(", ") + " (signs only)";
+}
+
 function sourceLabel(req: Request, words: boolean, signOnly: ReadonlySet<string>) {
   // A word search across periods cannot match photo readings without words: name them, never skip them silently.
-  if (words && !req.facets.period && signOnly.size) return "Photo readings with words, not " + [...signOnly].join(", ") + " (signs only)";
+  const limited = wordScope(req, signOnly);
+  if (limited) return limited;
   if (words || req.texts === "drafts" || (req.texts === "all" && req.edited === "unedited")) return "Photo readings only";
   return req.texts === "editions" ? "Text records only" : "Photo readings and text records";
 }
@@ -94,6 +100,10 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   form.addEventListener("input", update);
   form.addEventListener("change", update);
   return {
+    forDownload(req: Request, matches: Matches) {
+      const note = wordScope(req, signOnly);
+      return note ? { ...matches, notes: [...matches.notes, note] } : matches;
+    },
     restore: pending.querySelector("button")!,
     clear() {
       sameScope = false;

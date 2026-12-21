@@ -16,6 +16,10 @@ test("a tablet page: accessible, its views switch, words light their signs, link
   await expect(page.locator("[data-tablet-text] .line").first()).toBeVisible();
   await expect(text).toHaveClass(/mode-signs/);
   await expect(text.locator(".reading").first()).toBeHidden();
+  await page.locator("label:has(input[name=view-mode][value=words])").click();
+  await expect(text.locator(".tok:has(.reading) .signs").first()).toBeHidden();
+  await expect(text.locator(".tok:not(:has(.reading)) .signs").first()).toBeVisible();
+  await expect(text.locator(".tok:not(:visible)")).toHaveCount(0);
   await page.getByText("Signs and words").click();
   const first = text.locator(".tok[tabindex='0']");
   await first.focus();
