@@ -40,3 +40,9 @@ export function shown(value: string | null): string | null {
   if (v === "" || /(^|\s)[-—–?]+$/.test(v)) return null;
   return v;
 }
+
+/** Preserve partial regnal dates, including a ruler with an unknown year. */
+export function referencedDate(value: string | null): string | null {
+  const date = value?.trim();
+  return !date || /^(?:needed|[0.\s?-]+)$/i.test(date) ? null : date;
+}

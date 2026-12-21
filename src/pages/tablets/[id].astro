@@ -14,7 +14,7 @@ import { scoredOf } from "../../lib/release/types";
 import { citationMeta, citationText, coins, serializeJsonLd, tabletJsonLd, type Citation } from "../../lib/seo";
 import { ciPct, count, counted, pct } from "../../lib/format";
 import { slugify } from "../../lib/slug";
-import { shown } from "../../lib/format";
+import { referencedDate, shown } from "../../lib/format";
 import { reading, signName } from "../../lib/translit";
 
 export const getStaticPaths = (async () => {
@@ -27,6 +27,7 @@ interface Props {
 }
 const { tablet } = Astro.props;
 const { row, period, lines } = tablet;
+const date = referencedDate(row.dates_referenced);
 const site = await getSite();
 const info = site.release.info;
 const test = Object.values(period.measured).find((m) => m.role === "test");
@@ -90,7 +91,7 @@ const facts = period.facts;
           {museumNo && <div><dt>Museum no.</dt><dd>{museumNo}</dd></div>}
           {row.catalogue_period && <div><dt>Catalogue period</dt><dd>{row.catalogue_period}</dd></div>}
           {row.catalogue_period !== period.period && <div><dt>Reader group</dt><dd>{period.period}</dd></div>}
-          {row.dates_referenced && <div><dt>Dates referenced in catalogue</dt><dd>{row.dates_referenced}</dd></div>}
+          {date && <div><dt>Dates referenced in catalogue</dt><dd>{date}</dd></div>}
           {row.provenience && <div><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></div>}
           {row.genre && <div><dt>Genre</dt><dd>{row.genre}{row.object_type && `, ${row.object_type}`}</dd></div>}
           {row.collection && <div class="wide"><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></div>}
