@@ -57,6 +57,17 @@ function filterLabels(req: Request, signOnly: ReadonlySet<string>) {
   return filters;
 }
 
+function factConflict(req: Request, signOnly: ReadonlySet<string>, recordOnly: ReadonlySet<string>) {
+  const period = req.facets.period;
+  if (period && (signOnly.has(period) || recordOnly.has(period)) && Object.values(req.facts).some(Boolean)) {
+    return {
+      message: "Year, month and commodity filters do not cover " + period + " in this release.",
+      action: "Search without fact filters", field: "facts", value: "",
+    };
+  }
+  return undefined;
+}
+
 export function scopeConflict(req: Request, signOnly: ReadonlySet<string>, recordOnly: ReadonlySet<string> = new Set()) {
   const period = req.facets.period;
   if (req.mode === "words" && req.text.trim()) {
@@ -73,6 +84,8 @@ export function scopeConflict(req: Request, signOnly: ReadonlySet<string>, recor
       action: "Search words in photo readings", field: "texts", value: "drafts",
     };
   }
+  const conflict = factConflict(req, signOnly, recordOnly);
+  if (conflict) return conflict;
   if (req.texts !== "editions") return undefined;
   if (req.edited === "unedited") return {
     message: "The selected source contains only text records. You cannot exclude text records here.",
@@ -153,8 +166,9 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
       fix.textContent = problem.action;
       fix.hidden = false;
       fix.onclick = () => {
-        if (problem.clearPeriod) form.querySelector<HTMLSelectElement>("select[name=period]")!.value = "";
-        form.querySelector<HTMLSelectElement>(`select[name=${problem.field}]`)!.value = problem.value;
+        if ("clearPeriod" in problem && problem.clearPeriod) form.querySelector<HTMLSelectElement>("select[name=period]")!.value = "";
+        const fields = problem.field === "facts" ? Object.keys(req.facts) : [problem.field];
+        for (const field of fields) form.querySelector<HTMLSelectElement>(`select[name=${field}]`)!.value = problem.value;
         form.requestSubmit();
       };
       return false;

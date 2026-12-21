@@ -1,4 +1,3 @@
-import { wordScope } from "../../src/client/search-scope";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,7 +5,7 @@ import { expect, test } from "vitest";
 import { readRelease } from "../../src/lib/release/read";
 import { searchOptions, signOnlyPeriods } from "../../src/lib/search/build";
 import type { Request } from "../../src/lib/search/engine";
-import { describe as describeSearch, scopeConflict } from "../../src/client/search-scope";
+import { describe as describeSearch, scopeConflict, wordScope } from "../../src/client/search-scope";
 import { makeRelease, signOnlySecond } from "../fixture";
 
 test("word scope distinguishes a sign-only period from a word index with no hits", async () => {
@@ -30,6 +29,12 @@ test("word scope distinguishes a sign-only period from a word index with no hits
   expect(describeSearch({ ...words, facets: { period: "Ur III" } }, only)).not.toContain("signs only");
   expect(describeSearch({ ...words, mode: "signs", facets: {} }, only)).not.toContain("signs only");
   expect(scopeConflict({ ...words, texts: "editions" }, only)?.field).toBe("texts");
+  for (const kind of ["year", "month", "commodity"]) {
+    const filtered = { ...words, mode: "signs" as const, text: "MU USZ", facts: { [kind]: "x" } };
+    expect(scopeConflict(filtered, only)).toMatchObject({ field: "facts" });
+    expect(scopeConflict(filtered, new Set(), only)?.message).toContain("Old Assyrian");
+    expect(scopeConflict({ ...filtered, facets: { period: "Ur III" } }, only)).toBeUndefined();
+  }
   info.periods.ur3!.period = "Old Assyrian";
   expect(signOnlyPeriods(info).size).toBe(0);
   expect(searchOptions(info).modes.map(([key]) => key)).toEqual(["signs", "words", "ids"]);
