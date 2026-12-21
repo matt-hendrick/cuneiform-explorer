@@ -91,8 +91,7 @@ export function initTabletView(): void {
     }
   });
   root.addEventListener("focusout", clear);
-  onHover(root, (e) => {
-    const t = e.target as HTMLElement;
+  onHover(root, (e) => e.target as HTMLElement, (t) => {
     const tok = t.closest<HTMLElement>(".tok");
     if (tok) lightToken(tok);
     else if (t.closest("[data-line-label]")) light(lineOf(t), null);

@@ -25,6 +25,36 @@ export function groupPositions(dots: Iterable<SVGCircleElement>) {
   }
 }
 
+function samePosition(a: SVGCircleElement, b: SVGCircleElement) {
+  return a.dataset.line === b.dataset.line && a.dataset.shared !== undefined && a.dataset.shared === b.dataset.shared;
+}
+
+// A later line can paint over the center of another sign. Only consider marks
+// actually under the pointer, in this overlay, with the current zoom and layers.
+export function photoMark(event: MouseEvent): SVGElement | null {
+  const target = event.target;
+  if (!(target instanceof SVGElement) || !target.matches(".dot, .path")) return null;
+  const svg = target.ownerSVGElement;
+  let best: SVGCircleElement | null = null;
+  let distance = Infinity;
+  let tied = false;
+  for (const hit of document.elementsFromPoint(event.clientX, event.clientY)) {
+    if (!(hit instanceof SVGCircleElement) || hit.ownerSVGElement !== svg || !hit.matches(".dot")) continue;
+    const box = hit.getBoundingClientRect();
+    const dx = box.x + box.width / 2 - event.clientX;
+    const dy = box.y + box.height / 2 - event.clientY;
+    const d = dx * dx + dy * dy;
+    if (d < distance) {
+      best = hit;
+      distance = d;
+      tied = false;
+    } else if (d === distance && best && !samePosition(hit, best)) {
+      tied = true;
+    }
+  }
+  return tied ? null : best ?? target;
+}
+
 export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>, natural: [number, number]) {
   const text = document.querySelector<HTMLElement>("[data-tablet-text]")!;
   const summary = fig.querySelector<HTMLElement>("[data-selection]")!;
@@ -141,8 +171,17 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     }
   }
 
+  // Click coordinates may be rounded to whole pixels. Keep the matching
+  // release point, but let the browser decide whether the gesture was a click.
+  let release: PointerEvent | null = null;
+  view.plane.addEventListener("pointerdown", () => { release = null; });
+  view.plane.addEventListener("pointerup", (event) => { release = event; });
   view.plane.addEventListener("click", (event) => {
-    const mark = (event.target as Element).closest<SVGElement>(".dot, .path");
+    const up = release;
+    release = null;
+    const samePointer = up && event instanceof PointerEvent && event.pointerId === up.pointerId &&
+      event.target === up.target && Math.abs(event.clientX - up.clientX) < 1 && Math.abs(event.clientY - up.clientY) < 1;
+    const mark = photoMark(samePointer ? up : event);
     if (!mark) return;
     const row = document.getElementById(`line-${mark.dataset.line!}`)!;
     inspect(row, markSigns(mark), "mark");

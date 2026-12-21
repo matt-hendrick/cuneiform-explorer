@@ -63,13 +63,15 @@ export function light(line: number, signs: number[] | null): void {
 
 // Zooming or scrolling a sign under a stationary pointer also fires pointerover.
 // Only intentional pointer movement should override a keyboard selection.
-export function onHover(root: Element, show: (e: PointerEvent) => void): void {
-  let last: EventTarget | null = null;
+export function onHover<T extends Element | null>(root: Element, resolve: (e: PointerEvent) => T, show: (target: T) => void): void {
+  let last: T | null = null;
   root.addEventListener("pointermove", (e) => {
     if (!(e instanceof PointerEvent)) return;
-    if (e.pointerType === "touch" || last === e.target) return;
-    last = e.target;
-    show(e);
+    if (e.pointerType === "touch") return;
+    const target = resolve(e);
+    if (last === target) return;
+    last = target;
+    show(target);
   });
   root.addEventListener("pointerleave", () => {
     last = null;
