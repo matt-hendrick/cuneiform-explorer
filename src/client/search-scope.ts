@@ -1,3 +1,4 @@
+import { counted } from "../lib/format";
 import type { SignKeys } from "../lib/search/query";
 import { signName } from "../lib/translit";
 import { KIND, type Catalog } from "../lib/search/data";
@@ -107,7 +108,6 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
         && req.texts === "all" && filterLabels(req, signOnly).length === 1;
       update();
       const n = results.length;
-      const f = (x: number) => x.toLocaleString("en-US");
       if (!n && hasMinimum(req)) {
         status.textContent = "No match with the current confidence minimum";
         fix.textContent = "Search without the confidence minimum";
@@ -119,11 +119,13 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
         };
         update();
       } else if (!n) status.textContent = "No match";
-      else if (sources === "drafts") status.textContent = `${f(n)} photo reading${n === 1 ? "" : "s"}`;
-      else if (sources === "editions") status.textContent = `${f(n)} text record${n === 1 ? "" : "s"}`;
+      else if (sources === "drafts") status.textContent = counted(n, "photo reading");
+      else if (sources === "editions") status.textContent = counted(n, "text record");
       else {
         const read = results.filter((r) => cat.kind[r.row] === KIND.drafted).length;
-        status.textContent = `${f(n)} ${n === 1 ? "text" : "texts"}: ${f(read)} photo readings, ${f(n - read)} text records`;
+        const photos = counted(read, "photo reading");
+        const editions = counted(n - read, "text record");
+        status.textContent = read === 0 ? editions : read === n ? photos : `${counted(n, "text")}: ${photos}, ${editions}`;
       }
     },
     apply(req: Request) {

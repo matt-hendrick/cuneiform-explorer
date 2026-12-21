@@ -1,3 +1,4 @@
+import type { WithheldIndex } from "../src/lib/search/withheld";
 import { expect, test } from "@playwright/test";
 
 test("inspect a zero-line photograph without fetching other photos or text overlays", async ({ page }) => {
@@ -32,4 +33,36 @@ test("inspect a zero-line photograph without fetching other photos or text overl
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(375);
   await page.reload();
   await expect(row.locator("details")).toHaveAttribute("open", "");
+});
+
+test("number lookup explains a withheld reading and links to the tablet outside text results", async ({ page }) => {
+  await page.goto("/search/?mode=ids&q=P100003");
+  const notice = page.locator("[data-notes] a");
+  await expect(notice).toHaveAttribute("href", "/withheld/no-lines/#P100003");
+  await expect(page.locator("[data-results] > li")).toHaveCount(0);
+  await expect(page.locator("[data-export]")).toBeHidden();
+  await notice.click();
+  await expect(page.locator("#P100003")).toBeVisible();
+});
+
+test("an unavailable withheld list leaves edition results usable and retries on the next lookup", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/data/search/withheld.json", async (route) => {
+    if (++attempts === 1) return route.fulfill({ status: 503 });
+    const response = await route.fetch();
+    const file = await response.json() as WithheldIndex;
+    // Simulate a tablet with an edition but no photo reading.
+    file.pages[0]!.ids.push("P200002");
+    return route.fulfill({ response, json: file });
+  });
+  await page.goto("/search/?mode=ids&q=P200002");
+  const notes = page.locator("[data-notes]");
+  const edition = page.locator('[data-results] a[href="https://cdli.invalid/P200002"]');
+  await expect(notes).toContainText("Could not check withheld tablets");
+  await expect(edition).toBeVisible();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(notes.locator("a")).toContainText("P200002");
+  await expect(page.locator("[data-status]")).toHaveText("1 text record. Photo reading withheld.");
+  await expect(edition).toBeVisible();
+  await expect(page.locator("[data-results] > li")).toHaveCount(1);
 });

@@ -11,6 +11,7 @@ import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys, type QueryError } from "../lib/search/query";
 import { FACETS, HIT_PREVIEW, KIND, type Catalog, type DraftLine, type Names } from "../lib/search/data";
+import { lookupWithheld, showWithheld } from "./search-withheld";
 import { isEnvelope } from "../lib/envelope";
 import { previewPhoto, resultSurface } from "./search-photo";
 
@@ -326,7 +327,7 @@ export function initSearch(): void {
     try {
       const [cat, k, { search }] = await Promise.all([source.catalog(), signKeys(), import("../lib/search/engine")]);
       if (signal.aborted) return;
-      const out = await search(req, k, source);
+      const [out, notices] = await Promise.all([search(req, k, source), lookupWithheld(req, downloads.dataset.manifest!)]);
       if (signal.aborted) return;
       notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
       if (!out.ok) {
@@ -336,6 +337,7 @@ export function initSearch(): void {
       // Keep the supporting lines together when the query can match across lines.
       list.toggleAttribute("data-compact", req.scope === "line");
       scope.results(req, out, cat);
+      showWithheld(notices, status, notes, out.results.length);
       const shown = out.results.slice(page * PAGE, (page + 1) * PAGE);
       const chunks = pageSource(source);
       await appendResults(shown.slice(0, FIRST), cat, list, chunks, signal);

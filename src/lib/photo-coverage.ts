@@ -28,14 +28,21 @@ export function coverageEntry({ surface, state, lines }: NonNullable<TabletRow["
   return { heading: surface.charAt(0).toUpperCase() + surface.slice(1), detail: SURFACE_STATE_TEXT[state] + count, zoom: true };
 }
 
-/** The cue on the folded Photo coverage list where the release records a view not read or only partly read; null
- * otherwise. It says what the reader did, not whether the view has writing. */
+/** Lead with missing main surfaces. An empty reading makes no claim about visible writing. */
 export function coverageCue(coverage: TabletRow["surface_coverage"]): string | null {
   const states = new Set(coverage?.surfaces.map((s) => s.state));
   const skipped = states.has("skipped"), partial = states.has("partial");
-  if (skipped && partial) return "Some views not read or partly read";
-  if (skipped) return "Some views not read";
-  return partial ? "Some views partly read" : null;
+  const cues: string[] = [];
+  for (const entry of coverage?.surfaces ?? []) {
+    if (entry.surface !== "obverse" && entry.surface !== "reverse") continue;
+    const { heading } = coverageEntry(entry);
+    if (entry.state === "empty") cues.push(`${heading} returned no lines`);
+    if (entry.state === "unavailable") cues.push(`${heading} view unavailable`);
+  }
+  if (skipped && partial) cues.push("Some views not read or partly read");
+  else if (skipped) cues.push("Some views not read");
+  else if (partial) cues.push("Some views partly read");
+  return cues.join(" \u00b7 ") || null;
 }
 
 /** Withholding reasons that leave a photo with no line of text, whose photo the withheld list lets a reader inspect. */

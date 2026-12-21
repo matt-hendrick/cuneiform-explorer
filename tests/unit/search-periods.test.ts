@@ -1,3 +1,5 @@
+import { withheldIndex, withheldNotices } from "../../src/lib/search/withheld";
+import { LIST_PAGE } from "../../src/lib/paging";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -69,4 +71,16 @@ test("restricted, conflicting and canonical labels stay separate even when named
   const cat = buildCatalog(rows, new Map(), info);
   expect(cat.periodParents).toEqual({ [cat.facets.period.indexOf("Unique")]: cat.facets.period.indexOf("Ur III") });
   expect(facetOptions(cat, "period").map(({ n }) => n)).toEqual([1, 1, 1, 1, 1]);
+});
+
+test("withheld ID notices link to the sorted page and do not match partial IDs", () => {
+  const t = release.tables["tablets.parquet"].find((row) => row.status === "withheld")!;
+  const edited = { ...t, id: "P200002", edited: true, cdli_url: "https://cdli.invalid/P200002" };
+  const others = Array.from({ length: LIST_PAGE - 1 }, (_, i) => ({ ...t, id: `P${110000 + i}` }));
+  const file = withheldIndex({ release, withheld: [edited, ...others, t] });
+  const notices = (text: string) => withheldNotices(file, release.manifestSha256, text);
+  expect(notices(t.id)).toEqual([{ id: t.id, href: "/withheld/no-lines/#P100003", reason: release.info.withheld_reasons.no_lines }]);
+  expect(notices("p 200002")).toMatchObject([{ id: edited.id, href: "/withheld/no-lines/2/#P200002" }]);
+  expect(notices("20000")).toEqual([]);
+  expect(() => withheldNotices(file, "stale", t.id)).toThrow(/differs/);
 });

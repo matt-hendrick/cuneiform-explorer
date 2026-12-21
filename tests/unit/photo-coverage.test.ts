@@ -4,12 +4,15 @@ import { coverageCue, coverageEntry, EDGE_CANDIDATE } from "../../src/lib/photo-
 type State = "text" | "empty" | "skipped" | "unavailable" | "catalogue" | "partial";
 const of = (...states: State[]) => ({ edges: "recorded" as const, surfaces: states.map((state, i) => ({ surface: `s${i}`, state, lines: 0 })) });
 
-test("the Photo coverage cue shows only for a view recorded as not read or partly read", () => {
+test("the coverage cue distinguishes missed main views from empty edges", () => {
   expect(coverageCue(of("text", "skipped"))).toBe("Some views not read");
   expect(coverageCue(of("text", "partial"))).toBe("Some views partly read");
   expect(coverageCue(of("skipped", "partial"))).toBe("Some views not read or partly read");
   expect(coverageCue(of("text", "empty", "unavailable", "catalogue"))).toBeNull();
   expect(coverageCue(null)).toBeNull();
+  const main = of("empty", "unavailable", "partial");
+  const surfaces = main.surfaces.map((s, i) => ({ ...s, surface: ["reverse", "obverse", "left"][i] ?? s.surface }));
+  expect(coverageCue({ ...main, surfaces })).toBe("Reverse returned no lines \u00b7 Obverse view unavailable \u00b7 Some views partly read");
   expect(coverageCue(undefined)).toBeNull();
 });
 

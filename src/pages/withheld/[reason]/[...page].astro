@@ -4,20 +4,16 @@ import type { GetStaticPaths } from "astro";
 import Layout from "../../../layouts/Layout.astro";
 import ListPager from "../../../components/ListPager.astro";
 import { getSite } from "../../../lib/release/model";
-import { listPages, type ListPage } from "../../../lib/paging";
+import type { ListPage } from "../../../lib/paging";
 import { counted, shown } from "../../../lib/format";
-import { slugify } from "../../../lib/slug";
+import { withheldPages } from "../../../lib/search/withheld";
 import { inspectable } from "../../../lib/photo-coverage";
 import { photoLink } from "../../../lib/photo-check";
 
 export const getStaticPaths = (async () => {
-  const site = await getSite();
-  return Object.entries(site.release.info.withheld_reasons).flatMap(([key, text]) => {
-    const tablets = site.withheld.filter((t) => t.withheld === key);
-    if (tablets.length === 0) return [];
-    const reason = slugify(key);
-    return listPages(tablets, `/withheld/${reason}/`).map(({ page, list }) => ({ params: { reason, page }, props: { text, list } }));
-  });
+  return withheldPages(await getSite()).map(({ reason, text, page, list }) => ({
+    params: { reason, page }, props: { text, list },
+  }));
 }) satisfies GetStaticPaths;
 
 const site = await getSite();
@@ -33,7 +29,10 @@ const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
   <ListPager list={list} />
   <ul class="divide-y divide-rule">
     {list.rows.map((t) => {
-      const source = t.photo_page_url || t.photo_url ? photoLink(t.photo_page_url, t.photo_url ?? "") : null;
+      const pid = /^P(\d{6})$/.exec(t.id)?.[1];
+      const source = t.photo_page_url || t.photo_url
+        ? photoLink(t.photo_page_url, t.photo_url ?? "")
+        : pid && Number(pid) > 0 ? { href: `https://cdli.earth/artifacts/${Number(pid)}`, text: "CDLI record" } : null;
       const inspect = inspectable(t);
       const label = [shown(t.designation), shown(t.museum_no) ? `Museum no. ${t.museum_no!}` : null, t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "")].filter(Boolean).join(" \u00b7 ");
       return (
@@ -46,7 +45,9 @@ const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
           {inspect && (
             <details class="mt-1" name="inspect">
               <summary class="cursor-pointer py-1 font-medium" aria-label={`Inspect photo of ${t.id}`}>Inspect photo</summary>
-              <PhotoPanel row={{...t, positions_withheld: t.positions_withheld ?? "No lines were returned for this tablet."}} lines={[]} />
+              <PhotoPanel row={{...t, positions_withheld: t.positions_withheld
+                ? "The exact image used for the reading is unverified."
+                : "No reading is included for this tablet."}} lines={[]} />
             </details>
           )}
         </li>

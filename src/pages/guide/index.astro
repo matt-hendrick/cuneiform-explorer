@@ -77,7 +77,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Every line of a reading.</strong> Lines below the line threshold are searched too. Their matches carry the note <strong>Below line threshold</strong>.</li>
     <li><strong>Every sign.</strong> <strong>Minimum confidence</strong> starts at 0%, so signs without a calibrated chance match. Any minimum above 0% leaves them out; a sign search notes when that removed a match.</li>
     <li><strong>One line at a time.</strong> Several sign sequences must stand in the same line. To find them anywhere in a text, set <strong>Sequences in the same</strong> to <em>text</em> under <strong>Search filters</strong>.</li>
-    <li><strong>Read tablets only.</strong> Withheld tablets have no reading and are not searched. The <a href="/release/#h-withheld">Release</a> page counts them by reason and links to the lists.</li>
+    <li><strong>Withheld tablets.</strong> Search by exact ID to see why a reading was withheld. A published text record can still appear separately. Browse <a href="/release/#h-withheld">withheld tablets by reason</a>.</li>
   </ul>
 
   <h3 id="search-all">Reaching all the text</h3>
@@ -233,7 +233,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   </p>
   <p>
     <a href="/release/#h-withheld">Withheld tablets</a> lists the reasons a reading was left out of this release.
-    Choose a reason to see the affected tablets and any available photo links.
+    Choose a reason to see the tablets and any available photo or catalogue links.
   </p>
   {photos.inspectLists.length > 0 && <>
   <p>
@@ -249,11 +249,12 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   {photos.coverageExample && <>
   <h2 id="photo-coverage">Photo coverage</h2>
   <p>
-    Where the release records it, a tablet page has a folded <strong>Photo coverage</strong> list above the photo; open it to see the list (for example{" "}
-    <a href={`/tablets/${photos.coverageExample}/`}>{photos.coverageExample}</a>). It names each surface the reader
-    considered and gives one of {listOf(states)}. Only surfaces marked “{SURFACE_STATE_TEXT.text}” or
-    “{SURFACE_STATE_TEXT.partial}” have lines in the reading, and the list gives their number. Surface names are inferred
-    from the photo, and views may overlap. The list says when the reader did not check individual edges or when edge coverage is unknown. An entry headed “Another area of the photo” is part of the photo skipped as an edge; it may overlap a surface listed above and has no Zoom. When a surface is “{SURFACE_STATE_TEXT.skipped}” or “{SURFACE_STATE_TEXT.partial}”, or the list has another area of the photo, the folded list’s title says so; such a view may or may not hold writing.
+    Open <strong>Photo coverage</strong> on <a href={`/tablets/${photos.coverageExample}/`}>{photos.coverageExample}</a>
+    to see each view and its status ({listOf(states)}). The heading flags skipped or partly read views,
+    unavailable main views and main views that returned no lines. Check the photo for writing the reader missed.
+    Surface names are inferred and views can overlap. The list gives line counts for views with readings
+    and notes missing or unknown edge coverage. “Another area of the photo” marks a skipped edge candidate
+    that may overlap a listed view and has no Zoom.
     Where the photo matches the release’s SHA-256, the reading is tied to the photo and the release has one face box for
     the surface, <strong>Zoom</strong> frames that surface. A photo marked <strong>Reference photo only</strong> has no Zoom.
     Without this Zoom you can still enlarge any photo that loads with its <strong>+</strong> and <strong>−</strong>
