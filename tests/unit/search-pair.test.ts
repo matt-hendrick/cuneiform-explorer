@@ -1,10 +1,29 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
+import { resultPage } from "../../src/client/search-history";
 import { fillForm } from "../../src/client/search-scope";
 import { lineKey, occurrenceKey } from "../../src/lib/occurrence";
 import { resolvePassage } from "../../src/lib/passage-link";
 import { passageIdentity } from "../../src/lib/release/passage";
 import { CHOOSE, PAIR, carryPair, choicePassage, keepPair, pairEligibility, pairPath, parseChoice, readPair, staleChoice, writePair } from "../../src/lib/search/pair";
+
+test("restored result pages keep filters and comparison when a page is stale or malformed", () => {
+  const before = location.href;
+  try {
+    const base = "?q=GAR+U&texts=editions&tieIndex=abc&pair=x&pair=y";
+    for (const page of ["3", "NaN", "-1", "1.5", "2&page=1", ""]) {
+      history.replaceState(null, "", base + "&page=" + page + "#results");
+      expect(resultPage(51, 50)).toBeNull();
+      expect(location.search + location.hash).toBe(base + "#results");
+    }
+    history.replaceState(null, "", base + "&page=2");
+    expect(resultPage(51, 50)).toBe(1);
+    expect(resultPage(50, 50)).toBeNull();
+    expect(resultPage(0, 50)).toBe(0);
+  } finally {
+    history.replaceState(null, "", before);
+  }
+});
 
 const file = (sha256: string) => ({ bytes: 1, rows: 1, sha256 });
 const identity = passageIdentity({ release: "Ur III v0.1 #2", files: { "tablets.parquet": file("a"), "lines.parquet": file("b"), "words.parquet": file("c") } });

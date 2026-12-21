@@ -1,11 +1,11 @@
 // The search page island: reads the form (and the URL, so a search can be linked), runs the search over the files
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { getJson, querySource } from "./search-source";
-import { collectionMenu, fillForm, photoLookup, searchScope, syncFilters } from "./search-scope";
-import { bindJump, onHistory, rememberResult, restoreResult } from "./search-history";
+import { collectionMenu, fillForm, hasMinimum, photoLookup, searchScope, syncFilters } from "./search-scope";
+import { bindJump, onHistory, rememberResult, restoreResult, resultPage, submitQuery, urlParams } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { draftPreview, previewGroups } from "./search-occurrence";
-import { keepPair, pairEligibility } from "../lib/search/pair";
+import { pairEligibility } from "../lib/search/pair";
 import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
@@ -32,30 +32,6 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEle
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids);
   return e;
-}
-
-/** The form's non-default fields, for the URL. */
-const DEFAULTS: Record<string, string> = { floor: "0", texts: "all", edited: "any", scope: "line" };
-function urlParams(form: HTMLFormElement): URLSearchParams {
-  const params = new URLSearchParams();
-  for (const [k, v] of new FormData(form)) {
-    if (typeof v === "string" && v !== "" && DEFAULTS[k] !== v) params.set(k, v);
-  }
-  return params;
-}
-
-function submitQuery(form: HTMLFormElement, push: boolean, page: number, fromPager: boolean) {
-  const current = new URLSearchParams(location.search);
-  const query = urlParams(form);
-  // Keep the verified index for restored links, exports and paging. New submissions use this release.
-  const index = current.get("tieIndex");
-  if ((!push || fromPager) && index) query.set("tieIndex", index);
-  if (push) {
-    const next = new URLSearchParams(query);
-    if (page) next.set("page", String(page + 1));
-    history.pushState(null, "", `?${keepPair(current, next)}`);
-  }
-  return query;
 }
 
 function readForm(form: HTMLFormElement): Request {
@@ -165,7 +141,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         if (d) {
           hits.append(draftPreview(id, d, group, pairEligibility(drafted, isEnvelope(d.surface) ? !!n.envelope : !!n.photo)));
         } else if (e) {
-          hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slot ${hit.start + 1}`));
+          hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slots ${hit.start + 1}–${hit.start + hit.length}`));
         }
       }
       if (!drafted && r.hits.length > HIT_PREVIEW) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - HIT_PREVIEW} more`));
@@ -247,6 +223,15 @@ function showQueryError(req: Request, keys: SignKeys, failure: QueryError, statu
   }
   status.replaceChildren(h("a", { href: lookup.href }, lookup.label));
   notes.append(h("li", {}, lookup.scope));
+}
+
+function showRecovery(req: Request, count: number, notes: HTMLElement): number {
+  const page = resultPage(count, PAGE);
+  if (page === null && count) notes.append(h("li", {}, "That page is unavailable. Showing the first page."));
+  if (!count && req.mode === "signs" && req.text.trim() && !hasMinimum(req)) {
+    notes.append(h("li", {}, h("a", { href: "/guide/#search-coverage" }, "Check sign spellings and search coverage")));
+  }
+  return page ?? 0;
 }
 
 export function initSearch(): void {
@@ -334,17 +319,18 @@ export function initSearch(): void {
         showQueryError(req, k, out, status, notes);
         return;
       }
+      const currentPage = showRecovery(req, out.results.length, notes);
       // Keep the supporting lines together when the query can match across lines.
       list.toggleAttribute("data-compact", req.scope === "line");
       scope.results(req, out, cat);
       showWithheld(notices, status, notes, out.results.length);
-      const shown = out.results.slice(page * PAGE, (page + 1) * PAGE);
+      const shown = out.results.slice(currentPage * PAGE, (currentPage + 1) * PAGE);
       const chunks = pageSource(source);
       await appendResults(shown.slice(0, FIRST), cat, list, chunks, signal);
       if (signal.aborted) return;
       finishJump();
       offerDownload(downloads, out, cat, query, source, signal);
-      renderPager(pager, out.results.length, page, (p) => void go(true, p, true));
+      renderPager(pager, out.results.length, currentPage, (p) => void go(true, p, true));
       await appendRest(shown.slice(FIRST), cat, chunks, signal);
     } catch (e) {
       if (signal.aborted) return;
@@ -416,7 +402,7 @@ export function initSearch(): void {
       return;
     }
     clearWarning();
-    void go(false, Math.max(0, Number(params.get("page") ?? 1) - 1));
+    void go(false);
   }
   scope.restore.onclick = restore;
   onHistory(restore);

@@ -33,7 +33,7 @@ export function describe(req: Request, signOnly: ReadonlySet<string> = new Set()
   return [label, ...filterLabels(req, signOnly)].join(" · ");
 }
 
-function hasMinimum(req: Request) {
+export function hasMinimum(req: Request) {
   return req.floor > 0 && req.mode !== "ids" && !!req.text.trim() && req.texts !== "editions";
 }
 

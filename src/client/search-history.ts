@@ -1,4 +1,43 @@
-import { PAIR, carryPair } from "../lib/search/pair";
+import { PAIR, carryPair, keepPair } from "../lib/search/pair";
+
+/** The form's non-default fields, for the URL. */
+const DEFAULTS: Record<string, string> = { floor: "0", texts: "all", edited: "any", scope: "line" };
+export function urlParams(form: HTMLFormElement): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [k, v] of new FormData(form)) {
+    if (typeof v === "string" && v !== "" && DEFAULTS[k] !== v) params.set(k, v);
+  }
+  return params;
+}
+
+export function submitQuery(form: HTMLFormElement, push: boolean, page: number, fromPager: boolean) {
+  const current = new URLSearchParams(location.search);
+  const query = urlParams(form);
+  // Keep the verified index for restored links, exports and paging. New submissions use this release.
+  const index = current.get("tieIndex");
+  if ((!push || fromPager) && index) query.set("tieIndex", index);
+  if (push) {
+    const next = new URLSearchParams(query);
+    if (page) next.set("page", String(page + 1));
+    history.pushState(null, "", `?${keepPair(current, next)}`);
+  }
+  return query;
+}
+
+// A bookmark can outlive the results it paged through. Keep the current filters and comparison.
+export function resultPage(total: number, size: number): number | null {
+  const url = new URL(location.href);
+  const values = url.searchParams.getAll("page");
+  if (!values.length) return 0;
+  const value = values[0]!;
+  const page = Number(value);
+  if (values.length === 1 && /^[1-9][0-9]*$/.test(value) && page <= Math.max(1, Math.ceil(total / size))) {
+    return page - 1;
+  }
+  url.searchParams.delete("page");
+  history.replaceState(history.state, "", url);
+  return null;
+}
 
 // A jump during search can only scroll as far as the empty list. Finish
 // the scroll when the first batch arrives if focus is still on results.

@@ -184,7 +184,7 @@ function pairMatches(check: PairCheck | undefined, p: Place, draft: boolean, bef
 
 function addSignNotes(notes: string[], seqs: Sequence[], unavailable: boolean, matches: number) {
   if (unavailable) notes.push("The confidence filter excluded candidate sequences without calibrated sign probabilities.");
-  if (matches && mentionsCount(seqs)) notes.push("A match can be part of a longer number. Check the whole line and photo.");
+  if (matches && mentionsCount(seqs)) notes.push("A match can be part of a longer number. Check the whole line in the photo or linked edition.");
 }
 
 async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
@@ -235,9 +235,20 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
   }
   intersect();
   const hits = new Map<number, Hit[]>();
+  // Intersect first. Multiple requested sequences can identify the same occurrence.
+  const seen = per.length > 1 ? new Set<string>() : null;
   per.forEach((ps, i) => {
+    const length = seqs[i]!.terms.length;
     for (const p of ps) {
-      hits.set(p.tid, [...(hits.get(p.tid) ?? []), { line: p.line, start: p.start, length: seqs[i]!.terms.length }]);
+      if (seen) {
+        const key = [p.tid, p.line, p.start, length].join(":");
+        if (seen.has(key)) continue;
+        seen.add(key);
+      }
+      const hit = { line: p.line, start: p.start, length };
+      const existing = hits.get(p.tid);
+      if (existing) existing.push(hit);
+      else hits.set(p.tid, [hit]);
     }
   });
   addSignNotes(notes, seqs, unavailable, hits.size);

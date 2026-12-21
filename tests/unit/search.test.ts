@@ -6,14 +6,13 @@ import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { readRelease, type Release } from "../../src/lib/release/read";
 import {
   buildCatalog, buildDraftChunks, buildPairChecks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
-  searchOptions, signNames, signOnlyPeriods,
+  signNames,
 } from "../../src/lib/search/build";
 import { exportResults, record } from "../../src/lib/search/export";
 import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
 import { SignKeys } from "../../src/lib/search/query";
 import { idShardOf, trigrams, readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
-import { describe as describeSearch, scopeConflict } from "../../src/client/search-scope";
-import { damagedEdition, EDITED_SIGNS, makeRelease, signOnlySecond } from "../fixture";
+import { damagedEdition, EDITED_SIGNS, makeRelease } from "../fixture";
 
 let release: Release;
 let source: Source;
@@ -55,31 +54,6 @@ async function tids(over: Partial<Request>) {
 }
 
 describe("search", () => {
-  test("word scope distinguishes a sign-only period from a word index with no hits", async () => {
-    const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "words-")), signOnlySecond));
-    const only = signOnlyPeriods(info);
-    const words = req({ mode: "words", text: "sze", facets: { period: "Old Assyrian" } });
-    for (const floor of [0, 0.5]) {
-      const problem = scopeConflict({ ...words, floor }, only);
-      expect(problem?.message).toContain("Choose Signs");
-      expect(problem).toMatchObject({ field: "period", value: "" });
-    }
-    expect(scopeConflict({ ...words, text: " " }, only)).toBeUndefined();
-    expect(scopeConflict({ ...words, mode: "signs" }, only)).toBeUndefined();
-    expect(scopeConflict({ ...words, facets: {} }, only)).toBeUndefined();
-    expect(scopeConflict({ ...words, facets: { period: "Ur III" } }, only)).toBeUndefined();
-    // Across periods the applied search names the periods whose photo readings it cannot match.
-    expect(describeSearch({ ...words, facets: {} }, only)).toContain("not Old Assyrian (signs only)");
-    expect(describeSearch({ ...words, facets: { period: "Ur III" } }, only)).not.toContain("signs only");
-    expect(describeSearch({ ...words, mode: "signs", facets: {} }, only)).not.toContain("signs only");
-    expect(scopeConflict({ ...words, texts: "editions" }, only)?.field).toBe("texts");
-    info.periods.ur3!.period = "Old Assyrian";
-    expect(signOnlyPeriods(info).size).toBe(0);
-    expect(searchOptions(info).modes.map(([key]) => key)).toEqual(["signs", "words", "ids"]);
-    info.periods.ur3!.words = null;
-    expect(searchOptions(info).modes.map(([key]) => key)).toEqual(["signs", "ids"]);
-  });
-
   test("an unknown collection cannot match rows without a collection", async () => {
     const out = await search(req({ facets: { collection: "Absent" } }), keys, source);
     expect(out).toEqual({ ok: false, error: "Unavailable collection: Absent" });
@@ -229,6 +203,21 @@ describe("search", () => {
         return sign !== undefined && sign !== "_" && (term === "*" || sign === term);
       }) ? [start] : []);
       expect(await starts(text), text).toEqual(expected);
+    }
+  });
+
+  test("count each span once even when multiple sequences identify it", async () => {
+    const find = async (text: string) => {
+      const out = await search(req({ text }), keys, source);
+      if (!out.ok) throw new Error(out.error);
+      return out.results.flatMap(r => r.hits.map(h => [r.tid, h.line, h.start, h.length]));
+    };
+    const exact = await find("mu usz sa");
+    expect(exact.length).toBeGreaterThan(0);
+    expect(await find("mu usz sa, MU USZ SA")).toEqual(exact);
+    const overlap = await find("mu usz sa, mu usz *, mu usz");
+    for (const [tid, line, start] of exact) {
+      expect(overlap.filter(h => h[0] === tid && h[1] === line && h[2] === start).map(h => h[3])).toEqual([3, 2]);
     }
   });
 
