@@ -10,9 +10,9 @@
 // run of visible signs. A named sign with no named neighbor cannot be checked on an edited text, so such a
 // query searches the drafts only, and the outcome says so.
 import { smallerIdShard } from "./id-shard";
-import { parseSignQuery, parseWordQuery, mentionsCount, runs, normaliseId, type SignKeys, type Sequence, type QueryError } from "./query";
+import { cdliNumber, parseSignQuery, parseWordQuery, mentionsCount, runs, normaliseId, type SignKeys, type Sequence, type QueryError } from "./query";
 import {
-  coversEditedSpan, periodNote, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
+  cdliShard, coversEditedSpan, periodNote, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf, KIND, FACETS,
   type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard,
   type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
@@ -287,9 +287,24 @@ function rowFilter(cat: Catalog, req: Request, facts: FactsIndex | null): string
     factTids.every((s) => s.has(cat.tid[r]!));
 }
 
-/** The texts one of whose numbers holds ID (normalised, three characters or more): the smallest number shard one of
- * its trigrams falls in holds every such text; each is then checked. */
-async function idMatches(id: string, cat: Catalog, source: Source) {
+/** Complete CDLI numbers use the unabridged reference. Packed substrings cannot establish identity. */
+async function idMatches(raw: string, cat: Catalog, source: Source) {
+  const number = cdliNumber(raw);
+  if (number) {
+    const h = cdliShard(number);
+    const rows = cat.idShards[h] ? await source.ids(h) : [];
+    const exact = new Map<number, string[]>();
+    for (const [tid, , , ref] of rows) if (ref === number) exact.set(tid, []);
+    return exact;
+  }
+  const id = normaliseId(raw);
+  if (id === "") return "Type a P-number, museum number or eBL number.";
+  if (id.length < 3) return "Type at least three characters of the number.";
+  return partialMatches(id, cat, source);
+}
+
+/** The smallest shard for a trigram of the normalized query holds every possible substring match. */
+async function partialMatches(id: string, cat: Catalog, source: Source) {
   const shards = trigrams(id).map(idShardOf);
   const smallest = shards.reduce((a, b) => (smallerIdShard(cat.idShards, b, a) ? b : a));
   const found = new Map<number, string[]>();
@@ -374,10 +389,9 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
   let references: Map<number, string[]> | undefined;
   let hits: Map<number, Hit[]> | null = null;
   if (req.mode === "ids") {
-    const id = normaliseId(req.text);
-    if (id === "") return { ok: false, error: "Type a P-number, museum number or eBL number." };
-    if (id.length < 3) return { ok: false, error: "Type at least three characters of the number." };
-    references = await idMatches(id, cat, source);
+    const found = await idMatches(req.text, cat, source);
+    if (typeof found === "string") return { ok: false, error: found };
+    references = found;
     hits = new Map([...references.keys()].map((tid) => [tid, []]));
   } else if (plan.sequences.length) {
     const found = await signHits(plan.sequences, req, load, keepTid, isDraft);

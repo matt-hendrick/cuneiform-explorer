@@ -5,7 +5,7 @@ import { indexedEdition } from "../release/edition";
 import { ReleaseError } from "../release/validate";
 import { normaliseId, normaliseReading } from "./query";
 import {
-  FACETS, ID_SHARDS, KIND, addEditedPair, editedRange, type PairCheck, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
+  FACETS, ID_SHARDS, KIND, addEditedPair, editedRange, type PairCheck, cdliShard, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
   type Catalog, type Facet, type DraftChunk, type EditedLinesChunk, type FactsIndex, type IdShard, type Kind, type Names,
   type NamesChunk, type WordShard,
 } from "./data";
@@ -93,30 +93,40 @@ const idText = (row: Names): string =>
     .filter((v) => v !== "")
     .join("\n");
 
+function numberAliases(row: CatalogRow) {
+  const text = idText(row);
+  // Additional fragment numbers are catalogue references, not necessarily the source of the indexed lines.
+  const refs = [...new Set(row.eblIds)].filter((id) => !text.includes(normaliseId(id)));
+  // A matching number has a trigram in every shard the query can choose.
+  // Preserve the original reference spellings even for reference-only hits.
+  const aliases = new Map<number, string[]>();
+  for (const name of text.split("\n")) {
+    for (const hh of new Set(trigrams(name).map(idShardOf))) {
+      const bucket = aliases.get(hh) ?? [];
+      bucket.push(name);
+      aliases.set(hh, bucket);
+    }
+  }
+  const references = row.cdliRef ? [...refs, row.cdliRef] : refs;
+  for (const hh of references.flatMap((ref) => trigrams(normaliseId(ref))).map(idShardOf)) {
+    if (!aliases.has(hh)) aliases.set(hh, []);
+  }
+  return { aliases, refs };
+}
+
 export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
   const out = new Map<number, IdShard>();
   for (const row of rows) {
-    const text = idText(row);
-    // Additional fragment numbers are catalogue references, not necessarily the source of the indexed lines.
-    const refs = [...new Set(row.eblIds)].filter((id) => !text.includes(normaliseId(id)));
-    // A matching number has a trigram in every shard the query can choose.
-    // Preserve the original reference spellings even for reference-only hits.
-    const aliases = new Map<number, string[]>();
-    for (const name of text.split("\n")) {
-      for (const hh of new Set(trigrams(name).map(idShardOf))) {
-        const bucket = aliases.get(hh) ?? [];
-        bucket.push(name);
-        aliases.set(hh, bucket);
-      }
-    }
-    const references = row.cdliRef ? [...refs, row.cdliRef] : refs;
-    for (const hh of references.flatMap((ref) => trigrams(normaliseId(ref))).map(idShardOf)) {
-      if (!aliases.has(hh)) aliases.set(hh, []);
-    }
+    const { aliases, refs } = numberAliases(row);
+    // A designation or museum number can contain the same digits as an unrelated tablet.
+    const cdli = row.kind === KIND.drafted ? row.id : row.cdliId ?? row.cdliRef;
+    const exact = cdli ? cdliShard(cdli) : undefined;
+    if (exact !== undefined && !aliases.has(exact)) aliases.set(exact, []);
     for (const [hh, names] of aliases) {
       const shard = out.get(hh) ?? [];
       const local = names.join("\n");
-      if (row.cdliRef) shard.push([row.tid, local, refs, row.cdliRef]);
+      const ref = hh === exact ? cdli : row.cdliRef;
+      if (ref) shard.push([row.tid, local, refs, ref]);
       else shard.push(refs.length ? [row.tid, local, refs] : [row.tid, local]);
       out.set(hh, shard);
     }

@@ -1,5 +1,5 @@
 import { counted } from "../lib/format";
-import type { SignKeys } from "../lib/search/query";
+import { cdliNumber, type SignKeys } from "../lib/search/query";
 import { signName } from "../lib/translit";
 import { KIND, type Catalog } from "../lib/search/data";
 import type { Matches, Request } from "../lib/search/engine";
@@ -292,7 +292,7 @@ export function collectionMenu(form: HTMLFormElement, status: HTMLElement, resto
   };
 }
 
-// Both tools run independently of the sequence search and its filters.
+// These lookups run independently of the sequence search and its filters.
 export function photoLookup(req: Request, keys: SignKeys) {
   if (req.mode !== "signs") return;
   const sign = keys.resolve(req.text);
@@ -300,6 +300,12 @@ export function photoLookup(req: Request, keys: SignKeys) {
     href: "/concordance/?sign=" + encodeURIComponent(sign),
     label: `Find ${signName(sign)} in the sign concordance`,
     scope: "The concordance searches all photo readings. It excludes edited texts and ignores search filters.",
+  };
+  const number = cdliNumber(req.text);
+  if (number) return {
+    href: "/search/?mode=ids&q=" + number,
+    label: "Search Catalogue ID for " + number,
+    scope: "Check photo readings, text records and withheld tablets without filters.",
   };
   const gap = /^([^,\s*]+)\s+\*(?:\s+\*)?\s+([^,\s*]+)$/.exec(req.text.trim());
   if (!gap) return;

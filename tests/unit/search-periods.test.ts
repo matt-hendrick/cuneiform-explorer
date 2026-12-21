@@ -5,12 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { readRelease, type Release } from "../../src/lib/release/read";
-import { buildCatalog, buildNameChunks, catalogRows, facetOptions, recordOnlyPeriods, signOnlyPeriods } from "../../src/lib/search/build";
+import { buildCatalog, buildIdShards, buildNameChunks, catalogRows, facetOptions, recordOnlyPeriods, signOnlyPeriods } from "../../src/lib/search/build";
+import { idWriter, readIdShard } from "../../src/lib/search/id-shard";
 import { readCatalog, writeCatalog } from "../../src/lib/search/data";
 import { search, type Request, type Source } from "../../src/lib/search/engine";
 import { exportResults } from "../../src/lib/search/export";
 import { SignKeys } from "../../src/lib/search/query";
-import { scopeConflict } from "../../src/client/search-scope";
+import { photoLookup, scopeConflict } from "../../src/client/search-scope";
 import { makeRelease } from "../fixture";
 
 let release: Release;
@@ -73,6 +74,44 @@ test("restricted, conflicting and canonical labels stay separate even when named
   expect(facetOptions(cat, "period").map(({ n }) => n)).toEqual([1, 1, 1, 1, 1]);
 });
 
+test("complete CDLI numbers match only their own rows in the packed number index", async () => {
+  const rows = catalogRows(release);
+  // P010000 used to retrieve P100001 and P100002. A museum field must not supply a CDLI identity either.
+  rows[0]!.museum = "XP 010000 + BM 001";
+  const lookup = () => {
+    const ids = buildIdShards(rows);
+    const cat = { ...buildCatalog(rows, ids, release.info), idManifest: "fixture" };
+    const pack = idWriter(cat.idShards, cat.idManifest);
+    const source = {
+      catalog: () => Promise.resolve(cat),
+      ids: (h: number) => Promise.resolve(readIdShard(pack(h, ids.get(h)!), h, cat)),
+    } as Source;
+    return async (text: string) => {
+      const result = await search(req({ mode: "ids", text }), keys, source);
+      if (!result.ok) throw new Error(result.error);
+      return result.results.map((r) => r.tid);
+    };
+  };
+  const before = lookup();
+  expect(await before("P010000")).toEqual([]);
+  expect(await before("XP 0100")).toEqual([0]);
+  expect(await before("P100002")).toEqual([1, 5]);
+  rows[0]!.id = "P010000";
+  rows[1]!.id = "P000001";
+  rows.find((r) => r.tid === 4)!.cdliId = "P000001";
+  const after = lookup();
+  expect(await after("p-010000")).toEqual([0]);
+  expect(await after("P000001")).toEqual([1, 4]);
+  expect(await after("P100002")).toEqual([5]);
+});
+
+test("a complete P-number under Signs offers Catalogue ID unless it names a sign", () => {
+  const query = req({ text: "p010000" });
+  expect(photoLookup(query, keys)?.href).toBe("/search/?mode=ids&q=P010000");
+  expect(photoLookup(query, new SignKeys(["P010000"]))?.href).toBe("/concordance/?sign=P010000");
+  expect(photoLookup(req({ text: "XP 010000" }), keys)).toBeUndefined();
+});
+
 test("withheld ID notices link to the sorted page and do not match partial IDs", () => {
   const t = release.tables["tablets.parquet"].find((row) => row.status === "withheld")!;
   const edited = { ...t, id: "P200002", edited: true, cdli_url: "https://cdli.invalid/P200002" };
@@ -82,5 +121,8 @@ test("withheld ID notices link to the sorted page and do not match partial IDs",
   expect(notices(t.id)).toEqual([{ id: t.id, href: "/withheld/no-lines/#P100003", reason: release.info.withheld_reasons.no_lines }]);
   expect(notices("p 200002")).toMatchObject([{ id: edited.id, href: "/withheld/no-lines/2/#P200002" }]);
   expect(notices("20000")).toEqual([]);
+  expect(notices("P010000")).toEqual([]);
+  const short = withheldIndex({ release, withheld: [{ ...t, id: "P000001" }] });
+  expect(withheldNotices(short, release.manifestSha256, "p 000001")).toMatchObject([{ id: "P000001" }]);
   expect(() => withheldNotices(file, "stale", t.id)).toThrow(/differs/);
 });

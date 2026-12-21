@@ -109,6 +109,12 @@ export function parseWordQuery(text: string): Parsed<string[]> {
   return words.length ? { ok: true, value: words } : { ok: false, error: "Type a word, e.g. sila3 or udu niga." };
 }
 
+/** A complete CDLI number is an identifier. Keep all six digits, including leading zeros. */
+export function cdliNumber(raw: string): string | undefined {
+  const match = /^p[\s._-]*(\d{6})$/i.exec(raw.trim());
+  return match ? "P" + match[1]! : undefined;
+}
+
 /** An id as compared: lower case, without spaces, dots, commas or hyphens, and without a number's leading zeros
  * ("BM.130101" = "bm 130101", "CBS 08242" = "CBS 8242"). */
 export const normaliseId = (raw: string): string =>

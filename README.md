@@ -17,6 +17,8 @@ In the Ur III release with 4,326 photo readings, search **Signs** for `UR AN PA 
 
 For a known tablet, use **Catalogue ID** with its P-number, museum number or eBL number. **Download results** saves all result pages as CSV or TSV.
 
+Enter P and all six digits for an exact CDLI lookup. Keep leading zeros. Partial museum numbers can match more than one object.
+
 ### Before concluding a passage is absent
 
 - **Words** searches only photo readings with word analysis. Try **Signs** to include indexed editions and periods with signs alone.
@@ -49,5 +51,7 @@ Open [localhost:4321](http://localhost:4321). The first request can take several
 ## Build a static copy
 
 Set `SITE_URL` to the intended origin for citations, canonical URLs and the sitemap. Run `npm run build` to validate the data and check links, then `npm run preview` to inspect `dist/`. Source photographs still need an internet connection. Check **Release** for credits and reuse terms.
+
+Rebuild the site and its search files together when upgrading. Exact CDLI lookups require the rebuilt number index even if the release itself is unchanged.
 
 [Contributing and testing](docs/contributing.md) · [R2 deployment and rollback](docs/deployment.md)

@@ -29,6 +29,9 @@ export function idShardOf(trigram: string): number {
   return h % ID_SHARDS;
 }
 
+/** Exact CDLI lookups use one shard, usually already needed for the substring index. */
+export const cdliShard = (number: string) => idShardOf(number.slice(-3));
+
 /** Every run of three characters of a normalised number. */
 export const trigrams = (s: string): string[] => Array.from({ length: Math.max(0, s.length - 2) }, (_, i) => s.slice(i, i + 3));
 
