@@ -1,4 +1,5 @@
 import type { Line } from "../lib/release/model";
+import { literalSequence } from "../lib/search/literal";
 import { signName } from "../lib/translit";
 
 function validRange(restore: string, first: HTMLSelectElement, last: HTMLSelectElement) {
@@ -13,6 +14,7 @@ export function recordSearch(root: HTMLElement) {
   const panel = root.querySelector<HTMLElement>("[data-records]")!;
   const form = panel.querySelector("form")!;
   const [first, last] = Array.from(form.querySelectorAll("select")) as [HTMLSelectElement, HTMLSelectElement];
+  const all = panel.querySelector<HTMLAnchorElement>("[data-search-all]")!;
   const status = panel.querySelector<HTMLElement>("[role=status]")!;
   const found = panel.querySelector<HTMLElement>("[data-found]")!;
   let pending: AbortController | undefined;
@@ -27,6 +29,8 @@ export function recordSearch(root: HTMLElement) {
     clear();
     const restore = initial;
     initial = "";
+    all.hidden = true;
+    all.removeAttribute("href");
     panel.hidden = !line || line.signs.length < 2;
     if (!line || panel.hidden) return;
     const signs = line.signs;
@@ -41,7 +45,13 @@ export function recordSearch(root: HTMLElement) {
       clear();
       if (Number(last.value) <= Number(first.value)) last.value = String(Number(first.value) + 1);
       for (const opt of last.options) opt.disabled = Number(opt.value) <= Number(first.value);
-      panel.querySelector("[data-sequence]")!.textContent = selected().map(signName).join(" ");
+      const span = selected();
+      panel.querySelector("[data-sequence]")!.textContent = span.map(signName).join(" ");
+      const q = literalSequence(span);
+      const path = q && `/search/?${new URLSearchParams({ mode: "signs", q, texts: "all", scope: "line" })}`;
+      all.hidden = !path || path.length > 1800;
+      if (path && !all.hidden) all.href = path;
+      else all.removeAttribute("href");
     }
     form.onchange = preview;
     async function run() {
@@ -67,6 +77,8 @@ export function recordSearch(root: HTMLElement) {
     if (restore.startsWith("#records=")) {
       const span = validRange(restore, first, last);
       if (!span) {
+        all.hidden = true;
+        all.removeAttribute("href");
         status.textContent = "The linked search range is unavailable.";
         return;
       }

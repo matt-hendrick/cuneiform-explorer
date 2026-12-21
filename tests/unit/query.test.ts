@@ -1,6 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { SignKeys, mentionsCount, normaliseId, normaliseReading, normaliseSign, parseSignQuery, parseWordQuery, runs } from "../../src/lib/search/query";
 
+import { literalSequence } from "../../src/lib/search/literal";
+
+test("passage searches preserve sign identities and never turn a sign into query syntax", () => {
+  expect(literalSequence(["S,A", "1/2(DISZ)"])).toBe("ṢA 1/2(DIŠ)");
+  expect(literalSequence(["MU", "*", "SA"])).toBeNull();
+  expect(literalSequence(["MU", "SA,AN"])).toBeNull();
+  expect(literalSequence(["MU", "SA"], new SignKeys(["MU"]))).toBeNull();
+});
+
 const keys = new SignKeys(["MU", "USZ", "SA", "SZE", "GIR3", "|AMAR×PAP|", "2(DISZ)", "LU"]);
 
 describe("sign names", () => {

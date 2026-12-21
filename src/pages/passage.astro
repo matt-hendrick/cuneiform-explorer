@@ -61,14 +61,15 @@ const { release, source } = passageIdentity(info);
         </details>
         </div>
         <section hidden data-records class="min-w-0 border-t border-ink pt-2 text-sm wrap-anywhere" aria-labelledby="records-title">
-          <h2 id="records-title">Edited texts</h2>
+          <h2 id="records-title">Find this sequence</h2>
           <form class="my-2 flex flex-wrap items-end gap-2">
             {["First sign", "Last sign"].map(label => (
               <label class="min-w-0">{label}
                 <select class="block max-w-full border border-muted p-2"></select>
               </label>
             ))}
-            <button type="submit" class="border border-ink bg-ink px-3 py-2 text-white">Find sequence</button>
+            <button type="submit" class="border border-ink bg-ink px-3 py-2 text-white">Preview edited texts</button>
+            <a href="/search/" data-search-all hidden class="py-2">Search readings and edited texts</a>
           </form>
           <p data-sequence class="mono"></p>
           <p role="status" class="my-1"></p>
