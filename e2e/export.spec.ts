@@ -335,7 +335,11 @@ test("mobile filters show the pending scope while the results retain the submitt
   await expect(summary).toContainText("50% minimum on named photo signs");
   await expect(summary).toContainText("Old Babylonian");
   await expect(page.locator("[data-results] > li").first()).toBeInViewport();
+  const appliedFilters = page.locator("[data-applied] span");
+  await expect(appliedFilters).toContainText("50%");
+  await expect(appliedFilters).toHaveClass(/sr-only/);
   await summary.click();
+  await expect(appliedFilters).not.toHaveClass(/sr-only/);
   await page.getByLabel("Match source").selectOption("editions");
   await expect(page.locator("[data-floor-controls]")).toBeHidden();
   await page.getByLabel("Text record link").selectOption("edited");
@@ -344,9 +348,15 @@ test("mobile filters show the pending scope while the results retain the submitt
   await expect(summary).toContainText("With text record");
   await expect(summary).not.toContainText("50%");
   await expect(page.locator("[data-applied]")).toContainText("50%");
+  await expect(appliedFilters).not.toHaveClass(/sr-only/);
   await page.getByRole("button", { name: "Restore search" }).click();
   await expect(summary).toContainText("50%");
+  await expect(appliedFilters).toHaveClass(/sr-only/);
+  await page.getByRole("button", { name: "Jump to results" }).click();
+  await expect(appliedFilters).not.toHaveClass(/sr-only/);
+  await expect(page.locator("[data-filter-summary]")).toHaveClass(/sr-only/);
   await page.getByText("Catalogue ID", { exact: true }).click();
+  await expect(page.locator("[data-filter-summary]")).not.toHaveClass(/sr-only/);
   await expect(summary).not.toContainText("50%");
 });
 

@@ -33,10 +33,13 @@ function sourceLabel(req: Request, words: boolean, signOnly: ReadonlySet<string>
   return req.texts === "editions" ? "Text records only" : "Photo readings and text records";
 }
 
-export function describe(req: Request, signOnly: ReadonlySet<string> = new Set()) {
+function queryLabel(req: Request) {
   const by = { ids: "Catalogue ID", signs: "Signs", words: "Words" }[req.mode];
-  const label = req.text.trim() ? by + " “" + req.text.trim() + "”" : "Catalogue";
-  return [label, ...filterLabels(req, signOnly)].join(" · ");
+  return req.text.trim() ? by + " “" + req.text.trim() + "”" : "Catalogue";
+}
+
+export function describe(req: Request, signOnly: ReadonlySet<string> = new Set()) {
+  return [queryLabel(req), ...filterLabels(req, signOnly)].join(" · ");
 }
 
 export function hasMinimum(req: Request) {
@@ -96,16 +99,23 @@ export function scopeConflict(req: Request, signOnly: ReadonlySet<string>, recor
 
 export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: HTMLElement, state: () => string) {
   const applied = document.querySelector<HTMLElement>("[data-applied]")!;
+  const filters = form.querySelector<HTMLDetailsElement>("[data-filters]")!;
+  const summary = form.querySelector<HTMLElement>("[data-filter-summary]")!;
+  const scope = document.createElement("span");
   const pending = document.querySelector<HTMLElement>("[data-pending]")!;
   const fix = document.querySelector<HTMLButtonElement>("[data-fix-scope]")!;
   const signOnly = signOnlyOf(form);
   const recordOnly = new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-record-only]"), (o) => o.value));
   let sameScope = false;
+  let jumped = false;
   let hasResults = false;
   let submitted: string | undefined;
   const update = () => {
     const changed = submitted !== undefined && submitted !== state();
-    applied.hidden = sameScope && !changed;
+    const repeated = !changed && !filters.open && scope.textContent === " · " + summary.textContent;
+    applied.hidden = sameScope && !changed && !jumped;
+    summary.classList.toggle("sr-only", repeated && jumped);
+    scope.classList.toggle("sr-only", repeated && !jumped);
     pending.hidden = !changed || (!hasResults && !!fix.onclick);
     // Paging would otherwise submit the unsent edits on a later result page.
     pager.hidden = !pending.hidden;
@@ -113,6 +123,9 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   };
   form.addEventListener("input", update);
   form.addEventListener("change", update);
+  filters.addEventListener("toggle", update);
+  // After a jump the form can be offscreen. Keep the scope with these results.
+  status.addEventListener("focus", () => { jumped = true; update(); });
   return {
     signOnly,
     forDownload(req: Request, matches: Matches) {
@@ -122,6 +135,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
     restore: pending.querySelector("button")!,
     clear() {
       sameScope = false;
+      jumped = document.activeElement === status;
       hasResults = false;
       submitted = undefined;
       fix.onclick = null;
@@ -129,7 +143,8 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
       update();
     },
     results(req: Request, { sources, results, excludedByFloor }: Matches, cat: Catalog) {
-      applied.textContent = describe({ ...req, texts: sources }, signOnly);
+      scope.textContent = " · " + filterLabels({ ...req, texts: sources }, signOnly).join(" · ");
+      applied.replaceChildren(queryLabel(req), scope);
       hasResults = results.length > 0;
       sameScope = sources === req.texts && hasResults && req.mode !== "words"
         && req.texts === "all" && filterLabels(req, signOnly).length === 1;
