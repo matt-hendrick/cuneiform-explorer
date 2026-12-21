@@ -67,7 +67,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Machine readings</strong> of photographed tablets in this release. Sign queries require two adjacent indexed signs. Word search covers only readings with words from these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
     <li><strong>Text records</strong> from CDLI and eBL can match a sign query only if two indexed signs are adjacent on a line. Try an ID lookup for records without a pair. See <a href="/release/#h-edited">search coverage</a>. Matches link to the source. The index does not include the full text.</li>
     <li><code>*</code> matches one indexed sign position and cannot cross a gap. In a photo reading, <code>* SILA3 NI</code> can match <code>N(DIŠ) SILA3 NI</code>, where the count is unknown.</li>
-    <li>Try the count and the sign name in separate searches. For example, compare <code>SILA3 GAR 1(U)</code> with <code>SILA3 GAR U</code>. A comma asks for both sequences together. Check the <a href="#numerals">whole number</a> in each result.</li>
+    <li>Check which spellings the sign list includes. If both are available, search separately for <code>SILA3 GAR 1(U)</code> and <code>SILA3 GAR U</code>. A comma asks for both sequences together. Check the <a href="#numerals">whole number</a> in each result.</li>
     <li>In text records each named sign needs a named neighbor. For example, <code>MU USZ *</code> searches both sources. In <code>MU USZ * KI</code>, KI stands alone, so only photo readings can be checked.</li>
   </ul>
 

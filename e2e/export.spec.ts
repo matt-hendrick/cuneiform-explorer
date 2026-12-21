@@ -283,6 +283,7 @@ test("pasted readings in Signs get a hint that respects the selected source", as
     await expect(page.locator("[data-status]")).toContainText("No sign is named");
     const notes = page.locator("[data-notes]");
     await expect(notes).toContainText("Separate sign names with spaces");
+    await expect(notes.locator("a")).toHaveAttribute("href", "/guide/#search-coverage");
     if (source === "drafts") await expect(notes).toContainText("try Words in photo readings");
     else await expect(notes).not.toContainText("Words");
     await expect(page.locator("#q")).toHaveValue("ᵈšul‑gi");
@@ -347,4 +348,13 @@ test("mobile filters show the pending scope while the results retain the submitt
   await expect(summary).toContainText("50%");
   await page.getByText("Catalogue ID", { exact: true }).click();
   await expect(summary).not.toContainText("50%");
+});
+
+test("an unknown count spelling links to numeral guidance without changing the query", async ({ page }) => {
+  await page.goto("/search/?mode=signs&q=MU+9999(U)");
+  const help = page.locator("[data-notes] a");
+  await expect(help).toHaveAttribute("href", "/guide/#numerals");
+  await expect(page.locator("#q")).toHaveValue("MU 9999(U)");
+  await help.click();
+  await expect(page.locator("#numerals")).toBeInViewport();
 });

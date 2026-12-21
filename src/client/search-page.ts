@@ -23,7 +23,7 @@ const signNames = shared(() => getJson<string[]>("/data/search/signs.json"));
 const signKeys = shared(() => signNames().then((n) => new SignKeys(n)));
 
 const HELP: Record<string, [string, string]> = {
-  signs: ["Sign names", "* matches one indexed sign position, including an unknown count in a photo reading. Try counts and sign names separately, e.g. GAR 1(U) and GAR U. A comma requires both sequences. Use š or sz, ₂ or 2."],
+  signs: ["Sign names", "* matches one indexed sign position, including an unknown count in a photo reading. Use the sign names in this release. Check numbers against the full line. A comma requires both sequences. Use š or sz, ₂ or 2."],
   words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Word search covers only photo readings with word splits."],
   ids: ["Catalogue ID", "P-number, museum number or eBL number: P105641, CBS 11188, BM.130101."],
 };
@@ -209,15 +209,25 @@ function offerDownload(panel: HTMLDetailsElement, matches: Matches, cat: Catalog
   }
 }
 
+function coverageHelp() {
+  return h("li", {}, h("a", { href: "/guide/#search-coverage" }, "Check sign spellings and search coverage"));
+}
+
 function showQueryError(req: Request, keys: SignKeys, failure: QueryError, status: HTMLElement, notes: HTMLElement) {
   const lookup = photoLookup(req, keys);
   if (!lookup) {
     status.textContent = failure.error;
     if (failure.unknownSign) {
+      if (/\d+\(/.test(req.text)) {
+        notes.append(h("li", {}, "Count spellings vary. Check the sign list, then verify the whole number and unit in context. ",
+          h("a", { href: "/guide/#numerals" }, "How to check a number")));
+        return;
+      }
       const words = req.texts !== "editions" && document.querySelector('input[name="mode"][value="words"]');
       notes.append(h("li", {}, words
         ? "Separate sign names with spaces. For readings like ᵈšul-gi, try Words in photo readings."
         : "Separate sign names with spaces, e.g. MU UŠ SA."));
+      notes.append(coverageHelp());
     }
     return;
   }
@@ -229,7 +239,7 @@ function showRecovery(req: Request, count: number, notes: HTMLElement): number {
   const page = resultPage(count, PAGE);
   if (page === null && count) notes.append(h("li", {}, "That page is unavailable. Showing the first page."));
   if (!count && req.mode === "signs" && req.text.trim() && !hasMinimum(req)) {
-    notes.append(h("li", {}, h("a", { href: "/guide/#search-coverage" }, "Check sign spellings and search coverage")));
+    notes.append(coverageHelp());
   }
   return page ?? 0;
 }
