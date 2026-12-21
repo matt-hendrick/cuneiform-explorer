@@ -15,14 +15,14 @@ export const SURFACE_STATE_TEXT: Record<SurfaceState, string> = {
   catalogue: "Catalogue mention only",
 };
 
-/** The release's name for an area of the photo set aside as an edge: always skipped, with no lines and no face box.
+/** The release's name for an area flagged during photo preparation: always skipped, with no lines and no face box.
  * It is the one surface name that may repeat in a tablet's coverage. */
 export const EDGE_CANDIDATE = "Candidate region in edge selection";
 
 /** How the Photo coverage list shows an entry: its heading, what the reader did, and whether it can have a Zoom. */
 export function coverageEntry({ surface, state, lines }: NonNullable<TabletRow["surface_coverage"]>["surfaces"][number]) {
   if (surface === EDGE_CANDIDATE) {
-    return { heading: "Another area of the photo", detail: "Skipped as an edge. It may overlap a view above.", zoom: false };
+    return { heading: "Another area of the photo", detail: "Not read separately. It may overlap another view.", zoom: false };
   }
   const count = lines > 0 ? ` \u00b7 ${lines} ${lines === 1 ? "line" : "lines"}` : "";
   return { heading: surface.charAt(0).toUpperCase() + surface.slice(1), detail: SURFACE_STATE_TEXT[state] + count, zoom: true };
@@ -30,10 +30,11 @@ export function coverageEntry({ surface, state, lines }: NonNullable<TabletRow["
 
 /** Lead with missing main surfaces. An empty reading makes no claim about visible writing. */
 export function coverageCue(coverage: TabletRow["surface_coverage"]): string | null {
-  const states = new Set(coverage?.surfaces.map((s) => s.state));
+  const surfaces = coverage?.surfaces ?? [];
+  const states = new Set(surfaces.filter((s) => s.surface !== EDGE_CANDIDATE).map((s) => s.state));
   const skipped = states.has("skipped"), partial = states.has("partial");
   const cues: string[] = [];
-  for (const entry of coverage?.surfaces ?? []) {
+  for (const entry of surfaces) {
     if (entry.surface !== "obverse" && entry.surface !== "reverse") continue;
     const { heading } = coverageEntry(entry);
     if (entry.state === "empty") cues.push(`${heading} returned no lines`);
@@ -42,6 +43,7 @@ export function coverageCue(coverage: TabletRow["surface_coverage"]): string | n
   if (skipped && partial) cues.push("Some views not read or partly read");
   else if (skipped) cues.push("Some views not read");
   else if (partial) cues.push("Some views partly read");
+  if (surfaces.some((s) => s.surface === EDGE_CANDIDATE)) cues.push("Additional area to inspect");
   return cues.join(" \u00b7 ") || null;
 }
 

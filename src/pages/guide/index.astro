@@ -253,8 +253,8 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     to see each view and its status ({listOf(states)}). The heading flags skipped or partly read views,
     unavailable main views and main views that returned no lines. Check the photo for writing the reader missed.
     Surface names are inferred and views can overlap. The list gives line counts for views with readings
-    and notes missing or unknown edge coverage. “Another area of the photo” marks a skipped edge candidate
-    that may overlap a listed view and has no Zoom.
+    and notes missing or unknown edge coverage. “Another area of the photo” marks a region the reader did not process
+    separately. Check the full photo for overlap with the listed views.
     Where the photo matches the release’s SHA-256, the reading is tied to the photo and the release has one face box for
     the surface, <strong>Zoom</strong> frames that surface. A photo marked <strong>Reference photo only</strong> has no Zoom.
     Without this Zoom you can still enlarge any photo that loads with its <strong>+</strong> and <strong>−</strong>
