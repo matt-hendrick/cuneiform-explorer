@@ -19,6 +19,8 @@ For a known tablet, use **Catalogue ID** with its P-number, museum number or eBL
 
 Enter P and all six digits for an exact CDLI lookup. Keep leading zeros. Partial museum numbers can match more than one object.
 
+You can also paste a single CDLI artifact link or eBL fragment link into **Catalogue ID**. Explorer checks the local index without opening the link. A fragment may be linked to a text whose indexed reading comes from another edition.
+
 ### Before concluding a passage is absent
 
 - **Words** searches only photo readings with word analysis. Try **Signs** to include indexed editions and periods with signs alone.

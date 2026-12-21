@@ -1,4 +1,10 @@
-import { idShardOf, trigrams, type Catalog, type IdShard } from "./data";
+import { catalogueLink } from "./catalogue-link";
+import { cdliNumber, normaliseId } from "./query";
+import type { Source } from "./engine";
+import { cdliShard, idShardOf, trigrams, type Catalog, type IdShard } from "./data";
+
+// An older build of the same release can lack exact references at unchanged row counts.
+export const idManifest = (manifest: string) => "exact-2:" + manifest;
 
 // Shared with the writer. Ranking by bytes, or fetching an arbitrary trigram, would lose matches.
 export function smallerIdShard(counts: number[], candidate: number, current: number): boolean {
@@ -60,4 +66,45 @@ export function readIdShard(file: IdFile, shard: number, catalog: Pick<Catalog, 
     tid += gap;
     return [tid, text, ...refs];
   });
+}
+
+/** Complete CDLI numbers use the unabridged reference. Packed substrings cannot establish identity. */
+export async function idMatches(raw: string, cat: Catalog, source: Source) {
+  const link = catalogueLink(raw);
+  if (link?.source === "ebl") return exactMatches(link.id, true, cat, source);
+  const number = link?.id ?? cdliNumber(raw);
+  if (number) return exactMatches(number, false, cat, source);
+  if (/^(?:[a-z][\w+.-]*:\/\/|\/\/|(?:https?|javascript|file|data|blob):)/i.test(raw.trim())) {
+    return "Use a CDLI artifact link, an eBL fragment link or a catalogue number.";
+  }
+  const id = normaliseId(raw);
+  if (id === "") return "Type a P-number, museum number or eBL number.";
+  if (id.length < 3) return "Type at least three characters of the number.";
+  return partialMatches(id, cat, source);
+}
+
+async function exactMatches(id: string, fragment: boolean, cat: Catalog, source: Source) {
+  const h = fragment ? idShardOf(id) : cdliShard(id);
+  const rows = cat.idShards[h] ? await source.ids(h) : [];
+  const matches = new Map<number, string[]>();
+  for (const [tid, , , cdli, fragments] of rows) {
+    if (fragment ? fragments?.includes(id) : cdli === id) matches.set(tid, fragment ? [id] : []);
+  }
+  return matches;
+}
+
+/** The smallest shard for a trigram of the normalized query holds every possible substring match. */
+async function partialMatches(id: string, cat: Catalog, source: Source) {
+  const shards = trigrams(id).map(idShardOf);
+  const smallest = shards.reduce((a, b) => (smallerIdShard(cat.idShards, b, a) ? b : a));
+  const found = new Map<number, string[]>();
+  if (cat.idShards[smallest] === 0) return found;
+  for (const [tid, text, refs, cdliRef] of await source.ids(smallest)) {
+    if (text.includes(id) || (cdliRef && normaliseId(cdliRef) === id)) found.set(tid, []);
+    else if (refs) {
+      const exact = refs.filter((ref) => normaliseId(ref) === id);
+      if (exact.length) found.set(tid, exact);
+    }
+  }
+  return found;
 }

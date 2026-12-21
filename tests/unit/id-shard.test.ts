@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { buildIdShards } from "../../src/lib/search/build";
 import { idShardOf, trigrams, ID_SHARDS, type IdShard } from "../../src/lib/search/data";
-import { idWriter, readIdShard } from "../../src/lib/search/id-shard";
+import { idManifest, idWriter, readIdShard } from "../../src/lib/search/id-shard";
 
 test("ties keep overlapping substrings, smaller shards split runs and exact references remain literal", () => {
   const h = idShardOf("abc");
@@ -26,6 +26,7 @@ test("catalogue, file and release must agree before interpreting TID differences
   expect(file.delta.map(([gap]) => gap)).toEqual([2, 9, 1]);
   expect(readIdShard(rows, h, legacy)).toEqual(rows);
   expect(readIdShard(file, h, current)).toEqual(rows);
+  expect(() => readIdShard(file, h, { ...current, idManifest: idManifest("sample") })).toThrow("Reload");
   expect(() => readIdShard(rows, h, current)).toThrow("Reload");
   expect(() => readIdShard(file, h, legacy)).toThrow("Reload");
   expect(() => readIdShard({ ...file, manifest: "old" }, h, current)).toThrow("Reload");

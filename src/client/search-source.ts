@@ -3,7 +3,7 @@ import { sha256Hex } from "./load-photo";
 import { shared } from "./search-chunks";
 import { readCatalog, type CatalogFile, type CheckShard } from "../lib/search/data";
 import type { Source } from "../lib/search/engine";
-import { readIdShard, type IdFile } from "../lib/search/id-shard";
+import { idManifest, readIdShard, type IdFile } from "../lib/search/id-shard";
 
 export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(assetPath(path), { signal: signal ?? null });
@@ -37,7 +37,7 @@ export function querySource(signal: AbortSignal, manifest: string): Source {
     words: (s) => getJson(`/data/search/words/${s}.json`, signal),
     async catalog() {
       const cat = await getCatalog();
-      if (cat.idManifest !== undefined && cat.idManifest !== manifest) throw new Error("Catalogue differs from this release. Reload the page.");
+      if (cat.idManifest !== undefined && cat.idManifest !== idManifest(manifest)) throw new Error("Catalogue differs from this release. Reload the page.");
       return cat;
     },
     facts: () => getJson("/data/search/facts.json", signal),

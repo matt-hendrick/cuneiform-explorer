@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { readRelease, type Release } from "../../src/lib/release/read";
 import { buildCatalog, buildIdShards, buildNameChunks, catalogRows, facetOptions, recordOnlyPeriods, signOnlyPeriods } from "../../src/lib/search/build";
-import { idWriter, readIdShard } from "../../src/lib/search/id-shard";
+import { idManifest, idWriter, readIdShard } from "../../src/lib/search/id-shard";
 import { readCatalog, writeCatalog } from "../../src/lib/search/data";
 import { search, type Request, type Source } from "../../src/lib/search/engine";
 import { exportResults } from "../../src/lib/search/export";
@@ -74,32 +74,33 @@ test("restricted, conflicting and canonical labels stay separate even when named
   expect(facetOptions(cat, "period").map(({ n }) => n)).toEqual([1, 1, 1, 1, 1]);
 });
 
+function indexLookup(rows: ReturnType<typeof catalogRows>) {
+  const ids = buildIdShards(rows);
+  const cat = { ...buildCatalog(rows, ids, release.info), idManifest: idManifest("fixture") };
+  const pack = idWriter(cat.idShards, cat.idManifest);
+  const source = {
+    catalog: () => Promise.resolve(cat),
+    ids: (h: number) => Promise.resolve(readIdShard(pack(h, ids.get(h)!), h, cat)),
+  } as Source;
+  return async (text: string) => {
+    const result = await search(req({ mode: "ids", text }), keys, source);
+    if (!result.ok) throw new Error(result.error);
+    return result.results.map((r) => r.tid);
+  };
+}
+
 test("complete CDLI numbers match only their own rows in the packed number index", async () => {
   const rows = catalogRows(release);
   // P010000 used to retrieve P100001 and P100002. A museum field must not supply a CDLI identity either.
   rows[0]!.museum = "XP 010000 + BM 001";
-  const lookup = () => {
-    const ids = buildIdShards(rows);
-    const cat = { ...buildCatalog(rows, ids, release.info), idManifest: "fixture" };
-    const pack = idWriter(cat.idShards, cat.idManifest);
-    const source = {
-      catalog: () => Promise.resolve(cat),
-      ids: (h: number) => Promise.resolve(readIdShard(pack(h, ids.get(h)!), h, cat)),
-    } as Source;
-    return async (text: string) => {
-      const result = await search(req({ mode: "ids", text }), keys, source);
-      if (!result.ok) throw new Error(result.error);
-      return result.results.map((r) => r.tid);
-    };
-  };
-  const before = lookup();
+  const before = indexLookup(rows);
   expect(await before("P010000")).toEqual([]);
   expect(await before("XP 0100")).toEqual([0]);
   expect(await before("P100002")).toEqual([1, 5]);
   rows[0]!.id = "P010000";
   rows[1]!.id = "P000001";
   rows.find((r) => r.tid === 4)!.cdliId = "P000001";
-  const after = lookup();
+  const after = indexLookup(rows);
   expect(await after("p-010000")).toEqual([0]);
   expect(await after("P000001")).toEqual([1, 4]);
   expect(await after("P100002")).toEqual([5]);
@@ -125,4 +126,43 @@ test("withheld ID notices link to the sorted page and do not match partial IDs",
   const short = withheldIndex({ release, withheld: [{ ...t, id: "P000001" }] });
   expect(withheldNotices(short, release.manifestSha256, "p 000001")).toMatchObject([{ id: "P000001" }]);
   expect(() => withheldNotices(file, "stale", t.id)).toThrow(/differs/);
+});
+
+test("official links use exact source references, including joined editions and linked photos", async () => {
+  const base = "https://www.ebl.lmu.de/fragmentarium/";
+  const r = { ...release, tables: structuredClone(release.tables) };
+  const tablets = r.tables["tablets.parquet"];
+  tablets[0]!.photo_page_url = base + "BM.11";
+  tablets[0]!.museum_no = "BM.1";
+  const joined = r.tables["edited.parquet"].find((e) => e.tid === 5)!;
+  joined.ebl_ids.push("BM.1 + X/2", "P100001");
+  joined.ebl_urls.push(base + "BM.1%20%2B%20X%2F2", base + "P100001");
+  const find = indexLookup(catalogRows(r));
+  expect(await find("https://cdli.earth/artifacts/100001")).toEqual([0]);
+  expect(await find("https://cdli.earth/artifacts/010000")).toEqual([]);
+  expect(await find(base + "BM.1")).toEqual([4]);
+  expect(await find(base + "BM.11")).toEqual([0]);
+  expect(await find(base + "BM.01")).toEqual([]);
+  expect(await find(base + "P100001")).toEqual([1, 5]);
+  expect(await find(joined.ebl_urls[0]!)).toEqual([1, 5]);
+  expect(await find("bm 001")).toContain(0);
+  expect(photoLookup(req({ text: joined.ebl_urls[0]! }), keys)?.href)
+    .toBe("/search/?mode=ids&q=" + encodeURIComponent(joined.ebl_urls[0]!));
+  const t = tablets.find((row) => row.status === "withheld")!;
+  const file = withheldIndex({ release: r, withheld: [{ ...t, id: "P000001", photo_page_url: base + "BM.1" }] });
+  for (const text of ["https://cdli.earth/artifacts/1", base + "BM.1"]) {
+    expect(withheldNotices(file, r.manifestSha256, text)).toMatchObject([{ id: "P000001" }]);
+  }
+});
+
+test("other hosts, routes and schemes cannot supply catalogue references", async () => {
+  const lookup = indexLookup(catalogRows(release));
+  const cdli = "https://cdli.earth";
+  const ebl = "https://www.ebl.lmu.de/fragmentarium/";
+  for (const text of ["http://cdli.earth/artifacts/100002", "javascript:alert(1)", "https://other@cdli.earth/artifacts/100002",
+    cdli + ".invalid/artifacts/100002", cdli + "/other/../artifacts/100002", cdli + "/artifacts/100002/file",
+    cdli + "/artifacts/100002?x=1", cdli + "/dl/photo/P100002.jpg", ebl + "BM.1/text", ebl + "%FE", ebl + "%00"]) {
+    await expect(lookup(text)).rejects.toThrow("CDLI artifact");
+    expect(photoLookup(req({ text }), keys)).toBeUndefined();
+  }
 });

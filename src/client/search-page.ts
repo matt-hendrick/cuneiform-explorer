@@ -25,7 +25,7 @@ const signKeys = shared(() => signNames().then((n) => new SignKeys(n)));
 const HELP: Record<string, [string, string]> = {
   signs: ["Sign names", "* matches one indexed sign position, including an unknown count in a photo reading. Use the sign names in this release. Check numbers against the full line. A comma requires both sequences. Use š or sz, ₂ or 2."],
   words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Word search covers only photo readings with word splits."],
-  ids: ["Catalogue ID", "P-number, museum number or eBL number: P105641, CBS 11188, BM.130101."],
+  ids: ["Catalogue ID", "Enter a P-number, museum number or eBL number, or paste a CDLI artifact or eBL fragment link."],
 };
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
@@ -79,9 +79,9 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   item.append(panel);
 }
 
-function resultLabel({ designation, museum, cdliId }: Names, ebl: boolean, refs?: string[]): string {
+function resultLabel({ id, designation, museum, cdliId }: Names, ebl: boolean, refs?: string[]): string {
   const cross = ebl && cdliId ? `CDLI cross-reference ${cdliId}` : null;
-  if (!refs) return [designation ?? museum, cross].filter(Boolean).join(" · ");
+  if (!refs || (ebl && refs.length === 1 && refs[0] === id)) return [designation ?? museum, cross].filter(Boolean).join(" · ");
   return [designation, `eBL cross-reference ${refs.join(", ")}`, cross, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
 }
 

@@ -1,5 +1,6 @@
 import { counted } from "../lib/format";
 import { cdliNumber, type SignKeys } from "../lib/search/query";
+import { catalogueLink } from "../lib/search/catalogue-link";
 import { signName } from "../lib/translit";
 import { KIND, type Catalog } from "../lib/search/data";
 import type { Matches, Request } from "../lib/search/engine";
@@ -301,9 +302,10 @@ export function photoLookup(req: Request, keys: SignKeys) {
     label: `Find ${signName(sign)} in the sign concordance`,
     scope: "The concordance searches all photo readings. It excludes edited texts and ignores search filters.",
   };
-  const number = cdliNumber(req.text);
+  const link = catalogueLink(req.text);
+  const number = link?.id ?? cdliNumber(req.text);
   if (number) return {
-    href: "/search/?mode=ids&q=" + number,
+    href: "/search/?mode=ids&q=" + encodeURIComponent(link ? req.text.trim() : number),
     label: "Search Catalogue ID for " + number,
     scope: "Check photo readings, text records and withheld tablets without filters.",
   };

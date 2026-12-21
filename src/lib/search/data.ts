@@ -107,8 +107,8 @@ export interface Names {
 export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?]>;
 
 /** Decoded number shard: [tid, normalised numbers with a trigram in this shard joined by "\n"].
- * Optional fields are exact-match references in their original spelling (eBL numbers, CDLI number). */
-export type IdShard = [number, string, string[]?, string?][];
+ * Optional fields: eBL aliases for number searches, CDLI number, exact eBL link IDs. */
+export type IdShard = [number, string, string[]?, (string | null)?, string[]?][];
 
 export const FACETS = ["period", "provenience", "genre", "collection"] as const;
 export type Facet = (typeof FACETS)[number];

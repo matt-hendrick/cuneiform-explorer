@@ -1,5 +1,5 @@
 // The search files of the release being built, made once per build.
-import { idWriter } from "./id-shard";
+import { idManifest, idWriter } from "./id-shard";
 import { getSite } from "../release/model";
 import {
   buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
@@ -13,10 +13,10 @@ async function make() {
   const rows = catalogRows(release);
   const ids = buildIdShards(rows);
   const catalog = buildCatalog(rows, ids, release.info);
-  catalog.idManifest = release.manifestSha256;
+  catalog.idManifest = idManifest(release.manifestSha256);
   return {
     catalog,
-    writeIds: idWriter(catalog.idShards, release.manifestSha256),
+    writeIds: idWriter(catalog.idShards, catalog.idManifest),
     names: buildNameChunks(rows),
     ids,
     drafts: buildDraftChunks(release),

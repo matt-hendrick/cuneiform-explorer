@@ -1,6 +1,7 @@
 // Writes the search page's files from a checked release (served by src/pages/data/search/*).
 import type { Shard } from "../release/shards";
 import type { Release } from "../release/read";
+import { tabletFragments } from "./catalogue-link";
 import { indexedEdition } from "../release/edition";
 import { ReleaseError } from "../release/validate";
 import { normaliseId, normaliseReading } from "./query";
@@ -51,6 +52,7 @@ function facetIndex(values: (string | null)[]): { dict: string[]; idx: number[] 
 }
 
 interface CatalogRow extends Names {
+  fragmentIds?: string[];
   eblIds?: string[];
   cdliRef?: string;
   tid: number;
@@ -65,9 +67,11 @@ interface CatalogRow extends Names {
 /** Every text of the release, drafted and edited, in tid order. */
 export function catalogRows(r: Release): CatalogRow[] {
   const drafted = r.tables["tablets.parquet"].filter((t) => t.status === "drafted");
+  const fragments = tabletFragments(r);
   return [
     ...drafted.map((t): CatalogRow => ({
       tid: t.tid, kind: KIND.drafted, id: t.id, designation: t.designation, museum: t.museum_no, cdliId: null,
+      fragmentIds: fragments(t),
       ...(t.envelope_photo && { envelope: [t.envelope_photo.source, t.envelope_photo.page_url, t.envelope_photo.credit] as NonNullable<Names["photo"]> }),
       photo: [t.photo_source ?? new URL(t.photo_url!).hostname, t.photo_page_url ?? t.photo_url!, t.photo_credit],
       url: t.cdli_url ?? t.ebl_url, edited: t.edited ? 1 : 0,
@@ -114,6 +118,18 @@ function numberAliases(row: CatalogRow) {
   return { aliases, refs };
 }
 
+function fragmentShards(row: CatalogRow, aliases: Map<number, string[]>) {
+  const links = new Map<number, string[]>();
+  for (const id of new Set(row.fragmentIds ?? row.eblIds)) {
+    const h = idShardOf(id);
+    if (!aliases.has(h)) aliases.set(h, []);
+    const bucket = links.get(h) ?? [];
+    bucket.push(id);
+    links.set(h, bucket);
+  }
+  return links;
+}
+
 export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
   const out = new Map<number, IdShard>();
   for (const row of rows) {
@@ -122,11 +138,14 @@ export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
     const cdli = row.kind === KIND.drafted ? row.id : row.cdliId ?? row.cdliRef;
     const exact = cdli ? cdliShard(cdli) : undefined;
     if (exact !== undefined && !aliases.has(exact)) aliases.set(exact, []);
+    const fragments = fragmentShards(row, aliases);
     for (const [hh, names] of aliases) {
       const shard = out.get(hh) ?? [];
       const local = names.join("\n");
       const ref = hh === exact ? cdli : row.cdliRef;
-      if (ref) shard.push([row.tid, local, refs, ref]);
+      const linked = fragments.get(hh);
+      if (linked) shard.push([row.tid, local, refs, ref ?? null, linked]);
+      else if (ref) shard.push([row.tid, local, refs, ref]);
       else shard.push(refs.length ? [row.tid, local, refs] : [row.tid, local]);
       out.set(hh, shard);
     }
