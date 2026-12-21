@@ -147,6 +147,7 @@ const facts = period.facts;
           </p>
         )}
       </details>
+      {row.period === "ach" && <a class="mt-2" href="/guide/limitations/#languages">Achaemenid language coverage</a>}
       {tablet.edition && <a class="mt-2" href="#edition-h">Download or edit</a>}
       </div>
       {row.words_withheld && <p class="mt-2 text-sm text-muted">No words: {row.words_withheld}</p>}
