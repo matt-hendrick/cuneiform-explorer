@@ -158,13 +158,14 @@ test("a mode switch keeps the selected line where it was on screen on phones and
   // By keyboard, the page keeps following the focused switch.
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator("[name=view-mode]:focus-visible").locator("..")).toBeInViewport();
-  // Wide screens, with the switch pinned above the text.
+  // Wide screens (switch sticky here) hold the line too, and the switch stays in reach.
   await page.setViewportSize({ width: 1280, height: 400 });
   await mode("signs").click();
   await line.evaluate((el) => { el.scrollIntoView({ block: "end" }); });
   const wide = await top();
   await mode("words").click();
   expect(Math.abs(await top() - wide)).toBeLessThanOrEqual(1);
+  await expect(mode("words")).toBeInViewport();
 });
 
 test("a source-only photo keeps the reading available without loading an image or positions", async ({ page }) => {
