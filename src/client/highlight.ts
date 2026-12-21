@@ -205,6 +205,9 @@ function mobilePassage(line: string, href: string): void {
   if (!row || place.hidden) return;
   const label = row.querySelector<HTMLElement>("[data-line-label]")!.textContent.trim();
   place.querySelector<HTMLElement>("[data-current-line]")!.textContent = label;
+  const returnLabel = place.querySelector<HTMLButtonElement>("[data-return-label]")!;
+  // The visible label comes first in the name.
+  returnLabel.ariaLabel = `${label}, return to selected line`;
   place.querySelector<HTMLAnchorElement>("[data-current-cite]")!.href = href;
   place.querySelector<HTMLButtonElement>("[data-show-source]")!.onclick = () => {
     const photo = document.querySelector<HTMLElement>("[data-photo]")!;
@@ -215,7 +218,7 @@ function mobilePassage(line: string, href: string): void {
     photo.scrollIntoView({ block: "start" });
   };
   // The bar's line label is the same return, reachable after a mode change moves the text.
-  back.onclick = place.querySelector<HTMLButtonElement>("[data-return-label]")!.onclick = () => {
+  back.onclick = returnLabel.onclick = () => {
     const token = row.querySelector<HTMLElement>(".sign.lit")?.closest<HTMLElement>(".tok");
     row.tabIndex = -1;
     (token ?? row).focus({ preventScroll: true });

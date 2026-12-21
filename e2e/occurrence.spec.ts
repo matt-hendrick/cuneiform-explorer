@@ -119,7 +119,7 @@ test("on a phone the selected line label returns to the line by keyboard and tap
   await page.goto("/tablets/P100002/");
   const chosen = page.locator("#line-1 .tok").first();
   await chosen.click();
-  const label = page.locator("[data-reading-place]").getByRole("button", { name: "Return to selected line o 2" });
+  const label = page.locator("[data-reading-place]").getByRole("button", { name: "o 2, return to selected line" });
   await page.locator('[name=view-mode][value="signs"]').locator("..").click();
   const away = () => page.evaluate(() => { window.scrollTo(0, 0); });
   await away();
@@ -140,6 +140,39 @@ test("on a phone the selected line label returns to the line by keyboard and tap
   await expect(page.locator("#line-1 .sign.lit")).not.toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(label).toBeHidden();
+});
+
+test("the pinned reading bar returns to the line by tap and keyboard with a 24px target", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 500 });
+  await page.goto("/tablets/P100001/");
+  const chosen = page.locator("#line-0 .tok").first();
+  await chosen.click();
+  const bar = page.locator("[data-reading-place]");
+  const label = bar.getByRole("button", { name: "o 1, return to selected line" });
+  const pin = () => page.evaluate(() => { scrollBy(0, document.getElementById("line-0")!.getBoundingClientRect().bottom + 1); });
+  await pin();
+  expect(await bar.evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+  await expect(chosen).not.toBeInViewport();
+  // Each target reaches 24px high, outside the text's 20px line box, without taking the other's taps.
+  const owner = (selector: string, edge: "top" | "bottom", offset: number) => page.evaluate(([selector, edge, offset]) => {
+    const r = document.querySelector(selector)!.getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r[edge] + offset)?.closest("button, a")?.matches(selector);
+  }, [selector, edge, offset] as const);
+  expect(await owner("[data-return-label]", "top", -3)).toBe(true);
+  expect(await owner("[data-show-source]", "bottom", 3)).toBe(true);
+  expect(await owner("[data-current-cite]", "bottom", 3)).toBe(true);
+  expect(await owner("[data-return-label]", "bottom", 1)).toBeFalsy();
+  await label.click();
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toBeInViewport();
+  await pin();
+  await bar.locator("[data-show-source]").focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(label).toBeFocused();
+  await expect(label).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toBeInViewport();
 });
 
 test("a mode switch keeps the selected line where it was on screen on phones and wide screens", async ({ page }) => {
