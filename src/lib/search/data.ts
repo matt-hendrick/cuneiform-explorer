@@ -112,6 +112,8 @@ export type Facet = (typeof FACETS)[number];
 
 /** A drafted line as search shows it: label, signs and their P(right). */
 export interface DraftLine {
+  /** Positions marked ? in the edition, independent of the confidence filter. */
+  doubtful?: number[];
   line: number;
   label: string;
   surface: string;

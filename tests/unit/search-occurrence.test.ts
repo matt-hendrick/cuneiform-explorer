@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { previewGroups, signsView } from "../../src/client/search-occurrence";
+import { draftPreview, previewGroups, signsView } from "../../src/client/search-occurrence";
 
 const hit = (line: number, start: number) => ({ line, start, length: 2 });
 const row = { line: 1, label: "2", column: "0", surface: "obverse", included: true, p: null };
@@ -14,6 +14,14 @@ test("two quantities on the same line leave room for the next line without dropp
   const view = signsView({ ...row, signs }, preview[1]!);
   expect([...view.querySelectorAll(".hit")].map((s) => s.textContent)).toEqual(["5(DIŠ)", "SILA3", "5(DIŠ)", "SILA3"]);
   expect(view.querySelector(".sign:not(.hit)")?.textContent).toBe("ŠE");
+  document.body.innerHTML = '<div data-export data-release="demo" data-source="test"></div>';
+  const item = draftPreview("P100001", { ...row, signs, doubtful: [2, 3] }, preview[1]!, "ineligible");
+  expect(item.querySelectorAll(".hit [aria-hidden]")).toHaveLength(1);
+  expect(item.querySelectorAll(".sign")[3]!.querySelector("[aria-hidden]")?.textContent).toBe("?");
+  const labels = [...item.querySelectorAll("a")].map((a) => a.ariaLabel);
+  expect(labels[0]).not.toContain("uncertain");
+  expect(labels[1]).toContain("uncertain reading");
+  document.body.replaceChildren();
 });
 
 test("overlapping repeats preview three exact positions in bounded context without changing all matches", () => {

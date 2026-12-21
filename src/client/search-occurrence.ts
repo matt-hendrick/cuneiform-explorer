@@ -20,7 +20,7 @@ export function previewGroups(hits: Hit[], drafted: boolean): Hit[][] {
   return [...lines.values()];
 }
 
-export function signsView({ signs, p }: DraftLine, hits: Hit[]) {
+export function signsView({ signs, p, doubtful }: DraftLine, hits: Hit[]) {
   const box = document.createElement("span");
   box.className = "inline-flex max-w-full flex-wrap gap-1";
   // Long runs can otherwise fill a phone screen. Keep context around each visible match.
@@ -37,6 +37,11 @@ export function signsView({ signs, p }: DraftLine, hits: Hit[]) {
     const selected = hits.some(({ start, length }) => i >= start && i < start + length);
     sign.className = `sign ${cls}${selected ? " hit" : ""}`;
     sign.textContent = signName(name);
+    if (doubtful?.includes(i)) {
+      const mark = element("span", "?", "select-none");
+      mark.setAttribute("aria-hidden", "true");
+      sign.append(mark, element("span", " uncertain", "sr-only select-none"));
+    }
     box.append(sign);
   });
   return box;
@@ -76,7 +81,8 @@ export function draftPreview(id: string, d: DraftLine, hits: Hit[], eligible: Re
     const position = signReference({ start: hit.start, end: hit.start + hit.length });
     const reference = `${label}, ${position}`;
     const anchor = link(multi ? position : label, href);
-    anchor.ariaLabel = note ? `${reference}, ${note}` : reference;
+    const uncertain = d.doubtful?.some((i) => i >= hit.start && i < hit.start + hit.length);
+    anchor.ariaLabel = [reference, uncertain && "uncertain reading", note].filter(Boolean).join(", ");
     anchor.className = "inline-block min-h-6 leading-6";
     const target = multi ? element("span") : body;
     if (multi) links.append(target);

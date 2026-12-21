@@ -186,7 +186,11 @@ export function buildDraftChunks(r: Release): Map<number, DraftChunk> {
   for (const l of r.tables["lines.parquet"]) {
     const c = out.get(draftChunkOf(l.tid)) ?? {};
     const t = (c[String(l.tid)] ??= { id: ids.get(l.tid)!, lines: [] });
-    t.lines.push({ line: l.line, label: l.label, surface: l.surface, column: l.column, included: l.included, signs: l.signs, p: l.sign_p });
+    const doubtful = l.sign_doubt?.flatMap((marked, i) => marked ? [i] : []);
+    t.lines.push({
+      line: l.line, label: l.label, surface: l.surface, column: l.column, included: l.included, signs: l.signs, p: l.sign_p,
+      ...(doubtful?.length ? { doubtful } : {}),
+    });
     out.set(draftChunkOf(l.tid), c);
   }
   return out;

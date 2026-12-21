@@ -107,6 +107,9 @@ describe("search", () => {
     const mixed = structuredClone(release.tables["lines.parquet"]);
     for (const l of mixed) if (l.tid === 1) l.sign_p = null;
     const drafts = buildDraftChunks({ ...release, tables: { ...release.tables, "lines.parquet": mixed } });
+    const preview = drafts.get(0)!["1"]!.lines;
+    expect(preview[0]!.doubtful).toEqual([0]);
+    expect(preview[1]!.doubtful).toBeUndefined();
     const edited = buildEditedChunks(release);
     const noLines = (): never => { throw new Error("Pair verification fetched full lines"); };
     const index = { ...source, drafts: noLines, editedLines: noLines,
