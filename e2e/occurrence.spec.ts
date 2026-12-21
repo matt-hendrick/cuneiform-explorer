@@ -142,6 +142,31 @@ test("on a phone the selected line label returns to the line by keyboard and tap
   await expect(label).toBeHidden();
 });
 
+test("on a phone a mode switch keeps the selected line where it was on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 300 });
+  await page.goto("/tablets/P100002/");
+  const line = page.locator("#line-1");
+  await line.locator(".tok").first().click();
+  const mode = (value: string) => page.locator(`[name=view-mode][value="${value}"]`).locator("..");
+  const top = () => line.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await mode("signs").click();
+  await line.evaluate((el) => { el.scrollIntoView({ block: "end" }); });
+  await expect(mode("words")).toBeInViewport();
+  const before = await top();
+  await mode("words").click();
+  expect(Math.abs(await top() - before)).toBeLessThanOrEqual(1);
+  // By keyboard, the page keeps following the focused switch.
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("[name=view-mode]:focus-visible").locator("..")).toBeInViewport();
+  // On wide screens the switch stays pinned and the page does not move.
+  await page.setViewportSize({ width: 1280, height: 300 });
+  await line.evaluate((el) => { el.scrollIntoView({ block: "end" }); });
+  const scroll = await page.evaluate(() => scrollY);
+  expect(scroll).toBeGreaterThan(0);
+  await mode("words").click();
+  expect(await page.evaluate(() => scrollY)).toBe(scroll);
+});
+
 test("a source-only photo keeps the reading available without loading an image or positions", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (req) => { if (req.url().includes("/data/tablets/") || req.url().startsWith("https://photos.invalid/")) requests.push(req.url()); });
