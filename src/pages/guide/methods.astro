@@ -73,19 +73,18 @@ import TableScroll from "../../components/TableScroll.astro";
 
   <h2 id="metrics">How readings are scored</h2>
   <p>
-    A reading is scored against the tablet’s published transliteration (the <em>reference</em>). The scorer first pairs
-    the reading’s lines with the reference lines, so that a line split in two or two lines merged into one still pair up,
-    then pairs the signs within each line. Each reference sign can be matched once. Only the reference’s{" "}
-    <em>visible</em> signs are targets: signs the edition marks as restored, and signs read as <code>x</code>, are not.
+    The scorer compares the reading with a published transliteration (the <em>reference</em>).
+    It pairs lines in order, then aligns signs within each pair. Each line can pair with at most
+    one other line, so splitting or merging lines can leave signs unmatched.
   </p>
   <dl class="mt-3 space-y-2">
-    <div><dt class="inline font-semibold">Sign precision.</dt> <dd class="inline">Of the signs the model wrote, the share that match a reference sign.</dd></div>
-    <div><dt class="inline font-semibold">Sign recall.</dt> <dd class="inline">Of the reference’s visible signs, the share the model found.</dd></div>
+    <div><dt class="inline font-semibold">Sign precision.</dt> <dd class="inline">The share of predicted signs matching the reference. The scorer excludes gaps and <code>x</code>. It credits matches to editorial restorations, even when the photo cannot confirm them.</dd></div>
+    <div><dt class="inline font-semibold">Sign recall.</dt> <dd class="inline">The share of visible reference signs the model found. Restorations and unreadable signs (<code>x</code>) do not enter this count.</dd></div>
     <div><dt class="inline font-semibold">Sign F1.</dt> <dd class="inline">One number combining precision and recall (their harmonic mean), pooled over all tablets of a set. 1.0 (or 100%) is perfect. It rewards a reading that is both accurate and complete.</dd></div>
     <div><dt class="inline font-semibold">Sign error rate.</dt> <dd class="inline">The signs that would have to be changed, removed or added, per 100 signs of the reference. Lower is better. It can exceed 100% when a reading has many extra signs.</dd></div>
     <div><dt class="inline font-semibold">Character error rate.</dt> <dd class="inline">The same idea counted in characters of the transliteration.</dd></div>
-    <div><dt class="inline font-semibold">Eligible line.</dt> <dd class="inline">A reference line of at least four signs, all visible, with no <code>x</code> and nothing omitted. Only these lines are counted in the line measures, because a damaged line cannot be read exactly from a photo.</dd></div>
-    <div><dt class="inline font-semibold">Exact line.</dt> <dd class="inline">An eligible line whose reading has exactly the reference’s signs, in order. This is the strictest measure. It shows how often a line can be used as read.</dd></div>
+    <div><dt class="inline font-semibold">Eligible line.</dt> <dd class="inline">A reference line with at least four signs, all visible, with no <code>x</code> or omitted signs. Damaged but legible signs and gaps can occur on eligible lines.</dd></div>
+    <div><dt class="inline font-semibold">Exact line.</dt> <dd class="inline">The paired reading has the same sequence of normalized sign names as the eligible reference line. Check the surface, gaps, quantities and word readings separately.</dd></div>
     <div><dt class="inline font-semibold">Omitted line.</dt> <dd class="inline">An eligible line with no paired line in the reading.</dd></div>
     <div><dt class="inline font-semibold">Unmatched output line.</dt> <dd class="inline">A line in the reading paired with no reference line. It may be invented text, a repeated formula, an edge the reference does not transliterate or text the reference omits. On its own it does not prove an invention.</dd></div>
     <div><dt class="inline font-semibold">Numeral sign matches.</dt> <dd class="inline">Visible numeral signs of the reference (<code>5(DISZ)</code>, <code>1(U)</code>) matched by the same numeral sign. This counts signs, not amounts. It does not check that a quantity or its unit is right.</dd></div>

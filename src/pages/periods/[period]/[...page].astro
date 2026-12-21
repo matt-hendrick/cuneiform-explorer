@@ -33,6 +33,10 @@ const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
     {period.coverage.sample && ` (sample of ${count(period.coverage.sample.of)})`}.
     {!period.words && " Signs only."}
   </p>
+  {key === "ach" && <p class="mt-1 text-sm">
+    The earlier study tested mostly Akkadian tablets, just one in Elamite and none in Old Persian.
+    <a href="/guide/limitations/#languages">Language coverage</a>
+  </p>}
   {hasVariants && <p class="mt-1 text-sm text-muted">
     This list uses the period assigned for reading. Some tablets have a different catalogue period on their record.
   </p>}

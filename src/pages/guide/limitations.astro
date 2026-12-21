@@ -175,14 +175,11 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   <ul>
     {has.has("ach") && (
     <li>
-      <strong>Achaemenid.</strong> The validation tablets contained no visible sign outside the reader’s sign inventory,
-      so the validation figures cannot show how the reader handles signs it does not know. The reader can only write signs
-      in its inventory. In the Achaemenid texts used for its language model, 139 of 677 sign types, and 8,639 of 341,084
-      sign occurrences, are outside that inventory. Ten records hold most of them; records whose catalogue language lists
-      all three of Akkadian, Elamite and Persian account for 6,426 occurrences, and records listed as Persian alone for
-      1,226. <strong>The release makes no claim to read Old Persian</strong>: the reader lacks many of the signs in
-      Persian-labelled texts, and no validation tablet tests it. Of 2,304 photographed Achaemenid candidate tablets, the catalogue lists 1,098 as Akkadian, 560 as Elamite, 10 as Akkadian and Aramaic, 4 as Akkadian
-      and Sumerian, 3 under other labels and 629 with no language; none of the named languages in these groups is Persian.
+      <strong>Achaemenid.</strong> The earlier study tested 75 tablets. The catalogue identifies 69 as Akkadian,
+      one as Elamite and five without a language. One tablet cannot establish accuracy for the 560 catalogued
+      as Elamite among the 2,304 photographed candidates.
+      <strong>The release makes no claim to read Old Persian.</strong> The study tested no Old Persian tablet,
+      and its reader lacked many of the signs in Persian texts.
     </li>
     )}
     <li><strong>Multilingual tablets.</strong> The catalogue’s language belongs to the object, not to a line. On a tablet in several languages or scripts, a reading may cover only some of them, and the figures above do not show which.</li>
@@ -196,7 +193,8 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     <li>Surface names come from the layout of the photo. On some photos the reverse is shown on top and the names swap. In one earlier Neo-Babylonian validation set, 8 of 57 tablets with two faces were swapped. On one Old Akkadian validation tablet the reference has all its text on the reverse, and both decoders placed their lines on the obverse.</li>
     <li>One surface heading such as “Obverse” or “Reverse” can hold more than one view of the object when the photo shows views close together or is a tiled composite. On a few objects a scale bar, label or ruler takes the place of a surface. Before citing the side of a line, check it against the full photograph, especially a composite one.</li>
     <li>The scorecard pairs a reading’s lines with the reference lines across the whole tablet, not surface by surface, and does not compare surface names. A sign can therefore count as matched when the reading puts its line on the obverse and the reference has it on the reverse. The figures measure the text recovered, not whether each line is on the right surface.</li>
-    <li>Reading edges adds real text but can also add unpaired lines. In validation, reading the bottom, left and top edges in Old Assyrian, and the bottom and top edges in Achaemenid, raised sign F1 (Old Assyrian +3.1 points [2.6, 3.5], Achaemenid +0.7 [0.2, 1.3]) and lost no exact line. Still, 23 Old Assyrian and 19 Achaemenid tablets scored lower, and part of the gain came from signs matched on a different surface from the reference. These results support reading the whole object; they do not show that each sign is placed on the right surface.</li>
+    <li>Edge views can recover text and can also add lines without a counterpart in the edition.
+      Check where the writing continues around the tablet before joining an edge line to a face.</li>
     <li>Objects that are not flat tablets (cones, prisms, barrels, cylinders, bricks) are often read poorly: the two largest views can be a blank side, and the inscribed sides are missed.</li>
     <li>Sign positions on the photo are estimates. Some lines have none. One numeral cluster can be read as two signs at one position.</li>
   </ul>
