@@ -50,6 +50,7 @@ test("a declared catalogue cue requires sorted unique IDs and roles, and the cre
   ] as const) expect(() => check(data.replace(match, replacement))).toThrow(/catalogue-views/);
   for (const edit of [
     { photo_url: one.photo_url.replace(".jpg", "_e.jpg") }, { photo_url: two.photo_url },
-    { photo_page_url: two.photo_page_url }, { photo_source: "eBL" }, { photo_credit: "" }, { status: "withheld" },
+    { photo_page_url: two.photo_page_url }, { photo_source: "eBL" }, { photo_credit: "" },
+    { photo_credit: "Photo via CDLI" }, { status: "withheld" },
   ] as const) expect(() => check(data, { ...one, ...edit })).toThrow(/credited CDLI/);
 });
