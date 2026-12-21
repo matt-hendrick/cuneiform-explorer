@@ -241,7 +241,8 @@ test("text selection updates both citation links without a photograph", async ({
 });
 
 test("a stale tablet hit cannot cite a reused line number until a new selection", async ({ page }) => {
-  await page.route("https://photos.invalid/p.jpg", (route) => route.abort());
+  await page.route("https://photos.invalid/p.jpg", (route) => route.fulfill({ contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="2000"/>' }));
   await page.goto("/search/?mode=signs&q=MU+USZ");
   const first = page.locator("[data-results] > li").first();
   const path = await first.getByRole("link", { name: "obverse 1, signs 1-2", exact: true }).getAttribute("href");
@@ -251,6 +252,10 @@ test("a stale tablet hit cannot cite a reused line number until a new selection"
   const warning = page.locator("[data-stale-hit]");
   const cite = page.locator("[data-cite-passage]");
   const compare = page.locator("[data-compare-passage]");
+  await expect(page.locator("[data-photo][data-linked]")).toBeVisible();
+  await expect(page.locator("[data-strip]")).toBeDisabled();
+  await expect(page.locator("[data-next]")).toBeDisabled();
+  await expect(page.locator("[data-prev]")).toBeDisabled();
   await expect(warning).toBeVisible();
   await expect(cite).not.toHaveAttribute("href");
   await expect(compare).not.toHaveAttribute("href");
@@ -261,6 +266,8 @@ test("a stale tablet hit cannot cite a reused line number until a new selection"
   await expect(compare).toHaveAttribute("href", /start-a=2/);
   await page.evaluate(() => { location.hash = "line-0"; });
   await expect(cite).toHaveAttribute("href", /from=0&to=0$/);
+  await expect(page.locator("[data-strip]")).toBeEnabled();
+  await expect(page.locator("[data-selection]")).toContainText("MU");
   await page.goBack();
   await expect(cite).toHaveAttribute("href", /from=2&to=2&hit=/);
   await page.reload();

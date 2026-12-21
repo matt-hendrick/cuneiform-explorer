@@ -96,28 +96,38 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     inspect(row, chosen, "controls", hit);
   };
 
+  function resetNavigation(row: HTMLElement | null, requested: boolean) {
+    strip.disabled = requested;
+    if (row) {
+      const after = rows.findIndex((r) => Number(r.dataset.line) > Number(row.dataset.line));
+      following = after < 0 ? rows.length : after;
+      previous = following - 1;
+    } else {
+      // For an invalid link there is no safe starting line in either direction.
+      previous = -1;
+      following = requested ? rows.length : 0;
+    }
+  }
+
   // Photo registration can finish long after the reading and its citation are ready.
   function restore() {
     const occurrence = linkedOccurrence();
-    const row = occurrence ? document.getElementById(`line-${occurrence.line}`)
-      : /^#line-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
-    if (row && occurrence && regions.has(row)) {
-      inspect(row, occurrence.signs, "controls", occurrence.hit);
+    const stale = !!document.querySelector("[data-stale-hit]:not([hidden])");
+    const id = occurrence ? `line-${occurrence.line}` : location.hash.slice(1);
+    const row = !stale && /^line-\d+$/.test(id) ? document.getElementById(id) : null;
+    if (row && regions.has(row)) {
+      inspect(row, occurrence?.signs ?? null, "controls", occurrence?.hit);
     } else {
       if (current !== -1) view.full();
       current = -1;
       chosen = null;
       // An unlocated text selection must never silently redirect its citation to the first photo line.
-      const unlocated = row && !regions.has(row) ? row : null;
-      strip.disabled = !!unlocated;
-      const after = unlocated ? rows.findIndex((r) => Number(r.dataset.line) > Number(unlocated.dataset.line)) : 0;
-      following = after < 0 ? rows.length : after;
-      previous = following - 1;
+      resetNavigation(row, stale || id.startsWith("line-"));
       prev.disabled = previous < 0;
       next.disabled = following >= rows.length;
       toText.hidden = true;
       toText.onclick = null;
-      summary.textContent = unlocated ? "No photo position for this line." : "";
+      summary.textContent = row ? "No photo position for this line." : "";
     }
   }
   restore();

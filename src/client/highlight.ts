@@ -1,7 +1,7 @@
 // Lighting a line's signs at once in the text and on the photo: what the tablet view and the photo overlay share.
 
 import { comparisonPath } from "../lib/passage-link";
-import { isWholeLine, occurrenceKey, resolveOccurrence } from "../lib/occurrence";
+import { isWholeLine, occurrenceKey, resolveOccurrence, wholeLineKey } from "../lib/occurrence";
 
 const textLine = (line: number) => document.querySelector<HTMLElement>(`.line[data-line="${line}"]`);
 
@@ -80,7 +80,7 @@ export function onHover<T extends Element | null>(root: Element, resolve: (e: Po
 }
 
 export function linkedOccurrence() {
-  return selected?.hit ? selected : undefined;
+  return selected;
 }
 
 export function initPassageSelection(enterAt: (row: HTMLElement) => void) {
@@ -166,8 +166,11 @@ function photoReturn(initial: string) {
     if (e.defaultPrevented || e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const url = new URL(location.href);
     if (selected) {
-      if (selected.hit) url.searchParams.set("hit", selected.hit);
-      else url.searchParams.delete("hit");
+      const params = new URL(initial).searchParams;
+      const identity = { release: params.get("release")!, source: params.get("source")! };
+      const key = selected.hit ?? wholeLineKey(identity, params.get("tablet")!,
+        selected.line, textLine(selected.line)!.dataset.lineKey!);
+      url.searchParams.set("hit", key);
       url.hash = `line-${selected.line}`;
     }
     if (!/^#line-\d+$/.test(url.hash)) return;
