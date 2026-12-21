@@ -205,6 +205,7 @@ describe("readRelease", () => {
       }
       if (version === 3) for (const row of p.tables["lines.parquet"]) delete row.position_frame;
     })));
+    expect(site.release.catalogueViews.size).toBe(0);
     const line = site.tablets.get("P100001")!.lines[0]!;
     expect(line.frame).toBe(version === 3 ? "unknown" : "photo");
     expect(line.points !== null).toBe(version !== 3);

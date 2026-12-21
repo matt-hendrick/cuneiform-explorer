@@ -15,7 +15,8 @@ interface Props {
   lines: Line[];
 }
 const { row, lines } = Astro.props;
-const { info } = (await getSite()).release;
+const { info, catalogueViews } = (await getSite()).release;
+const views = catalogueViews.get(row.id);
 const inline = row.photo_display === "inline";
 const calibrated = lines.some((line) => line.frame === "photo");
 const raw = lines.some((line) => line.frame === "raw");
@@ -103,7 +104,9 @@ const layers = [
   </> : null}
   <figcaption class="mt-1 text-sm">
     <p class="text-muted">
-      <a data-photo-source class="font-semibold" href={link.href}>{link.text}</a>{row.photo_credit !== `Photo via ${source}` && ` at ${source}`}{detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
+      <a data-photo-source class="font-semibold" href={link.href}>{link.text}</a>{row.photo_credit !== `Photo via ${source}` && ` at ${source}`}
+      {views && <> · Catalogue also lists {views}</>}
+      {detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
       {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
     </p>
 

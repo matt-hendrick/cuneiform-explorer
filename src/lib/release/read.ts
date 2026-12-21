@@ -16,6 +16,7 @@ import signOnlyContract from "../../../contracts/release-5.schema.json";
 import frameContract from "../../../contracts/release-4.schema.json";
 import legacyContract from "../../../contracts/release-3.schema.json";
 import { checkInvariants } from "./invariants";
+import { CATALOGUE_VIEWS, catalogueViews } from "./catalogue-views";
 import { parseShard, type Shard } from "./shards";
 import {
   GRAM_SIZES,
@@ -38,6 +39,7 @@ const contracts = new Map<string, object>([
 ]);
 
 export interface Release {
+  catalogueViews: ReadonlyMap<string, string>;
   /** Exact input bytes, including the manifest used to validate the other files. */
   files: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
   manifestSha256: string;
@@ -186,7 +188,12 @@ export async function readRelease(dir: string): Promise<Release> {
     tables[file] = rows;
   }
   const { shardBytes, shards } = readShards(info, bytes, files[SHARD_SCHEMA_KEY]!);
-  const release: Release = { files: bytes, manifestSha256: sha256(manifest.bytes), info, tables: tables as unknown as Tables, shardBytes, shards };
+  const checked = tables as unknown as Tables;
+  const views = info.files[CATALOGUE_VIEWS];
+  const release: Release = {
+    files: bytes, manifestSha256: sha256(manifest.bytes), info, tables: checked, shardBytes, shards,
+    catalogueViews: views ? catalogueViews(bytes.get(CATALOGUE_VIEWS)!, views, checked["tablets.parquet"]) : new Map(),
+  };
   checkInvariants(release);
   return release;
 }
