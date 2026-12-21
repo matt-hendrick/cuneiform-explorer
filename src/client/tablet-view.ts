@@ -37,12 +37,12 @@ function setMode(root: HTMLElement, mode: string): void {
   root.classList.add(`mode-${mode}`);
 }
 
-// Below the wide layout the mode switch scrolls with the text, so resizing the lines between the switch and the
-// reader's line can push that line off screen. A switch keeps that line where it was, if it was in view. A reader
-// scrolled elsewhere keeps the browser's scroll.
+// Resizing the lines between the mode switch and the reader's line can push that line off screen. Below the wide
+// layout, where the switch scrolls with the text, a switch keeps that line where it was, if it was in view. A reader
+// scrolled elsewhere keeps the browser's scroll. Wide screens keep the browser's scroll unchanged.
 const wide = window.matchMedia("(min-width: 64rem)");
 
-/** The line the reading bar names (the selection, or the line a #line-N link opened at) and its top, if in view. */
+/** The reader's line (the selection, else the line a #line-N link opened at) and its top, if in view. */
 function placeInView(): { line: HTMLElement; top: number } | null {
   const line = document.querySelector<HTMLElement>(".line[data-selected]")
     ?? (/^#line-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null);

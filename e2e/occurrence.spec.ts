@@ -158,7 +158,7 @@ test("on a phone a mode switch keeps the selected line where it was on screen", 
   // By keyboard, the page keeps following the focused switch.
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator("[name=view-mode]:focus-visible").locator("..")).toBeInViewport();
-  // On wide screens the switch stays pinned and the page does not move.
+  // Wide screens keep the browser's scroll.
   await page.setViewportSize({ width: 1280, height: 300 });
   await line.evaluate((el) => { el.scrollIntoView({ block: "end" }); });
   const scroll = await page.evaluate(() => scrollY);
