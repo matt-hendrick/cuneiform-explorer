@@ -110,7 +110,7 @@ const facts = period.facts;
         <div class="flex items-center gap-3 border-b border-muted bg-paper py-2 text-sm">
           <span class="min-w-0 flex-1 break-words">
             <span class="block text-xs text-muted sm:inline sm:mr-2">Automated reading</span>
-            {row.id} &middot; <strong data-current-line></strong>
+            {row.id} &middot; <button type="button" class="font-bold underline" data-return-label><span class="sr-only">Return to selected line </span><span data-current-line></span></button>
           </span>
           <button type="button" class="underline" data-show-source>{row.photo_display === "inline" ? "Show photo" : "Photo source"}</button>
           {lines[0] && <a data-current-cite href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite / find</a>}

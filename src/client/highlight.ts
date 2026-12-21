@@ -214,7 +214,8 @@ function mobilePassage(line: string, href: string): void {
     photo.focus({ preventScroll: true });
     photo.scrollIntoView({ block: "start" });
   };
-  back.onclick = () => {
+  // The bar's line label is the same return, reachable after a mode change moves the text.
+  back.onclick = place.querySelector<HTMLButtonElement>("[data-return-label]")!.onclick = () => {
     const token = row.querySelector<HTMLElement>(".sign.lit")?.closest<HTMLElement>(".tok");
     row.tabIndex = -1;
     (token ?? row).focus({ preventScroll: true });

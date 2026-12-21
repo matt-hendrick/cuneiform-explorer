@@ -114,6 +114,34 @@ test("Back from the photo source restores the chosen sign and a route back to it
   await expect(chosen).toBeInViewport();
 });
 
+test("on a phone the selected line label returns to the line by keyboard and tap", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 300 });
+  await page.goto("/tablets/P100002/");
+  const chosen = page.locator("#line-1 .tok").first();
+  await chosen.click();
+  const label = page.locator("[data-reading-place]").getByRole("button", { name: "Return to selected line o 2" });
+  await page.locator('[name=view-mode][value="signs"]').locator("..").click();
+  const away = () => page.evaluate(() => { window.scrollTo(0, 0); });
+  await away();
+  await expect(chosen).not.toBeInViewport();
+  await page.locator("[data-show-source]").focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(label).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toBeInViewport();
+  await away();
+  await label.press("Space");
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toBeInViewport();
+  await away();
+  await label.click();
+  await expect(chosen).toBeInViewport();
+  await expect(page.locator("#line-1 .sign.lit")).not.toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(label).toBeHidden();
+});
+
 test("a source-only photo keeps the reading available without loading an image or positions", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (req) => { if (req.url().includes("/data/tablets/") || req.url().startsWith("https://photos.invalid/")) requests.push(req.url()); });
