@@ -1,6 +1,6 @@
 import { isEnvelope } from "../lib/envelope";
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
-import { lineReference, type PassageIdentity } from "../lib/passage-link";
+import { lineReference, readerGroup, type PassageIdentity } from "../lib/passage-link";
 import { detail, occurrences, type SignEntry, type Witness } from "../lib/concordance";
 import { count, pct } from "../lib/format";
 import { SignKeys } from "../lib/search/query";
@@ -13,7 +13,7 @@ const PAGE = 12;
 function card({ id, period, provenience, photo, envelope, lines }: Witness, name: string, identity: PassageIdentity) {
   const article = element("article", "", "text-sm");
   const title = element("h3", "", "font-semibold");
-  title.append(link(id, `/tablets/${id}/`), " · ", [period, provenience].filter(Boolean).join(" · "));
+  title.append(link(id, `/tablets/${id}/`), " · ", [readerGroup(period), provenience].filter(Boolean).join(" · "));
   article.append(title);
 
   const draws: ((image: HTMLImageElement) => void)[] = [];

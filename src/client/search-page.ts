@@ -6,7 +6,7 @@ import { bindJump, onHistory, rememberResult, restoreResult, resultPage, submitQ
 import { pageSource, shared } from "./search-chunks";
 import { draftPreview, previewGroups } from "./search-occurrence";
 import { pairEligibility } from "../lib/search/pair";
-import { lineReference } from "../lib/passage-link";
+import { lineReference, readerGroup } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys, type QueryError } from "../lib/search/query";
@@ -99,7 +99,8 @@ function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surfa
   const id = n.id;
   const href = drafted ? `/tablets/${id}/` : n.url!;
   const where = drafted ? "Automated reading" : cat.kind[r.row] === KIND.cdli ? "CDLI text record" : "eBL text record";
-  const period = cat.facets.period[cat.period[r.row]!] ?? "Period unknown";
+  const label = cat.facets.period[cat.period[r.row]!];
+  const period = drafted && label ? readerGroup(label) : label ?? "Period unknown";
   const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
   const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
     h("a", { href, className: "mono font-semibold" }, id),

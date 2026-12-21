@@ -170,7 +170,8 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </>}
 
   <h2 id="languages">Languages and scripts</h2>
-  <p>Period labels follow the source catalogues. The reader can group several labels under one period.
+  <p>A reader group can cover several catalogue periods or follow a script label. On a tablet, open
+    <strong>Catalogue and model</strong> to check the catalogue period and reader group.
     For a dated text, check the date formula and the cited edition. A period alone cannot identify the language or script.</p>
   <ul>
     {has.has("ach") && (
@@ -258,6 +259,9 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
 
   <h2 id="search">Search coverage</h2>
   <ul>
+    <li>The <strong>Period</strong> filter and the <code>period</code> column in CSV and TSV downloads use the reader
+      group for photo readings and the record’s period for edited texts. A broad filter can include narrower record
+      labels. The download keeps each record’s label.</li>
     <li><strong>Sign search</strong> requires an indexed pair of adjacent signs in a photo reading or source text record. See <a href="/release/#h-edited">search coverage</a>. <strong>Word search</strong> covers only photo readings with words in these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
     <li>The edited index holds the CDLI and eBL snapshots named on the <a href="/release/">Release</a> page, for the periods and places listed there. Where CDLI and eBL hold the same object, one source’s lines are indexed.</li>
     <li>A search with no match does not show that a text is unpublished. See <a href="/guide/#search-coverage">Guide: searching</a>.</li>

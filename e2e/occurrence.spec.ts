@@ -150,7 +150,7 @@ test("a cited reverse sign survives comparison, manual alignment and collection 
   const tablet = new URL(page.url());
   await page.locator("[data-cite-passage]").click();
   const citation = page.locator("[data-citation]");
-  await expect(citation).toContainText("reverse 1, sign 2. Ur III. Automated reading by the reading model");
+  await expect(citation).toContainText("reverse 1, sign 2. Ur III reader group. Automated reading by the reading model");
   const savedText = await citation.textContent();
   const path = new URL(page.url());
   await page.locator("[data-compare-passage]").click();

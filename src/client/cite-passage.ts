@@ -1,5 +1,5 @@
 import type { Witness } from "../lib/concordance";
-import { comparisonPath, lineReference, passageCitation, passagePath, selectedPassage, signReference } from "../lib/passage-link";
+import { comparisonPath, lineReference, passageCitation, passagePath, readerGroup, selectedPassage, signReference } from "../lib/passage-link";
 import { asset, fetchWitness } from "./concordance-asset";
 import { copyButton } from "./copy";
 import { passageTabletPath, rowFor } from "./passage";
@@ -83,7 +83,7 @@ export async function initPassage() {
     const witness = await fetchWitness(root.dataset.lookup!, tid);
     if (witness.id !== id) throw new Error("Tablet mismatch.");
     showPassage(root, witness, params);
-    const info = [witness.period, witness.provenience].filter(Boolean).join(" · ");
+    const info = [readerGroup(witness.period), witness.provenience].filter(Boolean).join(" · ");
     if (info) tablet.append(" · ", info);
     message.textContent = "";
   } catch (error) {

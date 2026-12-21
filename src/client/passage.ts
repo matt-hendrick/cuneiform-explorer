@@ -5,7 +5,7 @@ import { confidenceClass } from "../lib/confidence";
 import { pct } from "../lib/format";
 import { lineBounds } from "../lib/line-bounds";
 import { lineKey, tabletPath, wholeLineKey, type resolveOccurrence } from "../lib/occurrence";
-import { lineReference as label, signReference, type PassageIdentity, type selectedPassage } from "../lib/passage-link";
+import { lineReference as label, readerGroup, signReference, type PassageIdentity, type selectedPassage } from "../lib/passage-link";
 import { linkedLine } from "../lib/passages";
 import type { Line } from "../lib/release/model";
 import { reading, signName } from "../lib/translit";
@@ -56,7 +56,7 @@ function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness,
 export function passage(section: HTMLElement, witness: Witness, start: number, selected?: ReturnType<typeof selectedPassage>) {
   const { id, period, provenience, lines, photo } = witness;
   const title = element("h2", "", "flex flex-wrap items-baseline gap-x-3 py-1");
-  title.append(element("span", section.dataset.side!.toUpperCase(), "text-sm text-clay"), link(id, `/tablets/${id}/`), element("span", [period, provenience].filter(Boolean).join(" · "), "text-sm font-normal"));
+  title.append(element("span", section.dataset.side!.toUpperCase(), "text-sm text-clay"), link(id, `/tablets/${id}/`), element("span", [readerGroup(period), provenience].filter(Boolean).join(" · "), "text-sm font-normal"));
   const source = element("div", "", "source");
   const detail = element("div", "", "detail");
   const header = element("div", "", "my-1 flex flex-wrap items-center justify-between gap-x-3");

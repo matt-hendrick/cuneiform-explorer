@@ -8,6 +8,9 @@ import { checkInvariants } from "../../src/lib/release/invariants";
 import { exampleLocation, GramPool } from "../../src/lib/release/similar";
 import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { buildSite } from "../../src/lib/release/model";
+import { witness } from "../../src/lib/concordance";
+import { readingSource } from "../../src/lib/passage-link";
+import { catalogRows } from "../../src/lib/search/build";
 import { SignKeys } from "../../src/lib/search/query";
 import { schemaDifference } from "../../src/lib/release/validate";
 import { legacyMeasures, makeRelease, signOnlySecond, type Parts } from "../fixture";
@@ -121,6 +124,19 @@ describe("readRelease", () => {
     expect(exampleLocation({ surface: "reverse", column: "2", label: "0" })).toBe("reverse col. 2 line 0");
     const incomplete = new GramPool([shard], new Set([1, 2]), [line(1, 0)]);
     expect(() => incomplete.rank([ranked[0]!.draft], 1)).toThrow("Missing indexed line");
+  });
+
+  test("a photo citation identifies the reader group even when the catalogue and edition differ from it", async () => {
+    const release = await readRelease(await fresh((p) => {
+      signOnlySecond(p);
+      p.tables["tablets.parquet"][1]!.catalogue_period = "Ur III";
+    }));
+    const tablet = buildSite(release).tablets.get("P100002")!;
+    expect(readingSource(witness(tablet))).toContain("Old Assyrian reader group. Automated reading by");
+    expect(catalogRows(release).filter((r) => r.id === tablet.row.id)).toMatchObject([
+      { period: "Old Assyrian", url: "https://cdli.invalid/P100002" },
+      { period: "Ur III", url: "https://cdli.invalid/P100002" },
+    ]);
   });
 
   test("sign-only and measured readings coexist without synthetic probabilities", async () => {

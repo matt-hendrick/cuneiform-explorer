@@ -3,7 +3,7 @@ import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
 import { citationText } from "../../lib/seo";
-import { referenceCitation } from "../../lib/passage-link";
+import { readerGroup, referenceCitation } from "../../lib/passage-link";
 
 const { release } = await getSite();
 const info = release.info;
@@ -19,7 +19,7 @@ const tablet = citationText({
 const passage = referenceCitation(
   "P123456",
   "obverse 3–obverse 5",
-  "[Period]. Automated reading by [the period’s reading model, version YYYY-MM-DD]. Photo source · [source, credit, photo page]",
+  `${readerGroup("[Period]")}. Automated reading by [model, version YYYY-MM-DD]. Photo source · [source, credit, photo page]`,
   info.release,
   info.built,
   "[passage URL]",

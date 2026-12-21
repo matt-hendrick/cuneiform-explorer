@@ -67,8 +67,12 @@ export function sources(witness: Witness, lines = witness.lines) {
     .filter(Boolean).join(". ");
 }
 
+export function readerGroup(period: string) {
+  return `${period} reader group`;
+}
+
 export function readingSource(witness: Witness, lines = witness.lines) {
-  return `${witness.period}. Automated reading by ${witness.model}. Photo source · ${sources(witness, lines)}`;
+  return `${readerGroup(witness.period)}. Automated reading by ${witness.model}. Photo source · ${sources(witness, lines)}`;
 }
 
 export function referenceCitation(id: string, span: string, source: string, release: string, date: string, url: string) {
