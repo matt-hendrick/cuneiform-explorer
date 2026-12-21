@@ -75,6 +75,23 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await expect(fourth).toBeInViewport();
 });
 
+test("Back from citation and comparison keeps the selected sign instead of the original search hit", async ({ page }) => {
+  for (const route of ["cite", "compare"]) {
+    await page.goto("/tablets/P100002/");
+    await page.getByRole("link", { name: "Draft obverse 2" }).first().click();
+    await expect(page.locator("#line-1 .sign.lit")).toHaveCount(3);
+    await page.locator("#line-0 .tok").first().click();
+    const cite = page.locator("[data-cite-passage]");
+    const selected = await cite.getAttribute("href");
+    expect(selected).toMatch(/from=0&to=0&hit=/);
+    await page.locator(`[data-${route}-passage]`).click();
+    await page.waitForURL(route === "cite" ? "**/passage/?*" : "**/compare/?*");
+    await page.goBack();
+    await expect(cite).toHaveAttribute("href", selected!);
+    await expect(page.locator("[data-return-line]")).toBeHidden();
+  }
+});
+
 test("Back from the photo source restores the chosen sign and a route back to it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("https://photos.invalid/p", (r) => r.fulfill({ contentType: "text/html", body: "Photo page" }));
@@ -138,6 +155,8 @@ test("a cited reverse sign survives comparison, manual alignment and collection 
   const path = new URL(page.url());
   await page.locator("[data-compare-passage]").click();
   await expect(page.locator("#start-a")).toHaveValue("2");
+  const first = page.locator('[name="a"]');
+  await first.fill(" " + await first.inputValue() + " ");
   await page.locator('[name="b"]').fill("P100002");
   await page.getByRole("button", { name: "Compare" }).click();
   const left = page.locator('[data-side="a"]');

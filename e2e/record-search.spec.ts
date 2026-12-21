@@ -12,6 +12,16 @@ test("expand a cited hit in edited texts without changing the citation", async (
   await panel.getByLabel("Last sign").selectOption("3");
   const all = panel.getByRole("link", { name: "Search readings and edited texts" });
   await expect(all).toHaveAttribute("href", /q=MU\+U%C5%A0\+SA&texts=all&scope=line/);
+  await all.click();
+  await expect(page.locator('[name="q"]')).toHaveValue("MU U\u0160 SA");
+  await page.goBack();
+  await expect(panel.getByLabel("Last sign")).toHaveValue("3");
+  await page.goForward();
+  await expect(page.locator('[name="q"]')).toHaveValue("MU U\u0160 SA");
+  await page.goBack();
+  await expect(panel.getByLabel("Last sign")).toHaveValue("3");
+  await expect(panel.locator("[data-found]")).toBeEmpty();
+  await expect(citation).toHaveText(original);
   await panel.getByRole("button").click();
   await expect(panel).toContainText("3 matches in 3 text records");
   await expect(page).toHaveURL(/#records=1-3$/);

@@ -9,6 +9,16 @@ function validRange(restore: string, first: HTMLSelectElement, last: HTMLSelectE
   return span;
 }
 
+function recordState() {
+  return history.state as { recordRange?: { url: string; range: unknown } } | null;
+}
+
+function initialRange() {
+  if (location.hash) return location.hash;
+  const saved = recordState()?.recordRange;
+  return saved?.url === location.href && typeof saved.range === "string" ? saved.range : "";
+}
+
 // The cited hit remains fixed. Only the exact search window can grow around it.
 export function recordSearch(root: HTMLElement) {
   const panel = root.querySelector<HTMLElement>("[data-records]")!;
@@ -18,12 +28,17 @@ export function recordSearch(root: HTMLElement) {
   const status = panel.querySelector<HTMLElement>("[role=status]")!;
   const found = panel.querySelector<HTMLElement>("[data-found]")!;
   let pending: AbortController | undefined;
-  let initial = location.hash;
+  const replay = location.hash.startsWith("#records=");
+  let initial = initialRange();
   function clear() {
     pending?.abort();
     found.replaceChildren();
     status.textContent = "";
-    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    if (location.hash || recordState()?.recordRange) {
+      const state = { ...recordState() };
+      delete state.recordRange;
+      history.replaceState(state, "", location.pathname + location.search);
+    }
   }
   return (line?: Line, match?: { start: number; end: number }) => {
     clear();
@@ -54,6 +69,14 @@ export function recordSearch(root: HTMLElement) {
       else all.removeAttribute("href");
     }
     form.onchange = preview;
+    function rememberRange() {
+      const recordRange = { url: location.href, range: `#records=${first.value}-${last.value}` };
+      history.replaceState({ ...recordState(), recordRange }, "");
+    }
+    all.onclick = event => {
+      if (location.hash || event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      rememberRange();
+    };
     async function run() {
       clear();
       pending = new AbortController();
@@ -74,7 +97,8 @@ export function recordSearch(root: HTMLElement) {
     }
     form.onsubmit = event => { event.preventDefault(); void run(); };
     preview();
-    if (restore.startsWith("#records=")) {
+    function restoreSelection() {
+      if (!restore.startsWith("#records=")) return;
       const span = validRange(restore, first, last);
       if (!span) {
         all.hidden = true;
@@ -85,7 +109,9 @@ export function recordSearch(root: HTMLElement) {
       first.value = span[1]!;
       last.value = span[2]!;
       preview();
-      void run();
+      if (replay) void run();
+      else rememberRange();
     }
+    restoreSelection();
   };
 }

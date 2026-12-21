@@ -131,7 +131,7 @@ export function initPassageSelection(enterAt: (row: HTMLElement) => void) {
     else citeLine(new URL(initial).searchParams.get("from")!);
   };
   followFragment();
-  photoReturn(initial);
+  passageReturn(initial);
   window.addEventListener("hashchange", followFragment);
 }
 
@@ -159,9 +159,8 @@ function citeLine(line: string, hit?: string): void {
   if (compare) compare.href = comparisonPath(url.searchParams);
 }
 
-// Only commit an explicit selection to this history entry when leaving for
-// the photo. A cold Back can then use the same occurrence checks as a deep link.
-function photoReturn(initial: string) {
+// Save on departure so Back restores the cited selection through the normal deep-link checks.
+function passageReturn(initial: string) {
   function save(e: MouseEvent) {
     if (e.defaultPrevented || e.button || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const url = new URL(location.href);
@@ -176,11 +175,13 @@ function photoReturn(initial: string) {
     if (!/^#line-\d+$/.test(url.hash)) return;
     // A non-contiguous selection cannot be represented by one URL span.
     const signs = selected?.hit ? undefined : selected?.signs;
-    history.replaceState({ ...history.state, photoReturn: { initial, url: url.href, signs } }, "", url);
+    const photo = (e.currentTarget as HTMLAnchorElement).hasAttribute("data-photo-source");
+    history.replaceState({ ...history.state, passageReturn: { initial, url: url.href, signs, photo } }, "", url);
   }
-  for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-photo-source]")) a.addEventListener("click", save);
-  interface Saved { initial: string; url: string; signs?: unknown }
-  const saved = (history.state as { photoReturn?: Saved } | null)?.photoReturn;
+  const links = "[data-photo-source], [data-cite-passage], [data-current-cite], [data-compare-passage]";
+  for (const a of document.querySelectorAll<HTMLAnchorElement>(links)) a.addEventListener("click", save);
+  interface Saved { initial: string; url: string; signs?: unknown; photo: boolean }
+  const saved = (history.state as { passageReturn?: Saved } | null)?.passageReturn;
   if (saved?.initial !== initial || saved.url !== location.href) return;
   const row = document.getElementById(location.hash.slice(1));
   const back = document.querySelector<HTMLButtonElement>("[data-return-line]");
@@ -190,7 +191,7 @@ function photoReturn(initial: string) {
   if (signs === null || (Array.isArray(signs) && signs.length && signs.every((i) => Number.isInteger(i) && i >= 0 && i < count))) {
     select(Number(row.dataset.line), signs);
   }
-  back.hidden = false;
+  back.hidden = !saved.photo;
 }
 
 // Keep the cited line in reach even if the photo is unavailable or has no registered overlay.

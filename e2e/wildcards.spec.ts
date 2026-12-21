@@ -6,7 +6,7 @@ test("edition wildcard spans use pair coverage, while exact hits retain their sl
   const results = page.locator("[data-results]");
   await page.goto("/search/?mode=signs&q=MU+USZ+*&texts=editions");
   await expect(results.locator(":scope > li")).toHaveCount(3);
-  await expect(results).toContainText("index slot 2");
+  await expect(results.locator(":scope > li").filter({ hasText: "BM.1" })).toContainText("index slots 2–4");
   // Leave the known pair at slot zero on text 3, but put a gap after it.
   const hh = await shardOf("MU USZ");
   const pair = parseShard(await (await page.request.get(`/data/signgrams/2/${hh}.bin`)).body(), hh);

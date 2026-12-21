@@ -88,7 +88,11 @@ export async function initComparison() {
     // Preserve a selected start when replacing the tablet on the other side.
     form.addEventListener("formdata", ({ formData }) => {
       sides.forEach((side, i) => {
-        if (!panes[i] || formData.get(side) !== params.get(side)) return;
+        const value = formData.get(side);
+        if (typeof value !== "string") return;
+        const id = value.trim();
+        formData.set(side, id);
+        if (!panes[i] || id !== params.get(side)?.trim()) return;
         for (const key of [`start-${side}`, `passage-${side}`]) {
           const value = params.get(key);
           if (value !== null) formData.set(key, value);
