@@ -37,11 +37,8 @@ function setMode(root: HTMLElement, mode: string): void {
   root.classList.add(`mode-${mode}`);
 }
 
-// Resizing the lines between the mode switch and the reader's line can push that line off screen. Below the wide
-// layout, where the switch scrolls with the text, a switch keeps that line where it was, if it was in view. A reader
-// scrolled elsewhere keeps the browser's scroll. Wide screens keep the browser's scroll unchanged.
-const wide = window.matchMedia("(min-width: 64rem)");
-
+// Resizing the lines above the reader's line can push that line off screen. A switch keeps that line where it was,
+// if it was in view. A reader scrolled elsewhere keeps the browser's scroll.
 /** The reader's line (the selection, else the line a #line-N link opened at) and its top, if in view. */
 function placeInView(): { line: HTMLElement; top: number } | null {
   const line = document.querySelector<HTMLElement>(".line[data-selected]")
@@ -92,7 +89,7 @@ export function initTabletView(): void {
   document.querySelectorAll<HTMLInputElement>("input[name='view-mode']").forEach((input) => {
     input.addEventListener("change", () => {
       // Keyboard focus stays on the switch, so the page follows it as before.
-      const keep = wide.matches || input.matches(":focus-visible") ? null : placeInView();
+      const keep = input.matches(":focus-visible") ? null : placeInView();
       setMode(root, input.value);
       if (keep) window.scrollBy({ top: keep.line.getBoundingClientRect().top - keep.top, behavior: "instant" });
     });
