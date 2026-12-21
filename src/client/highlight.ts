@@ -207,7 +207,7 @@ function mobilePassage(line: string, href: string): void {
   place.querySelector<HTMLElement>("[data-current-line]")!.textContent = label;
   const returnLabel = place.querySelector<HTMLButtonElement>("[data-return-label]")!;
   // The visible label comes first in the name.
-  returnLabel.ariaLabel = `${label}, return to selected line`;
+  returnLabel.setAttribute("aria-label", `${label}, return to selected line`);
   place.querySelector<HTMLAnchorElement>("[data-current-cite]")!.href = href;
   place.querySelector<HTMLButtonElement>("[data-show-source]")!.onclick = () => {
     const photo = document.querySelector<HTMLElement>("[data-photo]")!;

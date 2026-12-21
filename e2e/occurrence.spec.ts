@@ -142,7 +142,7 @@ test("on a phone the selected line label returns to the line by keyboard and tap
   await expect(label).toBeHidden();
 });
 
-test("the pinned reading bar returns to the line by tap and keyboard with a 24px target", async ({ page }) => {
+test("the pinned reading bar returns to the line by tap, and by keyboard once focus unpins it, with 24px targets", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 500 });
   await page.goto("/tablets/P100001/");
   const chosen = page.locator("#line-0 .tok").first();
@@ -161,7 +161,10 @@ test("the pinned reading bar returns to the line by tap and keyboard with a 24px
   expect(await owner("[data-return-label]", "top", -3)).toBe(true);
   expect(await owner("[data-show-source]", "bottom", 3)).toBe(true);
   expect(await owner("[data-current-cite]", "bottom", 3)).toBe(true);
-  expect(await owner("[data-return-label]", "bottom", 1)).toBeFalsy();
+  expect(await owner("[data-return-label]", "bottom", 1)).toBeUndefined();
+  for (const selector of ["[data-return-label]", "[data-show-source]", "[data-current-cite]"]) {
+    expect(await page.locator(selector).evaluate((el) => parseFloat(getComputedStyle(el, "::after").height))).toBeGreaterThanOrEqual(24);
+  }
   await label.click();
   await expect(chosen).toBeFocused();
   await expect(chosen).toBeInViewport();
