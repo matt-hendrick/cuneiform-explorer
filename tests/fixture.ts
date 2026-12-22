@@ -185,7 +185,8 @@ export interface Parts {
   /** Other files the release lists, such as its NOTICE.md, by name. */
   extra?: Record<string, string>;
   /** A second-spelling family (signgrams-alt/) for PERIOD: per edited tid, its lines' second-spelling signs by line. */
-  alt?: { period: string; lines: Record<number, Record<number, string[]>> };
+  /** EXTRA: postings added as they stand (tid, line, pos, gram), to test the reader's checks. */
+  alt?: { period: string; lines: Record<number, Record<number, string[]>>; extra?: [number, number, number, string][] };
 }
 
 /** A second spelling for two Ur III editions: 4's line "KI MU USZ SA" with its first and last signs renamed, and 5's
@@ -280,15 +281,15 @@ export function defaultParts(): Parts {
 const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 
 /** Writes the 256 shards of N-grams of TEXTS into FILES under FAMILY; returns their gram and posting counts. */
-async function addShards(n: number, texts: [number, number, string[]][], files: Map<string, Uint8Array>, family = "signgrams") {
+async function addShards(n: number, texts: [number, number, string[]][], files: Map<string, Uint8Array>, family = "signgrams",
+  extra: [number, number, number, string][] = []) {
   const byShard = new Map<string, Record<string, Posting[]>>();
-  for (const [tid, line, signs] of texts) {
-    for (const [pos, gram] of gramsOf(signs, n)) {
-      const hh = await shardOf(gram);
-      const shard = byShard.get(hh) ?? {};
-      (shard[gram] ??= []).push({ tid, line, pos });
-      byShard.set(hh, shard);
-    }
+  const placed = texts.flatMap(([tid, line, signs]) => gramsOf(signs, n).map(([pos, gram]): [number, number, number, string] => [tid, line, pos, gram]));
+  for (const [tid, line, pos, gram] of [...placed, ...extra.filter((e) => e[3].split(" ").length === n)]) {
+    const hh = await shardOf(gram);
+    const shard = byShard.get(hh) ?? {};
+    (shard[gram] ??= []).push({ tid, line, pos });
+    byShard.set(hh, shard);
   }
   let grams = 0;
   let postings = 0;
@@ -319,7 +320,7 @@ async function addAlt(alt: NonNullable<Parts["alt"]>, files: Map<string, Uint8Ar
     lines: { [alt.period]: { differing: texts.length, indexed: texts.length, first_spelling_only: 0, unaligned_texts: 0 } },
     grams: {} as Record<string, number>, postings: {} as Record<string, number>, bytes: {} as Record<string, number> };
   for (const n of GRAM_SIZES) {
-    const counts = await addShards(n, texts, files, "signgrams-alt");
+    const counts = await addShards(n, texts, files, "signgrams-alt", alt.extra);
     info.grams[String(n)] = counts.grams;
     info.postings[String(n)] = counts.postings;
     info.bytes[String(n)] = [...files].filter(([f]) => f.startsWith(`signgrams-alt/${n}/`)).reduce((a, [, b]) => a + b.byteLength, 0);

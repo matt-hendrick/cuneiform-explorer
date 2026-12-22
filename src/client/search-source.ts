@@ -28,8 +28,10 @@ export function querySource(signal: AbortSignal, manifest: string, alt?: string)
   return {
     // Second-spelling shards load only when the release has them and a query reaches text records.
     ...(alt ? {
-      altPeriods: new Set(JSON.parse(alt) as string[]),
-      altShard: async (n: 2 | 3, hh: string) => (await loadShard(`/data/signgrams-alt/${n}/${hh}.bin`, signal)).shard,
+      alt: {
+        periods: new Set(JSON.parse(alt) as string[]),
+        shard: async (n: 2 | 3, hh: string) => (await loadShard(`/data/signgrams-alt/${n}/${hh}.bin`, signal)).shard,
+      },
     } : {}),
     async shard(n, hh) {
       const { bytes, shard } = await loadShard(`/data/signgrams/${n}/${hh}.bin`, signal);

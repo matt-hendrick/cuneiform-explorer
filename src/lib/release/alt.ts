@@ -18,7 +18,7 @@ export interface AltInfo {
 
 const STATS = ["differing", "indexed", "first_spelling_only", "unaligned_texts"];
 const counts = (v: unknown, keys?: string[]) => typeof v === "object" && v !== null &&
-  Object.values(v).every((c) => Number.isInteger(c)) && (!keys || keys.every((k) => k in v) && Object.keys(v).length === keys.length);
+  Object.values(v).every((c) => Number.isInteger(c) && (c as number) >= 0) && (!keys || keys.every((k) => k in v) && Object.keys(v).length === keys.length);
 
 export function isAltInfo(x: unknown): x is AltInfo {
   if (typeof x !== "object" || x === null) return false;
@@ -28,5 +28,5 @@ export function isAltInfo(x: unknown): x is AltInfo {
       !periods.every((p) => typeof p === "string")) return false;
   const lines = a.lines as Record<string, unknown> | null;
   return typeof a.shards_format === "string" && typeof lines === "object" && lines !== null &&
-    periods.every((p: string) => counts(lines[p], STATS)) && counts(a.grams) && counts(a.postings) && counts(a.bytes);
+    Object.keys(lines).length === periods.length && periods.every((p: string) => counts(lines[p], STATS)) && counts(a.grams) && counts(a.postings) && counts(a.bytes);
 }

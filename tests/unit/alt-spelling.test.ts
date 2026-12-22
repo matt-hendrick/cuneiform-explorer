@@ -10,7 +10,8 @@ import {
 import { search, type Matches, type Request, type Source } from "../../src/lib/search/engine";
 import { exportResults } from "../../src/lib/search/export";
 import { SignKeys } from "../../src/lib/search/query";
-import { readCatalog, writeCatalog, type CatalogFile } from "../../src/lib/search/data";
+import { readCatalog, writeCatalog, type Catalog, type CatalogFile } from "../../src/lib/search/data";
+import { secondCovers } from "../../src/lib/search/second";
 import { altSpelling, makeRelease } from "../fixture";
 
 const fresh = () => mkdtempSync(join(tmpdir(), "release-"));
@@ -25,8 +26,10 @@ async function sourceOf(r: Release) {
   const source: Source = {
     shard: (n, hh) => { fetched.push(`s${n}/${hh}`); return Promise.resolve(r.shards[n]!.get(hh)!); },
     ...(r.alt ? {
-      altPeriods: new Set(secondPeriods(r)),
-      altShard: (n: 2 | 3, hh: string) => { fetched.push(`a${n}/${hh}`); return Promise.resolve(r.alt!.shards[n]!.get(hh)!); },
+      alt: {
+        periods: new Set(secondPeriods(r)),
+        shard: (n: 2 | 3, hh: string) => { fetched.push(`a${n}/${hh}`); return Promise.resolve(r.alt!.shards[n]!.get(hh)!); },
+      },
     } : {}),
     checks: (hh) => Promise.resolve(buildPairChecks(r.shards[2]!.get(hh)!, drafts, edited)),
     drafts: (c) => Promise.resolve(drafts.get(c)!),
@@ -71,7 +74,7 @@ const firstOnly = (out: Matches): Matches => ({
 describe("the second spelling of sign names", () => {
   test("a release without the family reads and searches as before", async () => {
     expect(plain.release.alt).toBeUndefined();
-    expect("altShard" in plain.source).toBe(false);
+    expect("alt" in plain.source).toBe(false);
     const out = await run(plain, { text: "mu usz sa" });
     expect(out.results.map((x) => x.tid)).toEqual([0, 1, 3, 4, 5]);
   });
@@ -123,6 +126,16 @@ describe("the second spelling of sign names", () => {
     expect(alt.fetched.filter((f) => f.startsWith("a"))).toEqual([]);
   });
 
+  test("a release period's filter reaches the family's texts under its grouped labels", () => {
+    const cat = { facets: { period: ["Unique", "Ur III", "Old Babylonian"] }, periodParents: { 0: 1 } } as unknown as Catalog;
+    const source = { alt: { periods: new Set(["Unique"]), shard: () => Promise.reject(new Error("unused")) } };
+    expect(secondCovers(cat, "Ur III", source)).toBe(true);
+    expect(secondCovers(cat, "Unique", source)).toBe(true);
+    expect(secondCovers(cat, "Old Babylonian", source)).toBe(false);
+    expect(secondCovers(cat, undefined, source)).toBe(true);
+    expect(secondCovers(cat, undefined, {})).toBe(false);
+  });
+
   test("a period filter outside the family's periods reads none of it", async () => {
     expect(secondPeriods(alt.release)).toEqual(["Ur III"]);
     const ob = await run(alt, { text: "mu usz", facets: { period: "Old Babylonian" } });
@@ -146,5 +159,13 @@ describe("the second spelling of sign names", () => {
     }
     const bad = await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.lines = { 4: { 0: ["HI", "MU", "USZ", "U", "X"] } }; });
     await expect(readRelease(bad)).rejects.toThrow(/signgrams-alt: line 4:0 is not an edited line with its first spelling's filled slots/);
+    const pair = await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.extra = [[4, 0, 2, "USZ HI"]]; });
+    await expect(readRelease(pair)).rejects.toThrow(/signgrams-alt\/2: "USZ HI" at 4:0:2 is not its line's single signs/);
+  });
+
+  test("a place the first spelling found is not read again for the second", async () => {
+    alt.fetched.length = 0;
+    await run(alt, { text: "* mu usz", texts: "editions" });
+    expect(alt.fetched.filter((f) => f.startsWith("e"))).toEqual([]);
   });
 });

@@ -21,10 +21,9 @@ import { hitKey, secondCovers, withSecond } from "./second";
 
 export interface Source {
   shard(n: 2 | 3, hh: string): Promise<Shard>;
-  /** The second-spelling family's shard (signgrams-alt/), when the release has that family. */
-  altShard?(n: 2 | 3, hh: string): Promise<Shard>;
-  /** The catalogue periods of the texts the second-spelling family holds: a period filter outside them reads none of it. */
-  altPeriods?: ReadonlySet<string>;
+  /** The second-spelling family (signgrams-alt/), when the release has it: its shards, and the catalogue periods of
+   * the texts it holds (a period filter outside them reads none of it). */
+  alt?: { shard(n: 2 | 3, hh: string): Promise<Shard>; periods: ReadonlySet<string> };
   checks(hh: string): Promise<PairCheck[]>;
   drafts(chunk: number): Promise<DraftChunk>;
   editedLines(chunk: number): Promise<EditedLinesChunk>;
@@ -90,7 +89,7 @@ class Loader {
     return this.cache.get(key) as Promise<T>;
   }
   shard = (n: 2 | 3, hh: string) => this.memo(`s${n}/${hh}`, () => this.source.shard(n, hh));
-  altShard = (n: 2 | 3, hh: string) => this.memo(`a${n}/${hh}`, () => this.source.altShard!(n, hh));
+  altShard = (n: 2 | 3, hh: string) => this.memo(`a${n}/${hh}`, () => this.source.alt!.shard(n, hh));
   checks = (hh: string) => this.memo(`c${hh}`, () => this.source.checks(hh));
   drafts = (c: number) => this.memo(`d${c}`, () => this.source.drafts(c));
   edited = (c: number) => this.memo(`e${c}`, () => this.source.editedLines(c));

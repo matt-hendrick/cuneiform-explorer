@@ -36,11 +36,11 @@ export async function withSecond(wanted: boolean, hits: Map<number, Hit[]>, note
 }
 
 /** Whether SOURCE has the family and a PERIOD filter (a catalogue label, or a release period grouping labels) can
- * reach one of its texts, which carry the catalogue periods SOURCE.altPeriods (no filter or no list: it can). */
-export function secondCovers(cat: Catalog, period: string | undefined, source: Pick<Source, "altShard" | "altPeriods">): boolean {
-  if (!source.altShard) return false;
-  const labels = source.altPeriods;
-  if (period === undefined || labels === undefined) return true;
+ * reach one of its texts, which carry the catalogue periods SOURCE.alt.periods (no filter: it can). */
+export function secondCovers(cat: Catalog, period: string | undefined, source: Pick<Source, "alt">): boolean {
+  if (!source.alt) return false;
+  const labels = source.alt.periods;
+  if (period === undefined) return true;
   const index = cat.facets.period.indexOf(period);
   return [...labels].some((l) => l === period || cat.periodParents?.[cat.facets.period.indexOf(l)] === index);
 }
