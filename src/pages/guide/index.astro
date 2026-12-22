@@ -57,7 +57,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="search-coverage">When search misses a passage</h2>
   <ol>
-    <li>Check the sources listed with the results. If you searched for a word, try its signs instead to include indexed text records.</li>
+    <li>Check the sources listed with the results. If you searched for a word, try its signs instead to include indexed text records. A word search can also miss a passage whose signs are there: where a word reading could not be checked against the signs, the word is left out and only its signs are shown (see <a href="#word-doubt">Words marked <code>?</code></a>).</li>
     <li>Check <strong>Search filters</strong>. Remove catalogue restrictions and set minimum confidence to 0% to include uncalibrated signs.</li>
     <li>Try two neighbouring signs you trust. Widen the context on the tablet page and check the missing or disputed sign on the photo.</li>
   </ol>
@@ -141,6 +141,12 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     period’s doubt threshold, stated on the <a href="/release/">Release</a> page: the confidence of the least confident
     share of the signs the calibration was fitted on.
   </p>
+  <p id="word-doubt">
+    <strong>Words marked <code>?</code>.</strong> A <code>?</code> also appears where the word model proposed a reading
+    that could not be checked against the signs read. The word is left out, the sign stands on its own with
+    <code>?</code>, and no quantity is inferred from it. This mark says nothing about the sign’s chance of being right.
+    A word search does not find such a word, but a search for its signs can.
+  </p>
   <p>
     These are rates over many signs, not a judgement about one sign. A blue sign can still be wrong: about one in twenty
     or fewer at that level, more on a damaged or unusual tablet.
@@ -155,18 +161,18 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <strong>A sign without <code>?</code> is not certain.</strong> Where doubt marks are used, an unmarked sign is above
     the period’s doubt threshold and can still be wrong. The rate for each colour class describes a group of signs, not a
     promise about any one sign. Some readings carry no <code>?</code> at all, even where words are shown: without
-    calibration there is no doubt threshold, so no sign is marked however doubtful it is (see{" "}
+    calibration there is no doubt threshold, so no sign is marked for low confidence however doubtful it is (see{" "}
     <a href="#sign-only">Periods with sign readings only</a>).
   </p>
 
   <h3 id="chance-means">What the chance describes</h3>
   <p>
     The chance right estimates how often a sign at that confidence agreed with the sign of the published
-    transliteration on scored tablets. It describes agreement with a reference reading, sign by sign. It does not verify:
+    transliteration on scored tablets. It measures sign accuracy only, sign by sign. It does not verify:
   </p>
   <ul>
     <li><strong>the position.</strong> A dot on the photo is a separate estimate of where the sign stands. A high chance does not show that the dot is on that sign.</li>
-    <li><strong>a quantity.</strong> A numeral sign can be right while the amount it belongs to is wrong (see <a href="#numerals">Numerals</a>).</li>
+    <li><strong>a quantity or a unit.</strong> A numeral sign can be right while the amount or the unit it belongs to is wrong (see <a href="#numerals">Numerals</a>).</li>
     <li><strong>a name or a word.</strong> Word readings, sign values and word boundaries carry no chance of their own. A word is underlined in the colour of its least likely sign, so a word of likely signs can still be the wrong word, or a name divided or read wrongly.</li>
   </ul>
 
@@ -209,7 +215,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li>no <code>[...]</code> restorations, no <code>#</code> for damaged signs, no <code>x</code> for unidentifiable signs;</li>
     <li>no primed line numbers: lines are numbered from 1 on each surface and column as read, so numbering after a break will not match an edition’s;</li>
     <li>no <code>!</code> corrections: the model does not identify scribal errors;</li>
-    <li><code>?</code> in a draft edition means low model confidence, not an editor’s uncertain reading.</li>
+    <li><code>?</code> in a draft edition means low model confidence, or a word reading that could not be checked against the signs (see <a href="#word-doubt">Words marked <code>?</code></a>), not an editor’s uncertain reading.</li>
   </ul>
   <p>
     When the model was scored, only the <em>visible</em> signs of the published transliteration counted: signs the
