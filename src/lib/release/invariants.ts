@@ -400,12 +400,18 @@ const slotList = (slots: Map<number, string> | undefined) => [...(slots?.keys() 
 
 /** Every second-spelling line is an edited text's line whose signs fill exactly the slots its first-spelling signs
  * fill, and each pair or triple is that line's single signs at its slots: search verifies its spans with that line's
- * first-spelling coverage and trusts exact pairs and triples (src/lib/search/engine.ts). */
+ * first-spelling coverage and trusts exact pairs and triples (src/lib/search/engine.ts). A line that reads the same
+ * in both is an edited line with first-spelling signs and none in the family. */
 function checkAltPostings(r: Release, p: Problems): void {
   if (!r.alt) return;
   const edited = new Set(r.tables["edited.parquet"].map((e) => e.tid));
   const alt = signsOf(r.alt.shards, null);
-  const first = signsOf(r.shards, new Set(alt.keys()));
+  const same = Object.entries(r.alt.same).flatMap(([tid, ls]) => ls.map((l) => `${tid}:${l}`));
+  const first = signsOf(r.shards, new Set([...alt.keys(), ...same]));
+  for (const key of same) {
+    const ok = edited.has(Number(key.split(":")[0])) && !alt.has(key) && first.has(key);
+    p.add(ok, () => `signgrams-alt/same-lines.json: line ${key} is not an edited line with signs outside the second-spelling family`);
+  }
   for (const [key, slots] of alt) {
     const same = edited.has(Number(key.split(":")[0])) && slotList(slots) === slotList(first.get(key));
     p.add(same, () => `signgrams-alt: line ${key} is not an edited line with its first spelling's filled slots`);

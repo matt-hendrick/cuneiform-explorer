@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { readRelease, type Release } from "../../src/lib/release/read";
 import {
-  buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildPairChecks, buildWordShards,
+  buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildPairChecks, buildSameChunks, buildWordShards,
   catalogRows, secondPeriods, signNames,
 } from "../../src/lib/search/build";
 import { search, type Matches, type Request, type Source } from "../../src/lib/search/engine";
@@ -12,13 +12,14 @@ import { exportResults } from "../../src/lib/search/export";
 import { SignKeys } from "../../src/lib/search/query";
 import { readCatalog, writeCatalog, type Catalog, type CatalogFile } from "../../src/lib/search/data";
 import { secondCovers } from "../../src/lib/search/second";
+import { altInfoProblem, sameLinesProblem } from "../../src/lib/release/alt";
 import { altSpelling, makeRelease } from "../fixture";
 
 const fresh = () => mkdtempSync(join(tmpdir(), "release-"));
 
 /** A search source over release R that records every fetch, by kind and file. */
 async function sourceOf(r: Release) {
-  const [drafts, edited, words] = [buildDraftChunks(r), buildEditedChunks(r), await buildWordShards(r)];
+  const [drafts, edited, words, same] = [buildDraftChunks(r), buildEditedChunks(r), await buildWordShards(r), buildSameChunks(r)];
   const rows = catalogRows(r);
   const ids = buildIdShards(rows);
   const [catalog, names] = [buildCatalog(rows, ids, r.info), buildNameChunks(rows)];
@@ -29,6 +30,7 @@ async function sourceOf(r: Release) {
       alt: {
         periods: new Set(secondPeriods(r)),
         shard: (n: 2 | 3, hh: string) => { fetched.push(`a${n}/${hh}`); return Promise.resolve(r.alt!.shards[n]!.get(hh)!); },
+        same: (c: number) => { fetched.push(`m${c}`); return Promise.resolve(same.get(c) ?? {}); },
       },
     } : {}),
     checks: (hh) => Promise.resolve(buildPairChecks(r.shards[2]!.get(hh)!, drafts, edited)),
@@ -46,6 +48,9 @@ async function sourceOf(r: Release) {
 const req = (over: Partial<Request>): Request => ({
   mode: "signs", text: "", scope: "line", floor: 0, facets: {}, texts: "all", edited: "any", facts: {}, ...over,
 });
+
+/** altDir's signgrams-alt/info.json. */
+const goodInfo = () => JSON.parse(readFileSync(join(altDir, "signgrams-alt", "info.json"), "utf8")) as Record<string, unknown>;
 
 let plain: Awaited<ReturnType<typeof sourceOf>>;
 let alt: Awaited<ReturnType<typeof sourceOf>>;
@@ -111,6 +116,33 @@ describe("the second spelling of sign names", () => {
     expect((await run(alt, { text: "ki mu usz sa" })).results[0]!.hits).toEqual([{ line: 0, start: 0, length: 4 }]);
   });
 
+  test("sequences of a text may stand on its family lines and its lines aligned as reading the same", async () => {
+    // 5 reads MU USZ SA on line 0 in both spellings and MU USZ GUR on line 1 only in the second.
+    const out = await run(alt, { text: "mu usz sa, mu usz gur", scope: "text", texts: "editions" });
+    expect(out.results.map((r) => [r.tid, r.hits])).toEqual([[5, [{ line: 0, start: 0, length: 3 }, { line: 1, start: 0, length: 3, second: true }]]]);
+    expect(out.notes).toContain("One match in a text record was found only under a second spelling of sign names, the one the photo readings of that period use.");
+    expect(out.notes).toContain("One text record matches all the sequences together only under the second spelling of sign names.");
+    expect(alt.fetched.filter((f) => f.startsWith("m"))).toEqual(["m0"]);       // once, for the texts in the family
+    expect((await run(alt, { text: "mu usz sa, mu usz gur", texts: "editions" })).results).toEqual([]);     // two lines
+    expect(alt.fetched.filter((f) => f.startsWith("m"))).toEqual([]);           // a line holds no aligned and family line both
+    // A line the release did not align as the same (5:0 here) is read in the first spelling only.
+    const unaligned = await sourceOf(await readRelease(await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.same = {}; })));
+    expect((await run(unaligned, { text: "mu usz sa, mu usz gur", scope: "text", texts: "editions" })).results).toEqual([]);
+  });
+
+  test("only a sequence the first spelling lacks there is marked second", async () => {
+    for (const scope of ["line", "text"] as const) {
+      const out = await run(alt, { text: "mu usz, usz u", scope, texts: "editions" });
+      const four = out.results.find((r) => r.tid === 4)!;
+      expect(four.hits).toEqual([{ line: 0, start: 1, length: 2 }, { line: 0, start: 2, length: 2, second: true }]);
+      expect(out.results.at(-1)!.tid).toBe(4);       // after every text the first spelling found
+      expect(out.notes.filter((n) => n.includes("second spelling"))).toEqual([
+        "One match in a text record was found only under a second spelling of sign names, the one the photo readings of that period use.",
+        `One text record matches all the sequences ${scope === "line" ? "on one line" : "together"} only under the second spelling of sign names.`,
+      ]);
+    }
+  });
+
   test("a wildcard match in the second spelling is checked against the line's coverage", async () => {
     const out = await run(alt, { text: "* mu usz u" });
     expect(out.results.map((x) => [x.tid, x.hits])).toEqual([[4, [{ line: 0, start: 0, length: 4, second: true }]]]);
@@ -128,7 +160,8 @@ describe("the second spelling of sign names", () => {
 
   test("a release period's filter reaches the family's texts under its grouped labels", () => {
     const cat = { facets: { period: ["Unique", "Ur III", "Old Babylonian"] }, periodParents: { 0: 1 } } as unknown as Catalog;
-    const source = { alt: { periods: new Set(["Unique"]), shard: () => Promise.reject(new Error("unused")) } };
+    const unused = () => Promise.reject(new Error("unused"));
+    const source = { alt: { periods: new Set(["Unique"]), shard: unused, same: unused } };
     expect(secondCovers(cat, "Ur III", source)).toBe(true);
     expect(secondCovers(cat, "Unique", source)).toBe(true);
     expect(secondCovers(cat, "Old Babylonian", source)).toBe(false);
@@ -149,16 +182,23 @@ describe("the second spelling of sign names", () => {
   test("a listed shard without its record, or a line off its first spelling's slots, stops the build", async () => {
     const path = join(altDir, "release.json");
     const saved = readFileSync(path, "utf8");
-    const info = JSON.parse(saved) as { files: Record<string, unknown> };
-    delete info.files["signgrams-alt/info.json"];
-    writeFileSync(path, JSON.stringify(info));
-    try {
-      await expect(readRelease(altDir)).rejects.toThrow(/lists signgrams-alt\/1\/00\.bin but not signgrams-alt\/info\.json/);
-    } finally {
-      writeFileSync(path, saved);
+    for (const [file, error] of [["signgrams-alt/info.json", /lists signgrams-alt\/1\/00\.bin but not signgrams-alt\/info\.json/],
+      ["signgrams-alt/same-lines.json", /lists signgrams-alt\/info\.json but not signgrams-alt\/same-lines\.json/]] as const) {
+      const info = JSON.parse(saved) as { files: Record<string, unknown> };
+      writeFileSync(path, JSON.stringify({ ...info, files: Object.fromEntries(Object.entries(info.files).filter(([f]) => f !== file)) }));
+      try {
+        await expect(readRelease(altDir)).rejects.toThrow(error);
+      } finally {
+        writeFileSync(path, saved);
+      }
     }
+    expect(altInfoProblem({ ...goodInfo(), bytes: { 1: -1 } })).toBe("bytes: not non-negative integer counts");
+    expect(altInfoProblem({ ...goodInfo(), lines: { ur3: { differing: 1 } } })).toMatch(/^lines\.ur3: not the counts/);
+    expect(sameLinesProblem({ 5: [1, 0] })).toBe("5: not a non-empty, increasing list of line numbers");
     const bad = await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.lines = { 4: { 0: ["HI", "MU", "USZ", "U", "X"] } }; });
     await expect(readRelease(bad)).rejects.toThrow(/signgrams-alt: line 4:0 is not an edited line with its first spelling's filled slots/);
+    const same = await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.same = { 4: [0] }; });
+    await expect(readRelease(same)).rejects.toThrow(/same-lines\.json: line 4:0 is not an edited line with signs outside the second-spelling family/);
     const pair = await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.extra = [[4, 0, 2, "USZ HI"]]; });
     await expect(readRelease(pair)).rejects.toThrow(/signgrams-alt\/2: "USZ HI" at 4:0:2 is not its line's single signs/);
   });

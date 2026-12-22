@@ -13,17 +13,18 @@ import { idMatches } from "./id-shard";
 import { parseSignQuery, parseWordQuery, mentionsCount, runs, type SignKeys, type Sequence, type QueryError } from "./query";
 import {
   coversEditedSpan, periodNote, draftChunkOf, editedChunkOf, nameChunkOf, wordShardOf, KIND, FACETS,
-  type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard,
+  type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard, type SameChunk,
   type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
 import { shardOf, type Shard } from "../release/shards";
-import { hitKey, secondCovers, withSecond } from "./second";
+import { hitKey, hitsOf, joinSame, placeKey, ranked, secondCovers, withSecond, type Place, type SecondPass } from "./second";
 
 export interface Source {
   shard(n: 2 | 3, hh: string): Promise<Shard>;
-  /** The second-spelling family (signgrams-alt/), when the release has it: its shards, and the catalogue periods of
-   * the texts it holds (a period filter outside them reads none of it). */
-  alt?: { shard(n: 2 | 3, hh: string): Promise<Shard>; periods: ReadonlySet<string> };
+  /** The second-spelling family (signgrams-alt/), when the release has it: its shards, its texts' lines that read the
+   * same under both spellings by edited chunk, and the catalogue periods of its texts (a period filter outside them
+   * reads none of it). */
+  alt?: { shard(n: 2 | 3, hh: string): Promise<Shard>; same(chunk: number): Promise<SameChunk>; periods: ReadonlySet<string> };
   checks(hh: string): Promise<PairCheck[]>;
   drafts(chunk: number): Promise<DraftChunk>;
   editedLines(chunk: number): Promise<EditedLinesChunk>;
@@ -57,7 +58,7 @@ export interface Hit {
   length: number;
   /** Consecutive matched keys of the word index, in release spelling. */
   words?: string[];
-  /** Found only in the second-spelling family of an edited text, not in its first spelling. */
+  /** Found only under the second spelling of an edited text: its first spelling does not hold this sequence here. */
   second?: true;
 }
 
@@ -72,14 +73,6 @@ export interface Result {
 export interface Matches { ok: true; results: Result[]; notes: string[]; sources: Request["texts"]; excludedByFloor?: boolean }
 export type Outcome = Matches | QueryError;
 
-interface Place {
-  tid: number;
-  line: number;
-  start: number;
-  posting: number;
-}
-
-const placeKey = (p: Pick<Place, "tid" | "line" | "start">): string => `${p.tid}:${p.line}:${p.start}`;
 
 class Loader {
   private readonly cache = new Map<string, Promise<unknown>>();
@@ -93,6 +86,7 @@ class Loader {
   checks = (hh: string) => this.memo(`c${hh}`, () => this.source.checks(hh));
   drafts = (c: number) => this.memo(`d${c}`, () => this.source.drafts(c));
   edited = (c: number) => this.memo(`e${c}`, () => this.source.editedLines(c));
+  sameLines = async (tid: number) => (await this.memo(`m${editedChunkOf(tid)}`, () => this.source.alt!.same(editedChunkOf(tid))))[String(tid)];
   words = (s: string) => this.memo(`w${s}`, () => this.source.words(s));
   async draftLine(tid: number, line: number): Promise<DraftLine | undefined> {
     return (await this.drafts(draftChunkOf(tid)))[String(tid)]?.lines.find((l) => l.line === line);
@@ -195,16 +189,19 @@ function byPair(singlePair: boolean, named: ReturnType<typeof runs>, places: Pla
   return singlePair || (floor === 0 && named.every((run) => run.names.length >= 2) && manyChunks(places, isDraft));
 }
 
-/** KNOWN: search the second-spelling family (edited texts only, no pair checks: wildcards check line coverage),
- * keeping without a line read the places the first pass found (hitKey). */
+/** PASS: search the second spelling (edited texts only, no pair checks: wildcards check line coverage), keeping
+ * without a line read the places the first pass found; several sequences in a text may also stand on its lines that
+ * read the same in both (joinSame). Returns the first-spelling CANDIDATES too, for that pass. */
 async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
-  isDraft: (tid: number) => boolean, known?: ReadonlySet<string>) {
-  const second = known !== undefined;
+  isDraft: (tid: number) => boolean, pass?: SecondPass) {
+  const second = pass !== undefined;
   const per: Place[][] = [];
   let unavailable = false;
   for (const seq of seqs) {
     per.push((await candidates(seq, load, second)).filter(({ tid }) => keep(tid)));
   }
+  const found = [...per];
+  if (pass && req.scope === "text" && seqs.length > 1) await joinSame(per, pass.first, keep, load.sameLines);
   // Intersect postings before fetching lines. Intersect again after verification:
   // a wildcard gap or a low-confidence sign can remove the last match in a unit.
   const unit = (p: Place) => (req.scope === "line" ? `${p.tid}:${p.line}` : `${p.tid}`);
@@ -238,7 +235,7 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
     }
     per[i] = await checked(places, async (place) => {
       const length = seq.terms.length;
-      if (!isDraft(place.tid)) return exact || !!known?.has(hitKey(place.tid, { ...place, length })) || editedKeeps(length, place, load);
+      if (!isDraft(place.tid)) return exact || !!pass?.known.has(hitKey(place.tid, { ...place, length })) || editedKeeps(length, place, load);
       const line = await load.draftLine(place.tid, place.line);
       if (!line) throw new Error(`Missing draft line at ${place.tid}:${place.line}`);
       if (req.floor > 0 && line.p === null && draftMatches(seq, line, place.start, 0)) unavailable = true;
@@ -246,24 +243,19 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
     });
   }
   intersect();
-  const hits = new Map<number, Hit[]>();
-  // Intersect first. Multiple requested sequences can identify the same occurrence.
-  const seen = per.length > 1 ? new Set<string>() : null;
-  per.forEach((ps, i) => {
-    const length = seqs[i]!.terms.length;
-    for (const p of ps) {
-      if (seen) {
-        const key = [p.tid, p.line, p.start, length].join(":");
-        if (seen.has(key)) continue;
-        seen.add(key);
-      }
-      const hit = { line: p.line, start: p.start, length };
-      const existing = hits.get(p.tid);
-      if (existing) existing.push(hit);
-      else hits.set(p.tid, [hit]);
-    }
-  });
-  return { hits, unavailable };
+  return { hits: hitsOf(per, seqs, pass), unavailable, candidates: found };
+}
+
+/** The first spelling's hits of SEQS, joined (when SECOND) by the second spelling's (second.ts), and how many hits
+ * each text had in the first. */
+async function bothSpellings(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
+  isDraft: (tid: number) => boolean, notes: string[], second: boolean) {
+  const { hits, candidates, unavailable } = await signHits(seqs, req, load, keep, isDraft);
+  const firstCount = new Map([...hits].map(([tid, hs]) => [tid, hs.length]));
+  const pass = { first: candidates, known: new Set([...hits].flatMap(([tid, hs]) => hs.map((h) => hitKey(tid, h)))) };
+  await withSecond(second, hits, notes, seqs.length > 1 ? req.scope : null,
+    () => signHits(seqs, req, load, (tid) => keep(tid) && !isDraft(tid), isDraft, pass));
+  return { hits, firstCount, unavailable };
 }
 
 async function wordHits(words: string[], req: Request, load: Loader, keep: (tid: number) => boolean) {
@@ -390,17 +382,16 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
   const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
   let references: Map<number, string[]> | undefined;
   let hits: Map<number, Hit[]> | null = null;
+  let firstCount: Map<number, number> | undefined;
   if (req.mode === "ids") {
     const found = await idMatches(req.text, cat, source);
     if (typeof found === "string") return { ok: false, error: found };
     references = found;
     hits = new Map([...references.keys()].map((tid) => [tid, []]));
   } else if (plan.sequences.length) {
-    const found = await signHits(plan.sequences, req, load, keepTid, isDraft);
-    hits = found.hits;
-    const first = hits;
-    await withSecond(sources !== "drafts" && secondCovers(cat, req.facets.period, source), hits, notes, () => signHits(plan.sequences, req, load,
-      (tid) => keepTid(tid) && !isDraft(tid), isDraft, new Set([...first].flatMap(([tid, hs]) => hs.map((h) => hitKey(tid, h))))));
+    const found = await bothSpellings(plan.sequences, req, load, keepTid, isDraft, notes,
+      sources !== "drafts" && secondCovers(cat, req.facets.period, source));
+    ({ hits, firstCount } = found);
     addSignNotes(notes, plan.sequences, excluded, found.unavailable, hits.size);
   } else if (req.mode === "words" && req.text.trim() !== "") {
     const parsed = parseWordQuery(req.text);
@@ -408,10 +399,6 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
     hits = await wordHits(parsed.value, req, load, keepTid);
   }
   addCeilingNotes(notes, capped);
-  const drafted = (r: Result) => (cat.kind[r.row] === KIND.drafted ? 1 : 0);
-  // Second-spelling hits never move a text found through the first spelling: they rank after its own hits.
-  // Texts only it found rank among themselves by their hits.
-  const own = (r: Result) => r.hits.filter((h) => !h.second).length;
   const rows = hits === null ? cat.tid.map((_, r) => r) : [...hits.keys()].map((t) => rowOf.get(t)!);
   const results = rows
     .filter(keep)
@@ -420,7 +407,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
       const eblRefs = references?.get(tid);
       return { row, tid, hits: hits?.get(tid) ?? [], ...(eblRefs?.length ? { eblRefs } : {}) };
     })
-    .sort((a, b) => drafted(b) - drafted(a) || own(b) - own(a) || (own(a) === 0 ? b.hits.length - a.hits.length : 0) || a.row - b.row);
+    .sort(ranked(cat, firstCount));
   return { ok: true, results, notes, sources, excludedByFloor: excluded.size > 0 || capped.size > 0 };
 }
 

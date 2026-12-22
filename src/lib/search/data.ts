@@ -137,6 +137,8 @@ export type DraftChunk = Record<string, { id: string; lines: DraftLine[] }>;
  * Keep 30 bits per integer so even a full word fits a small positive integer. */
 export type EditedLine = [string, string, string, number, number, ...number[]];
 export type EditedLinesChunk = Record<string, EditedLine[]>;
+/** Per second-spelling text (tid) of an edited chunk, its lines that read the same under both spellings. */
+export type SameChunk = Record<string, number[]>;
 
 const PAIR_BITS = 30;
 const pairWord = (slot: number) => 4 + Math.floor(slot / PAIR_BITS);

@@ -7,7 +7,7 @@ import { ReleaseError } from "../release/validate";
 import { normaliseId, normaliseReading } from "./query";
 import {
   FACETS, ID_SHARDS, KIND, addEditedPair, editedRange, type PairCheck, cdliShard, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
-  type Catalog, type Facet, type DraftChunk, type EditedLinesChunk, type FactsIndex, type IdShard, type Kind, type Names,
+  type Catalog, type Facet, type DraftChunk, type EditedLinesChunk, type SameChunk, type FactsIndex, type IdShard, type Kind, type Names,
   type NamesChunk, type WordShard,
 } from "./data";
 
@@ -298,6 +298,18 @@ export function secondPeriods(r: Release): string[] {
   }
   const labels = new Set(r.tables["edited.parquet"].flatMap((e) => (tids.has(e.tid) && e.period !== null ? [e.period] : [])));
   return [...labels].sort();
+}
+
+/** The second-spelling family's lines that read the same under both spellings, by edited chunk (editedChunkOf). */
+export function buildSameChunks(r: Release): Map<number, SameChunk> {
+  const out = new Map<number, SameChunk>();
+  for (const [tid, lines] of Object.entries(r.alt?.same ?? {})) {
+    const chunk = editedChunkOf(Number(tid));
+    const c = out.get(chunk) ?? {};
+    c[tid] = lines;
+    out.set(chunk, c);
+  }
+  return out;
 }
 
 /** Every sign name of the release (the pair shards' of both spellings and the drafts'), sorted. */

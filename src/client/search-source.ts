@@ -1,7 +1,7 @@
 import { assetPath } from "./asset-path";
 import { sha256Hex } from "./load-photo";
 import { shared } from "./search-chunks";
-import { readCatalog, type CatalogFile, type CheckShard } from "../lib/search/data";
+import { readCatalog, type CatalogFile, type CheckShard, type SameChunk } from "../lib/search/data";
 import type { Source } from "../lib/search/engine";
 import { idManifest, readIdShard, type IdFile } from "../lib/search/id-shard";
 
@@ -31,6 +31,7 @@ export function querySource(signal: AbortSignal, manifest: string, alt?: string)
       alt: {
         periods: new Set(JSON.parse(alt) as string[]),
         shard: async (n: 2 | 3, hh: string) => (await loadShard(`/data/signgrams-alt/${n}/${hh}.bin`, signal)).shard,
+        same: (chunk: number) => getJson<SameChunk>(`/data/signgrams-alt/same/${chunk}.json`, signal),
       },
     } : {}),
     async shard(n, hh) {

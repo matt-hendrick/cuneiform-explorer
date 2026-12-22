@@ -18,7 +18,7 @@ import legacyContract from "../../../contracts/release-3.schema.json";
 import { checkInvariants } from "./invariants";
 import { CATALOGUE_VIEWS, catalogueViews } from "./catalogue-views";
 import { parseShard, type Shard } from "./shards";
-import { ALT_FAMILY, ALT_INFO, isAltInfo, type AltInfo } from "./alt";
+import { ALT_FAMILY, ALT_INFO, ALT_SAME, altInfoProblem, sameLinesProblem, type AltInfo, type SameLines } from "./alt";
 import {
   GRAM_SIZES,
   GRAMS_FORMAT,
@@ -50,7 +50,7 @@ export interface Release {
   shardBytes: Record<number, Map<string, Uint8Array>>;
   shards: Record<number, Map<string, Shard>>;
   /** The second-spelling family (signgrams-alt/), when the release has one. */
-  alt?: Family & { info: AltInfo };
+  alt?: Family & { info: AltInfo; same: SameLines };
 }
 
 interface Family {
@@ -167,6 +167,19 @@ function readShards(family: string, count: number, want: { grams: Record<string,
 }
 
 /** The second-spelling family, when release.json lists its info.json; a listed shard without it stops. */
+/** The JSON of the family's file NAME (BYTES), which PROBLEM finds nothing wrong with. */
+function altJson(name: string, bytes: Uint8Array, problem: (x: unknown) => string | undefined): unknown {
+  let x: unknown;
+  try {
+    x = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch (e) {
+    throw new ReleaseError(`${name} is not valid JSON: ${(e as Error).message}`);
+  }
+  const why = problem(x);
+  if (why !== undefined) throw new ReleaseError(`${name}: ${why}`);
+  return x;
+}
+
 function readAlt(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchema: object): Release["alt"] {
   const bytes = files.get(ALT_INFO);
   if (!bytes) {
@@ -174,17 +187,14 @@ function readAlt(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchema: 
     if (stray) throw new ReleaseError(`release.json lists ${stray} but not ${ALT_INFO}`);
     return undefined;
   }
-  let alt: unknown;
-  try {
-    alt = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch (e) {
-    throw new ReleaseError(`${ALT_INFO} is not valid JSON: ${(e as Error).message}`);
-  }
-  if (!isAltInfo(alt)) throw new ReleaseError(`${ALT_INFO} is not a second-spelling record`);
+  const alt = altJson(ALT_INFO, bytes, altInfoProblem) as AltInfo;
+  const sameBytes = files.get(ALT_SAME);
+  if (!sameBytes) throw new ReleaseError(`release.json lists ${ALT_INFO} but not ${ALT_SAME}`);
+  const same = altJson(ALT_SAME, sameBytes, sameLinesProblem) as SameLines;
   if (alt.shards_format !== GRAMS_FORMAT) throw new ReleaseError(`${ALT_INFO}: shard format ${alt.shards_format}; this site reads ${GRAMS_FORMAT}`);
   const unknown = alt.periods.filter((p) => !(p in info.periods));
   if (unknown.length) throw new ReleaseError(`${ALT_INFO} names periods this release lacks: ${unknown.join(", ")}`);
-  return { info: alt, ...readShards(ALT_FAMILY, info.signgrams.shards, alt, files, headSchema) };
+  return { info: alt, same, ...readShards(ALT_FAMILY, info.signgrams.shards, alt, files, headSchema) };
 }
 
 /** Reads and checks the release in DIR. */

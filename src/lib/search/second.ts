@@ -1,38 +1,88 @@
-// Joins the second-spelling family's hits to a search's first-spelling hits (engine.ts). The families are searched
-// apart, so no hit mixes spellings; a hit both found stays once, as the first spelling found it. Several sequences
-// must all stand in one family: a text with one sequence only in the first spelling and another only in the second
-// is not found.
-import type { Catalog } from "./data";
-import type { Hit, Source } from "./engine";
+// Joins the second spelling's hits to a search's first-spelling hits (engine.ts). The families are searched apart, so
+// no hit mixes spellings; a hit both found stays once, as the first spelling found it. A text's second spelling is its
+// family lines plus the lines the release aligned as reading the same in both (same-lines.json), so several
+// sequences found in a text may stand on either; a line of other slots, or a text the release could not align, is
+// read in the first spelling only. A hit is marked second only when its own sequence is not in the first spelling
+// there; a match of several sequences that holds only under the second spelling is noted apart.
+import { KIND, type Catalog } from "./data";
+import type { Hit, Result, Source } from "./engine";
+import type { Sequence } from "./query";
+
+export interface Place {
+  tid: number;
+  line: number;
+  start: number;
+  posting: number;
+}
+
+export const placeKey = (p: Pick<Place, "tid" | "line" | "start">): string => `${p.tid}:${p.line}:${p.start}`;
+
+/** A second pass: per sequence its first-spelling candidates, and the hits the first pass kept (hitKey). */
+export interface SecondPass { first: Place[][]; known: ReadonlySet<string> }
 
 /** A hit's identity across families. */
 export const hitKey = (tid: number, h: Pick<Hit, "line" | "start" | "length">): string => `${tid}:${h.line}:${h.start}:${h.length}`;
 
-/** Adds SECOND's hits to HITS, marked, after each text's first-spelling hits. Returns how many were added. */
-function addSecond(hits: Map<number, Hit[]>, second: Map<number, Hit[]>): number {
-  let added = 0;
+/** Adds PER sequence's first-spelling places (FIRST) on lines that read the same in both spellings (SAME) to PER,
+ * the second pass's places, in the texts KEEP keeps where some sequence stands in the family (a text without one is
+ * the first pass's to find). */
+export async function joinSame(per: Place[][], first: Place[][], keep: (tid: number) => boolean,
+  same: (tid: number) => Promise<readonly number[] | undefined>) {
+  const tids = [...new Set(per.flat().map((p) => p.tid))];
+  const lines = new Map(await Promise.all(tids.map(async (tid) => [tid, new Set(await same(tid))] as const)));
+  per.forEach((ps, i) => {
+    const have = new Set(ps.map(placeKey));
+    const add = first[i]!.filter((p) => keep(p.tid) && lines.get(p.tid)?.has(p.line) && !have.has(placeKey(p)));
+    per[i] = [...ps, ...add].sort((a, b) => a.tid - b.tid || a.line - b.line || a.start - b.start);
+  });
+}
+
+/** Adds SECOND's hits to HITS after each text's first-spelling hits; counts those marked second, and the texts with
+ * a match of several sequences in a UNIT ("line" or "text", null for one sequence) the first spelling did not match. */
+function addSecond(hits: Map<number, Hit[]>, second: Map<number, Hit[]>, unit: "line" | "text" | null) {
+  const unitOf = (tid: number, h: Hit) => (unit === "line" ? `${tid}:${h.line}` : `${tid}`);
+  const matched = new Set([...hits].flatMap(([tid, hs]) => hs.map((h) => unitOf(tid, h))));
+  let marked = 0;
+  const joint = new Set<number>();
   for (const [tid, hs] of second) {
     const own = hits.get(tid) ?? [];
     const seen = new Set(own.map((h) => hitKey(tid, h)));
-    const fresh = hs.filter((h) => !seen.has(hitKey(tid, h))).map((h): Hit => ({ ...h, second: true }));
+    const fresh = hs.filter((h) => !seen.has(hitKey(tid, h)));
     if (!fresh.length) continue;
     hits.set(tid, [...own, ...fresh]);
-    added += fresh.length;
+    marked += fresh.filter((h) => h.second).length;
+    if (unit && fresh.some((h) => !matched.has(unitOf(tid, h)))) joint.add(tid);
   }
-  return added;
+  return { marked, joint: joint.size };
 }
 
 const secondNote = (n: number) =>
   `${n === 1 ? "One match in a text record was" : `${n} matches in text records were`} found only under a second ` +
   "spelling of sign names, the one the photo readings of that period use.";
 
-/** When WANTED (the release has the family and text records are searched), adds the second-spelling family's hits
- * (SEARCH) to HITS and notes how many only it found; otherwise reads nothing. */
-export async function withSecond(wanted: boolean, hits: Map<number, Hit[]>, notes: string[],
+const jointNote = (n: number, unit: "line" | "text") =>
+  `${n === 1 ? "One text record matches" : `${n} text records match`} all the sequences ` +
+  `${unit === "line" ? "on one line" : "together"} only under the second spelling of sign names.`;
+
+/** When WANTED (the release has the family and text records are searched), adds the second spelling's hits (SEARCH)
+ * to HITS and notes how many only it holds, and, for several sequences matched per UNIT, in how many texts only it
+ * matches them all; otherwise reads nothing. */
+export async function withSecond(wanted: boolean, hits: Map<number, Hit[]>, notes: string[], unit: "line" | "text" | null,
   search: () => Promise<{ hits: Map<number, Hit[]> }>) {
   if (!wanted) return;
-  const added = addSecond(hits, (await search()).hits);
-  if (added) notes.push(secondNote(added));
+  const { marked, joint } = addSecond(hits, (await search()).hits, unit);
+  if (marked) notes.push(secondNote(marked));
+  if (joint && unit) notes.push(jointNote(joint, unit));
+}
+
+/** The result order: drafts first, then texts by the hits the first spelling found (FIRST, per tid; every hit when
+ * undefined), so the second spelling never moves a text the first found; texts only it found rank among themselves
+ * by their hits; then catalogue order. */
+export function ranked(cat: Catalog, first: ReadonlyMap<number, number> | undefined) {
+  const drafted = (r: Result) => (cat.kind[r.row] === KIND.drafted ? 1 : 0);
+  const own = (r: Result) => (first ? first.get(r.tid) ?? 0 : r.hits.length);
+  return (a: Result, b: Result) =>
+    drafted(b) - drafted(a) || own(b) - own(a) || (own(a) === 0 ? b.hits.length - a.hits.length : 0) || a.row - b.row;
 }
 
 /** Whether SOURCE has the family and a PERIOD filter (a catalogue label, or a release period grouping labels) can
@@ -43,4 +93,28 @@ export function secondCovers(cat: Catalog, period: string | undefined, source: P
   if (period === undefined) return true;
   const index = cat.facets.period.indexOf(period);
   return [...labels].some((l) => l === period || cat.periodParents?.[cat.facets.period.indexOf(l)] === index);
+}
+
+/** The hits of PER sequence's places, each occurrence once; in a second PASS, marked second where the sequence is not
+ * in the first spelling. */
+export function hitsOf(per: Place[][], seqs: Sequence[], pass: SecondPass | undefined) {
+  const hits = new Map<number, Hit[]>();
+  // Intersect first. Multiple requested sequences can identify the same occurrence.
+  const seen = per.length > 1 ? new Set<string>() : null;
+  const firstAt = pass?.first.map((ps) => new Set(ps.map(placeKey)));
+  per.forEach((ps, i) => {
+    const length = seqs[i]!.terms.length;
+    for (const p of ps) {
+      if (seen) {
+        const key = [p.tid, p.line, p.start, length].join(":");
+        if (seen.has(key)) continue;
+        seen.add(key);
+      }
+      const hit: Hit = { line: p.line, start: p.start, length, ...(firstAt && !firstAt[i]!.has(placeKey(p)) ? { second: true as const } : {}) };
+      const existing = hits.get(p.tid);
+      if (existing) existing.push(hit);
+      else hits.set(p.tid, [hit]);
+    }
+  });
+  return hits;
 }

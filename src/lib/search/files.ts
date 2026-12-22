@@ -2,8 +2,8 @@
 import { idManifest, idWriter } from "./id-shard";
 import { getSite } from "../release/model";
 import {
-  buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
-  signNames,
+  buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildSameChunks, buildWordShards,
+  catalogRows, secondPeriods, signNames,
 } from "./build";
 
 let files: ReturnType<typeof make> | undefined;
@@ -24,6 +24,9 @@ async function make() {
     words: await buildWordShards(release),
     facts: buildFacts(release),
     signs: signNames(release),
+    same: buildSameChunks(release),
+    /** The pages' data-alt: the second-spelling texts' catalogue periods as JSON, without the family undefined. */
+    alt: release.alt ? JSON.stringify(secondPeriods(release)) : undefined,
   };
 }
 

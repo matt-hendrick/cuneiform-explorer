@@ -184,15 +184,17 @@ export interface Parts {
   schema: Record<string, unknown>;
   /** Other files the release lists, such as its NOTICE.md, by name. */
   extra?: Record<string, string>;
-  /** A second-spelling family (signgrams-alt/) for PERIOD: per edited tid, its lines' second-spelling signs by line. */
-  /** EXTRA: postings added as they stand (tid, line, pos, gram), to test the reader's checks. */
-  alt?: { period: string; lines: Record<number, Record<number, string[]>>; extra?: [number, number, number, string][] };
+  /** A second-spelling family (signgrams-alt/) for PERIOD: per edited tid, its differing lines' second-spelling signs
+   * by line, and SAME, its lines that read the same in both; EXTRA: postings added as they stand (tid, line, pos,
+   * gram), to test the reader's checks. */
+  alt?: { period: string; lines: Record<number, Record<number, string[]>>; same: Record<number, number[]>; extra?: [number, number, number, string][] };
 }
 
 /** A second spelling for two Ur III editions: 4's line "KI MU USZ SA" with its first and last signs renamed, and 5's
- * second line "LU SZE GUR" with its first two, so that edition also holds MU USZ in the second spelling only. */
+ * second line "LU SZE GUR" with its first two, so that edition also holds MU USZ in the second spelling only; 5's
+ * first line "MU USZ SA" reads the same in both. */
 export function altSpelling(p: Parts) {
-  p.alt = { period: "ur3", lines: { 4: { 0: ["HI", "MU", "USZ", "U"] }, 5: { 1: ["MU", "USZ", "GUR"] } } };
+  p.alt = { period: "ur3", lines: { 4: { 0: ["HI", "MU", "USZ", "U"] }, 5: { 1: ["MU", "USZ", "GUR"] } }, same: { 5: [0] } };
 }
 
 export function defaultParts(): Parts {
@@ -326,6 +328,7 @@ async function addAlt(alt: NonNullable<Parts["alt"]>, files: Map<string, Uint8Ar
     info.bytes[String(n)] = [...files].filter(([f]) => f.startsWith(`signgrams-alt/${n}/`)).reduce((a, [, b]) => a + b.byteLength, 0);
   }
   files.set("signgrams-alt/info.json", new TextEncoder().encode(JSON.stringify(info)));
+  files.set("signgrams-alt/same-lines.json", new TextEncoder().encode(JSON.stringify(alt.same)));
 }
 
 /** Writes a release into DIR; EDIT may change the parts first. Returns DIR. */

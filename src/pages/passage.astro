@@ -4,12 +4,11 @@ import Layout from "../layouts/Layout.astro";
 import { getConcordance } from "../lib/release/concordance";
 import { getSite } from "../lib/release/model";
 import { passageIdentity } from "../lib/release/passage";
-import { secondPeriods } from "../lib/search/build";
+import { searchFiles } from "../lib/search/files";
 
 const { lookup, tabletsById } = await getConcordance();
-const site = await getSite();
-const { info, manifestSha256 } = site.release;
-const alt = site.release.alt ? JSON.stringify(secondPeriods(site.release)) : undefined;
+const { info, manifestSha256 } = (await getSite()).release;
+const { alt } = await searchFiles();
 const { release, source } = passageIdentity(info);
 ---
 
