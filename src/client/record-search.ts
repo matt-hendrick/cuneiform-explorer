@@ -87,7 +87,7 @@ export function recordSearch(root: HTMLElement) {
       try {
         const { findRecords } = await import("./record-results");
         if (signal.aborted) return;
-        const result = await findRecords(selected(), root.dataset.manifest!, signal);
+        const result = await findRecords(selected(), root.dataset.manifest!, signal, root.dataset.alt);
         if (signal.aborted) return;
         status.textContent = result.message;
         found.append(result.content);

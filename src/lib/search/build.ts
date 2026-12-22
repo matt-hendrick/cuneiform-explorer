@@ -290,6 +290,16 @@ export function buildFacts(r: Release): FactsIndex {
   return out;
 }
 
+/** The catalogue period labels of the edited texts the second-spelling family holds, sorted (empty without one). */
+export function secondPeriods(r: Release): string[] {
+  const tids = new Set<number>();
+  for (const shard of r.alt?.shards[1]!.values() ?? []) {
+    for (const gram of Object.keys(shard.head.grams)) for (const p of shard.postings(gram)) tids.add(p.tid);
+  }
+  const labels = new Set(r.tables["edited.parquet"].flatMap((e) => (tids.has(e.tid) && e.period !== null ? [e.period] : [])));
+  return [...labels].sort();
+}
+
 /** Every sign name of the release (the pair shards' of both spellings and the drafts'), sorted. */
 export function signNames(r: Release): string[] {
   const names = new Set<string>();

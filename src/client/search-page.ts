@@ -315,7 +315,7 @@ export function initSearch(): void {
     clearResults();
     active = new AbortController();
     const { signal } = active;
-    const source = querySource(signal, downloads.dataset.manifest!, downloads.dataset.alt !== undefined);
+    const source = querySource(signal, downloads.dataset.manifest!, downloads.dataset.alt);
     if (!scope.apply(req)) return;
     jump.hidden = false;
     status.textContent = "Searching";

@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { readRelease, type Release } from "../../src/lib/release/read";
 import {
   buildCatalog, buildDraftChunks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildPairChecks, buildWordShards,
-  catalogRows, signNames,
+  catalogRows, secondPeriods, signNames,
 } from "../../src/lib/search/build";
 import { search, type Matches, type Request, type Source } from "../../src/lib/search/engine";
 import { exportResults } from "../../src/lib/search/export";
@@ -24,7 +24,10 @@ async function sourceOf(r: Release) {
   const fetched: string[] = [];
   const source: Source = {
     shard: (n, hh) => { fetched.push(`s${n}/${hh}`); return Promise.resolve(r.shards[n]!.get(hh)!); },
-    ...(r.alt ? { altShard: (n: 2 | 3, hh: string) => { fetched.push(`a${n}/${hh}`); return Promise.resolve(r.alt!.shards[n]!.get(hh)!); } } : {}),
+    ...(r.alt ? {
+      altPeriods: new Set(secondPeriods(r)),
+      altShard: (n: 2 | 3, hh: string) => { fetched.push(`a${n}/${hh}`); return Promise.resolve(r.alt!.shards[n]!.get(hh)!); },
+    } : {}),
     checks: (hh) => Promise.resolve(buildPairChecks(r.shards[2]!.get(hh)!, drafts, edited)),
     drafts: (c) => Promise.resolve(drafts.get(c)!),
     editedLines: (c) => { fetched.push(`e${c}`); return Promise.resolve(edited.get(c)!); },
@@ -118,6 +121,16 @@ describe("the second spelling of sign names", () => {
     expect(new Set(second).size).toBe(second.length);
     await run(alt, { text: "mu usz", texts: "drafts" });
     expect(alt.fetched.filter((f) => f.startsWith("a"))).toEqual([]);
+  });
+
+  test("a period filter outside the family's periods reads none of it", async () => {
+    expect(secondPeriods(alt.release)).toEqual(["Ur III"]);
+    const ob = await run(alt, { text: "mu usz", facets: { period: "Old Babylonian" } });
+    expect(ob.results.map((r) => r.tid)).toEqual([3]);
+    expect(alt.fetched.filter((f) => f.startsWith("a"))).toEqual([]);
+    const ur3 = await run(alt, { text: "mu usz", facets: { period: "Ur III" } });
+    expect(alt.fetched.filter((f) => f.startsWith("a")).length).toBeGreaterThan(0);
+    expect(ur3.results.find((r) => r.tid === 5)!.hits.some((h) => h.second)).toBe(true);
   });
 
   test("a listed shard without its record, or a line off its first spelling's slots, stops the build", async () => {

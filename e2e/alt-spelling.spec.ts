@@ -23,3 +23,19 @@ test("a match only the second spelling holds is shown and explained; its shards 
   await expect(page.locator("[data-results]")).not.toContainText("second spelling");
   await expect(page.locator("[data-notes]")).not.toContainText("second spelling");
 });
+
+test("a passage's search in edited texts uses and labels the second spelling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/search/?mode=signs&q=MU+USZ");
+  const downloads = page.locator("[data-export]");
+  test.skip((await downloads.getAttribute("data-alt")) === null || (await downloads.getAttribute("data-release")) !== "t0",
+    "not the synthetic release with a second spelling");
+  await page.locator('a[href*="P100002/?hit"]').first().click();
+  await page.locator("[data-current-cite]").click();
+  const panel = page.locator("[data-records]");
+  await panel.getByLabel("Last sign").selectOption("2");
+  await panel.getByRole("button").click();
+  await expect(panel).toContainText("4 matches in 3 text records");
+  await panel.getByRole("listitem").filter({ hasText: "CDLI P100002" }).locator("summary").click();
+  await expect(panel.getByText("obverse 2, index slot 1, found under the second spelling of sign names")).toBeVisible();
+});

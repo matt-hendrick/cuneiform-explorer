@@ -1,6 +1,6 @@
 import { counted } from "../lib/format";
 import { lineReference } from "../lib/passage-link";
-import { KIND } from "../lib/search/data";
+import { KIND, SECOND_HIT } from "../lib/search/data";
 import { hitLines, resultNames, search } from "../lib/search/engine";
 import { literalSequence } from "../lib/search/literal";
 import { SignKeys } from "../lib/search/query";
@@ -10,8 +10,9 @@ import { shared } from "./search-chunks";
 
 const keys = shared(async () => new SignKeys(await getJson<string[]>("/data/search/signs.json")));
 
-export async function findRecords(signs: string[], manifest: string, signal: AbortSignal) {
-  const source = querySource(signal, manifest);
+/** ALT: the page's second-spelling periods (JSON), when the release has the family. */
+export async function findRecords(signs: string[], manifest: string, signal: AbortSignal, alt?: string) {
+  const source = querySource(signal, manifest, alt);
   const names = await keys();
   const text = literalSequence(signs, names);
   if (!text) throw new Error("This sequence cannot be searched exactly in the sign index.");
@@ -37,13 +38,13 @@ export async function findRecords(signs: string[], manifest: string, signal: Abo
     const places = r.hits.map(h => {
       const e = lines.edited.get(`${r.tid}:${h.line}`);
       if (!e) throw new Error("Missing edition line.");
-      return { line: lineReference({ surface: e[0], column: e[1], label: e[2] }), slot: h.start + 1 };
+      return { line: lineReference({ surface: e[0], column: e[1], label: e[2] }), slot: h.start + 1, second: h.second };
     });
     const where = element("details", "", "text-muted");
     const labels = [...new Set(places.map(p => p.line))];
     const more = labels.length > 1 ? ` + ${labels.length - 1} more` : "";
     where.append(element("summary", labels[0]! + more, "cursor-pointer"));
-    for (const place of places) where.append(element("p", `${place.line}, index slot ${place.slot}`));
+    for (const place of places) where.append(element("p", `${place.line}, index slot ${place.slot}${place.second ? SECOND_HIT : ""}`));
     item.append(sourceLabel, where);
     list.append(item);
   }

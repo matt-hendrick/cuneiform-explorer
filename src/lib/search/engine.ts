@@ -17,12 +17,14 @@ import {
   type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
 import { shardOf, type Shard } from "../release/shards";
-import { hitKey, withSecond } from "./second";
+import { hitKey, secondCovers, withSecond } from "./second";
 
 export interface Source {
   shard(n: 2 | 3, hh: string): Promise<Shard>;
   /** The second-spelling family's shard (signgrams-alt/), when the release has that family. */
   altShard?(n: 2 | 3, hh: string): Promise<Shard>;
+  /** The catalogue periods of the texts the second-spelling family holds: a period filter outside them reads none of it. */
+  altPeriods?: ReadonlySet<string>;
   checks(hh: string): Promise<PairCheck[]>;
   drafts(chunk: number): Promise<DraftChunk>;
   editedLines(chunk: number): Promise<EditedLinesChunk>;
@@ -398,7 +400,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
     const found = await signHits(plan.sequences, req, load, keepTid, isDraft);
     hits = found.hits;
     const first = hits;
-    await withSecond(!!source.altShard && sources !== "drafts", hits, notes, () => signHits(plan.sequences, req, load,
+    await withSecond(sources !== "drafts" && secondCovers(cat, req.facets.period, source), hits, notes, () => signHits(plan.sequences, req, load,
       (tid) => keepTid(tid) && !isDraft(tid), isDraft, new Set([...first].flatMap(([tid, hs]) => hs.map((h) => hitKey(tid, h))))));
     addSignNotes(notes, plan.sequences, excluded, found.unavailable, hits.size);
   } else if (req.mode === "words" && req.text.trim() !== "") {

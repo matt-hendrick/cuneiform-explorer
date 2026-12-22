@@ -2,7 +2,8 @@
 // apart, so no hit mixes spellings; a hit both found stays once, as the first spelling found it. Several sequences
 // must all stand in one family: a text with one sequence only in the first spelling and another only in the second
 // is not found.
-import type { Hit } from "./engine";
+import type { Catalog } from "./data";
+import type { Hit, Source } from "./engine";
 
 /** A hit's identity across families. */
 export const hitKey = (tid: number, h: Pick<Hit, "line" | "start" | "length">): string => `${tid}:${h.line}:${h.start}:${h.length}`;
@@ -32,4 +33,14 @@ export async function withSecond(wanted: boolean, hits: Map<number, Hit[]>, note
   if (!wanted) return;
   const added = addSecond(hits, (await search()).hits);
   if (added) notes.push(secondNote(added));
+}
+
+/** Whether SOURCE has the family and a PERIOD filter (a catalogue label, or a release period grouping labels) can
+ * reach one of its texts, which carry the catalogue periods SOURCE.altPeriods (no filter or no list: it can). */
+export function secondCovers(cat: Catalog, period: string | undefined, source: Pick<Source, "altShard" | "altPeriods">): boolean {
+  if (!source.altShard) return false;
+  const labels = source.altPeriods;
+  if (period === undefined || labels === undefined) return true;
+  const index = cat.facets.period.indexOf(period);
+  return [...labels].some((l) => l === period || cat.periodParents?.[cat.facets.period.indexOf(l)] === index);
 }

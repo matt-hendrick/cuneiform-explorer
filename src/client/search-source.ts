@@ -21,11 +21,16 @@ async function loadShard(path: string, signal: AbortSignal) {
   return { bytes, shard: parseShard(new Uint8Array(bytes), path) };
 }
 
-export function querySource(signal: AbortSignal, manifest: string, alt = false): Source {
+/** ALT: the page's data-alt, the catalogue periods of the release's second-spelling texts as JSON; undefined without
+ * the family. */
+export function querySource(signal: AbortSignal, manifest: string, alt?: string): Source {
   const pairs = new Map<string, Promise<string>>();
   return {
     // Second-spelling shards load only when the release has them and a query reaches text records.
-    ...(alt ? { altShard: async (n: 2 | 3, hh: string) => (await loadShard(`/data/signgrams-alt/${n}/${hh}.bin`, signal)).shard } : {}),
+    ...(alt ? {
+      altPeriods: new Set(JSON.parse(alt) as string[]),
+      altShard: async (n: 2 | 3, hh: string) => (await loadShard(`/data/signgrams-alt/${n}/${hh}.bin`, signal)).shard,
+    } : {}),
     async shard(n, hh) {
       const { bytes, shard } = await loadShard(`/data/signgrams/${n}/${hh}.bin`, signal);
       if (n === 2) pairs.set(hh, sha256Hex(bytes));
