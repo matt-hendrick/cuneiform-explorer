@@ -10,9 +10,9 @@ const server = await createServer({
   server: { middlewareMode: true, ws: false, watch: null },
 });
 try {
-  const { makeRelease } = await server.ssrLoadModule("/tests/fixture.ts");
+  const { altSpelling, makeRelease } = await server.ssrLoadModule("/tests/fixture.ts");
   const dir = await mkdtemp(join(tmpdir(), "explorer-demo-"));
-  await makeRelease(dir);
+  await makeRelease(dir, altSpelling);
   console.log(`CUNEIFORM_RELEASE="${dir.replaceAll("\\", "/")}"\nSITE_URL=http://localhost:4321`);
 } finally {
   await server.close();

@@ -188,9 +188,10 @@ export interface Parts {
   alt?: { period: string; lines: Record<number, Record<number, string[]>> };
 }
 
-/** The second spelling of the Ur III edition 4's line ("KI MU USZ SA"): its first and last signs renamed. */
+/** A second spelling for two Ur III editions: 4's line "KI MU USZ SA" with its first and last signs renamed, and 5's
+ * second line "LU SZE GUR" with its first two, so that edition also holds MU USZ in the second spelling only. */
 export function altSpelling(p: Parts) {
-  p.alt = { period: "ur3", lines: { 4: { 0: ["HI", "MU", "USZ", "U"] } } };
+  p.alt = { period: "ur3", lines: { 4: { 0: ["HI", "MU", "USZ", "U"] }, 5: { 1: ["MU", "USZ", "GUR"] } } };
 }
 
 export function defaultParts(): Parts {

@@ -46,8 +46,8 @@ jobs:
             server: { middlewareMode: true, ws: false },
           });
           try {
-            const { makeRelease } = await server.ssrLoadModule("/tests/fixture.ts");
-            await makeRelease(process.env.CUNEIFORM_RELEASE);
+            const { altSpelling, makeRelease } = await server.ssrLoadModule("/tests/fixture.ts");
+            await makeRelease(process.env.CUNEIFORM_RELEASE, altSpelling);
           } finally {
             await server.close();
           }

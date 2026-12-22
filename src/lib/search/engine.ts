@@ -17,7 +17,7 @@ import {
   type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
 import { shardOf, type Shard } from "../release/shards";
-import { withSecond } from "./second";
+import { hitKey, withSecond } from "./second";
 
 export interface Source {
   shard(n: 2 | 3, hh: string): Promise<Shard>;
@@ -194,9 +194,11 @@ function byPair(singlePair: boolean, named: ReturnType<typeof runs>, places: Pla
   return singlePair || (floor === 0 && named.every((run) => run.names.length >= 2) && manyChunks(places, isDraft));
 }
 
-/** SECOND: the second-spelling family (edited texts only, no pair checks: wildcards check line coverage). */
+/** KNOWN: search the second-spelling family (edited texts only, no pair checks: wildcards check line coverage),
+ * keeping without a line read the places the first pass found (hitKey). */
 async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
-  isDraft: (tid: number) => boolean, second = false) {
+  isDraft: (tid: number) => boolean, known?: ReadonlySet<string>) {
+  const second = known !== undefined;
   const per: Place[][] = [];
   let unavailable = false;
   for (const seq of seqs) {
@@ -234,7 +236,8 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
       continue;
     }
     per[i] = await checked(places, async (place) => {
-      if (!isDraft(place.tid)) return exact || editedKeeps(seq.terms.length, place, load);
+      const length = seq.terms.length;
+      if (!isDraft(place.tid)) return exact || !!known?.has(hitKey(place.tid, { ...place, length })) || editedKeeps(length, place, load);
       const line = await load.draftLine(place.tid, place.line);
       if (!line) throw new Error(`Missing draft line at ${place.tid}:${place.line}`);
       if (req.floor > 0 && line.p === null && draftMatches(seq, line, place.start, 0)) unavailable = true;
@@ -394,8 +397,9 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
   } else if (plan.sequences.length) {
     const found = await signHits(plan.sequences, req, load, keepTid, isDraft);
     hits = found.hits;
-    await withSecond(!!source.altShard && sources !== "drafts", hits, notes, () =>
-      signHits(plan.sequences, req, load, (tid) => keepTid(tid) && !isDraft(tid), isDraft, true));
+    const first = hits;
+    await withSecond(!!source.altShard && sources !== "drafts", hits, notes, () => signHits(plan.sequences, req, load,
+      (tid) => keepTid(tid) && !isDraft(tid), isDraft, new Set([...first].flatMap(([tid, hs]) => hs.map((h) => hitKey(tid, h))))));
     addSignNotes(notes, plan.sequences, excluded, found.unavailable, hits.size);
   } else if (req.mode === "words" && req.text.trim() !== "") {
     const parsed = parseWordQuery(req.text);
@@ -405,7 +409,8 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
   addCeilingNotes(notes, capped);
   const drafted = (r: Result) => (cat.kind[r.row] === KIND.drafted ? 1 : 0);
   // Second-spelling hits never move a text found through the first spelling: they rank after its own hits.
-  const first = (r: Result) => r.hits.filter((h) => !h.second).length;
+  // Texts only it found rank among themselves by their hits.
+  const own = (r: Result) => r.hits.filter((h) => !h.second).length;
   const rows = hits === null ? cat.tid.map((_, r) => r) : [...hits.keys()].map((t) => rowOf.get(t)!);
   const results = rows
     .filter(keep)
@@ -414,7 +419,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
       const eblRefs = references?.get(tid);
       return { row, tid, hits: hits?.get(tid) ?? [], ...(eblRefs?.length ? { eblRefs } : {}) };
     })
-    .sort((a, b) => drafted(b) - drafted(a) || first(b) - first(a) || b.hits.length - a.hits.length || a.row - b.row);
+    .sort((a, b) => drafted(b) - drafted(a) || own(b) - own(a) || (own(a) === 0 ? b.hits.length - a.hits.length : 0) || a.row - b.row);
   return { ok: true, results, notes, sources, excludedByFloor: excluded.size > 0 || capped.size > 0 };
 }
 

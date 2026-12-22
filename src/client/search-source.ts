@@ -13,23 +13,23 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
 
 // The catalog and sign keys are shared across queries. Only cancel query-specific fetches.
 const getCatalog = shared(() => getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
+/** The shard at PATH, its bytes and the parsed shard. */
+async function loadShard(path: string, signal: AbortSignal) {
+  const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  const bytes = await res.arrayBuffer();
+  return { bytes, shard: parseShard(new Uint8Array(bytes), path) };
+}
+
 export function querySource(signal: AbortSignal, manifest: string, alt = false): Source {
   const pairs = new Map<string, Promise<string>>();
   return {
     // Second-spelling shards load only when the release has them and a query reaches text records.
-    ...(alt ? { async altShard(n: 2 | 3, hh: string) {
-      const path = `/data/signgrams-alt/${n}/${hh}.bin`;
-      const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);
-      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-      return parseShard(new Uint8Array(await res.arrayBuffer()), path);
-    } } : {}),
+    ...(alt ? { altShard: async (n: 2 | 3, hh: string) => (await loadShard(`/data/signgrams-alt/${n}/${hh}.bin`, signal)).shard } : {}),
     async shard(n, hh) {
-      const path = `/data/signgrams/${n}/${hh}.bin`;
-      const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);
-      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-      const bytes = await res.arrayBuffer();
+      const { bytes, shard } = await loadShard(`/data/signgrams/${n}/${hh}.bin`, signal);
       if (n === 2) pairs.set(hh, sha256Hex(bytes));
-      return parseShard(new Uint8Array(bytes), path);
+      return shard;
     },
     async checks(hh) {
       const [file, digest] = await Promise.all([

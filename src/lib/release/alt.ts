@@ -16,11 +16,17 @@ export interface AltInfo {
   bytes: Record<string, number>;
 }
 
-const counts = (v: unknown) => typeof v === "object" && v !== null && Object.values(v).every((c) => Number.isInteger(c));
+const STATS = ["differing", "indexed", "first_spelling_only", "unaligned_texts"];
+const counts = (v: unknown, keys?: string[]) => typeof v === "object" && v !== null &&
+  Object.values(v).every((c) => Number.isInteger(c)) && (!keys || keys.every((k) => k in v) && Object.keys(v).length === keys.length);
 
 export function isAltInfo(x: unknown): x is AltInfo {
   if (typeof x !== "object" || x === null) return false;
   const a = x as Record<string, unknown>;
-  return typeof a.shards_format === "string" && Array.isArray(a.periods) && a.periods.every((p) => typeof p === "string") &&
-    typeof a.lines === "object" && a.lines !== null && counts(a.grams) && counts(a.postings) && counts(a.bytes);
+  const periods = a.periods;
+  if (!Array.isArray(periods) || !periods.length || new Set(periods).size !== periods.length ||
+      !periods.every((p) => typeof p === "string")) return false;
+  const lines = a.lines as Record<string, unknown> | null;
+  return typeof a.shards_format === "string" && typeof lines === "object" && lines !== null &&
+    periods.every((p: string) => counts(lines[p], STATS)) && counts(a.grams) && counts(a.postings) && counts(a.bytes);
 }

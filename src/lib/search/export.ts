@@ -13,7 +13,7 @@ export interface ExportQuery extends PassageIdentity, Pick<Matches, "sources" | 
   params: URLSearchParams;
 }
 
-/** Appended to a second-spelling match's search notes (engine.ts addSecond). */
+/** Appended to a second-spelling match's search notes (second.ts addSecond). */
 const SECOND_ROW = " This match was found only under the second spelling of sign names.";
 
 const columns = [

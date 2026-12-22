@@ -379,25 +379,32 @@ function checkDraftedPostings(r: Release, p: Problems): void {
   }
 }
 
-/** Every second-spelling posting stands on an edited text's line, on slots its first-spelling signs fill: search shows
- * its span from that line's first-spelling coverage (src/lib/search/engine.ts). */
+/** The single signs (n = 1 postings) of FAMILY on the LINES asked for ("tid:line"), as "tid:line" -> sorted slots. */
+function slotsOf(family: Release["shards"], lines: ReadonlySet<string> | null): Map<string, number[]> {
+  const out = new Map<string, number[]>();
+  for (const shard of family[1]!.values()) {
+    for (const gram of Object.keys(shard.head.grams)) {
+      for (const q of shard.postings(gram)) {
+        const key = `${q.tid}:${q.line}`;
+        if (lines && !lines.has(key)) continue;
+        out.set(key, [...(out.get(key) ?? []), q.pos]);
+      }
+    }
+  }
+  for (const v of out.values()) v.sort((x, y) => x - y);
+  return out;
+}
+
+/** Every second-spelling line is an edited text's line whose signs fill exactly the slots its first-spelling signs
+ * fill: search verifies its spans with that line's first-spelling coverage (src/lib/search/engine.ts). */
 function checkAltPostings(r: Release, p: Problems): void {
   if (!r.alt) return;
   const edited = new Set(r.tables["edited.parquet"].map((e) => e.tid));
-  const filled = new Set<string>();
-  for (const shard of r.shards[1]!.values()) {
-    for (const gram of Object.keys(shard.head.grams)) for (const q of shard.postings(gram)) filled.add(`${q.tid}:${q.line}:${q.pos}`);
-  }
-  for (const n of [1, 2, 3]) {
-    for (const shard of r.alt.shards[n]!.values()) {
-      for (const gram of Object.keys(shard.head.grams)) {
-        for (const q of shard.postings(gram)) {
-          const slots = Array.from({ length: n }, (_, i) => `${q.tid}:${q.line}:${q.pos + i}`);
-          p.add(edited.has(q.tid) && slots.every((s) => filled.has(s)),
-            () => `signgrams-alt/${n}: "${gram}" at ${q.tid}:${q.line}:${q.pos} is not on an edited line's signs`);
-        }
-      }
-    }
+  const alt = slotsOf(r.alt.shards, null);
+  const first = slotsOf(r.shards, new Set(alt.keys()));
+  for (const [key, slots] of alt) {
+    const same = edited.has(Number(key.split(":")[0])) && slots.join(",") === (first.get(key) ?? []).join(",");
+    p.add(same, () => `signgrams-alt: line ${key} is not an edited line with its first spelling's filled slots`);
   }
 }
 

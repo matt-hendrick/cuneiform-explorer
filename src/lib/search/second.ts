@@ -1,14 +1,19 @@
 // Joins the second-spelling family's hits to a search's first-spelling hits (engine.ts). The families are searched
-// apart, so no hit mixes spellings; a hit both found stays once, as the first spelling found it.
+// apart, so no hit mixes spellings; a hit both found stays once, as the first spelling found it. Several sequences
+// must all stand in one family: a text with one sequence only in the first spelling and another only in the second
+// is not found.
 import type { Hit } from "./engine";
+
+/** A hit's identity across families. */
+export const hitKey = (tid: number, h: Pick<Hit, "line" | "start" | "length">): string => `${tid}:${h.line}:${h.start}:${h.length}`;
 
 /** Adds SECOND's hits to HITS, marked, after each text's first-spelling hits. Returns how many were added. */
 function addSecond(hits: Map<number, Hit[]>, second: Map<number, Hit[]>): number {
   let added = 0;
   for (const [tid, hs] of second) {
     const own = hits.get(tid) ?? [];
-    const seen = new Set(own.map((h) => `${h.line}:${h.start}:${h.length}`));
-    const fresh = hs.filter((h) => !seen.has(`${h.line}:${h.start}:${h.length}`)).map((h): Hit => ({ ...h, second: true }));
+    const seen = new Set(own.map((h) => hitKey(tid, h)));
+    const fresh = hs.filter((h) => !seen.has(hitKey(tid, h))).map((h): Hit => ({ ...h, second: true }));
     if (!fresh.length) continue;
     hits.set(tid, [...own, ...fresh]);
     added += fresh.length;
