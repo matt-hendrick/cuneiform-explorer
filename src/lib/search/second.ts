@@ -25,10 +25,11 @@ export const hitKey = (tid: number, h: Pick<Hit, "line" | "start" | "length">): 
 
 /** Adds PER sequence's first-spelling places (FIRST) on lines that read the same in both spellings (SAME) to PER,
  * the second pass's places, in the texts KEEP keeps where some sequence stands in the family (a text without one is
- * the first pass's to find). */
+ * the first pass's to find) and every sequence has a place in either spelling (any other the join drops). */
 export async function joinSame(per: Place[][], first: Place[][], keep: (tid: number) => boolean,
   same: (tid: number) => Promise<readonly number[] | undefined>) {
-  const tids = [...new Set(per.flat().map((p) => p.tid))];
+  const reach = per.map((ps, i) => new Set([...ps, ...first[i]!].map((p) => p.tid)));
+  const tids = [...new Set(per.flat().map((p) => p.tid))].filter((tid) => keep(tid) && reach.every((r) => r.has(tid)));
   const lines = new Map(await Promise.all(tids.map(async (tid) => [tid, new Set(await same(tid))] as const)));
   per.forEach((ps, i) => {
     const have = new Set(ps.map(placeKey));
@@ -37,23 +38,21 @@ export async function joinSame(per: Place[][], first: Place[][], keep: (tid: num
   });
 }
 
-/** Adds SECOND's hits to HITS after each text's first-spelling hits; counts those marked second, and the texts with
- * a match of several sequences in a UNIT ("line" or "text", null for one sequence) the first spelling did not match. */
-function addSecond(hits: Map<number, Hit[]>, second: Map<number, Hit[]>, unit: "line" | "text" | null) {
-  const unitOf = (tid: number, h: Hit) => (unit === "line" ? `${tid}:${h.line}` : `${tid}`);
-  const matched = new Set([...hits].flatMap(([tid, hs]) => hs.map((h) => unitOf(tid, h))));
+/** Adds SECOND's hits to HITS after each text's first-spelling hits; counts those marked second and, when JOINT
+ * (several sequences), the texts only the second spelling matched. */
+function addSecond(hits: Map<number, Hit[]>, second: Map<number, Hit[]>, joint: boolean) {
   let marked = 0;
-  const joint = new Set<number>();
+  const only = new Set<number>();
   for (const [tid, hs] of second) {
-    const own = hits.get(tid) ?? [];
-    const seen = new Set(own.map((h) => hitKey(tid, h)));
+    const own = hits.get(tid);
+    const seen = new Set(own?.map((h) => hitKey(tid, h)));
     const fresh = hs.filter((h) => !seen.has(hitKey(tid, h)));
     if (!fresh.length) continue;
-    hits.set(tid, [...own, ...fresh]);
+    if (!own && joint) only.add(tid);
+    hits.set(tid, [...(own ?? []), ...fresh]);
     marked += fresh.filter((h) => h.second).length;
-    if (unit && fresh.some((h) => !matched.has(unitOf(tid, h)))) joint.add(tid);
   }
-  return { marked, joint: joint.size };
+  return { marked, joint: only.size };
 }
 
 const secondNote = (n: number) =>
@@ -70,7 +69,7 @@ const jointNote = (n: number, unit: "line" | "text") =>
 export async function withSecond(wanted: boolean, hits: Map<number, Hit[]>, notes: string[], unit: "line" | "text" | null,
   search: () => Promise<{ hits: Map<number, Hit[]> }>) {
   if (!wanted) return;
-  const { marked, joint } = addSecond(hits, (await search()).hits, unit);
+  const { marked, joint } = addSecond(hits, (await search()).hits, unit !== null);
   if (marked) notes.push(secondNote(marked));
   if (joint && unit) notes.push(jointNote(joint, unit));
 }
@@ -100,17 +99,20 @@ export function secondCovers(cat: Catalog, period: string | undefined, source: P
 export function hitsOf(per: Place[][], seqs: Sequence[], pass: SecondPass | undefined) {
   const hits = new Map<number, Hit[]>();
   // Intersect first. Multiple requested sequences can identify the same occurrence.
-  const seen = per.length > 1 ? new Set<string>() : null;
+  const seen = per.length > 1 ? new Map<string, Hit>() : null;
   const firstAt = pass?.first.map((ps) => new Set(ps.map(placeKey)));
   per.forEach((ps, i) => {
     const length = seqs[i]!.terms.length;
     for (const p of ps) {
-      if (seen) {
-        const key = [p.tid, p.line, p.start, length].join(":");
-        if (seen.has(key)) continue;
-        seen.add(key);
+      const second = !!firstAt && !firstAt[i]!.has(placeKey(p));
+      const key = [p.tid, p.line, p.start, length].join(":");
+      const twin = seen?.get(key);
+      if (twin) {
+        if (!second) delete twin.second;          // another sequence holds it in the first spelling: not second
+        continue;
       }
-      const hit: Hit = { line: p.line, start: p.start, length, ...(firstAt && !firstAt[i]!.has(placeKey(p)) ? { second: true as const } : {}) };
+      const hit: Hit = { line: p.line, start: p.start, length, ...(second ? { second: true as const } : {}) };
+      seen?.set(key, hit);
       const existing = hits.get(p.tid);
       if (existing) existing.push(hit);
       else hits.set(p.tid, [hit]);

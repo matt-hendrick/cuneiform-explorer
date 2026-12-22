@@ -300,9 +300,13 @@ export function secondPeriods(r: Release): string[] {
   return [...labels].sort();
 }
 
-/** The second-spelling family's lines that read the same under both spellings, by edited chunk (editedChunkOf). */
+/** The second-spelling family's lines that read the same under both spellings, by edited chunk (editedChunkOf): one,
+ * empty or not, for each chunk holding a text of the family, which search may ask for. */
 export function buildSameChunks(r: Release): Map<number, SameChunk> {
   const out = new Map<number, SameChunk>();
+  for (const shard of r.alt?.shards[1]!.values() ?? []) {
+    for (const gram of Object.keys(shard.head.grams)) for (const p of shard.postings(gram)) out.set(editedChunkOf(p.tid), {});
+  }
   for (const [tid, lines] of Object.entries(r.alt?.same ?? {})) {
     const chunk = editedChunkOf(Number(tid));
     const c = out.get(chunk) ?? {};

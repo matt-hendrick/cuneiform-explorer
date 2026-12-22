@@ -30,7 +30,11 @@ async function sourceOf(r: Release) {
       alt: {
         periods: new Set(secondPeriods(r)),
         shard: (n: 2 | 3, hh: string) => { fetched.push(`a${n}/${hh}`); return Promise.resolve(r.alt!.shards[n]!.get(hh)!); },
-        same: (c: number) => { fetched.push(`m${c}`); return Promise.resolve(same.get(c) ?? {}); },
+        same: (c: number) => {
+          fetched.push(`m${c}`);
+          const chunk = same.get(c);
+          return chunk ? Promise.resolve(chunk) : Promise.reject(new Error(`no same-lines chunk ${c}`));    // as the site: 404
+        },
       },
     } : {}),
     checks: (hh) => Promise.resolve(buildPairChecks(r.shards[2]!.get(hh)!, drafts, edited)),
@@ -128,6 +132,15 @@ describe("the second spelling of sign names", () => {
     // A line the release did not align as the same (5:0 here) is read in the first spelling only.
     const unaligned = await sourceOf(await readRelease(await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.same = {}; })));
     expect((await run(unaligned, { text: "mu usz sa, mu usz gur", scope: "text", texts: "editions" })).results).toEqual([]);
+    expect(unaligned.fetched.filter((f) => f.startsWith("m"))).toEqual(["m0"]);     // its family texts' chunk, empty
+    // A text some sequence cannot reach in either spelling needs no chunk.
+    await run(alt, { text: "hi mu, lugal sze", scope: "text", texts: "editions" });
+    expect(alt.fetched.filter((f) => f.startsWith("m"))).toEqual([]);
+  });
+
+  test("an occurrence one sequence holds in the first spelling is not marked, whatever the other", async () => {
+    const out = await run(alt, { text: "mu usz u, mu usz *", texts: "editions" });
+    expect(out.results.find((r) => r.tid === 4)!.hits).toEqual([{ line: 0, start: 1, length: 3 }]);
   });
 
   test("only a sequence the first spelling lacks there is marked second", async () => {
@@ -179,7 +192,7 @@ describe("the second spelling of sign names", () => {
     expect(ur3.results.find((r) => r.tid === 5)!.hits.some((h) => h.second)).toBe(true);
   });
 
-  test("a listed shard without its record, or a line off its first spelling's slots, stops the build", async () => {
+  test("a listed family file without its records, or a record with a bad field, stops the build", async () => {
     const path = join(altDir, "release.json");
     const saved = readFileSync(path, "utf8");
     for (const [file, error] of [["signgrams-alt/info.json", /lists signgrams-alt\/1\/00\.bin but not signgrams-alt\/info\.json/],
@@ -192,15 +205,28 @@ describe("the second spelling of sign names", () => {
         writeFileSync(path, saved);
       }
     }
-    expect(altInfoProblem({ ...goodInfo(), bytes: { 1: -1 } })).toBe("bytes: not non-negative integer counts");
-    expect(altInfoProblem({ ...goodInfo(), lines: { ur3: { differing: 1 } } })).toMatch(/^lines\.ur3: not the counts/);
-    expect(sameLinesProblem({ 5: [1, 0] })).toBe("5: not a non-empty, increasing list of line numbers");
-    const bad = await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.lines = { 4: { 0: ["HI", "MU", "USZ", "U", "X"] } }; });
-    await expect(readRelease(bad)).rejects.toThrow(/signgrams-alt: line 4:0 is not an edited line with its first spelling's filled slots/);
-    const same = await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.same = { 4: [0] }; });
-    await expect(readRelease(same)).rejects.toThrow(/same-lines\.json: line 4:0 is not an edited line with signs outside the second-spelling family/);
-    const pair = await makeRelease(fresh(), (p) => { altSpelling(p); p.alt!.extra = [[4, 0, 2, "USZ HI"]]; });
-    await expect(readRelease(pair)).rejects.toThrow(/signgrams-alt\/2: "USZ HI" at 4:0:2 is not its line's single signs/);
+    expect(altInfoProblem(goodInfo())).toBeUndefined();
+    expect(altInfoProblem({ ...goodInfo(), bytes: { 1: -1 } })).toMatch(/^\/bytes\/1 must be >= 0/);
+    expect(altInfoProblem({ ...goodInfo(), lines: { ur3: { differing: 1 } } })).toMatch(/^\/lines\/ur3 must have required property/);
+    expect(altInfoProblem({ ...goodInfo(), periods: ["ur3", "ob"] })).toBe("lines: not one entry per period");
+    expect(sameLinesProblem({ 5: [0, 2] })).toBeUndefined();
+    expect(sameLinesProblem({ 5: [1, 0] })).toBe("5: lines not increasing");
+    expect(sameLinesProblem({ x: [1] })).toMatch(/property name must be valid/);
+  });
+
+  test("a family line off its first spelling's slots, a bad pair or a same line outside the family stops the build", async () => {
+    const bad = await makeRelease(fresh(), (p) => {
+      altSpelling(p);
+      p.alt!.lines[4] = { 0: ["HI", "MU", "USZ", "U", "X"] };
+      p.alt!.extra = [[5, 1, 1, "USZ HI"]];
+      p.alt!.same = { 3: [0], 4: [0], 5: [0] };
+    });
+    const error = await readRelease(bad).then(() => "", (e: unknown) => (e as Error).message);
+    expect(error).toMatch(/signgrams-alt: line 4:0 is not an edited line with its first spelling's filled slots/);
+    expect(error).toMatch(/signgrams-alt\/2: "USZ HI" at 5:1:1 is not its line's single signs/);
+    expect(error).toMatch(/same-lines\.json: line 4:0 is not a line with signs of a second-spelling text outside its family lines/);
+    expect(error).toMatch(/same-lines\.json: line 3:0 is not a line/);
+    expect(error).not.toMatch(/line 5:0/);
   });
 
   test("a place the first spelling found is not read again for the second", async () => {

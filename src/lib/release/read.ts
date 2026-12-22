@@ -166,7 +166,6 @@ function readShards(family: string, count: number, want: { grams: Record<string,
   return { shardBytes, shards };
 }
 
-/** The second-spelling family, when release.json lists its info.json; a listed shard without it stops. */
 /** The JSON of the family's file NAME (BYTES), which PROBLEM finds nothing wrong with. */
 function altJson(name: string, bytes: Uint8Array, problem: (x: unknown) => string | undefined): unknown {
   let x: unknown;
@@ -180,6 +179,7 @@ function altJson(name: string, bytes: Uint8Array, problem: (x: unknown) => strin
   return x;
 }
 
+/** The second-spelling family, when release.json lists its info.json; a listed shard without it stops. */
 function readAlt(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchema: object): Release["alt"] {
   const bytes = files.get(ALT_INFO);
   if (!bytes) {

@@ -1,13 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/** Skips unless PAGE (a search page) is of the synthetic release with a second spelling (tests/fixture.ts altSpelling). */
+async function skipUnlessSecond(page: Page) {
+  const downloads = page.locator("[data-export]");
+  test.skip((await downloads.getAttribute("data-alt")) === null || (await downloads.getAttribute("data-release")) !== "t0",
+    "not the synthetic release with a second spelling");
+}
 
 // Reads the synthetic release's second spelling (tests/fixture.ts altSpelling); a release without it skips.
 test("a match only the second spelling holds is shown and explained; its shards load once and only when needed", async ({ page }) => {
   const second: string[] = [];
   page.on("request", (r) => { if (r.url().includes("/data/signgrams-alt/")) second.push(r.url()); });
   await page.goto("/search/?mode=signs&q=MU+USZ&texts=drafts");
-  const downloads = page.locator("[data-export]");
-  test.skip((await downloads.getAttribute("data-alt")) === null || (await downloads.getAttribute("data-release")) !== "t0",
-    "not the synthetic release with a second spelling");
+  await skipUnlessSecond(page);
   await expect(page.locator("[data-results] > li").first()).toBeVisible();
   expect(second).toEqual([]);
   await page.goto("/search/?mode=signs&q=MU+USZ+U&texts=editions");
@@ -27,9 +32,7 @@ test("a match only the second spelling holds is shown and explained; its shards 
 test("a passage's search in edited texts uses and labels the second spelling", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/search/?mode=signs&q=MU+USZ");
-  const downloads = page.locator("[data-export]");
-  test.skip((await downloads.getAttribute("data-alt")) === null || (await downloads.getAttribute("data-release")) !== "t0",
-    "not the synthetic release with a second spelling");
+  await skipUnlessSecond(page);
   await page.locator('a[href*="P100002/?hit"]').first().click();
   await page.locator("[data-current-cite]").click();
   const panel = page.locator("[data-records]");

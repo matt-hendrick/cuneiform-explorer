@@ -408,9 +408,10 @@ function checkAltPostings(r: Release, p: Problems): void {
   const alt = signsOf(r.alt.shards, null);
   const same = Object.entries(r.alt.same).flatMap(([tid, ls]) => ls.map((l) => `${tid}:${l}`));
   const first = signsOf(r.shards, new Set([...alt.keys(), ...same]));
+  const family = new Set([...alt.keys()].map((k) => k.split(":")[0]));
   for (const key of same) {
-    const ok = edited.has(Number(key.split(":")[0])) && !alt.has(key) && first.has(key);
-    p.add(ok, () => `signgrams-alt/same-lines.json: line ${key} is not an edited line with signs outside the second-spelling family`);
+    const ok = family.has(key.split(":")[0]) && !alt.has(key) && first.has(key);
+    p.add(ok, () => `signgrams-alt/same-lines.json: line ${key} is not a line with signs of a second-spelling text outside its family lines`);
   }
   for (const [key, slots] of alt) {
     const same = edited.has(Number(key.split(":")[0])) && slotList(slots) === slotList(first.get(key));

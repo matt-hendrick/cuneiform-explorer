@@ -1,0 +1,96 @@
+{
+ "files": {
+  "signgrams-alt/info.json": {
+   "$defs": {
+    "Counts": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "LineCounts": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "differing": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "indexed": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "first_spelling_only": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "unaligned_texts": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "differing",
+      "indexed",
+      "first_spelling_only",
+      "unaligned_texts"
+     ]
+    }
+   },
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "shards_format": {
+     "type": "string"
+    },
+    "periods": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "uniqueItems": true
+    },
+    "lines": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/LineCounts"
+     }
+    },
+    "grams": {
+     "$ref": "#/$defs/Counts"
+    },
+    "postings": {
+     "$ref": "#/$defs/Counts"
+    },
+    "bytes": {
+     "$ref": "#/$defs/Counts"
+    }
+   },
+   "required": [
+    "shards_format",
+    "periods",
+    "lines",
+    "grams",
+    "postings",
+    "bytes"
+   ]
+  },
+  "signgrams-alt/same-lines.json": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^(0|[1-9][0-9]*)$"
+   },
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "minItems": 1,
+    "uniqueItems": true
+   }
+  }
+ }
+}
