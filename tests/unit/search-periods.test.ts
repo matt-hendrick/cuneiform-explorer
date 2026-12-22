@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { readRelease, type Release } from "../../src/lib/release/read";
-import { buildCatalog, buildIdShards, buildNameChunks, catalogRows, facetOptions, recordOnlyPeriods, signOnlyPeriods } from "../../src/lib/search/build";
+import { buildCatalog, buildIdShards, buildNameChunks, catalogRows, confidenceCeilings, facetOptions, recordOnlyPeriods, signOnlyPeriods } from "../../src/lib/search/build";
 import { idManifest, idWriter, readIdShard } from "../../src/lib/search/id-shard";
 import { readCatalog, writeCatalog } from "../../src/lib/search/data";
 import { search, type Request, type Source } from "../../src/lib/search/engine";
@@ -165,4 +165,16 @@ test("other hosts, routes and schemes cannot supply catalogue references", async
     await expect(lookup(text)).rejects.toThrow("CDLI artifact");
     expect(photoLookup(req({ text }), keys)).toBeUndefined();
   }
+});
+
+test("a period's confidence ceiling is the highest sign confidence in its photo readings", () => {
+  const period = new Map(release.tables["tablets.parquet"].map((t) => [t.tid, release.info.periods[t.period]!.period]));
+  const expected = new Map<string, number>();
+  for (const l of release.tables["lines.parquet"]) {
+    for (const p of l.sign_p ?? []) expected.set(period.get(l.tid)!, Math.max(expected.get(period.get(l.tid)!) ?? 0, p));
+  }
+  expect(expected.size).toBeGreaterThan(0);
+  expect(confidenceCeilings(release)).toEqual(expected);
+  const blank = { ...release, tables: { ...release.tables, "lines.parquet": release.tables["lines.parquet"].map((l) => ({ ...l, sign_p: null })) } };
+  expect(confidenceCeilings(blank).size).toBe(0);
 });

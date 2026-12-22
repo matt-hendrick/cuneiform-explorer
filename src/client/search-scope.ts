@@ -6,6 +6,12 @@ import { KIND, type Catalog } from "../lib/search/data";
 import type { Matches, Request } from "../lib/search/engine";
 import { PAIR } from "../lib/search/pair";
 
+/** Each period's highest sign confidence in its photo readings, from the period options. */
+function ceilingsOf(form: HTMLFormElement): ReadonlyMap<string, number> {
+  return new Map(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-ceiling]"),
+    (o) => [o.value, Number(o.dataset.ceiling)] as const));
+}
+
 function signOnlyOf(form: HTMLFormElement): ReadonlySet<string> {
   return new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-sign-only]"), (o) => o.value));
 }
@@ -106,6 +112,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   const pending = document.querySelector<HTMLElement>("[data-pending]")!;
   const fix = document.querySelector<HTMLButtonElement>("[data-fix-scope]")!;
   const signOnly = signOnlyOf(form);
+  const ceilings = ceilingsOf(form);
   const recordOnly = new Set(Array.from(form.querySelectorAll<HTMLOptionElement>("option[data-record-only]"), (o) => o.value));
   let sameScope = false;
   let jumped = false;
@@ -129,6 +136,7 @@ export function searchScope(form: HTMLFormElement, status: HTMLElement, pager: H
   status.addEventListener("focus", () => { jumped = true; update(); });
   return {
     signOnly,
+    ceilings,
     forDownload(req: Request, matches: Matches) {
       const note = wordScope(req, signOnly);
       return note ? { ...matches, notes: [...matches.notes, note] } : matches;

@@ -323,7 +323,7 @@ export function initSearch(): void {
     try {
       const [cat, k, { search }] = await Promise.all([source.catalog(), signKeys(), import("../lib/search/engine")]);
       if (signal.aborted) return;
-      const [out, notices] = await Promise.all([search(req, k, source, scope.signOnly), lookupWithheld(req, downloads.dataset.manifest!)]);
+      const [out, notices] = await Promise.all([search(req, k, source, scope.signOnly, scope.ceilings), lookupWithheld(req, downloads.dataset.manifest!)]);
       if (signal.aborted) return;
       notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
       if (!out.ok) {

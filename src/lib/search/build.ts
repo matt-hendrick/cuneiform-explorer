@@ -37,6 +37,20 @@ export function recordOnlyPeriods(cat: Catalog) {
   return labels;
 }
 
+/** The highest sign confidence in each period's photo readings, by display name: a confidence minimum above it
+ * excludes every photo reading of the period. Taken from the readings themselves, so a stated ceiling is one a sign
+ * actually reaches. */
+export function confidenceCeilings(r: Release) {
+  const period = new Map(r.tables["tablets.parquet"].map((t) => [t.tid, r.info.periods[t.period]?.period]));
+  const out = new Map<string, number>();
+  for (const l of r.tables["lines.parquet"]) {
+    const name = period.get(l.tid);
+    if (!name || !l.sign_p?.length) continue;
+    out.set(name, Math.max(out.get(name) ?? 0, ...l.sign_p));
+  }
+  return out;
+}
+
 /** A period filter uses the display name. If several periods share it, one word index suffices. */
 export function signOnlyPeriods(info: Release["info"]) {
   const periods = Object.values(info.periods);

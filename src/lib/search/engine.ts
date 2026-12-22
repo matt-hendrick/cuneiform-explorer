@@ -313,20 +313,26 @@ function planSearch(req: Request, keys: SignKeys) {
   return { ok: true as const, sources, facts, notes, sequences };
 }
 
-function searchRows(cat: Catalog, req: Request, keep: (row: number) => boolean, signOnly?: ReadonlySet<string>) {
-  // Check coverage before looking for matching sequences. An uncalibrated period
-  // can be out of scope even when no sign pair from that period matches.
-  const checkFloor = req.mode === "signs" && req.text.trim() && req.floor > 0 && req.texts !== "editions" && signOnly?.size;
+function searchRows(cat: Catalog, req: Request, keep: (row: number) => boolean, signOnly?: ReadonlySet<string>,
+  ceilings?: ReadonlyMap<string, number>) {
+  // Check coverage before looking for matching sequences. An uncalibrated period, or a period whose highest sign
+  // confidence is below the minimum, can be out of scope even when no sign pair from that period matches.
+  const floorApplies = req.mode !== "ids" && !!req.text.trim() && req.floor > 0 && req.texts !== "editions";
+  const checkFloor = floorApplies && ((req.mode === "signs" && !!signOnly?.size) || !!ceilings?.size);
   const excluded = new Set<string>();
+  const capped = new Map<string, number>();
   const rowOf = new Map<number, number>();
   cat.tid.forEach((tid, row) => {
     rowOf.set(tid, row);
     if (checkFloor && cat.kind[row] === KIND.drafted) {
       const period = cat.facets.period[cat.period[row]!];
-      if (period && signOnly.has(period) && !excluded.has(period) && keep(row)) excluded.add(period);
+      if (!period || !keep(row)) return;
+      const ceiling = ceilings?.get(period);
+      if (req.mode === "signs" && signOnly?.has(period)) excluded.add(period);
+      else if (ceiling !== undefined && ceiling < req.floor) capped.set(period, ceiling);
     }
   });
-  return { rowOf, excluded };
+  return { rowOf, excluded, capped };
 }
 
 function addSignNotes(notes: string[], seqs: Sequence[], excluded: Set<string>, unavailable: boolean, matches: number) {
@@ -338,9 +344,20 @@ function addSignNotes(notes: string[], seqs: Sequence[], excluded: Set<string>, 
   if (matches && mentionsCount(seqs)) notes.push("A match can be part of a longer number. Check the whole line in the photo or linked edition.");
 }
 
+/** A period whose highest sign confidence is below the minimum: none of its photo readings can match. */
+function addCeilingNotes(notes: string[], capped: ReadonlyMap<string, number>) {
+  for (const [period, ceiling] of [...capped].sort(([a], [b]) => a.localeCompare(b))) {
+    notes.push(`This minimum excludes all photo readings from ${period}: no sign there has a confidence above ${pctUp(ceiling)}.`);
+  }
+}
+
+/** A percentage to one decimal, rounded up so no sign exceeds the stated value. */
+const pctUp = (p: number) => `${Math.ceil(p * 1000) / 10}%`;
+
 /** Runs REQ. KEYS resolves sign names. Results: the tablets read here first, then edited texts; within each, most
  * hits first, then catalogue order. */
-export async function search(req: Request, keys: SignKeys, source: Source, signOnly?: ReadonlySet<string>): Promise<Outcome> {
+export async function search(req: Request, keys: SignKeys, source: Source, signOnly?: ReadonlySet<string>,
+  ceilings?: ReadonlyMap<string, number>): Promise<Outcome> {
   const load = new Loader(source);
   const cat = await source.catalog();
   const plan = planSearch(req, keys);
@@ -351,7 +368,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
   const facts = plan.facts ? await source.facts() : null;
   const keep = rowFilter(cat, { ...req, texts: sources }, facts);
   if (typeof keep === "string") return { ok: false, error: keep };
-  const { rowOf, excluded } = searchRows(cat, req, keep, signOnly);
+  const { rowOf, excluded, capped } = searchRows(cat, req, keep, signOnly, ceilings);
   const keepTid = (tid: number) => keep(rowOf.get(tid)!);
   const isDraft = (tid: number) => cat.kind[rowOf.get(tid)!] === KIND.drafted;
   let references: Map<number, string[]> | undefined;
@@ -370,6 +387,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
     if (!parsed.ok) return parsed;
     hits = await wordHits(parsed.value, req, load, keepTid);
   }
+  addCeilingNotes(notes, capped);
   const drafted = (r: Result) => (cat.kind[r.row] === KIND.drafted ? 1 : 0);
   const rows = hits === null ? cat.tid.map((_, r) => r) : [...hits.keys()].map((t) => rowOf.get(t)!);
   const results = rows
@@ -380,7 +398,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
       return { row, tid, hits: hits?.get(tid) ?? [], ...(eblRefs?.length ? { eblRefs } : {}) };
     })
     .sort((a, b) => drafted(b) - drafted(a) || b.hits.length - a.hits.length || a.row - b.row);
-  return { ok: true, results, notes, sources, excludedByFloor: excluded.size > 0 };
+  return { ok: true, results, notes, sources, excludedByFloor: excluded.size > 0 || capped.size > 0 };
 }
 
 // Each result needs at most one chunk per kind. Bound parallel fetches
