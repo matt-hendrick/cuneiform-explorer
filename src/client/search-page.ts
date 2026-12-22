@@ -10,7 +10,7 @@ import { lineReference, readerGroup } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys, type QueryError } from "../lib/search/query";
-import { FACETS, HIT_PREVIEW, KIND, type Catalog, type DraftLine, type Names } from "../lib/search/data";
+import { FACETS, HIT_PREVIEW, KIND, SECOND_HIT, type Catalog, type DraftLine, type Names } from "../lib/search/data";
 import { lookupWithheld, showWithheld } from "./search-withheld";
 import { isEnvelope } from "../lib/envelope";
 import { previewPhoto, resultSurface } from "./search-photo";
@@ -142,7 +142,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         if (d) {
           hits.append(draftPreview(id, d, group, pairEligibility(drafted, isEnvelope(d.surface) ? !!n.envelope : !!n.photo)));
         } else if (e) {
-          hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slots ${hit.start + 1}–${hit.start + hit.length}`));
+          hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slots ${hit.start + 1}–${hit.start + hit.length}${hit.second ? SECOND_HIT : ""}`));
         }
       }
       if (!drafted && r.hits.length > HIT_PREVIEW) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - HIT_PREVIEW} more`));
@@ -315,7 +315,7 @@ export function initSearch(): void {
     clearResults();
     active = new AbortController();
     const { signal } = active;
-    const source = querySource(signal, downloads.dataset.manifest!);
+    const source = querySource(signal, downloads.dataset.manifest!, downloads.dataset.alt !== undefined);
     if (!scope.apply(req)) return;
     jump.hidden = false;
     status.textContent = "Searching";

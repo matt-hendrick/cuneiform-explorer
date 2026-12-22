@@ -1,0 +1,26 @@
+// A second posting family: some periods' edited lines under a second spelling of sign names (the one their photo
+// readings use), at the same lines and positions as their first-spelling postings, in the shard layout of
+// signgrams/ (shards.ts). A release lists it with its record, signgrams-alt/info.json; releases without it are
+// read and searched as before.
+
+export const ALT_FAMILY = "signgrams-alt";
+export const ALT_INFO = `${ALT_FAMILY}/info.json`;
+
+/** signgrams-alt/info.json. */
+export interface AltInfo {
+  shards_format: string;
+  periods: string[];
+  lines: Record<string, { differing: number; indexed: number; first_spelling_only: number; unaligned_texts: number }>;
+  grams: Record<string, number>;
+  postings: Record<string, number>;
+  bytes: Record<string, number>;
+}
+
+const counts = (v: unknown) => typeof v === "object" && v !== null && Object.values(v).every((c) => Number.isInteger(c));
+
+export function isAltInfo(x: unknown): x is AltInfo {
+  if (typeof x !== "object" || x === null) return false;
+  const a = x as Record<string, unknown>;
+  return typeof a.shards_format === "string" && Array.isArray(a.periods) && a.periods.every((p) => typeof p === "string") &&
+    typeof a.lines === "object" && a.lines !== null && counts(a.grams) && counts(a.postings) && counts(a.bytes);
+}

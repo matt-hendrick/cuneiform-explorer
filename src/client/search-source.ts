@@ -13,9 +13,16 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
 
 // The catalog and sign keys are shared across queries. Only cancel query-specific fetches.
 const getCatalog = shared(() => getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
-export function querySource(signal: AbortSignal, manifest: string): Source {
+export function querySource(signal: AbortSignal, manifest: string, alt = false): Source {
   const pairs = new Map<string, Promise<string>>();
   return {
+    // Second-spelling shards load only when the release has them and a query reaches text records.
+    ...(alt ? { async altShard(n: 2 | 3, hh: string) {
+      const path = `/data/signgrams-alt/${n}/${hh}.bin`;
+      const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);
+      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+      return parseShard(new Uint8Array(await res.arrayBuffer()), path);
+    } } : {}),
     async shard(n, hh) {
       const path = `/data/signgrams/${n}/${hh}.bin`;
       const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);

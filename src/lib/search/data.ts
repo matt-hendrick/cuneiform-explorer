@@ -12,6 +12,9 @@ export const ID_SHARDS = 1024;
 /** The matching lines a search result lists before folding the rest away; the guide states it. */
 export const HIT_PREVIEW = 3;
 
+/** Follows a text record's match that only the second spelling of sign names found. */
+export const SECOND_HIT = ", found under the second spelling of sign names";
+
 export const draftChunkOf = (tid: number): number => Math.floor(tid / DRAFT_CHUNK);
 export const editedChunkOf = (tid: number): number => Math.floor(tid / EDITED_CHUNK);
 export const nameChunkOf = (tid: number): number => Math.floor(tid / NAME_CHUNK);

@@ -16,6 +16,7 @@ const withheld = Object.entries(info.withheld_reasons)
   .map(([key, text]) => ({ key, text, n: site.withheld.filter((t) => t.withheld === key).length }))
   .filter((r) => r.n > 0);
 const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 0);
+const alt = site.release.alt?.info;
 const notice = noticeHref(info);
 ---
 
@@ -164,6 +165,7 @@ const notice = noticeHref(info);
             );
           })}
           <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} shards per gram size; postings counted</td></tr>
+          {alt && <tr><td class="mono">data/signgrams-alt/</td><td class="r num">{count(Object.values(alt.postings).reduce((a, b) => a + b, 0))}</td><td class="r num">{bytes(Object.values(alt.bytes).reduce((a, b) => a + b, 0))}</td><td class="text-muted">The text records of {alt.periods.map((c) => info.periods[c]!.period).join(", ")} under a second spelling of sign names, the one their photo readings use; searched apart from the first</td></tr>}
         </tbody>
       </table>
     </TableScroll>

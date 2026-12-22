@@ -290,10 +290,10 @@ export function buildFacts(r: Release): FactsIndex {
   return out;
 }
 
-/** Every sign name of the release (the pair shards' and the drafts'), sorted. */
+/** Every sign name of the release (the pair shards' of both spellings and the drafts'), sorted. */
 export function signNames(r: Release): string[] {
   const names = new Set<string>();
-  for (const shard of r.shards[2]!.values()) for (const g of Object.keys(shard.head.grams)) g.split(" ").forEach((s) => names.add(s));
+  for (const shard of [...r.shards[2]!.values(), ...(r.alt?.shards[2]!.values() ?? [])]) for (const g of Object.keys(shard.head.grams)) g.split(" ").forEach((s) => names.add(s));
   for (const l of r.tables["lines.parquet"]) l.signs.forEach((s) => names.add(s));
   return [...names].sort();
 }

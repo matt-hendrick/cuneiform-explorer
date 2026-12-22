@@ -379,6 +379,28 @@ function checkDraftedPostings(r: Release, p: Problems): void {
   }
 }
 
+/** Every second-spelling posting stands on an edited text's line, on slots its first-spelling signs fill: search shows
+ * its span from that line's first-spelling coverage (src/lib/search/engine.ts). */
+function checkAltPostings(r: Release, p: Problems): void {
+  if (!r.alt) return;
+  const edited = new Set(r.tables["edited.parquet"].map((e) => e.tid));
+  const filled = new Set<string>();
+  for (const shard of r.shards[1]!.values()) {
+    for (const gram of Object.keys(shard.head.grams)) for (const q of shard.postings(gram)) filled.add(`${q.tid}:${q.line}:${q.pos}`);
+  }
+  for (const n of [1, 2, 3]) {
+    for (const shard of r.alt.shards[n]!.values()) {
+      for (const gram of Object.keys(shard.head.grams)) {
+        for (const q of shard.postings(gram)) {
+          const slots = Array.from({ length: n }, (_, i) => `${q.tid}:${q.line}:${q.pos + i}`);
+          p.add(edited.has(q.tid) && slots.every((s) => filled.has(s)),
+            () => `signgrams-alt/${n}: "${gram}" at ${q.tid}:${q.line}:${q.pos} is not on an edited line's signs`);
+        }
+      }
+    }
+  }
+}
+
 export function checkInvariants(r: Release): void {
   const p = new Problems();
   checkTablets(r, p);
@@ -388,5 +410,6 @@ export function checkInvariants(r: Release): void {
   checkEditions(r, p);
   checkEdited(r, p);
   checkDraftedPostings(r, p);
+  checkAltPostings(r, p);
   if (p.list.length) throw new ReleaseError(`The release's tables disagree:\n  ${p.list.join("\n  ")}`);
 }

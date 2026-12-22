@@ -13,6 +13,9 @@ export interface ExportQuery extends PassageIdentity, Pick<Matches, "sources" | 
   params: URLSearchParams;
 }
 
+/** Appended to a second-spelling match's search notes (engine.ts addSecond). */
+const SECOND_ROW = " This match was found only under the second spelling of sign names.";
+
 const columns = [
   "release", "mode", "query", "search_url", "tid", "text_id", "cdli_id", "designation", "museum_number",
   ...FACETS, "reading_status", "edited", "source", "source_url", "photo_credit", "edition_url", "text_url",
@@ -20,6 +23,7 @@ const columns = [
   "line_id", "surface", "column", "line_label", "position_unit", "position_start", "position_end", "matched_signs", "matched_words",
   "line_signs", "line_included", "passage_url",
 ];
+const NOTES = columns.indexOf("search_notes");
 
 // Quoting alone does not prevent spreadsheets from interpreting a formula.
 export function record(fields: Field[], format: Format) {
@@ -47,6 +51,13 @@ function metadata(r: Result, names: Names, cat: Catalog, query: ExportQuery, env
     photo?.[2] ?? null, url, draft ? new URL(`/tablets/${id}/`, site).href : url,
     { drafts: "photo readings", editions: "text records", all: "photo readings and text records" }[query.sources], query.notes.join(" "),
   ];
+}
+
+function secondNoted(fields: Field[], hit: Hit): Field[] {
+  if (!hit.second) return fields;
+  const out = [...fields];
+  out[NOTES] = `${String(out[NOTES] ?? "")}${SECOND_ROW}`.trim();
+  return out;
 }
 
 function validateSpan(hit: Hit, key: string, count?: number) {
@@ -102,7 +113,7 @@ export async function exportResults(results: Result[], cat: Catalog, source: Sou
         const common = metadata(r, name, cat, query);
         rows[i] = r.hits.length ? r.hits.map((hit) =>
           record([
-            ...(isEnvelope(lines.drafts.get(`${r.tid}:${hit.line}`)?.surface ?? "") ? metadata(r, name, cat, query, true) : common),
+            ...secondNoted(isEnvelope(lines.drafts.get(`${r.tid}:${hit.line}`)?.surface ?? "") ? metadata(r, name, cat, query, true) : common, hit),
             ...occurrence(hit, r.tid, name.id, lines, query),
           ], format)).join("")
           : record([...common, ...Array<Field>(columns.length - common.length).fill(null)], format);

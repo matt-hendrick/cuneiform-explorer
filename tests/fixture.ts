@@ -3,7 +3,7 @@
 // makeRelease(dir, edit) lets a test change the parts before they are written, so each check can be broken alone.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { parquetWriteBuffer } from "hyparquet-writer";
 import { encodeShard, gramsOf, shardOf, type Posting } from "../src/lib/release/shards";
 import {
@@ -184,6 +184,13 @@ export interface Parts {
   schema: Record<string, unknown>;
   /** Other files the release lists, such as its NOTICE.md, by name. */
   extra?: Record<string, string>;
+  /** A second-spelling family (signgrams-alt/) for PERIOD: per edited tid, its lines' second-spelling signs by line. */
+  alt?: { period: string; lines: Record<number, Record<number, string[]>> };
+}
+
+/** The second spelling of the Ur III edition 4's line ("KI MU USZ SA"): its first and last signs renamed. */
+export function altSpelling(p: Parts) {
+  p.alt = { period: "ur3", lines: { 4: { 0: ["HI", "MU", "USZ", "U"] } } };
 }
 
 export function defaultParts(): Parts {
@@ -271,8 +278,8 @@ export function defaultParts(): Parts {
 
 const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 
-/** Writes the 256 shards of N-grams of TEXTS into FILES and their counts into INFO (unless a test set them). */
-async function addShards(n: number, texts: [number, number, string[]][], info: ReleaseInfo, files: Map<string, Uint8Array>) {
+/** Writes the 256 shards of N-grams of TEXTS into FILES under FAMILY; returns their gram and posting counts. */
+async function addShards(n: number, texts: [number, number, string[]][], files: Map<string, Uint8Array>, family = "signgrams") {
   const byShard = new Map<string, Record<string, Posting[]>>();
   for (const [tid, line, signs] of texts) {
     for (const [pos, gram] of gramsOf(signs, n)) {
@@ -289,10 +296,34 @@ async function addShards(n: number, texts: [number, number, string[]][], info: R
     const g = byShard.get(hh) ?? {};
     grams += Object.keys(g).length;
     postings += Object.values(g).reduce((a, ps) => a + ps.length, 0);
-    files.set(`signgrams/${n}/${hh}.bin`, encodeShard(n, hh, g));
+    files.set(`${family}/${n}/${hh}.bin`, encodeShard(n, hh, g));
   }
-  info.signgrams.grams[String(n)] ??= grams;
-  info.signgrams.postings[String(n)] ??= postings;
+  return { grams, postings };
+}
+
+/** Writes the first-spelling family of TEXTS into FILES and its counts into INFO (unless a test set them). */
+async function addFirst(texts: [number, number, string[]][], info: ReleaseInfo, files: Map<string, Uint8Array>) {
+  for (const n of GRAM_SIZES) {
+    const { grams, postings } = await addShards(n, texts, files);
+    info.signgrams.grams[String(n)] ??= grams;
+    info.signgrams.postings[String(n)] ??= postings;
+  }
+}
+
+/** Writes PARTS' second-spelling family and its info.json into FILES. */
+async function addAlt(alt: NonNullable<Parts["alt"]>, files: Map<string, Uint8Array>) {
+  const texts = Object.entries(alt.lines).flatMap(([tid, ls]) =>
+    Object.entries(ls).map(([line, signs]): [number, number, string[]] => [Number(tid), Number(line), signs]));
+  const info = { shards_format: "cuneiform-explorer-grams-1", periods: [alt.period],
+    lines: { [alt.period]: { differing: texts.length, indexed: texts.length, first_spelling_only: 0, unaligned_texts: 0 } },
+    grams: {} as Record<string, number>, postings: {} as Record<string, number>, bytes: {} as Record<string, number> };
+  for (const n of GRAM_SIZES) {
+    const counts = await addShards(n, texts, files, "signgrams-alt");
+    info.grams[String(n)] = counts.grams;
+    info.postings[String(n)] = counts.postings;
+    info.bytes[String(n)] = [...files].filter(([f]) => f.startsWith(`signgrams-alt/${n}/`)).reduce((a, [, b]) => a + b.byteLength, 0);
+  }
+  files.set("signgrams-alt/info.json", new TextEncoder().encode(JSON.stringify(info)));
 }
 
 /** Writes a release into DIR; EDIT may change the parts first. Returns DIR. */
@@ -335,15 +366,18 @@ export async function makeRelease(dir: string, edit: (p: Parts) => void = () => 
     ...(parts.tables["lines.parquet"] as { tid: number; line: number; signs: string[] }[]).map((l): [number, number, string[]] => [l.tid, l.line, l.signs]),
     ...Object.entries(EDITED_SIGNS).flatMap(([tid, ls]) => ls.map((s, line): [number, number, string[]] => [Number(tid), line, s])),
   ];
-  for (const n of GRAM_SIZES) await addShards(n, texts, parts.info, files);
+  await addFirst(texts, parts.info, files);
+  if (parts.alt) await addAlt(parts.alt, files);
   files.set("schema.json", new TextEncoder().encode(JSON.stringify(parts.schema)));
   for (const [name, text] of Object.entries(parts.extra ?? {})) files.set(name, new TextEncoder().encode(text));
   for (const [name, bytes] of files) {
     const rows = name.endsWith(".parquet") ? parts.tables[name as keyof Tables].length : null;
     parts.info.files[name] ??= { bytes: bytes.byteLength, sha256: sha256(bytes), rows };
   }
-  for (const n of GRAM_SIZES) mkdirSync(join(dir, "signgrams", String(n)), { recursive: true });
-  for (const [name, bytes] of files) writeFileSync(join(dir, name), bytes);
+  for (const [name, bytes] of files) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), bytes);
+  }
   writeFileSync(join(dir, "release.json"), JSON.stringify(parts.info));
   return dir;
 }

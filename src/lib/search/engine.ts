@@ -17,9 +17,12 @@ import {
   type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
 import { shardOf, type Shard } from "../release/shards";
+import { withSecond } from "./second";
 
 export interface Source {
   shard(n: 2 | 3, hh: string): Promise<Shard>;
+  /** The second-spelling family's shard (signgrams-alt/), when the release has that family. */
+  altShard?(n: 2 | 3, hh: string): Promise<Shard>;
   checks(hh: string): Promise<PairCheck[]>;
   drafts(chunk: number): Promise<DraftChunk>;
   editedLines(chunk: number): Promise<EditedLinesChunk>;
@@ -53,6 +56,8 @@ export interface Hit {
   length: number;
   /** Consecutive matched keys of the word index, in release spelling. */
   words?: string[];
+  /** Found only in the second-spelling family of an edited text, not in its first spelling. */
+  second?: true;
 }
 
 export interface Result {
@@ -83,6 +88,7 @@ class Loader {
     return this.cache.get(key) as Promise<T>;
   }
   shard = (n: 2 | 3, hh: string) => this.memo(`s${n}/${hh}`, () => this.source.shard(n, hh));
+  altShard = (n: 2 | 3, hh: string) => this.memo(`a${n}/${hh}`, () => this.source.altShard!(n, hh));
   checks = (hh: string) => this.memo(`c${hh}`, () => this.source.checks(hh));
   drafts = (c: number) => this.memo(`d${c}`, () => this.source.drafts(c));
   edited = (c: number) => this.memo(`e${c}`, () => this.source.editedLines(c));
@@ -95,14 +101,15 @@ class Loader {
   }
 }
 
-/** The places where every run of two or more named signs of SEQ lines up. */
-async function candidates(seq: Sequence, load: Loader): Promise<Place[]> {
+/** The places where every run of two or more named signs of SEQ lines up, all in one family (no mixed spellings). */
+async function candidates(seq: Sequence, load: Loader, second: boolean): Promise<Place[]> {
   let places: Map<string, Place> | null = null;
   for (const run of runs(seq.terms).filter((r) => r.names.length >= 2)) {
     const n = run.names.length === 2 ? 2 : 3;
     for (let k = 0; k + n <= run.names.length; k++) {
       const gram = run.names.slice(k, k + n).join(" ");
-      const shard = await load.shard(n, await shardOf(gram));
+      const hh = await shardOf(gram);
+      const shard = await (second ? load.altShard(n, hh) : load.shard(n, hh));
       const found = new Map<string, Place>();
       for (const [index, p] of shard.postings(gram).entries()) {
         const place = { tid: p.tid, line: p.line, start: p.pos - run.offset - k, posting: shard.head.grams[gram]![0] + index };
@@ -182,12 +189,18 @@ function pairMatches(check: PairCheck | undefined, p: Place, draft: boolean, bef
   return (check >>> 16) >= before && (check & 65535) >= after;
 }
 
+/** Whether the pair checks verify PLACES: a single named pair, or many chunks' worth of fully named runs. */
+function byPair(singlePair: boolean, named: ReturnType<typeof runs>, places: Place[], floor: number, isDraft: (tid: number) => boolean) {
+  return singlePair || (floor === 0 && named.every((run) => run.names.length >= 2) && manyChunks(places, isDraft));
+}
+
+/** SECOND: the second-spelling family (edited texts only, no pair checks: wildcards check line coverage). */
 async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid: number) => boolean,
-  isDraft: (tid: number) => boolean) {
+  isDraft: (tid: number) => boolean, second = false) {
   const per: Place[][] = [];
   let unavailable = false;
   for (const seq of seqs) {
-    per.push((await candidates(seq, load)).filter(({ tid }) => keep(tid)));
+    per.push((await candidates(seq, load, second)).filter(({ tid }) => keep(tid)));
   }
   // Intersect postings before fetching lines. Intersect again after verification:
   // a wildcard gap or a low-confidence sign can remove the last match in a unit.
@@ -206,7 +219,7 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
     // only covers two signs, and an isolated named sign still needs a draft.
     const named = runs(seq.terms);
     const singlePair = named.length === 1 && named[0]!.names.length === 2;
-    if (singlePair || (req.floor === 0 && named.every((run) => run.names.length >= 2) && manyChunks(places, isDraft))) {
+    if (!second && byPair(singlePair, named, places, req.floor, isDraft)) {
       const { names, offset } = named[0]!;
       const gram = names.slice(0, 2).join(" ");
       const hh = await shardOf(gram);
@@ -381,6 +394,8 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
   } else if (plan.sequences.length) {
     const found = await signHits(plan.sequences, req, load, keepTid, isDraft);
     hits = found.hits;
+    await withSecond(!!source.altShard && sources !== "drafts", hits, notes, () =>
+      signHits(plan.sequences, req, load, (tid) => keepTid(tid) && !isDraft(tid), isDraft, true));
     addSignNotes(notes, plan.sequences, excluded, found.unavailable, hits.size);
   } else if (req.mode === "words" && req.text.trim() !== "") {
     const parsed = parseWordQuery(req.text);
@@ -389,6 +404,8 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
   }
   addCeilingNotes(notes, capped);
   const drafted = (r: Result) => (cat.kind[r.row] === KIND.drafted ? 1 : 0);
+  // Second-spelling hits never move a text found through the first spelling: they rank after its own hits.
+  const first = (r: Result) => r.hits.filter((h) => !h.second).length;
   const rows = hits === null ? cat.tid.map((_, r) => r) : [...hits.keys()].map((t) => rowOf.get(t)!);
   const results = rows
     .filter(keep)
@@ -397,7 +414,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
       const eblRefs = references?.get(tid);
       return { row, tid, hits: hits?.get(tid) ?? [], ...(eblRefs?.length ? { eblRefs } : {}) };
     })
-    .sort((a, b) => drafted(b) - drafted(a) || b.hits.length - a.hits.length || a.row - b.row);
+    .sort((a, b) => drafted(b) - drafted(a) || first(b) - first(a) || b.hits.length - a.hits.length || a.row - b.row);
   return { ok: true, results, notes, sources, excludedByFloor: excluded.size > 0 || capped.size > 0 };
 }
 

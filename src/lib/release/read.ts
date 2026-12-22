@@ -18,6 +18,7 @@ import legacyContract from "../../../contracts/release-3.schema.json";
 import { checkInvariants } from "./invariants";
 import { CATALOGUE_VIEWS, catalogueViews } from "./catalogue-views";
 import { parseShard, type Shard } from "./shards";
+import { ALT_FAMILY, ALT_INFO, isAltInfo, type AltInfo } from "./alt";
 import {
   GRAM_SIZES,
   GRAMS_FORMAT,
@@ -46,6 +47,13 @@ export interface Release {
   info: ReleaseInfo;
   tables: Tables;
   /** Shard bytes by n, then by shard name ("00" to "ff"). */
+  shardBytes: Record<number, Map<string, Uint8Array>>;
+  shards: Record<number, Map<string, Shard>>;
+  /** The second-spelling family (signgrams-alt/), when the release has one. */
+  alt?: Family & { info: AltInfo };
+}
+
+interface Family {
   shardBytes: Record<number, Map<string, Uint8Array>>;
   shards: Record<number, Map<string, Shard>>;
 }
@@ -121,7 +129,9 @@ function checkRows(file: string, rows: unknown[], schema: object, expected: numb
   if (errors.length) throw new ReleaseError(`${file} does not match schema.json:\n  ${errors.join("\n  ")}`);
 }
 
-function readShards(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchema: object) {
+/** The shards of one family (FAMILY/<n>/<hh>.bin), each checked against the head schema and counted against WANT. */
+function readShards(family: string, count: number, want: { grams: Record<string, number>; postings: Record<string, number> },
+  files: Map<string, Uint8Array>, headSchema: object): Family {
   const validate = validator(headSchema);
   const shardBytes: Record<number, Map<string, Uint8Array>> = {};
   const shards: Record<number, Map<string, Shard>> = {};
@@ -130,10 +140,11 @@ function readShards(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchem
     shards[n] = new Map();
     let grams = 0;
     let postings = 0;
-    for (let k = 0; k < info.signgrams.shards; k++) {
+    for (let k = 0; k < count; k++) {
       const hh = k.toString(16).padStart(2, "0");
-      const rel = `signgrams/${n}/${hh}.bin`;
-      const bytes = files.get(rel)!;
+      const rel = `${family}/${n}/${hh}.bin`;
+      const bytes = files.get(rel);
+      if (!bytes) throw new ReleaseError(`release.json does not list ${rel}`);
       const shard = parseShard(bytes, rel);
       if (!validate.check(shard.head)) throw new ReleaseError(`${rel}: its head does not match schema.json: ${validate.message()}`);
       if (shard.head.n !== n || shard.head.shard !== hh) {
@@ -144,14 +155,36 @@ function readShards(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchem
       shardBytes[n].set(hh, bytes);
       shards[n].set(hh, shard);
     }
-    const want = { grams: info.signgrams.grams[String(n)], postings: info.signgrams.postings[String(n)] };
-    if (grams !== want.grams || postings !== want.postings) {
+    const stated = { grams: want.grams[String(n)], postings: want.postings[String(n)] };
+    if (grams !== stated.grams || postings !== stated.postings) {
+      const by = family === ALT_FAMILY ? ALT_INFO : "release.json";
       throw new ReleaseError(
-        `signgrams/${n}: ${grams} grams and ${postings} postings, release.json says ${String(want.grams)} and ${String(want.postings)}`,
+        `${family}/${n}: ${grams} grams and ${postings} postings, ${by} says ${String(stated.grams)} and ${String(stated.postings)}`,
       );
     }
   }
   return { shardBytes, shards };
+}
+
+/** The second-spelling family, when release.json lists its info.json; a listed shard without it stops. */
+function readAlt(info: ReleaseInfo, files: Map<string, Uint8Array>, headSchema: object): Release["alt"] {
+  const bytes = files.get(ALT_INFO);
+  if (!bytes) {
+    const stray = [...files.keys()].find((f) => f.startsWith(`${ALT_FAMILY}/`));
+    if (stray) throw new ReleaseError(`release.json lists ${stray} but not ${ALT_INFO}`);
+    return undefined;
+  }
+  let alt: unknown;
+  try {
+    alt = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch (e) {
+    throw new ReleaseError(`${ALT_INFO} is not valid JSON: ${(e as Error).message}`);
+  }
+  if (!isAltInfo(alt)) throw new ReleaseError(`${ALT_INFO} is not a second-spelling record`);
+  if (alt.shards_format !== GRAMS_FORMAT) throw new ReleaseError(`${ALT_INFO}: shard format ${alt.shards_format}; this site reads ${GRAMS_FORMAT}`);
+  const unknown = alt.periods.filter((p) => !(p in info.periods));
+  if (unknown.length) throw new ReleaseError(`${ALT_INFO} names periods this release lacks: ${unknown.join(", ")}`);
+  return { info: alt, ...readShards(ALT_FAMILY, info.signgrams.shards, alt, files, headSchema) };
 }
 
 /** Reads and checks the release in DIR. */
@@ -187,11 +220,12 @@ export async function readRelease(dir: string): Promise<Release> {
     checkRows(file, rows, files[file]!, info.files[file]!.rows);
     tables[file] = rows;
   }
-  const { shardBytes, shards } = readShards(info, bytes, files[SHARD_SCHEMA_KEY]!);
+  const { shardBytes, shards } = readShards("signgrams", info.signgrams.shards, info.signgrams, bytes, files[SHARD_SCHEMA_KEY]!);
+  const alt = readAlt(info, bytes, files[SHARD_SCHEMA_KEY]!);
   const checked = tables as unknown as Tables;
   const views = info.files[CATALOGUE_VIEWS];
   const release: Release = {
-    files: bytes, manifestSha256: sha256(manifest.bytes), info, tables: checked, shardBytes, shards,
+    files: bytes, manifestSha256: sha256(manifest.bytes), info, tables: checked, shardBytes, shards, ...(alt ? { alt } : {}),
     catalogueViews: views ? catalogueViews(bytes.get(CATALOGUE_VIEWS)!, views, checked["tablets.parquet"]) : new Map(),
   };
   checkInvariants(release);
