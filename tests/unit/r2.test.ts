@@ -1,5 +1,10 @@
-import { expect, test } from "vitest";
-import { objectOf, rewriteKey } from "../../scripts/r2.mjs";
+// @vitest-environment happy-dom
+import { mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, sep } from "node:path";
+import { afterEach, expect, test, vi } from "vitest";
+import { objectOf, pinBuild, rewriteKey } from "../../scripts/r2.mjs";
+import { querySource } from "../../src/client/search-source";
 
 test("staged objects: notices get text types; the site's notices file is served from the build's pages like the favicon", () => {
   expect(objectOf("b1", "downloads/t0/NOTICE.md")).toEqual({
@@ -23,4 +28,50 @@ test("the README's rewrite rules: pages and root files go to the live build's pa
   expect(rewriteKey("b1", "/assets/b0/data/search/catalog.json")).toBe("assets/b0/data/search/catalog.json");
   expect(rewriteKey("b1", "/downloads/t0/NOTICE.md")).toBe("downloads/t0/NOTICE.md");
   expect(rewriteKey("b1", "/data/sitemap-0.xml")).toBe("data/sitemap-0.xml");
+});
+
+/** A built site in a new folder with FILES (paths under it), pinned for build ID as the build hook pins it; returns
+ * the staged objects' keys. */
+function staged(id: string, files: string[]): Set<string> {
+  const root = mkdtempSync(join(tmpdir(), "r2-"));
+  for (const f of files) {
+    mkdirSync(dirname(join(root, f)), { recursive: true });
+    writeFileSync(join(root, f), "");
+  }
+  pinBuild(root, `/assets/${id}`);
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((e) => {
+    const path = join(dir, e);
+    return statSync(path).isDirectory() ? walk(path) : [relative(root, path).split(sep).join("/")];
+  });
+  return new Set(walk(root).map((f) => (objectOf(id, f) as { key: string }).key));
+}
+
+/** The R2 keys a deployed tab of build ID fetches for a first- and a second-spelling pair shard. */
+async function shardKeys(id: string, alt: string | undefined): Promise<string[]> {
+  const urls: string[] = [];
+  vi.stubGlobal("fetch", (url: string) => { urls.push(url); return Promise.resolve(new Response(null, { status: 404 })); });
+  document.documentElement.dataset.assets = `/assets/${id}`;
+  const source = querySource(new AbortController().signal, "m", alt);
+  await expect(source.shard(2, "0a")).rejects.toThrow("HTTP 404");
+  if (source.alt) await expect(source.alt.shard(2, "0a")).rejects.toThrow("HTTP 404");
+  return urls.map((u) => rewriteKey("b2", u) as string);     // a later build is live: the tab keeps its own
+}
+
+afterEach(() => { vi.unstubAllGlobals(); });
+
+const BUILT = ["index.html", "data/search/catalog.json", "data/signgrams/2/0a.bin", "tablets/P1.atf", "tablets/P1/index.html"];
+
+test("a deployed build serves both spellings' shards at the versioned paths its tabs fetch", async () => {
+  const keys = staged("b1", [...BUILT, "data/signgrams-alt/2/0a.bin"]);
+  const fetched = await shardKeys("b1", '["Ur III"]');
+  expect(fetched).toEqual(["assets/b1/data/signgrams/2/0a.bin", "assets/b1/data/signgrams-alt/2/0a.bin"]);
+  for (const k of fetched) expect(keys).toContain(k);
+});
+
+test("a build of a release without the second spelling stages and fetches only the first", async () => {
+  const keys = staged("b1", BUILT);
+  expect([...keys].some((k) => k.includes("signgrams-alt"))).toBe(false);
+  const fetched = await shardKeys("b1", undefined);
+  expect(fetched).toEqual(["assets/b1/data/signgrams/2/0a.bin"]);
+  expect(keys).toContain(fetched[0]);
 });

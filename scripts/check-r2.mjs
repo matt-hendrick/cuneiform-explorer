@@ -70,6 +70,13 @@ try {
   live = b;
   await page.goto(origin + "/favicon.svg");
   assert.equal(requests.at(-1), `pages/${b}/favicon.svg`);
+  // A release with a second spelling of sign names reads it through the live build's versioned assets.
+  await page.goto(origin + "/search/?mode=signs&q=mu+usz+u&texts=editions");
+  if ((await page.locator("[data-export]").getAttribute("data-alt")) !== null) {
+    await results.getByText("BM.1", { exact: true }).first().waitFor();
+    assert(requests.some(k => k.startsWith(`assets/${b}/data/signgrams-alt/`)));
+    console.log("Second-spelling shards read from the build's versioned assets.");
+  }
   console.log("Old tab, reload, editor, rollback and root-file rewrites passed.");
 } finally {
   await browser.close();

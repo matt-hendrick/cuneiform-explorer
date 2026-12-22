@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,23 +44,29 @@ export function rewriteKey(id, path) {
   return file;
 }
 
+// The data folders the client reads lazily through assetPath: the second-spelling family only in releases with it.
+const PINNED = ["search", "signgrams"];
+const PINNED_IF_BUILT = ["signgrams-alt"];
+
+/** Moves the lazily read files of the build in ROOT under PREFIX (an asset prefix such as "/assets/<id>"). */
+export function pinBuild(root, prefix) {
+  const target = join(root, prefix);
+  mkdirSync(join(target, "data"), { recursive: true });
+  mkdirSync(join(target, "tablets"));
+  const folders = [...PINNED, ...PINNED_IF_BUILT.filter((f) => existsSync(join(root, "data", f)))];
+  for (const folder of folders) renameSync(join(root, "data", folder), join(target, "data", folder));
+  for (const file of readdirSync(join(root, "tablets"))) {
+    if (file.endsWith(".atf")) renameSync(join(root, "tablets", file), join(target, "tablets", file));
+  }
+}
+
 // Keep the normal preview tree and move lazy reads before Astro verifies internal links.
 export function pinFiles(prefix) {
   return {
     name: "pin-files",
     hooks: {
       "astro:build:done": ({ dir }) => {
-        if (!prefix) return;
-        const root = fileURLToPath(dir);
-        const target = join(root, prefix);
-        mkdirSync(join(target, "data"), { recursive: true });
-        mkdirSync(join(target, "tablets"));
-        for (const folder of ["search", "signgrams"]) {
-          renameSync(join(root, "data", folder), join(target, "data", folder));
-        }
-        for (const file of readdirSync(join(root, "tablets"))) {
-          if (file.endsWith(".atf")) renameSync(join(root, "tablets", file), join(target, "tablets", file));
-        }
+        if (prefix) pinBuild(fileURLToPath(dir), prefix);
       },
     },
   };
