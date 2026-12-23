@@ -104,7 +104,9 @@ const layers = [
   </> : null}
   <figcaption class="mt-1 text-sm">
     <p class="text-muted">
-      <a data-photo-source class="font-semibold" href={link.href}>{link.text}</a>{row.photo_credit !== `Photo via ${source}` && ` at ${source}`}
+      <a data-photo-source class="font-semibold" href={link.href} target={inline ? undefined : "_blank"} rel={inline ? undefined : "noopener"}>
+        {link.text}{!inline && <><span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in new tab)</span></>}
+      </a>{row.photo_credit !== `Photo via ${source}` && ` at ${source}`}
       {detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
       {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
     </p>

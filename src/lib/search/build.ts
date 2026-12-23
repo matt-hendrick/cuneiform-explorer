@@ -86,8 +86,8 @@ export function catalogRows(r: Release): CatalogRow[] {
     ...drafted.map((t): CatalogRow => ({
       tid: t.tid, kind: KIND.drafted, id: t.id, designation: t.designation, museum: t.museum_no, cdliId: null,
       fragmentIds: fragments(t),
-      ...(t.envelope_photo && { envelope: [t.envelope_photo.source, t.envelope_photo.page_url, t.envelope_photo.credit] as NonNullable<Names["photo"]> }),
-      photo: [t.photo_source ?? new URL(t.photo_url!).hostname, t.photo_page_url ?? t.photo_url!, t.photo_credit],
+      ...(t.envelope_photo && { envelope: [t.envelope_photo.source, t.envelope_photo.page_url, t.envelope_photo.credit] as NonNullable<Names["envelope"]> }),
+      photo: [t.photo_source ?? new URL(t.photo_url!).hostname, t.photo_page_url ?? t.photo_url!, t.photo_credit, ...(t.positions_withheld ? [true] as const : [] as const)],
       url: t.cdli_url ?? t.ebl_url, edited: t.edited ? 1 : 0,
       period: r.info.periods[t.period]!.period, provenience: t.provenience, genre: t.genre, collection: t.collection,
     })),

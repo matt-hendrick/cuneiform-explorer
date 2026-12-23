@@ -16,6 +16,7 @@ export function previewPhoto(names: Pick<Names, "photo" | "envelope">, surface?:
   if (!photo) return;
   const [source, href, credit] = photo;
   if (!source || !URL.canParse(href) || !/^https?:\/\//i.test(href)) return;
+  if (photo[3]) return { href, label: source + " reference photo", credit };
   const kind = envelope ? "envelope photo" : "photo";
   const label = source + " " + kind + (/\.(?:jpe?g|png|webp)$/i.test(new URL(href).pathname) ? "" : " source");
   return { href, label, credit };

@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Layout from "../../layouts/Layout.astro";
+import { photoLink } from "../../lib/photo-check";
 import { isEnvelope } from "../../lib/envelope";
 import TabletText from "../../components/TabletText.astro";
 import ConfidenceLegend from "../../components/ConfidenceLegend.astro";
@@ -28,6 +29,9 @@ interface Props {
 }
 const { tablet } = Astro.props;
 const { row, period, lines } = tablet;
+// A single tablet shortcut could direct an envelope line to the wrong object.
+const externalPhoto = row.photo_display !== "inline" && row.photo_url && !lines.some(l => isEnvelope(l.surface))
+  ? photoLink(row.photo_page_url, row.photo_url) : null;
 const date = referencedDate(row.dates_referenced);
 const site = await getSite();
 const info = site.release.info;
@@ -113,7 +117,14 @@ const facts = period.facts;
             <span class="block text-xs text-muted sm:inline sm:mr-2">Automated reading</span>
             {row.id} &middot; <button type="button" class="hit hit-up font-bold underline" data-return-label><span data-current-line></span></button>
           </span>
-          <button type="button" class="hit underline" data-show-source>{row.photo_display === "inline" ? "Show photo" : "Photo source"}</button>
+          {externalPhoto ? (
+            <a class="hit" data-show-source href={externalPhoto.href} target="_blank" rel="noopener">
+              {row.positions_withheld ? "Reference photo" : externalPhoto.text}
+              <span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in new tab)</span>
+            </a>
+          ) : (
+            <button type="button" class="hit underline" data-show-source>{row.photo_display === "inline" ? "Show photo" : "Photo sources"}</button>
+          )}
           {lines[0] && <a class="hit" data-current-cite href={passagePath(passageIdentity(info), row.id, lines[0].line)}>Cite / find</a>}
         </div>
       </nav>

@@ -92,9 +92,9 @@ test("Back from citation and comparison keeps the selected sign instead of the o
   }
 });
 
-test("Back from the photo source restores the chosen sign and a route back to it", async ({ page }) => {
+test("a reference photo opens beside the chosen sign from either tablet link", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("https://photos.invalid/p", (r) => r.fulfill({ contentType: "text/html", body: "Photo page" }));
+  await page.context().route("https://photos.invalid/p", (r) => r.fulfill({ contentType: "text/html", body: "Photo page" }));
   await page.goto("/tablets/P100002/");
   await page.getByRole("link", { name: "Draft obverse 2" }).first().click();
   await expect(page.locator("#line-1 .sign.lit")).toHaveCount(3);
@@ -103,13 +103,19 @@ test("Back from the photo source restores the chosen sign and a route back to it
   const cite = page.locator("[data-current-cite]");
   const selected = await cite.getAttribute("href");
   expect(selected).toMatch(/from=0&to=0&hit=/);
-  await page.locator("[data-show-source]").click();
-  await page.locator('[data-photo] a[href="https://photos.invalid/p"]').click();
-  await page.waitForURL("https://photos.invalid/p");
-  await page.goBack();
-  await expect(cite).toHaveAttribute("href", selected!);
-  await expect(page.locator("#line-1 .sign.lit")).toHaveCount(0);
-  await page.locator("[data-return-line]").click();
+  const original = page.url();
+  const shortcut = page.getByRole("link", { name: /Reference photo.*opens in new tab/ });
+  for (const link of [shortcut, page.locator("[data-photo-source]")]) {
+    const opening = page.waitForEvent("popup");
+    await link.click();
+    const source = await opening;
+    await expect(source).toHaveURL("https://photos.invalid/p");
+    await source.close();
+    await expect(page).toHaveURL(original);
+    await expect(cite).toHaveAttribute("href", selected!);
+    await expect(page.locator("#line-1 .sign.lit")).toHaveCount(0);
+  }
+  await page.locator("[data-return-label]").click();
   await expect(chosen).toBeFocused();
   await expect(chosen).toBeInViewport();
 });
@@ -212,7 +218,7 @@ test("a source-only photo keeps the reading available without loading an image o
   await page.goto("/tablets/P100002/");
   const fig = page.locator("[data-photo]");
   await expect(fig).toContainText("The photo used for this reading could not be identified.");
-  await expect(fig.getByRole("link", { name: "Photo page", exact: true })).toHaveAttribute("href", "https://photos.invalid/p");
+  await expect(fig.getByRole("link", { name: "Photo page (opens in new tab)", exact: true })).toHaveAttribute("href", "https://photos.invalid/p");
   await expect(fig.locator("img, [data-load-photo]")).toHaveCount(0);
   await expect(fig.locator(".overlay, [data-layer]")).toHaveCount(0);
   await expect(fig).not.toHaveAttribute("data-positions");
@@ -387,7 +393,9 @@ test("a stale tablet hit cannot cite a reused line number until a new selection"
 
 test("a photo preview links the named source directly and restores the submitted query on edits", async ({ page }) => {
   await page.goto("/search/?mode=signs&q=MU+USZ");
-  const result = page.locator("[data-results] > li").first();
+  const results = page.locator("[data-results] > li");
+  const result = results.first();
+  await expect(results.filter({ hasText: "P100002" }).getByRole("link", { name: /CDLI reference photo.*opens in new tab/ })).toHaveAttribute("href", "https://photos.invalid/p");
   const link = result.getByRole("link", { name: /CDLI photo source.*opens in new tab/ });
   await expect(link).toHaveAttribute("href", "https://photos.invalid/p");
   await expect(link).toHaveAttribute("target", "_blank");

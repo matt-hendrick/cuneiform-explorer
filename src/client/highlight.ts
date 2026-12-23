@@ -178,7 +178,7 @@ function passageReturn(initial: string) {
     const photo = (e.currentTarget as HTMLAnchorElement).hasAttribute("data-photo-source");
     history.replaceState({ ...history.state, passageReturn: { initial, url: url.href, signs, photo } }, "", url);
   }
-  const links = "[data-photo-source], [data-cite-passage], [data-current-cite], [data-compare-passage]";
+  const links = "[data-photo-source]:not([target=_blank]), [data-cite-passage], [data-current-cite], [data-compare-passage]";
   for (const a of document.querySelectorAll<HTMLAnchorElement>(links)) a.addEventListener("click", save);
   interface Saved { initial: string; url: string; signs?: unknown; photo: boolean }
   const saved = (history.state as { passageReturn?: Saved } | null)?.passageReturn;
@@ -209,7 +209,8 @@ function mobilePassage(line: string, href: string): void {
   // The visible label comes first in the name.
   returnLabel.setAttribute("aria-label", `${label}, return to selected line`);
   place.querySelector<HTMLAnchorElement>("[data-current-cite]")!.href = href;
-  place.querySelector<HTMLButtonElement>("[data-show-source]")!.onclick = () => {
+  const show = place.querySelector<HTMLButtonElement>("button[data-show-source]");
+  if (show) show.onclick = () => {
     const photo = document.querySelector<HTMLElement>("[data-photo]")!;
     // Registered lines with an active strip already have a Go to line control.
     back.hidden = photo.querySelector<HTMLButtonElement>("[data-to-text]")?.hidden === false;

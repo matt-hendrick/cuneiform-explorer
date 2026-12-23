@@ -103,7 +103,7 @@ export interface Names {
   /** The CDLI or eBL page of an edited text, or of a drafted tablet that is edited; else null. */
   url: string | null;
   envelope?: [source: string, url: string, credit: string | null];
-  photo?: [source: string, page: string, credit: string | null];
+  photo?: [source: string, page: string, credit: string | null, referenceOnly?: true];
 }
 
 /** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?]. */
