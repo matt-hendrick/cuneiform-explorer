@@ -63,7 +63,7 @@ function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness,
   const region = line.frame === "photo" && points
     ? lineBounds(points[0].map((x, i) => [x, points[1][i]!]), witness.photo.read)
     : undefined;
-  const caption = region ? `Estimated strip · ${label(line)}` : "Full photo · No calibrated strip here";
+  const caption = region ? `Explorer crop at estimated line (resized) · ${label(line)}` : "Full photo · No calibrated strip here";
   const visual = region ? stripCanvas(img, witness.photo.read, region) : img;
   detail.replaceChildren(visual, link(caption, href));
 }

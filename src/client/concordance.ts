@@ -55,7 +55,7 @@ function card({ id, period, provenience, photo, envelope, lines }: Witness, name
       figure.append(canvas);
     });
   }
-  if (hits.some(({ line }) => !isEnvelope(line.surface))) title.after(...photoControls(photo, draws, "Estimated position at centre."));
+  if (hits.some(({ line }) => !isEnvelope(line.surface))) title.after(...photoControls(photo, draws, "Explorer crops and resizes the photo around each estimated sign position."));
   return article;
 }
 

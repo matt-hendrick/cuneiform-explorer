@@ -52,6 +52,6 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
     });
     return figure;
   });
-  const note = "Strips show estimated line positions.";
+  const note = "Explorer crops and resizes the photo around each estimated line.";
   content.replaceChildren(...(matches.some(({ line }) => !isEnvelope(line.surface)) ? photoControls(photo, draws, note) : []), ...figures);
 }
