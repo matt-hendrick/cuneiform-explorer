@@ -129,13 +129,24 @@ export function passage(section: HTMLElement, witness: Witness, start: number, s
   // Ignore the scroll event produced by moving the follower. Native wheel,
   // keyboard and touch scrolling in either pane can still lead the next move.
   let programmed = -1;
-  function jump(index: number, message = "") {
+  function jump(index: number, message = "", offset = 0) {
     note.textContent = message;
-    pane.scrollTop = rows[index]!.offsetTop;
+    pane.scrollTop = rows[index]!.offsetTop + offset;
     programmed = pane.scrollTop;
     display(index);
   }
   function reset() { jump(start); }
+  function position(link: HTMLAnchorElement) {
+    return {
+      index: current, offset: pane.scrollTop - rows[current]!.offsetTop,
+      message: note.textContent, focus: rows.findIndex((row) => row.contains(link)),
+    };
+  }
+  function resume(saved: ReturnType<typeof position>) {
+    if (!rows[saved.index]) return;
+    jump(saved.index, saved.message, saved.offset);
+    rows[saved.focus]?.querySelector("a")?.focus({ preventScroll: true });
+  }
   function follow(index: number, otherStart: number) {
     const target = linkedLine(index, otherStart, start, rows.length);
     jump(target.index, target.note);
@@ -158,5 +169,5 @@ export function passage(section: HTMLElement, witness: Witness, start: number, s
   }
   mark(start);
   reset();
-  return { reset, listen, follow };
+  return { reset, listen, follow, position, resume };
 }

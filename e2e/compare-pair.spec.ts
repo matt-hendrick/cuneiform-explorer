@@ -198,3 +198,29 @@ test("a complete pair opens on the readings and keeps the tablet chooser accessi
   await expect(page.locator('[data-side="b"]')).toContainText("Choose a tablet ID");
   await expect(page.locator('[name="b"]')).toBeVisible();
 });
+
+test("Back from a tablet line resumes both comparison panes without changing shared starts", async ({ page }) => {
+  await page.route("https://photos.invalid/p.jpg", (r) => r.abort());
+  await page.goto("/compare/?a=P100001&b=P100002");
+  const url = page.url();
+  const sync = page.getByLabel("Scroll together");
+  await sync.check();
+  await page.evaluate(() => { history.replaceState({ other: 123 }, ""); });
+  const panes = page.locator(".passage");
+  const positions = () => panes.evaluateAll((els) => els.map((el) => el.scrollTop));
+  await panes.first().press("End");
+  await expect(page.locator('[data-side="b"]')).toContainText("Past last line");
+  const before = await positions();
+  const line = panes.first().locator("a").last();
+  await line.click();
+  await expect(page).toHaveURL(/\/tablets\/P100001\/.*#line-2$/);
+  await page.goBack();
+  await expect(page).toHaveURL(url);
+  await expect(sync).toBeChecked();
+  await expect(line).toBeFocused();
+  expect(await page.evaluate(() => history.state as unknown)).toEqual({ other: 123 });
+  await expect.poll(positions).toEqual(before);
+  await expect(page.locator('[data-side="b"]')).toContainText("Past last line");
+  await page.getByRole("button", { name: "Return to starts" }).click();
+  await expect.poll(positions).toEqual([0, 0]);
+});
