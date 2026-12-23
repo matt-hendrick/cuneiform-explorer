@@ -17,7 +17,7 @@
 }
 
 /* Confidence classes (src/lib/confidence.ts): blue for likely right, grey between, amber and red for the signs
-   most likely wrong. --tint: a sign's background; --mark: a word's underline and a position's dot. */
+   most likely wrong. --tint: a sign's background; --mark: a position's dot. */
 :root {
   --conf-c4: #1f4f8f;
   --conf-c4-tint: #d7e4f4;

@@ -56,10 +56,10 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                       role="group"
                       data-signs={t.signs.join(",")}
                       tabindex={`${l.line}:${k}` === firstKey ? 0 : -1}
-                      aria-label={!l.signP ? names + ", confidence unavailable" : `${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest chance right ${pct(lowest(l, t.signs), 0)}${l.included ? "" : ", below line threshold"}`}
+                      aria-label={!l.signP ? names + ", confidence unavailable" : `${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest sign confidence ${pct(lowest(l, t.signs), 0)}${l.included ? "" : ", below line threshold"}`}
                     >
                       {t.reading !== null && (
-                        <span class:list={["reading", confidenceClass(lowest(l, t.signs)).key]}>
+                        <span class="reading">
                           {readingParts(t.reading).map((part) => (part.determinative ? <sup><span class="brace">{"{"}</span>{part.text}<span class="brace">{"}"}</span></sup> : part.text))}
                         </span>
                       )}
@@ -139,11 +139,6 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
     display: inline-flex;
     flex-direction: column;
     gap: 0.15rem;
-  }
-  .tablet-text .reading {
-    background: none;
-    text-decoration: underline 2px var(--mark);
-    text-underline-offset: 0.25em;
   }
   /* Braces of a determinative: not shown, but kept when the text is copied. */
   .tablet-text .brace {
