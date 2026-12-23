@@ -27,7 +27,7 @@ if (!row.photo_url || row.photo_read_width === null || row.photo_read_height ===
 const source = row.photo_source ?? new URL(row.photo_url).hostname;
 const size = row.photo_bytes === null ? "size not recorded" : bytes(row.photo_bytes);
 const coverage = row.surface_coverage;
-const cue = coverageCue(coverage);
+const cue = coverageCue(coverage, row.advisories);
 const link = photoLink(row.photo_page_url, row.photo_url);
 const detail = photoDetail(row.photo_url, row.positions_withheld);
 const layers = [

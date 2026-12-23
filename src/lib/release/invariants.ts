@@ -1,8 +1,9 @@
 // What schema.json cannot say: the tables agree with each other and with release.json's counts. Every page's
 // numbers rest on these, so any break stops the build.
+import { validAdvisories } from "./advisories";
 import type { Release } from "./read";
 import {
-  isMeasure, isStated, MEASURE_FORMAT, SET_FORMAT, RELEASE_FORMAT, scoredOf, type LineRow, type Measure, type Measure9,
+  isMeasure, isStated, MEASURE_FORMAT, SET_FORMAT, POLICY_FORMAT, RELEASE_FORMAT, scoredOf, type LineRow, type Measure, type Measure9,
 } from "./types";
 import { ReleaseError } from "./validate";
 import { EDGE_CANDIDATE } from "../photo-coverage";
@@ -35,7 +36,7 @@ function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tabl
 }
 
 /** Format 10 adds counts for the full set to the stated measures introduced in format 9. */
-const setFormat = (r: Release) => r.info.format === RELEASE_FORMAT || r.info.format === SET_FORMAT;
+const setFormat = (r: Release) => r.info.format === RELEASE_FORMAT || r.info.format === POLICY_FORMAT || r.info.format === SET_FORMAT;
 const statedFormat = (r: Release) => setFormat(r) || r.info.format === MEASURE_FORMAT;
 
 /** Figures a format 9 or 10 measure gives or names in `missing`; those of them, but the last three, also name a
@@ -186,7 +187,7 @@ function checkDisplay(id: string, photo: PhotoEvidence, allowed: Set<string>, p:
 }
 
 function checkPolicy(r: Release, p: Problems) {
-  if (r.info.format !== RELEASE_FORMAT) return;
+  if (r.info.format !== RELEASE_FORMAT && r.info.format !== POLICY_FORMAT) return;
   p.add(!!r.info.overlay_credit?.trim(), () => "release.json: missing overlay credit");
   const labels = r.info.inline_licences!;
   p.add(labels.every((label, i) => licencePages.has(label) && (i === 0 || labels[i - 1]! < label)),
@@ -204,6 +205,7 @@ function checkTablets(r: Release, p: Problems): void {
     p.add(t.period in r.info.periods, () => `tablets: ${t.id} has period ${t.period}, not in release.json`);
     p.add(t.release === r.info.release, () => `tablets: ${t.id} is of release ${t.release}`);
     const withheld = t.status === "withheld";
+    p.add(validAdvisories(t.advisories, t.withheld), () => `tablets: ${t.id} has inconsistent surface advisories`);
     p.add(withheld === (t.withheld !== null), () => `tablets: ${t.id} is ${t.status} with reason ${String(t.withheld)}`);
     p.add(t.withheld === null || t.withheld in r.info.withheld_reasons, () => `tablets: ${t.id}: unknown reason ${String(t.withheld)}`);
     p.add(!withheld || t.n_lines === 0, () => `tablets: withheld ${t.id} has ${t.n_lines} lines`);

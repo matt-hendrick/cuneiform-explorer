@@ -4,6 +4,7 @@ import Layout from "../../layouts/Layout.astro";
 import { isEnvelope } from "../../lib/envelope";
 import TabletText from "../../components/TabletText.astro";
 import ConfidenceLegend from "../../components/ConfidenceLegend.astro";
+import ReviewCues from "../../components/ReviewCues.astro";
 import PhotoPanel from "../../components/PhotoPanel.astro";
 import TabletFacts from "../../components/TabletFacts.astro";
 import SimilarTexts from "../../components/SimilarTexts.astro";
@@ -101,7 +102,7 @@ const facts = period.facts;
     </header>
 
     <aside class="photo" aria-label="Photo">
-      <div class="lg:sticky lg:top-4"><PhotoPanel row={row} lines={lines} /></div>
+      <div class="lg:sticky lg:top-4"><ReviewCues row={row} /><PhotoPanel row={row} lines={lines} /></div>
       <button type="button" class="mt-2 text-sm underline lg:hidden" data-return-line hidden>Return to selected line</button>
     </aside>
 
@@ -150,6 +151,9 @@ const facts = period.facts;
       {row.period === "ach" && <a class="mt-2" href="/guide/limitations/#languages">Achaemenid language coverage</a>}
       {tablet.edition && <a class="mt-2" href="#edition-h">Download or edit</a>}
       </div>
+      {row.period === "ed3" && lines.length > 0 && (
+        <p class="mt-2 text-sm text-muted">Early Dynastic III readings often miss whole lines. Compare the full photo with the text.</p>
+      )}
       {row.words_withheld && <p class="mt-2 text-sm text-muted">No words: {row.words_withheld}</p>}
       <div class="mt-3"><TabletText lines={lines} envelope={row.envelope_photo ?? null} /></div>
     </section>

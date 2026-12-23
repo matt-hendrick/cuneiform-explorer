@@ -7,10 +7,10 @@ import { dirname, join } from "node:path";
 import { parquetWriteBuffer } from "hyparquet-writer";
 import { encodeShard, gramsOf, shardOf, type Posting } from "../src/lib/release/shards";
 import {
-  GRAM_SIZES, isMeasure, isStated, RELEASE_FORMAT, type LegacyMeasure, type Measure, type Measure9, type ReleaseInfo, type Tables,
+  GRAM_SIZES, isMeasure, isStated, POLICY_FORMAT, RELEASE_FORMAT, type LegacyMeasure, type Measure, type Measure9, type ReleaseInfo, type Tables,
 } from "../src/lib/release/types";
 
-type Col = "int" | "double" | "string" | "bool" | "string[]" | "double[]" | "int[]" | "bool[]" | "faces" | "coverage" | "envelope";
+type Col = "int" | "double" | "string" | "bool" | "string[]" | "double[]" | "int[]" | "bool[]" | "faces" | "coverage" | "envelope" | "advisories";
 
 const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
   "tablets.parquet": {
@@ -18,7 +18,7 @@ const COLUMNS: Record<keyof Tables, Record<string, Col>> = {
     designation: "string", museum_no: "string", catalogue_period: "string", provenience: "string",
     genre: "string", collection: "string", object_type: "string", dates_referenced: "string", photo_url: "string",
     photo_page_url: "string", photo_source: "string", photo_credit: "string", photo_display: "string", photo_display_basis: "string", photo_licence: "string", photo_licence_url: "string", photo_cors: "bool", photo_sha256: "string",
-    photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces", positions_withheld: "string", surface_coverage: "coverage", envelope_photo: "envelope",
+    photo_bytes: "int", photo_read_width: "int", photo_read_height: "int", photo_max_side: "int", faces: "faces", positions_withheld: "string", surface_coverage: "coverage", advisories: "advisories", envelope_photo: "envelope",
     edited: "bool", edition: "string", cdli_url: "string", ebl_url: "string", n_lines: "int", n_lines_included: "int", n_signs: "int",
     mean_sign_p: "double", words_withheld: "string",
   },
@@ -60,6 +60,15 @@ function schemaOf(name: string, col: Col): object[] {
       ...["bytes", "width", "height"].flatMap((key) => schemaOf(key, "int")),
     ];
   }
+  if (col === "advisories") {
+    return [
+      ...list({ num_children: 4 }),
+      ...["surface", "kind", "status"].flatMap((k) => schemaOf(k, "string")),
+      { name: "evidence", repetition_type: "OPTIONAL", num_children: 7 },
+      ...["tokens", "boxes", "signs", "min_boxes"].map((k) => ({ name: k, repetition_type: "OPTIONAL", type: "INT32" })),
+      ...schemaOf("top_share", "double"), ...schemaOf("score_threshold", "double"), ...schemaOf("unchecked", "string"),
+    ];
+  }
   if (col === "coverage") {
     return [
       { name, repetition_type: "OPTIONAL", num_children: 2 },
@@ -82,7 +91,7 @@ function schemaOf(name: string, col: Col): object[] {
 }
 
 function parquet(file: keyof Tables, rows: Record<string, unknown>[]): Uint8Array {
-  const cols = Object.entries(COLUMNS[file]).filter(([name]) => !["position_frame", "positions_withheld", "surface_coverage", "envelope_photo", "photo_display", "photo_display_basis", "photo_licence", "photo_licence_url"].includes(name) || rows.some((row) => name in row));
+  const cols = Object.entries(COLUMNS[file]).filter(([name]) => !["position_frame", "positions_withheld", "surface_coverage", "advisories", "envelope_photo", "photo_display", "photo_display_basis", "photo_licence", "photo_licence_url"].includes(name) || rows.some((row) => name in row));
   function big(v: unknown, col: Col): unknown {
     if (col === "envelope" && v) {
       const obj = v as Record<string, unknown>;
@@ -229,7 +238,7 @@ export function defaultParts(): Parts {
   });
   const contract = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-11.schema.json"), "utf8")) as Record<string, unknown>;
   const info = {
-    format: RELEASE_FORMAT, inline_licences: ["CC0-1.0"], overlay_credit: "Approximate overlays by Cuneiform Explorer.", release: "t0", built: "2026-12-01T10:00:00",
+    format: POLICY_FORMAT, inline_licences: ["CC0-1.0"], overlay_credit: "Approximate overlays by Cuneiform Explorer.", release: "t0", built: "2026-12-01T10:00:00",
     periods: {
       ur3: {
         sign_only_reason: null, period: "Ur III", model: "the reading model, version 2026-11-22", drafts_read: null,
@@ -352,10 +361,24 @@ export function signOnlySecond({ info, tables }: Parts) {
   tables["facts.parquet"] = tables["facts.parquet"].filter((f) => f.tid !== 1);
 }
 
+export function withAdvisories(parts: Parts): void {
+  parts.info.format = RELEASE_FORMAT;
+  parts.schema = JSON.parse(readFileSync(join(import.meta.dirname, "../contracts/release-12.schema.json"), "utf8")) as Parts["schema"];
+  const rows = parts.tables["tablets.parquet"];
+  rows[0]!.advisories = [
+    { surface: "reverse", kind: "repeat", status: "flagged", evidence: { tokens: 3, top_share: 1 } },
+    { surface: "bottom", kind: "missing_text", status: "unchecked", evidence: { unchecked: "surface_not_covered" } },
+  ];
+  rows[1]!.advisories = null;
+  rows[2]!.advisories = [
+    { surface: "obverse", kind: "missing_text", status: "flagged", evidence: { boxes: 12, min_boxes: 10, signs: 0, score_threshold: 0.3 } },
+  ];
+}
+
 export async function makeRelease(dir: string, edit: (p: Parts) => void = () => {}): Promise<string> {
   const parts = defaultParts();
   edit(parts);
-  if (parts.info.format !== RELEASE_FORMAT) {
+  if (parts.info.format !== RELEASE_FORMAT && parts.info.format !== POLICY_FORMAT) {
     delete parts.info.overlay_credit;
     delete parts.info.inline_licences;
     for (const row of parts.tables["tablets.parquet"]) {

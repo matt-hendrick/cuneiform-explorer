@@ -6,7 +6,7 @@
 // states its fixed set's tablets excluded before reading, eligible, unavailable and scored: its figures are on the
 // scored tablets, its coverage scored of eligible.
 import {
-  isMeasure, isStated, MEASURE_FORMAT, RELEASE_FORMAT, scoredOf,
+  isMeasure, isStated, MEASURE_FORMAT, POLICY_FORMAT, RELEASE_FORMAT, scoredOf,
   type AnyMeasure, type LegacyMeasure, type Measure, type Measure9, type MeasureStatus, type PeriodInfo, type ReleaseInfo,
 } from "./release/types";
 import { DECODER_STUDY, DECODER_STUDY_DATE, evidenceRows, exactOfEligible, f1Pair } from "./guide";
@@ -293,7 +293,7 @@ export function scorecard(info: ReleaseInfo, smallPanel: number | null = null): 
       ...(released.has(STATUS_LABELS.final_test) ? [] : ["final test figures"]),
       ...(released.has(STATUS_LABELS.validation) ? [] : ["validation figures"]),
       ...(p.calibration === null ? ["calibrated chance per sign"] : []),
-      ...(info.format === RELEASE_FORMAT || info.format === MEASURE_FORMAT
+      ...(info.format === RELEASE_FORMAT || info.format === POLICY_FORMAT || info.format === MEASURE_FORMAT
         ? missingReasons(measures.filter(isStated))
         : [
           ...(measures.every((m) => m.cer === null) ? ["character error rate"] : []),

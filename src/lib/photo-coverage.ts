@@ -28,16 +28,23 @@ export function coverageEntry({ surface, state, lines }: NonNullable<TabletRow["
   return { heading: surface.charAt(0).toUpperCase() + surface.slice(1), detail: SURFACE_STATE_TEXT[state] + count, zoom: true };
 }
 
+function missingSurfaces(advisories: TabletRow["advisories"]) {
+  return new Set(advisories?.filter((a) => a.kind === "missing_text" && a.status === "flagged").map((a) => a.surface));
+}
+
 /** Lead with missing main surfaces. An empty reading makes no claim about visible writing. */
-export function coverageCue(coverage: TabletRow["surface_coverage"]): string | null {
+export function coverageCue(coverage: TabletRow["surface_coverage"], advisories?: TabletRow["advisories"]): string | null {
   const surfaces = coverage?.surfaces ?? [];
+  const flagged = missingSurfaces(advisories);
   const states = new Set(surfaces.filter((s) => s.surface !== EDGE_CANDIDATE).map((s) => s.state));
   const skipped = states.has("skipped"), partial = states.has("partial");
   const cues: string[] = [];
   for (const entry of surfaces) {
-    if (entry.surface !== "obverse" && entry.surface !== "reverse") continue;
+    if (!["obverse", "reverse"].includes(entry.surface)) continue;
     const { heading } = coverageEntry(entry);
-    if (entry.state === "empty") cues.push(`${heading} returned no lines`);
+    if (entry.state === "empty" && !flagged.has(entry.surface)) {
+      cues.push(`${heading} returned no lines`);
+    }
     if (entry.state === "unavailable") cues.push(`${heading} view unavailable`);
   }
   if (skipped && partial) cues.push("Some views not read or partly read");

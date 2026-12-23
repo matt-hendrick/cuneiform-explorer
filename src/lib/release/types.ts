@@ -1,6 +1,8 @@
-// The release contract, format "cuneiform-explorer-release-11": one type per file, field for field as the release's
-// schema.json states it (contracts/release-11.schema.json is the copy these types were written from; read.ts
+// The release contract, format "cuneiform-explorer-release-12": one type per file, field for field as the release's
+// schema.json states it (contracts/release-12.schema.json is the copy these types were written from; read.ts
 // refuses a release whose schema differs from it, so a change to the contract stops the build here first).
+
+import type { SurfaceAdvisory } from "./advisories";
 
 export const LEGACY_FORMAT = "cuneiform-explorer-release-3";
 export const FRAME_FORMAT = "cuneiform-explorer-release-4";
@@ -10,7 +12,8 @@ export const COVERAGE_FORMAT = "cuneiform-explorer-release-7";
 export const ENVELOPE_FORMAT = "cuneiform-explorer-release-8";
 export const MEASURE_FORMAT = "cuneiform-explorer-release-9";
 export const SET_FORMAT = "cuneiform-explorer-release-10";
-export const RELEASE_FORMAT = "cuneiform-explorer-release-11";
+export const POLICY_FORMAT = "cuneiform-explorer-release-11";
+export const RELEASE_FORMAT = "cuneiform-explorer-release-12";
 export const GRAMS_FORMAT = "cuneiform-explorer-grams-1";
 
 export interface EnvelopePhoto {
@@ -280,7 +283,7 @@ export interface FileEntry {
 export interface ReleaseInfo {
   overlay_credit?: string;
   inline_licences?: string[];
-  format: typeof RELEASE_FORMAT | typeof SET_FORMAT | typeof MEASURE_FORMAT | typeof ENVELOPE_FORMAT | typeof COVERAGE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
+  format: typeof RELEASE_FORMAT | typeof POLICY_FORMAT | typeof SET_FORMAT | typeof MEASURE_FORMAT | typeof ENVELOPE_FORMAT | typeof COVERAGE_FORMAT | typeof PHOTO_FORMAT | typeof SIGN_ONLY_FORMAT | typeof FRAME_FORMAT | typeof LEGACY_FORMAT;
   release: string;
   built: string;
   periods: Record<string, PeriodInfo>;
@@ -311,6 +314,7 @@ export interface Face {
 }
 
 export interface TabletRow {
+  advisories?: SurfaceAdvisory[] | null;
   tid: number;
   id: string;
   period: string;

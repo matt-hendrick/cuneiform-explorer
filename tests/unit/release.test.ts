@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { releaseChanged } from "../../scripts/dev-release.mjs";
+import { coverageCue } from "../../src/lib/photo-coverage";
 import { readRelease } from "../../src/lib/release/read";
 import { checkInvariants } from "../../src/lib/release/invariants";
 import { exampleLocation, GramPool } from "../../src/lib/release/similar";
@@ -13,9 +14,24 @@ import { readingSource } from "../../src/lib/passage-link";
 import { catalogRows } from "../../src/lib/search/build";
 import { SignKeys } from "../../src/lib/search/query";
 import { schemaDifference } from "../../src/lib/release/validate";
-import { legacyMeasures, makeRelease, signOnlySecond, type Parts } from "../fixture";
+import { legacyMeasures, makeRelease, signOnlySecond, withAdvisories, type Parts } from "../fixture";
 
 const fresh = (edit?: (p: Parts) => void) => makeRelease(mkdtempSync(join(tmpdir(), "release-")), edit);
+
+test("format 12 carries surface evidence on drafts and withheld photos", async () => {
+  const release = await readRelease(await fresh(withAdvisories));
+  const site = buildSite(release);
+  expect(site.tablets.get("P100001")!.row.advisories?.map((a) => a.status)).toEqual(["flagged", "unchecked"]);
+  const cue = site.withheld[0]!.advisories![0]!;
+  expect(cue.evidence.boxes).toBe(12);
+  const empty = { edges: "recorded", surfaces: [{ surface: "obverse", state: "empty", lines: 0 }] } as const;
+  const coverage = { edges: empty.edges, surfaces: [...empty.surfaces] };
+  expect(coverageCue(coverage, [cue])).toBeNull();
+  expect(coverageCue(coverage, [{ ...cue, status: "unchecked", evidence: { unchecked: "no_detector_report" } }]))
+    .toContain("returned no lines");
+  cue.evidence.signs = 1;
+  expect(() => { checkInvariants(release); }).toThrow(/inconsistent surface advisories/);
+});
 
 test("development notices a switched folder, a same-ID rebuild and a missing manifest", () => {
   const dir = mkdtempSync(join(tmpdir(), "dev-release-"));

@@ -1,4 +1,5 @@
 ---
+import ReviewCues from "../../../components/ReviewCues.astro";
 import PhotoPanel from "../../../components/PhotoPanel.astro";
 import type { GetStaticPaths } from "astro";
 import Layout from "../../../layouts/Layout.astro";
@@ -42,6 +43,7 @@ const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
             <span class="min-w-0 flex-1 basis-48">{label}</span>
             {source && <a class="text-sm" href={source.href} aria-label={`${source.text} for ${t.id}`}>{source.text}</a>}
           </div>
+          <ReviewCues row={t} />
           {inspect && (
             <details class="mt-1" name="inspect">
               <summary class="cursor-pointer py-1 font-medium" aria-label={`Inspect photo of ${t.id}`}>Inspect photo</summary>

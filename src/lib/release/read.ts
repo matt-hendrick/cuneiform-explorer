@@ -6,7 +6,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import contract from "../../../contracts/release-11.schema.json";
+import contract from "../../../contracts/release-12.schema.json";
+import policyContract from "../../../contracts/release-11.schema.json";
 import setContract from "../../../contracts/release-10.schema.json";
 import measureContract from "../../../contracts/release-9.schema.json";
 import envelopeContract from "../../../contracts/release-8.schema.json";
@@ -22,7 +23,7 @@ import { ALT_FAMILY, ALT_INFO, ALT_SAME, altInfoProblem, sameLinesProblem, type 
 import {
   GRAM_SIZES,
   GRAMS_FORMAT,
-  PHOTO_FORMAT, COVERAGE_FORMAT, ENVELOPE_FORMAT, MEASURE_FORMAT, SET_FORMAT, RELEASE_FORMAT,
+  PHOTO_FORMAT, COVERAGE_FORMAT, ENVELOPE_FORMAT, MEASURE_FORMAT, SET_FORMAT, POLICY_FORMAT, RELEASE_FORMAT,
   LEGACY_FORMAT, FRAME_FORMAT, SIGN_ONLY_FORMAT,
   SHARD_SCHEMA_KEY,
   TABLE_FILES,
@@ -36,7 +37,7 @@ export { ReleaseError };
 const contracts = new Map<string, object>([
   [LEGACY_FORMAT, legacyContract], [FRAME_FORMAT, frameContract],
   [SIGN_ONLY_FORMAT, signOnlyContract], [PHOTO_FORMAT, photoContract], [COVERAGE_FORMAT, coverageContract],
-  [ENVELOPE_FORMAT, envelopeContract], [MEASURE_FORMAT, measureContract], [SET_FORMAT, setContract], [RELEASE_FORMAT, contract],
+  [ENVELOPE_FORMAT, envelopeContract], [MEASURE_FORMAT, measureContract], [SET_FORMAT, setContract], [POLICY_FORMAT, policyContract], [RELEASE_FORMAT, contract],
 ]);
 
 export interface Release {

@@ -1,0 +1,14 @@
+---
+import type { TabletRow } from "../lib/release/types";
+
+interface Props { row: TabletRow }
+const { row } = Astro.props;
+const flags = row.advisories?.filter((a) => a.status === "flagged");
+---
+{flags?.map(({ surface, kind }) => (
+  <p class="my-1 text-sm">
+    <strong class="capitalize">{surface}</strong> &middot; {kind === "missing_text"
+      ? "No signs read here. Check the photo."
+      : "Check the repeated reading against the photo."}
+  </p>
+))}
