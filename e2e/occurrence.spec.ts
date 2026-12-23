@@ -54,7 +54,7 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await expect(preview.nth(1).getByText("Below line threshold")).toBeVisible();
   await expect(preview.nth(1).getByRole("link")).toHaveAccessibleName(/reverse 1.*Below line threshold/);
   const summary = result.locator("summary");
-  await expect(summary).toHaveText("All 4 matches");
+  await expect(summary).toHaveText("All 4 matches on 2 lines");
   await preview.last().getByRole("link").press("Tab");
   await expect(summary).toBeFocused();
   await page.keyboard.press("Enter");

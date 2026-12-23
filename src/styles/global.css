@@ -1,10 +1,8 @@
 @import "tailwindcss";
-@import "@fontsource/public-sans/latin-400.css";
-@import "@fontsource/public-sans/latin-600.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 
 @theme {
-  --font-sans: "Public Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-sans: system-ui, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   --font-serif: Georgia, "Times New Roman", serif;
   --color-clay: #983c21;

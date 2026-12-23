@@ -4,7 +4,7 @@ import { getJson, querySource } from "./search-source";
 import { collectionMenu, fillForm, hasMinimum, photoLookup, searchScope, syncFilters } from "./search-scope";
 import { bindJump, onHistory, rememberResult, restoreResult, resultPage, submitQuery, urlParams } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
-import { draftPreview, previewGroups } from "./search-occurrence";
+import { draftPreview, draftSummary, previewGroups } from "./search-occurrence";
 import { pairEligibility } from "../lib/search/pair";
 import { lineReference, readerGroup } from "../lib/passage-link";
 import { signName } from "../lib/translit";
@@ -56,7 +56,7 @@ function readForm(form: HTMLFormElement): Request {
 
 function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts: Map<string, DraftLine>, lookup: string) {
   if (!result.hits.length) return;
-  const summary = result.hits.length > 1 ? `All ${result.hits.length} matches` : "Match details";
+  const summary = draftSummary(result.tid, result.hits, drafts);
   const panel = h("details", { className: "mt-1 text-sm" },
     h("summary", { className: "cursor-pointer text-link" }, summary));
   const content = h("div", { className: "mt-2 border-l-2 border-rule pl-3" });

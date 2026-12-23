@@ -20,6 +20,19 @@ export function previewGroups(hits: Hit[], drafted: boolean): Hit[][] {
   return [...lines.values()];
 }
 
+/** Count full matching lines, including hits folded out of the preview. */
+export function draftSummary(tid: number, hits: Hit[], drafts: ReadonlyMap<string, DraftLine>): string {
+  if (hits.length === 1) return "Match details";
+  const lines = new Set(hits.map((hit) => hit.line));
+  const count = `All ${hits.length} matches`;
+  const span = lines.size === hits.length ? "" : ` on ${lines.size} ${lines.size === 1 ? "line" : "lines"}`;
+  const low = [...lines].every((line) => {
+    const d = drafts.get(`${tid}:${line}`);
+    return d?.included === false && d.p != null;
+  });
+  return count + span + (low ? " · all below line threshold" : "");
+}
+
 export function signsView({ signs, p, doubtful }: DraftLine, hits: Hit[]) {
   const box = document.createElement("span");
   box.className = "inline-flex max-w-full flex-wrap gap-1";

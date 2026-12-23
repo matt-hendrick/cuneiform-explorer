@@ -2,7 +2,8 @@
 // scripts it links, and the woff2 fonts those style sheets name. Data loaded on demand (the photo, sign positions,
 // search files) is reported apart. Run after `astro build`: node scripts/check-budget.mjs [dist]
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, resolve, posix } from "node:path";
+import ts from "typescript";
 import { gzipSync } from "node:zlib";
 
 /** Budgets in kB (gzip). */
@@ -10,20 +11,36 @@ export const BUDGETS = { tablet: 80, search: 80, other: 80, searchData: 200 };
 
 const gz = (path) => gzipSync(readFileSync(path)).length;
 
-function assets(root, html) {
+// Thousands of pages share the same initial bundle. Count static imports once per visit.
+const bundles = new Map();
+function bundleBytes(root, html) {
   const urls = [...html.matchAll(/<(?:link[^>]+rel="stylesheet"[^>]+href|script[^>]+src)="([^"]+)"/g)].map((m) => m[1]);
+  const key = JSON.stringify([root, ...urls]);
+  if (bundles.has(key)) return bundles.get(key);
   const out = new Set(urls);
+  for (const url of out) {
+    if (!url.endsWith(".js")) continue;
+    const js = readFileSync(join(root, url), "utf8");
+    const file = ts.createSourceFile(url, js, ts.ScriptTarget.Latest);
+    for (const node of file.statements) {
+      if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) continue;
+      const spec = node.moduleSpecifier;
+      if (spec && ts.isStringLiteral(spec)) out.add(posix.resolve(posix.dirname(url), spec.text));
+    }
+  }
   for (const u of urls.filter((u) => u.endsWith(".css"))) {
     for (const m of readFileSync(join(root, u), "utf8").matchAll(/url\(([^)]+\.woff2)\)/g)) out.add(m[1]);
   }
-  return [...out];
+  const bytes = [...out].reduce((a, u) => a + gz(join(root, u)), 0);
+  bundles.set(key, bytes);
+  return bytes;
 }
 
 /** gzip kB of a page and what it links. */
 export function pageWeight(root, page) {
   const file = join(root, page, "index.html");
   const html = readFileSync(file, "utf8");
-  const bytes = gz(file) + assets(root, html).reduce((a, u) => a + gz(join(root, u)), 0);
+  const bytes = gzipSync(html).length + bundleBytes(root, html);
   return bytes / 1000;
 }
 

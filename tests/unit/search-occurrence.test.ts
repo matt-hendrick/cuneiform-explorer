@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { draftPreview, previewGroups, signsView } from "../../src/client/search-occurrence";
+import { draftPreview, draftSummary, previewGroups, signsView } from "../../src/client/search-occurrence";
 
 const hit = (line: number, start: number) => ({ line, start, length: 2 });
 const row = { line: 1, label: "2", column: "0", surface: "obverse", included: true, p: null };
@@ -22,6 +22,17 @@ test("two quantities on the same line leave room for the next line without dropp
   expect(labels[0]).not.toContain("uncertain");
   expect(labels[1]).toContain("uncertain reading");
   document.body.replaceChildren();
+});
+
+test("the summary distinguishes repeated matches from line count and requires known threshold evidence", () => {
+  const hits = [hit(1, 0), hit(1, 1)];
+  const low = { ...row, signs: ["U", "U", "U"], p: [0.1, 0.2, 0.3], included: false };
+  const lines = new Map([["0:1", low]]);
+  expect(draftSummary(0, hits, lines)).toBe("All 2 matches on 1 line · all below line threshold");
+  expect(draftSummary(0, hits, new Map([["0:1", { ...low, p: null }]]))).toBe("All 2 matches on 1 line");
+  expect(draftSummary(0, [...hits, hit(2, 0)], lines)).toBe("All 3 matches on 2 lines");
+  lines.set("0:2", { ...low, line: 2, included: true });
+  expect(draftSummary(0, [hit(1, 0), hit(2, 0)], lines)).toBe("All 2 matches");
 });
 
 test("overlapping repeats preview three exact positions in bounded context without changing all matches", () => {
