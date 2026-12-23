@@ -34,6 +34,11 @@ import { schemaDifference, validator, ReleaseError } from "./validate";
 
 export { ReleaseError };
 
+// Early format 12 releases predate the optional explanation for missing threshold precision.
+// Check against their exact schema too, then validate the manifest against the supplied version.
+const earlier12 = structuredClone(contract);
+Reflect.deleteProperty(earlier12.files["release.json"].$defs.PeriodInfo.properties, "sign_precision_unavailable");
+
 const contracts = new Map<string, object>([
   [LEGACY_FORMAT, legacyContract], [FRAME_FORMAT, frameContract],
   [SIGN_ONLY_FORMAT, signOnlyContract], [PHOTO_FORMAT, photoContract], [COVERAGE_FORMAT, coverageContract],
@@ -211,7 +216,7 @@ export async function readRelease(dir: string): Promise<Release> {
   }
   if (schema.format !== raw.format) throw new ReleaseError("schema.json and release.json formats disagree");
   const diff = schemaDifference(contracts.get(String(schema.format))!, schema);
-  if (diff) {
+  if (diff && !(schema.format === RELEASE_FORMAT && schemaDifference(earlier12, schema) === null)) {
     throw new ReleaseError(
       `${join(dir, "schema.json")} is not the contract this site was written for (${String(schema.format)}): ${diff}`,
     );

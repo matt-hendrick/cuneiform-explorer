@@ -58,5 +58,10 @@ const tested = measures.some((m) => statusLabel(m) === STATUS_LABELS.final_test)
     </tbody>
   </table>
 </TableScroll>
-</> : <p class="text-muted"><a href="/guide/#sign-only">Sign readings only</a>. {period.sign_only_reason} {tested ? "No calibrated probabilities are available for this release." : "No measured test score or calibrated probabilities are available for this release."}</p>}
+</> : period.line_threshold && period.sign_precision_unavailable ? (
+  <p class="mt-4 text-muted">
+    Sign precision on lines meeting the similar-text ranking cutoff ({period.line_threshold.value.toFixed(2)}) was not measured.
+    {" "}{period.sign_precision_unavailable} Calibrated sign probabilities and word readings are available.
+  </p>
+) : <p class="text-muted"><a href="/guide/#sign-only">Sign readings only</a>. {period.sign_only_reason} {tested ? "No calibrated probabilities are available for this release." : "No measured test score or calibrated probabilities are available for this release."}</p>}
 {notes.length > 0 && <ul class="mt-2 text-sm text-muted">{notes.map((n) => <li>{n}</li>)}</ul>}

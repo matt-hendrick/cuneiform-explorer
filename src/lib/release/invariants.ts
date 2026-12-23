@@ -15,9 +15,20 @@ class Problems {
   }
 }
 
+function validPrecisionGap(r: Release, key: string, mine: Release["tables"]["tablets.parquet"]): boolean {
+  const period = r.info.periods[key]!;
+  if (period.sign_precision_unavailable === undefined) return true;
+  const ids = new Set(mine.map((t) => t.tid));
+  return r.info.format === RELEASE_FORMAT && Boolean(period.sign_precision_unavailable?.trim()) && period.sign_only_reason == null
+    && period.sign_precision === null && period.facts === null && period.facts_info === null
+    && !r.tables["facts.parquet"].some((f) => ids.has(f.tid));
+}
+
 function checkEvidence(r: Release, p: Problems, key: string, mine: Release["tables"]["tablets.parquet"]): void {
   const period = r.info.periods[key]!;
-  const availability = [period.words, period.calibration, period.doubt, period.line_threshold, period.sign_precision];
+  p.add(validPrecisionGap(r, key, mine), () => `period ${key}: inconsistent reason for unavailable threshold precision`);
+  const precision = period.sign_precision ?? period.sign_precision_unavailable ?? null;
+  const availability = [period.words, period.calibration, period.doubt, period.line_threshold, precision];
   if (period.sign_only_reason != null) {
     p.add(Boolean(period.sign_only_reason.trim()) && availability.every((v) => v === null)
       && period.facts === null && period.facts_info === null && period.matching === null

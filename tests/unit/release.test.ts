@@ -33,6 +33,41 @@ test("format 12 carries surface evidence on drafts and withheld photos", async (
   expect(() => { checkInvariants(release); }).toThrow(/inconsistent surface advisories/);
 });
 
+test("format 12 accepts an explained gap in cutoff precision only for a calibrated period without facts", async () => {
+  const release = await readRelease(await fresh((p) => {
+    withAdvisories(p);
+    signOnlySecond(p);
+    Object.assign(p.info.periods.ur3!, {
+      sign_precision: null, sign_precision_unavailable: "No lines scored at the cutoff.", facts: null,
+    });
+    p.tables["facts.parquet"] = [];
+  }));
+  expect(buildSite(release).tablets.get("P100001")!.lines[0]!.signP).not.toBeNull();
+  const period = release.info.periods.ur3!;
+  for (const change of [
+    { sign_precision_unavailable: undefined }, { sign_precision_unavailable: " " }, { sign_precision_unavailable: null },
+    { sign_precision: { value: 0.8 } }, { facts: {} }, { facts_info: {} }, { calibration: null },
+    { words: null }, { doubt: null }, { line_threshold: null }, { measured: {} },
+  ]) {
+    Object.assign(release.info.periods, { ur3: { ...period, ...change } });
+    expect(() => { checkInvariants(release); }).toThrow(/unavailable threshold precision|missing test measure/);
+  }
+  release.info.periods.ur3 = period;
+  release.info.periods.oa!.sign_precision_unavailable = "No cutoff.";
+  expect(() => { checkInvariants(release); }).toThrow(/unavailable threshold precision/);
+  delete release.info.periods.oa!.sign_precision_unavailable;
+  release.tables["facts.parquet"].push({ tid: 0, line: 1, kind: "commodity", quantity: [], value: ["SZE"], start: 0, end: 1, p: 0.9 });
+  expect(() => { checkInvariants(release); }).toThrow(/unavailable threshold precision/);
+});
+
+test("the original format 12 schema still loads", async () => {
+  await readRelease(await fresh((p) => {
+    withAdvisories(p);
+    const schema = p.schema as typeof import("../../contracts/release-12.schema.json");
+    Reflect.deleteProperty(schema.files["release.json"].$defs.PeriodInfo.properties, "sign_precision_unavailable");
+  }));
+});
+
 test("development notices a switched folder, a same-ID rebuild and a missing manifest", () => {
   const dir = mkdtempSync(join(tmpdir(), "dev-release-"));
   const path = join(dir, "release.json");

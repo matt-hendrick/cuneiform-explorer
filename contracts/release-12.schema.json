@@ -790,6 +790,17 @@
         }
        ]
       },
+      "sign_precision_unavailable": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
       "facts": {
        "anyOf": [
         {

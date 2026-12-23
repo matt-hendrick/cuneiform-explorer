@@ -155,7 +155,9 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     In periods with sign readings only, all lines are included in similar-text ranking. Where a line threshold applies,
     a line is <em>included</em> when the model’s mean sign confidence before calibration reaches that threshold.
     Lower-scoring lines stay on the page and in sign and word searches. They do not contribute to similarity scores
-    or to year, month and commodity facts.
+    or to year, month and commodity facts. The release page reports sign precision across the scored readings
+    separately from precision on lines that meet the ranking cutoff. A period can have calibrated sign probabilities
+    and word readings even when nobody has measured precision at that cutoff.
   </p>
   <p id="no-doubt-mark">
     <strong>A sign without <code>?</code> is not certain.</strong> Where doubt marks are used, an unmarked sign is above

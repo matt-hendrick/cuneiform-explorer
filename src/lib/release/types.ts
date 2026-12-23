@@ -260,6 +260,7 @@ export interface PeriodInfo {
   doubt: Doubt | null;
   line_threshold: null | { value: number; applies_to: "line_conf"; source: string };
   sign_precision: Precision | null;
+  sign_precision_unavailable?: string;
   facts: Record<string, Precision> | null;
   facts_info: FactsInfo | null;
   matching: Matching | null;
