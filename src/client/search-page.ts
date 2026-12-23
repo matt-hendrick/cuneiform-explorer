@@ -148,6 +148,8 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
       if (!drafted && r.hits.length > HIT_PREVIEW) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - HIT_PREVIEW} more`));
       const item = h("li", { className: "border-b border-rule py-2" }, head, hits);
       if (drafted) {
+        const repeats = lines.repeats.get(r.tid);
+        if (repeats) hits.before(h("p", { className: "text-xs text-muted" }, `Check the repeated reading against the photo (${repeats.join(", ")}).`));
         // Distinct objects need distinct evidence. Never fold an envelope into a tablet preview.
         if (!surface) item.dataset.expand = "";
         appendPhotoStrips(item, id, r, lines.drafts, list.dataset.lookup!);

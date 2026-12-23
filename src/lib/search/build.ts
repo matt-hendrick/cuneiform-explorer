@@ -224,11 +224,17 @@ export function buildCatalog(rows: CatalogRow[], ids: Map<number, IdShard>, info
 }
 
 export function buildDraftChunks(r: Release): Map<number, DraftChunk> {
-  const ids = new Map(r.tables["tablets.parquet"].map((t) => [t.tid, t.id]));
+  const tablets = new Map(r.tables["tablets.parquet"].map((t) => [t.tid, t]));
   const out = new Map<number, DraftChunk>();
   for (const l of r.tables["lines.parquet"]) {
     const c = out.get(draftChunkOf(l.tid)) ?? {};
-    const t = (c[String(l.tid)] ??= { id: ids.get(l.tid)!, lines: [] });
+    let t = c[l.tid];
+    if (!t) {
+      const { id, advisories } = tablets.get(l.tid)!;
+      t = c[l.tid] = { id, lines: [] };
+      const repeats = advisories?.filter((a) => a.kind === "repeat" && a.status === "flagged").map((a) => a.surface);
+      if (repeats?.length) t.repeatSurfaces = repeats;
+    }
     const doubtful = l.sign_doubt?.flatMap((marked, i) => marked ? [i] : []);
     t.lines.push({
       line: l.line, label: l.label, surface: l.surface, column: l.column, included: l.included, signs: l.signs, p: l.sign_p,

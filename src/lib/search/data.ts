@@ -130,7 +130,7 @@ export interface DraftLine {
 }
 
 /** drafts/<chunk>.json: the drafted tablets of a chunk, by tid. */
-export type DraftChunk = Record<string, { id: string; lines: DraftLine[] }>;
+export type DraftChunk = Record<string, { id: string; lines: DraftLine[]; repeatSurfaces?: string[] }>;
 
 /** Each edited line has its surface, column, label, visible count, then a bit
  * per index slot indicating whether a pair of adjacent signs starts there.
