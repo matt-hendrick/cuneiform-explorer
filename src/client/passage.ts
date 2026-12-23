@@ -16,6 +16,17 @@ export function passageTabletPath(id: string, line: Line, identity?: PassageIden
   return tabletPath(id, line.line, hit ?? (identity && wholeLineKey(identity, id, line.line, lineKey(line.signs))));
 }
 
+function signLabel(line: Line, i: number, uncovered = false) {
+  const sign = element("span", signName(line.signs[i]!));
+  if (line.signDoubt?.[i]) {
+    const mark = element("span", "?");
+    mark.setAttribute("aria-hidden", "true");
+    sign.append(mark, element("span", ", marked with a question mark", "sr-only select-none"));
+  }
+  if (uncovered) sign.append(element("span", ", no word reading", "sr-only select-none"));
+  return sign;
+}
+
 export function rowFor(id: string, line: Line, identity?: PassageIdentity, match?: ReturnType<typeof resolveOccurrence>) {
   const row = element("div");
   row.append(link(label(line), passageTabletPath(id, line, identity, match?.key)));
@@ -23,15 +34,19 @@ export function rowFor(id: string, line: Line, identity?: PassageIdentity, match
   if (!line.included) row.append(element("span", " · Below line threshold", "text-xs text-muted"));
   if (line.tokens.some((token) => token.reading !== null)) {
     // Leave uncovered signs visible between words, in their original order.
-    const words = line.tokens.map((t) => t.reading === null
-      ? t.signs.map((i) => signName(line.signs[i]!)).join(" ")
-      : reading(t.reading));
-    row.append(element("p", words.join(" "), "mono"));
+    const words = element("p", "", "mono");
+    const parts = line.tokens.flatMap((token): (string | HTMLElement)[] => token.reading === null
+      ? token.signs.map((i) => signLabel(line, i, true))
+      : [reading(token.reading)]);
+    parts.forEach((part, i) => { words.append(i ? " " : "", part); });
+    row.append(words);
   }
   const signs = element("p", "", "mt-1 flex flex-wrap gap-1");
-  line.signs.forEach((name, i) => {
+  line.signs.forEach((_, i) => {
     const p = line.signP?.[i];
-    const sign = element("span", signName(name) + (line.signDoubt?.[i] ? "?" : ""), `sign ${p === undefined ? "" : confidenceClass(p).key}`);
+    const sign = signLabel(line, i);
+    sign.classList.add("sign");
+    if (p !== undefined) sign.classList.add(confidenceClass(p).key);
     sign.title = p === undefined ? "Confidence unavailable" : `${pct(p, 0)} chance right`;
     if (match && i >= match.start && i < match.end) {
       sign.classList.add("hit");

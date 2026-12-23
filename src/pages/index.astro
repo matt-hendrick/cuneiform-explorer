@@ -6,7 +6,7 @@ import { getSite, type Site } from "../lib/release/model";
 import { passageIdentity } from "../lib/release/passage";
 import { lineReference, passagePath } from "../lib/passage-link";
 import { lineKey, occurrenceKey } from "../lib/occurrence";
-import { confidenceClass } from "../lib/confidence";
+import { confidenceClass, DOUBT_KEY } from "../lib/confidence";
 import { count, counted, pct } from "../lib/format";
 import { signName } from "../lib/translit";
 import { photoLink } from "../lib/photo-check";
@@ -95,7 +95,7 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
               return <li class:list={["max-w-full text-center", p != null && confidenceClass(p).key]}>
                 {match && <span class="sr-only">Selected </span>}
                 <span class:list={["block border-b-[3px] bg-[var(--tint,white)] px-2 py-1 font-mono sm:text-xl wrap-anywhere", match ? "border-ink" : "border-transparent"]}>
-                  {signName(sign)}{line.signDoubt?.[i] && "?"}
+                  {signName(sign)}{line.signDoubt?.[i] && <><span aria-hidden="true">?</span><span class="sr-only select-none">, marked with a question mark</span></>}
                 </span>
                 {p != null && <span class="num text-sm">{pct(p, 0)}</span>}
               </li>;
@@ -103,7 +103,7 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
           </ol>
           <p class="max-w-md text-sm text-muted">
             {line.signP ? "Estimated accuracy per sign." : "Sign confidence is unavailable."}
-            {line.signDoubt?.some(Boolean) && " A question mark flags a doubtful sign."}
+            {line.signDoubt?.some(Boolean) && ` ${DOUBT_KEY}`}
           </p>
           <div class="mt-2 flex flex-wrap items-center gap-x-5">
             <a class="py-3 font-semibold" href={path}>Inspect and cite {pair}</a>

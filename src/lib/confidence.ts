@@ -1,6 +1,8 @@
 // How the site shows a sign's calibrated confidence (its P(right), lines.parquet sign_p): four classes, each with a
 // colour (the --conf-* variables in global.css) and the words of the legend. Display decisions live here only.
 
+export const DOUBT_KEY = "A question mark can indicate low sign confidence or an unavailable word reading.";
+
 export interface ConfidenceClass {
   key: "c4" | "c3" | "c2" | "c1";
   /** Lowest P(right) of the class. */
