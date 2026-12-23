@@ -60,7 +60,7 @@ const layers = [
   {coverage && (
     <details class="coverage mb-2 text-sm">
       <summary class="cursor-pointer font-medium">Photo coverage{cue && <> · <strong class="font-semibold">{cue}</strong></>}</summary>
-      <p class="mt-1 text-muted">Surface names are inferred. Views may overlap.</p>
+      <p class="mt-1 text-muted">Surface names are inferred. A crop can contain several views, and views can overlap.</p>
       <dl>
         {coverage.surfaces.map((entry) => ({ ...entry, ...coverageEntry(entry) })).map(({ surface, heading, detail, zoom }) => (
           <div class="flex flex-wrap items-center justify-between gap-x-3 border-b border-rule py-1">

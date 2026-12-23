@@ -11,7 +11,7 @@ export const SURFACE_STATE_TEXT: Record<SurfaceState, string> = {
   partial: "Partly read",
   empty: "Checked, no lines returned",
   skipped: "Not read",
-  unavailable: "View unavailable",
+  unavailable: "No separate view used",
   catalogue: "Catalogue mention only",
 };
 
@@ -45,7 +45,7 @@ export function coverageCue(coverage: TabletRow["surface_coverage"], advisories?
     if (entry.state === "empty" && !flagged.has(entry.surface)) {
       cues.push(`${heading} returned no lines`);
     }
-    if (entry.state === "unavailable") cues.push(`${heading} view unavailable`);
+    if (entry.state === "unavailable") cues.push(`No separate ${entry.surface} view used`);
   }
   if (skipped && partial) cues.push("Some views not read or partly read");
   else if (skipped) cues.push("Some views not read");

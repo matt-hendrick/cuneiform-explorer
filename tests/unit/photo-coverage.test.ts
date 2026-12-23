@@ -12,7 +12,7 @@ test("the coverage cue distinguishes missed main views from empty edges", () => 
   expect(coverageCue(null)).toBeNull();
   const main = of("empty", "unavailable", "partial");
   const surfaces = main.surfaces.map((s, i) => ({ ...s, surface: ["reverse", "obverse", "left"][i] ?? s.surface }));
-  expect(coverageCue({ ...main, surfaces })).toBe("Reverse returned no lines \u00b7 Obverse view unavailable \u00b7 Some views partly read");
+  expect(coverageCue({ ...main, surfaces })).toBe("Reverse returned no lines \u00b7 No separate obverse view used \u00b7 Some views partly read");
   expect(coverageCue(undefined)).toBeNull();
 });
 
