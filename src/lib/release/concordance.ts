@@ -4,7 +4,7 @@ import { indexLine, type Match, type Pairs } from "../search/between";
 import { createHash } from "node:crypto";
 import { lineReference, sources, readingSource } from "../passage-link";
 import type { CollectionIndex } from "../collection";
-import { draftChunkOf } from "../search/data";
+import { witnessChunkOf } from "../search/data";
 import { witness, type SignEntry } from "../concordance";
 import { getSite, type Tablet } from "./model";
 
@@ -45,7 +45,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>, overlayCredit?: stri
     references.push(reference);
     const tid = tablet.row.tid;
     ids.push([tablet.row.id, tid]);
-    (chunks[draftChunkOf(tid)] ??= {})[tid] = key;
+    (chunks[witnessChunkOf(tid)] ??= {})[tid] = key;
     for (const line of tablet.lines) indexLine(pairs, tid, line);
     for (const line of tablet.lines) for (const name of line.signs) {
       const entry = index.get(name) ?? { keys: [], total: 0 };

@@ -3,7 +3,7 @@ import { pct } from "../lib/format";
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import { lineReference, passagePath, type PassageIdentity } from "../lib/passage-link";
 import { checkedLine, groupMatches, parsePair, type Directory, type Match, type Pairs } from "../lib/search/between";
-import { draftChunkOf } from "../lib/search/data";
+import { witnessChunkOf } from "../lib/search/data";
 import { signName } from "../lib/translit";
 import { asset } from "./concordance-asset";
 import { sha256Hex } from "./load-photo";
@@ -26,7 +26,7 @@ async function witnesses(lookup: string, hits: Match[]) {
   const pages = new Map<number, Promise<Record<number, string>>>();
   const readings = new Map<number, Promise<Witness>>();
   return Promise.all(hits.map(async ([tid]) => {
-    const page = draftChunkOf(tid);
+    const page = witnessChunkOf(tid);
     const key = chunks[page];
     if (!key) throw new Error("Missing tablet list.");
     if (!pages.has(page)) pages.set(page, asset(key));

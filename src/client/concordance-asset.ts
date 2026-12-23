@@ -1,4 +1,4 @@
-import { draftChunkOf } from "../lib/search/data";
+import { witnessChunkOf } from "../lib/search/data";
 import type { Witness } from "../lib/concordance";
 import { sha256Hex } from "./load-photo";
 
@@ -17,7 +17,7 @@ async function lookupKey(digest: string, index: number) {
 }
 
 export async function fetchWitness(lookup: string, tid: number) {
-  const chunk = await lookupKey(lookup, draftChunkOf(tid));
+  const chunk = await lookupKey(lookup, witnessChunkOf(tid));
   const key = await lookupKey(chunk, tid);
   return asset<Witness>(key);
 }

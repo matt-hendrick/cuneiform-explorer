@@ -3,7 +3,7 @@
 
 /** Drafted tablets per draft chunk, edited texts per edited-lines chunk, texts per names chunk, word shards, number
  * shards. */
-export const DRAFT_CHUNK = 64;
+export const DRAFT_CHUNK = 8;
 export const EDITED_CHUNK = 128;
 export const NAME_CHUNK = 64;
 export const WORD_SHARDS = 16;
@@ -15,6 +15,8 @@ export const HIT_PREVIEW = 3;
 /** Follows a text record's match that only the second spelling of sign names found. */
 export const SECOND_HIT = ", found under the second spelling of sign names";
 
+// The concordance indexes small witness keys. Keep its directory compact even when preview files shrink.
+export const witnessChunkOf = (tid: number): number => Math.floor(tid / 64);
 export const draftChunkOf = (tid: number): number => Math.floor(tid / DRAFT_CHUNK);
 export const editedChunkOf = (tid: number): number => Math.floor(tid / EDITED_CHUNK);
 export const nameChunkOf = (tid: number): number => Math.floor(tid / NAME_CHUNK);
