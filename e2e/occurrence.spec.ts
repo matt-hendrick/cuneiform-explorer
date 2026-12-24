@@ -307,6 +307,7 @@ test("a search hit without photo positions clears the previous strip selection",
   await expect(bar.locator("a")).toHaveAttribute("href", /from=2&to=2&hit=/);
   await bar.getByRole("button", { name: "Show photo" }).click();
   await expect(page.locator("[data-photo]")).toBeInViewport();
+  await expect(page.locator("[data-return-line]")).toBeInViewport();
   await page.locator("[data-return-line]").click();
   await expect(page.locator("#line-2")).toBeInViewport();
   await expect(page.locator("#line-2 .sign.lit")).toHaveCount(2);

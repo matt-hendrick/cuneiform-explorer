@@ -106,8 +106,9 @@ const facts = period.facts;
     </header>
 
     <aside class="photo" aria-label="Photo">
-      <div class="lg:sticky lg:top-4"><ReviewCues row={row} lines={lines} /><PhotoPanel row={row} lines={lines} /></div>
-      <button type="button" class="mt-2 text-sm underline lg:hidden" data-return-line hidden>Return to selected line</button>
+      <div class="lg:sticky lg:top-4"><ReviewCues row={row} lines={lines} /><PhotoPanel row={row} lines={lines}>
+        <button type="button" class="mb-2 text-sm underline lg:hidden" data-return-line hidden>Return to selected line</button>
+      </PhotoPanel></div>
     </aside>
 
     <section class="text" aria-labelledby="text-h">

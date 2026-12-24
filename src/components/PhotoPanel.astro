@@ -51,6 +51,7 @@ const layers = [
   data-positions-withheld={row.positions_withheld}
   data-positions={inline && !row.positions_withheld ? `/data/tablets/${positionAsset(info, row, lines).key}.json` : undefined}
 >
+  <slot />
   {row.positions_withheld && <p class="mb-2 text-sm">
     <strong>Reference photo only.</strong> {row.positions_withheld}
   </p>}
