@@ -12,7 +12,7 @@ const TYPES = new Map(Object.entries({
   ".html": "text/html; charset=utf-8", ".atf": "text/plain; charset=utf-8", ".xml": "application/xml",
   ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json",
   ".woff": "font/woff", ".woff2": "font/woff2", ".bin": "application/octet-stream", ".parquet": "application/vnd.apache.parquet",
-  ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
+  ".zip": "application/zip", ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
 }));
 // Root files served from the build's own pages prefix, like its pages: the README's second rewrite rule.
 const PAGE_FILES = ["favicon.svg", "THIRD-PARTY-NOTICES.txt"];
@@ -22,7 +22,7 @@ const PAGE_FILES = ["favicon.svg", "THIRD-PARTY-NOTICES.txt"];
  * an unversioned asset stops. */
 export function objectOf(id, file) {
   const prefix = assetPrefix(id);
-  const contentType = TYPES.get(extname(file));
+  const contentType = file.endsWith("/SHA256SUMS") ? TYPES.get(".txt") : TYPES.get(extname(file));
   if (!contentType) throw new Error("Unknown MIME type: " + file);
   const page = /\.(html|xml)$/.test(file) || PAGE_FILES.includes(file);
   if (!page && ![prefix.slice(1), "_astro", "downloads", "data/tablets", "data/concordance"].some(p => file.startsWith(p + "/"))) {

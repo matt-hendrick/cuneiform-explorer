@@ -15,7 +15,9 @@ test("staged objects: notices get text types; the site's notices file is served 
   });
   expect(objectOf("b1", "favicon.svg").key).toBe("pages/b1/favicon.svg");
   expect(() => objectOf("b1", "notes.txt")).toThrow("Unversioned asset: notes.txt");
-  expect(() => objectOf("b1", "downloads/t0/x.zip")).toThrow("Unknown MIME type");
+  expect(objectOf("b1", "downloads/t0/reader.zip").contentType).toBe("application/zip");
+  expect(objectOf("b1", "downloads/t0/SHA256SUMS").contentType).toBe("text/plain; charset=utf-8");
+  expect(() => objectOf("b1", "downloads/t0/x.unknown")).toThrow("Unknown MIME type");
 });
 
 test("the README's rewrite rules: pages and root files go to the live build's pages, everything else passes through", () => {

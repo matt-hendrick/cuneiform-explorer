@@ -50,6 +50,12 @@ npm run dev
 
 Open [localhost:4321](http://localhost:4321). The first request can take several minutes while the site validates and indexes a full release. On **Release**, check the release ID, manifest digest and periods. Restart the server and refresh the page when switching releases.
 
+## Offer reader downloads
+
+To add **Read your own photograph** to the Release page, set `CUNEIFORM_READER_DIR` to a folder outside this checkout. Leave it unset for a data-only site. For Cuneiform Reader-1.0 the folder must contain only `reader.zip`, `cuneiform-release-1.0.zip`, `cuneiform-release-1.0-torch.zip` and the publisher?s `SHA256SUMS` (one lowercase SHA-256, two spaces and the filename per ZIP).
+
+The build checks the model name for every period and verifies each archive before serving it under `/downloads/<release>/`. Keep that folder unchanged during the build. Use a new release ID whenever a download changes.
+
 ## Build a static copy
 
 Set `SITE_URL` to the intended origin for citations, canonical URLs and the sitemap. Run `npm run build` to validate the data and check links, then `npm run preview` to inspect `dist/`. Source photographs still need an internet connection. Check **Release** for credits and reuse terms.

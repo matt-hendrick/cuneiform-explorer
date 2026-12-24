@@ -20,6 +20,8 @@ if (!existsSync(join(release, "release.json"))) throw new Error(`CUNEIFORM_RELEA
 if (!env.SITE_URL) throw new Error("SITE_URL is not set: the origin the site is served from (see README, .env.example)");
 // Keep the original environment intact so a change in .env remains observable.
 process.env.EXPLORER_RELEASE_DIR = release;
+if (env.CUNEIFORM_READER_DIR === undefined) delete process.env.EXPLORER_READER_DIR;
+else process.env.EXPLORER_READER_DIR = env.CUNEIFORM_READER_DIR;
 
 const prefix = assetPrefix(process.env.EXPLORER_R2_BUILD);
 process.env.EXPLORER_ASSET_PREFIX = prefix;

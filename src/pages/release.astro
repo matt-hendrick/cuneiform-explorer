@@ -7,6 +7,7 @@ import { getSite } from "../lib/release/model";
 import { isEvidenceCode, searchCoverage } from "../lib/guide";
 import { bytes, count, day, pct } from "../lib/format";
 import { downloadsOf, noticeHref, SITE_NOTICES } from "../lib/downloads";
+import { readerDownloads, SUMS } from "../lib/reader-downloads";
 import { slugify } from "../lib/slug";
 
 const site = await getSite();
@@ -22,6 +23,7 @@ const alt = site.release.alt && {
   bytes: Object.values(site.release.alt.shardBytes).flatMap((m) => [...m.values()]).reduce((a, b) => a + b.byteLength, 0),
 };
 const notice = noticeHref(info);
+const reader = readerDownloads(info.periods);
 ---
 
 <Layout title={`Release ${info.release}`} description={`Release ${info.release}: coverage, the model and its measured error rates, calibration, source snapshots and files.`}>
@@ -30,6 +32,7 @@ const notice = noticeHref(info);
   <nav aria-label="Release sections" class="mt-4 flex flex-wrap gap-x-5 gap-y-3 border-y border-rule py-3">
     <a href="#scorecard">Accuracy by period</a>
     <a href="#h-withheld">Withheld tablets</a>
+    {reader && <a href="#reader">Read your own photograph</a>}
     <a href="#downloads">Files and credits</a>
     <a href="/guide/citing/">How to cite</a>
     <a href="/release/notes/">Release notes</a>
@@ -145,6 +148,30 @@ const notice = noticeHref(info);
   </section>
 
   <section aria-labelledby="h-downloads" class="mt-8" id="downloads">
+    {reader && (
+      <section id="reader" aria-labelledby="h-reader" class="mb-8 max-w-3xl">
+        <h2 id="h-reader" class="border-b border-ink pb-1">Read your own photograph</h2>
+        <p class="mt-2">
+          Cuneiform Reader-1.0 runs on your CPU. Use a local JPEG and choose its period.
+          Your photo stays on your computer.
+        </p>
+        <p class="mt-2">
+          Download the source and ONNX models. Verify both against
+          <a href={`/downloads/${info.release}/${SUMS}`} download>SHA256SUMS</a>.
+          Extract them into separate <code>reader</code> and <code>models</code> folders side by side.
+          Follow <code>reader/README.md</code> for setup and your first reading.
+        </p>
+        <ul class="mt-3 space-y-3">
+          {reader.zips.map((z) => (
+            <li>
+              <strong>{z.label}</strong> ({bytes(z.size)})<br />
+              <a class="mono break-all" download href={`/downloads/${info.release}/${z.file}`}>{z.file}</a>
+              <p class="mt-1 text-xs text-muted">SHA-256 <span class="mono break-all">{z.hash}</span></p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
     <h2 id="h-downloads" class="border-b border-ink pb-1">Files</h2>
     {notice && <p class="mt-2 text-lg font-semibold"><a href={notice}>Sources, credits and terms</a> <span class="text-base font-normal text-muted">(NOTICE.md)</span></p>}
     <p class="mt-2 max-w-3xl text-sm text-muted">
