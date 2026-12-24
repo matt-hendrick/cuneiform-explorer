@@ -259,7 +259,7 @@ async function bothSpellings(seqs: Sequence[], req: Request, load: Loader, keep:
   return { hits, firstCount, unavailable };
 }
 
-async function wordHits(words: string[], req: Request, load: Loader, keep: (tid: number) => boolean) {
+async function wordHits(words: string[], req: Request, load: Loader, keep: (tid: number) => boolean, notes: string[]) {
   const places = await Promise.all(words.map(async (w) => (await load.words(await wordShardOf(w)))[w] ?? []));
   const at = places.map((ps) => new Map(ps.map((p) => [`${p[0]}:${p[1]}:${p[2]}`, p])));
   const spans: { tid: number; hit: Hit }[] = [];
@@ -277,6 +277,8 @@ async function wordHits(words: string[], req: Request, load: Loader, keep: (tid:
   });
   const hits = new Map<number, Hit[]>();
   for (const { tid, hit } of kept) hits.set(tid, [...(hits.get(tid) ?? []), hit]);
+  // Count components may follow a hyphen, but a trailing index such as the 3 in sila3 is not a count.
+  if (hits.size && words.some((w) => /(?:^|[-.])(?:\d|n\()/.test(w))) notes.push(COUNT_NOTE);
   return hits;
 }
 
@@ -345,13 +347,15 @@ function searchRows(cat: Catalog, req: Request, keep: (row: number) => boolean, 
   return { rowOf, excluded, capped };
 }
 
+const COUNT_NOTE = "A match can be part of a longer number. Check the whole line in the photo or linked edition.";
+
 function addSignNotes(notes: string[], seqs: Sequence[], excluded: Set<string>, unavailable: boolean, matches: number) {
   if (excluded.size) {
     notes.push(`This minimum excludes all photo readings from ${[...excluded].sort().join(", ")} because they lack calibrated confidence.`);
   } else if (unavailable) {
     notes.push("The confidence filter excluded candidate sequences without calibrated sign probabilities.");
   }
-  if (matches && mentionsCount(seqs)) notes.push("A match can be part of a longer number. Check the whole line in the photo or linked edition.");
+  if (matches && mentionsCount(seqs)) notes.push(COUNT_NOTE);
 }
 
 /** A period whose highest sign confidence is below the minimum: none of its photo readings can match. */
@@ -397,7 +401,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
   } else if (req.mode === "words" && req.text.trim() !== "") {
     const parsed = parseWordQuery(req.text);
     if (!parsed.ok) return parsed;
-    hits = await wordHits(parsed.value, req, load, keepTid);
+    hits = await wordHits(parsed.value, req, load, keepTid, notes);
   }
   addCeilingNotes(notes, capped);
   const rows = hits === null ? cat.tid.map((_, r) => r) : [...hits.keys()].map((t) => rowOf.get(t)!);

@@ -189,3 +189,24 @@ test("a period's confidence ceiling is the highest sign confidence in its photo 
   const blank = { ...release, tables: { ...release.tables, "lines.parquet": release.tables["lines.parquet"].map((l) => ({ ...l, sign_p: null })) } };
   expect(confidenceCeilings(blank).size).toBe(0);
 });
+
+test("word matches warn about partial numbers without treating reading indices as counts", async () => {
+  const cat = buildCatalog(catalogRows(release), new Map(), release.info);
+  const unused = () => { throw new Error("Unexpected shard"); };
+  const indexed: Source = {
+    catalog: () => Promise.resolve(cat), names: unused, shard: unused, checks: unused,
+    drafts: unused, editedLines: unused, facts: unused, ids: unused,
+    words: () => Promise.resolve({
+      "1(disz)": [[1, 0, 1, 1, 1]], udu: [[1, 0, 2, 2, 1]], sila3: [[1, 0, 3, 3, 1]],
+    }),
+  };
+  const lookup = (text: string) => search(req({ mode: "words", text }), keys, indexed);
+  for (const text of ["1(disz) udu", "1(diš) udu"]) {
+    expect(await lookup(text)).toMatchObject({
+      ok: true, notes: [expect.stringContaining("part of a longer number")],
+      results: [{ tid: 1, hits: [{ start: 1, length: 2 }] }],
+    });
+  }
+  expect(await lookup("sila₃")).toMatchObject({ ok: true, notes: [], results: [{ tid: 1 }] });
+  expect(await lookup("3(disz)")).toMatchObject({ ok: true, notes: [], results: [] });
+});

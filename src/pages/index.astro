@@ -2,6 +2,7 @@
 import { searchCoverage } from "../lib/guide";
 import { searchOptions } from "../lib/search/build";
 import Layout from "../layouts/Layout.astro";
+import { readerDownloads } from "../lib/reader-downloads";
 import { getSite, type Site } from "../lib/release/model";
 import { passageIdentity } from "../lib/release/passage";
 import { lineReference, passagePath } from "../lib/passage-link";
@@ -73,6 +74,7 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
         </p>
       </div>
     </form>
+    {readerDownloads(info.periods) && <a class="inline-block py-3" href="/release/#reader">Read your own photograph</a>}
     <noscript>Search requires JavaScript. <a href="/browse/">Browse tablets</a> instead.</noscript>
   </section>
 
