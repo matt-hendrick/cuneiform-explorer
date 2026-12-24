@@ -24,6 +24,17 @@ const req = (over: Partial<Request>): Request => ({
   mode: "signs", text: "", scope: "line", floor: 0, facets: {}, texts: "all", edited: "any", facts: {}, ...over,
 });
 
+test("catalogue runs preserve ID gaps, absent facets and every search field", () => {
+  const rows = catalogRows(release).map((row, i) => ({
+    ...row, tid: i < 2 ? i + 4 : i + 21, genre: i < 3 ? null : "Letter",
+  }));
+  const cat = buildCatalog(rows, buildIdShards(rows), release.info);
+  const packed = writeCatalog(cat);
+  expect(readCatalog(JSON.parse(JSON.stringify(packed)) as typeof packed)).toEqual(cat);
+  packed.genre.counts.pop();
+  expect(() => readCatalog(packed)).toThrow(/catalogue run/i);
+});
+
 test("a release period includes its distinct text labels without altering links or exported periods", async () => {
   const period = "Early Dynastic III";
   const info = { ...release.info, periods: { ed3: { ...release.info.periods.ur3!, period, words: null } },

@@ -64,18 +64,45 @@ export interface Catalog {
   idManifest?: string;
 }
 
-/** catalog.json as written: the catalog with its tids as runs of consecutive tids, [first, count]. */
-export type CatalogFile = Omit<Catalog, "tid"> & { tidRuns: [number, number][] };
+/** Store repeated values and their lengths in separate arrays so gzip can compress each pattern. */
+interface Runs<T extends number> { values: T[]; counts: number[] }
+type Column = "kind" | "edited" | "period" | "provenience" | "genre" | "collection";
+type PackedCatalog = Omit<Catalog, "tid" | Column> & { tidSteps: Runs<number> } &
+  { [K in Column]: Runs<Catalog[K][number]> };
+export type CatalogFile = PackedCatalog | (Omit<Catalog, "tid"> & { tidRuns: [number, number][] });
 
-export function writeCatalog(cat: Catalog): CatalogFile {
-  const runs: [number, number][] = [];
-  for (const t of cat.tid) {
-    const last = runs.at(-1);
-    if (last && last[0] + last[1] === t) last[1] += 1;
-    else runs.push([t, 1]);
+function pack<T extends number>(column: T[]): Runs<T> {
+  const values: T[] = [];
+  const counts: number[] = [];
+  for (const x of column) {
+    if (values.at(-1) === x) counts[counts.length - 1]!++;
+    else {
+      values.push(x);
+      counts.push(1);
+    }
   }
-  const { kind, edited, period, provenience, genre, collection, facets, idShards } = cat;
-  return { tidRuns: runs, kind, edited, period, ...(cat.periodParents && { periodParents: cat.periodParents }), provenience, genre, collection, facets, idShards, ...(cat.idManifest && { idManifest: cat.idManifest }) };
+  return { values, counts };
+}
+
+function unpack<T extends number>({ values, counts }: Runs<T>, size: number): T[] {
+  const out = new Array<T>(size);
+  let pos = 0;
+  for (const [i, value] of values.entries()) {
+    const n = counts[i]!;
+    if (!Number.isSafeInteger(n) || n < 1 || pos + n > size) throw new Error("Invalid catalogue run");
+    out.fill(value, pos, pos + n);
+    pos += n;
+  }
+  if (pos !== size || counts.length !== values.length) throw new Error("Catalogue columns differ in length");
+  return out;
+}
+
+export function writeCatalog(cat: Catalog): PackedCatalog {
+  const { tid, kind, edited, period, provenience, genre, collection, ...rest } = cat;
+  // Most IDs advance by one. Gaps preserve the exact IDs shared with postings and downloads.
+  const tidSteps = pack(tid.map((id, i) => id - (tid[i - 1] ?? -1)));
+  return { tidSteps, kind: pack(kind), edited: pack(edited), period: pack(period),
+    provenience: pack(provenience), genre: pack(genre), collection: pack(collection), ...rest };
 }
 
 export function periodNote(cat: Catalog, period: string | undefined, draftsOnly: boolean) {
@@ -90,8 +117,16 @@ export function periodNote(cat: Catalog, period: string | undefined, draftsOnly:
 }
 
 export function readCatalog(file: CatalogFile): Catalog {
-  const { tidRuns, ...rest } = file;
-  return { ...rest, tid: tidRuns.flatMap(([first, n]) => Array.from({ length: n }, (_, i) => first + i)) };
+  if ("tidRuns" in file) {
+    const { tidRuns, ...rest } = file;
+    return { ...rest, tid: tidRuns.flatMap(([first, n]) => Array.from({ length: n }, (_, i) => first + i)) };
+  }
+  const { tidSteps, kind, edited, period, provenience, genre, collection, ...rest } = file;
+  const size = tidSteps.counts.reduce((sum, n) => sum + n, 0);
+  const tid = unpack(tidSteps, size);
+  for (let i = 0; i < size; i++) tid[i] = (tid[i - 1] ?? -1) + tid[i]!;
+  return { tid, kind: unpack(kind, size), edited: unpack(edited, size), period: unpack(period, size),
+    provenience: unpack(provenience, size), genre: unpack(genre, size), collection: unpack(collection, size), ...rest };
 }
 
 /** A text's names and link, as a result shows them. */
