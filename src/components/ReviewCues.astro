@@ -1,14 +1,20 @@
 ---
 import type { TabletRow } from "../lib/release/types";
+import type { Line } from "../lib/release/model";
+import { repeatLabels } from "../lib/repeat-labels";
 
-interface Props { row: TabletRow }
-const { row } = Astro.props;
-const flags = row.advisories?.filter((a) => a.status === "flagged");
+interface Props { row: TabletRow; lines?: Line[] }
+const { row, lines = [] } = Astro.props;
+const flags = row.advisories?.filter((a) => a.status === "flagged") ?? [];
+const repeats = repeatLabels(lines, flags.filter((a) => a.kind === "repeat").map((a) => a.surface));
 ---
-{flags?.map(({ surface, kind }) => (
+{flags.filter((a) => a.kind === "missing_text").map(({ surface }) => (
   <p class="my-1 text-sm">
-    <strong class="capitalize">{surface}</strong> &middot; {kind === "missing_text"
-      ? "No signs read here. Check the photo."
-      : "Check the repeated reading against the photo."}
+    <strong class="capitalize">{surface}</strong> &middot; No signs read here. Check the photo.
+  </p>
+))}
+{repeats.map((label) => (
+  <p class="my-1 text-sm">
+    <strong>{label.charAt(0).toUpperCase() + label.slice(1)}</strong> &middot; Check the repeated reading against the photo.
   </p>
 ))}

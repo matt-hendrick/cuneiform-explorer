@@ -16,6 +16,7 @@ import {
   type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard, type SameChunk,
   type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
+import { repeatLabels } from "../repeat-labels";
 import { shardOf, type Shard } from "../release/shards";
 import { hitKey, hitsOf, joinSame, placeKey, ranked, secondCovers, withSecond, type Place, type SecondPass } from "./second";
 
@@ -436,7 +437,9 @@ export async function resultNames(results: Result[], source: Source): Promise<Ma
 }
 
 export function matchedRepeats(tablet: DraftChunk[string], wanted: Set<number>) {
-  return tablet.repeatSurfaces?.filter((surface) => tablet.lines.some((d) => wanted.has(d.line) && d.surface === surface));
+  const lines = tablet.lines.filter((d) => wanted.has(d.line));
+  const flagged = tablet.repeatSurfaces?.filter((surface) => lines.some((d) => d.surface === surface));
+  return repeatLabels(lines, flagged ?? []);
 }
 
 /** The draft and edited lines that RESULTS' hits stand on, for showing a page of results. */
@@ -462,7 +465,7 @@ export async function hitLines(results: Result[], cat: Catalog, source: Source) 
       if (!tablet) throw new Error(`Missing draft ${r.tid}`);
       for (const d of tablet.lines) if (wanted.has(d.line)) drafts.set(`${r.tid}:${d.line}`, d);
       const matched = matchedRepeats(tablet, wanted);
-      if (matched?.length) repeats.set(r.tid, matched);
+      if (matched.length) repeats.set(r.tid, matched);
     } else {
       for (const h of r.hits) {
         const e = await load.editedLine(r.tid, h.line);

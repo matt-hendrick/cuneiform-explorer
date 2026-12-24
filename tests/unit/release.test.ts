@@ -19,6 +19,23 @@ import { legacyMeasures, makeRelease, signOnlySecond, withAdvisories, type Parts
 
 const fresh = (edit?: (p: Parts) => void) => makeRelease(mkdtempSync(join(tmpdir(), "release-")), edit);
 
+test("long runs stay on the matching draft line and refine a surface warning once", () => {
+  const line = (n: number, signs: string[]) => ({
+    line: n, label: String(n), surface: "reverse", column: "0", included: false, signs, p: null,
+  });
+  const lines = [
+    line(1, ["U", ...Array<string>(289).fill("DISZ"), "U"]),
+    line(2, Array<string>(10).fill("BAD")),
+    line(3, Array<string>(9).fill("BAD")),
+    line(4, ["x", "X", "n(DISZ)", "?", "...", "<unk>"].flatMap((s) => Array<string>(12).fill(s))),
+  ];
+  const draft = { id: "P000001", lines };
+  expect(matchedRepeats(draft, new Set([3, 4]))).toEqual([]);
+  expect(matchedRepeats(draft, new Set([2]))).toEqual(["reverse 2 · 10 consecutive BAD"]);
+  expect(matchedRepeats({ ...draft, repeatSurfaces: ["reverse"] }, new Set([1, 2])))
+    .toEqual(["reverse 1 · 289 consecutive DIŠ"]);
+});
+
 test("format 12 carries surface evidence on drafts and withheld photos", async () => {
   const release = await readRelease(await fresh(withAdvisories));
   const site = buildSite(release);
