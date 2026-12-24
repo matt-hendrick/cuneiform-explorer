@@ -14,6 +14,8 @@ This runs the build and link checks locally. It writes `site/` and a separate `m
 
 For each manifest entry, upload the bytes of `site/<file>` to `key` with the specified Content-Type and Cache-Control. Compare keys, SHA-256 and both headers against retained manifests. Skip exact matches and stop on any conflict. Keep existing builds and downloads intact so older tabs and rollbacks still work.
 
+Upload versioned sign indexes (`*.bin.gz`) as `application/gzip` **without a Content-Encoding header**. Preserve the staged bytes. The browser decompresses each file before checking the index. A normal local build still uses raw `.bin` files. Keep older builds' files available to open tabs.
+
 ## Route requests
 
 Scope the rules to the Explorer hostname and preserve the query string. Redirect slashless page paths to the same HTTPS URL with a trailing slash (308). Exclude assets and paths containing dots. Apply these [URL rewrites](https://developers.cloudflare.com/rules/transform/url-rewrite/) for build `demo-a`.

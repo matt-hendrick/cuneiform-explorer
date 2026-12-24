@@ -1,9 +1,10 @@
-// @vitest-environment happy-dom
-import { mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import { objectOf, pinBuild, rewriteKey } from "../../scripts/r2.mjs";
+import { encodeShard } from "../../src/lib/release/shards";
 import { querySource } from "../../src/client/search-source";
 
 test("staged objects: notices get text types; the site's notices file is served from the build's pages like the favicon", () => {
@@ -13,6 +14,7 @@ test("staged objects: notices get text types; the site's notices file is served 
   expect(objectOf("b1", "THIRD-PARTY-NOTICES.txt")).toEqual({
     key: "pages/b1/THIRD-PARTY-NOTICES.txt", contentType: "text/plain; charset=utf-8", cacheControl: "no-store",
   });
+  expect(objectOf("b1", "assets/b1/data/signgrams/2/0a.bin.gz").contentType).toBe("application/gzip");
   expect(objectOf("b1", "favicon.svg").key).toBe("pages/b1/favicon.svg");
   expect(() => objectOf("b1", "notes.txt")).toThrow("Unversioned asset: notes.txt");
   expect(objectOf("b1", "downloads/t0/reader.zip").contentType).toBe("application/zip");
@@ -52,7 +54,7 @@ function staged(id: string, files: string[]): Set<string> {
 async function shardKeys(id: string, alt: string | undefined): Promise<string[]> {
   const urls: string[] = [];
   vi.stubGlobal("fetch", (url: string) => { urls.push(url); return Promise.resolve(new Response(null, { status: 404 })); });
-  document.documentElement.dataset.assets = `/assets/${id}`;
+  vi.stubGlobal("document", { documentElement: { dataset: { assets: `/assets/${id}` } } });
   const source = querySource(new AbortController().signal, "m", alt);
   await expect(source.shard(2, "0a")).rejects.toThrow("HTTP 404");
   if (source.alt) await expect(source.alt.shard(2, "0a")).rejects.toThrow("HTTP 404");
@@ -66,7 +68,7 @@ const BUILT = ["index.html", "data/search/catalog.json", "data/signgrams/2/0a.bi
 test("a deployed build serves both spellings' shards at the versioned paths its tabs fetch", async () => {
   const keys = staged("b1", [...BUILT, "data/signgrams-alt/2/0a.bin"]);
   const fetched = await shardKeys("b1", '["Ur III"]');
-  expect(fetched).toEqual(["assets/b1/data/signgrams/2/0a.bin", "assets/b1/data/signgrams-alt/2/0a.bin"]);
+  expect(fetched).toEqual(["assets/b1/data/signgrams/2/0a.bin.gz", "assets/b1/data/signgrams-alt/2/0a.bin.gz"]);
   for (const k of fetched) expect(keys).toContain(k);
 });
 
@@ -74,6 +76,27 @@ test("a build of a release without the second spelling stages and fetches only t
   const keys = staged("b1", BUILT);
   expect([...keys].some((k) => k.includes("signgrams-alt"))).toBe(false);
   const fetched = await shardKeys("b1", undefined);
-  expect(fetched).toEqual(["assets/b1/data/signgrams/2/0a.bin"]);
+  expect(fetched).toEqual(["assets/b1/data/signgrams/2/0a.bin.gz"]);
   expect(keys).toContain(fetched[0]);
+});
+
+test("both spellings decode staged bytes and pair checks still hash the original", async () => {
+  const root = mkdtempSync(join(tmpdir(), "r2-"));
+  const postings = [{ tid: 7, line: 2, pos: 3 }];
+  const raw = encodeShard(2, "0a", { "MU SA": postings });
+  for (const dir of ["signgrams", "signgrams-alt"]) {
+    mkdirSync(join(root, "data", dir, "2"), { recursive: true });
+    writeFileSync(join(root, "data", dir, "2", "0a.bin"), raw);
+  }
+  mkdirSync(join(root, "data", "search", "checks"), { recursive: true });
+  const pairs = createHash("sha256").update(raw).digest("hex");
+  writeFileSync(join(root, "data", "search", "checks", "0a.json"), JSON.stringify({ manifest: "m", pairs, checks: [] }));
+  mkdirSync(join(root, "tablets"));
+  pinBuild(root, "/assets/b1");
+  vi.stubGlobal("document", { documentElement: { dataset: { assets: "/assets/b1" } } });
+  vi.stubGlobal("fetch", (url: string) => Promise.resolve(new Response(readFileSync(join(root, url)))));
+  const source = querySource(new AbortController().signal, "m", '["Ur III"]');
+  expect((await source.shard(2, "0a")).postings("MU SA")).toEqual(postings);
+  expect((await source.alt!.shard(2, "0a")).postings("MU SA")).toEqual(postings);
+  expect(await source.checks("0a")).toEqual([]);
 });

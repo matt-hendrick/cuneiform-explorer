@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 export function assetPrefix(id) {
   if (id === undefined) return "";
@@ -11,7 +12,7 @@ export function assetPrefix(id) {
 const TYPES = new Map(Object.entries({
   ".html": "text/html; charset=utf-8", ".atf": "text/plain; charset=utf-8", ".xml": "application/xml",
   ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json",
-  ".woff": "font/woff", ".woff2": "font/woff2", ".bin": "application/octet-stream", ".parquet": "application/vnd.apache.parquet",
+  ".woff": "font/woff", ".woff2": "font/woff2", ".bin": "application/octet-stream", ".gz": "application/gzip", ".parquet": "application/vnd.apache.parquet",
   ".zip": "application/zip", ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
 }));
 // Root files served from the build's own pages prefix, like its pages: the README's second rewrite rule.
@@ -54,7 +55,19 @@ export function pinBuild(root, prefix) {
   mkdirSync(join(target, "data"), { recursive: true });
   mkdirSync(join(target, "tablets"));
   const folders = [...PINNED, ...PINNED_IF_BUILT.filter((f) => existsSync(join(root, "data", f)))];
-  for (const folder of folders) renameSync(join(root, "data", folder), join(target, "data", folder));
+  for (const folder of folders) {
+    const dir = join(target, "data", folder);
+    renameSync(join(root, "data", folder), dir);
+    // Store gzip files explicitly. The CDN may leave application/octet-stream uncompressed.
+    if (folder === "search") continue;
+    for (const name of readdirSync(dir, { recursive: true })) {
+      if (!name.endsWith(".bin")) continue;
+      const file = join(dir, name);
+      const compressed = gzipSync(readFileSync(file));
+      renameSync(file, file + ".gz");
+      writeFileSync(file + ".gz", compressed);
+    }
+  }
   for (const file of readdirSync(join(root, "tablets"))) {
     if (file.endsWith(".atf")) renameSync(join(root, "tablets", file), join(target, "tablets", file));
   }

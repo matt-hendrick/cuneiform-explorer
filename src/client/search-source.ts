@@ -15,9 +15,17 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
 const getCatalog = shared(() => getJson<CatalogFile>("/data/search/catalog.json").then(readCatalog));
 /** The shard at PATH, its bytes and the parsed shard. */
 async function loadShard(path: string, signal: AbortSignal) {
-  const [res, { parseShard }] = await Promise.all([fetch(assetPath(path), { signal }), import("../lib/release/shards")]);
+  const url = assetPath(path);
+  const compressed = url !== path;
+  const [res, { parseShard }] = await Promise.all([
+    fetch(compressed ? url + ".gz" : url, { signal }), import("../lib/release/shards"),
+  ]);
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
+  // R2 stages store gzip files. Pair checks and the parser use the original release bytes.
+  if (!res.body) throw new Error(`${path}: empty shard response`);
+  const bytes = compressed
+    ? await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
+    : await res.arrayBuffer();
   return { bytes, shard: parseShard(new Uint8Array(bytes), path) };
 }
 
