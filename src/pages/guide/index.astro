@@ -12,6 +12,12 @@ const { release } = site;
 const periods = periodSummary(release.info);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const photos = photoGuide(site);
+const positions = release.tables["lines.parquet"].some((l) => l.position_frame === "photo" && l.sign_x !== null);
+const example = "UR AN PA SAG SZU BA TI";
+const reverse = (id: string, label: string) => site.tablets.get(id)?.lines.find(
+  (l) => l.surface === "reverse" && l.label === label,
+)?.signs.join(" ");
+const showPair = reverse("P388913", "4") === example && reverse("P423358", "15")?.startsWith(example + " ");
 const states = Object.values(SURFACE_STATE_TEXT).map((s) => `“${s}”`);
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
 const evidence = evidencePeriods(release.info);
@@ -42,12 +48,18 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <a href="/guide/citing/">Cite a passage</a>
   </nav>
 
+  {showPair && <p>
+    <strong>Try it.</strong> <a href={`/search/?mode=signs&q=${encodeURIComponent(example)}`}>Find <code>{example}</code></a>.
+    Choose <strong>Compare two occurrences</strong> and compare P388913 reverse 4 with P423358 reverse 15.
+    The first reading ends at TI. The second continues. Check where the row ends on each photo.
+  </p>}
+
   <h2 id="checking">Verify a line</h2>
   <ol>
     <li><strong>Confirm the object and photo.</strong> Check the tablet number, museum number and photo source. Open the source page, or load the photo here and make sure no <strong>Photo changed at the source</strong> notice appears.</li>
     <li><strong>Check the surfaces.</strong> Compare the surfaces read with the views on the photo. On some photos the reverse is shown on top and the names swap. On non-flat objects a blank side may have been read instead of the inscribed one.{photos.coverageExample && <> Where the page has <a href="#photo-coverage">Photo coverage</a>, compare it with the views on the photo.</>}</li>
     <li><strong>Count the lines.</strong> Compare the number of lines on each surface with the photo. Look for <code>$</code> lines in the draft edition marking rows seen with nothing read.</li>
-    <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. Where the photo and calibrated sign positions appear together, select a word to highlight its signs. Otherwise, use the source link to check the line. In sign-only periods, check every sign.</li>
+    <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. {positions ? "Where sign positions are available, select a word to highlight its signs on the photo." : "This release has no calibrated sign positions. Use neighbouring lines to locate the row on the photo."} In sign-only periods, check every sign.</li>
     <li><strong>Check numerals separately.</strong> Read each numeral on the photo. Do not take a total from the reading.</li>
     <li><strong>Check against parallels.</strong> Use <strong>Similar edited texts</strong> and the sign search to find related texts. A parallel can support a reading. It can also be the reason a model produced a plausible but wrong sequence.</li>
     <li><strong>Keep a private copy.</strong> For readings with a draft edition, choose <strong>Edit a private copy</strong> beside it. Your changes stay in this tab. Download the revised ATF and a separate change record before closing it.</li>
@@ -74,7 +86,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <h3 id="search-default">What a search includes by default</h3>
   <ul>
     <li><strong>Both sources.</strong> <strong>Match source</strong> starts at photo readings and text records, with no catalogue filter.</li>
-    <li><strong>Every line of a reading.</strong> Lines below the line threshold are searched too. Their matches carry the note <strong>Below line threshold</strong>.</li>
+    <li><strong>Every line of a reading.</strong> Lines below the line threshold are searched too. Their matches carry the note <strong>Below line threshold</strong>. Several matches can overlap on one line. For example, <code>BAD BAD BAD</code> contains two matches for <code>BAD BAD</code>.</li>
     <li><strong>Every sign.</strong> <strong>Minimum confidence</strong> starts at 0%, so signs without a calibrated chance match. Any minimum above 0% leaves them out; a sign search notes when that removed a match.</li>
     <li><strong>One line at a time.</strong> Several sign sequences must stand in the same line. To find them anywhere in a text, set <strong>Sequences in the same</strong> to <em>text</em> under <strong>Search filters</strong>.</li>
     <li><strong>Withheld tablets.</strong> Search by exact ID to see why a reading was withheld. A published text record can still appear separately. Browse <a href="/release/#h-withheld">withheld tablets by reason</a>.</li>
@@ -107,7 +119,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li><strong>Text.</strong> The reading, in signs, in words, or both. Signs are written as sign names in capitals (UŠ, |SAL.TUG2|). Words are the word model’s guess at readings and word boundaries, shown in conventional Unicode transliteration.</li>
     <li><strong>Chance right.</strong> In periods with calibrated readings, each sign is coloured by the chance that it is right (see <a href="#confidence">Confidence</a>). The legend gives this tablet’s count of signs in each class.</li>
-    <li><strong>Photo.</strong> Open the source link when a photo is available only at its source. Photos approved for display here load when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it; otherwise <strong>Photo file</strong> opens the image file at the source. The switches for sign positions, line traces and face boxes appear once these are drawn on the photo.</li>
+    <li><strong>Photo.</strong> Open the source link when a photo is available only at its source. Photos approved for display here load when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it; otherwise <strong>Photo file</strong> opens the image file at the source. {positions && "Switches for sign positions, line traces and face boxes appear where available."}</li>
     {photos.coverageExample && <li><strong>Photo coverage.</strong> Expand this list to see the surfaces the reader considered and what it returned from each (see <a href="#photo-coverage">Photo coverage</a>).</li>}
     <li><strong>Draft edition (ATF).</strong> For readings with words, a C-ATF file of the reading, with <code>?</code> after each doubtful sign and a header that records which model read it, how, and which photo is listed as its source. Open it in your own ATF tools. <strong>Edit a private copy</strong> lets you correct it in the browser and download the result with a change record.</li>
     <li><strong>Similar edited texts.</strong> Explorer compares the included lines with edited texts from every period in the index. Each distinct shared three-sign sequence counts once. Rarer sequences weigh more, so scores can change when the index changes. Use the ranking to find passages to check.</li>
@@ -193,7 +205,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Missing columns and regions.</strong> A reading can leave out whole columns or regions of a surface. Nothing in the reading marks such a gap. See <a href="/guide/limitations/#omitted">Limitations: omitted text</a>.</li>
     <li><strong>Rows seen with no sign read.</strong> The draft edition writes <code>$ (n row(s) seen, no signs read)</code> where the model found a row of text but read nothing on it. On validation tablets of the periods where this was measured, such a row stood where the published transliteration had a line the model missed in 11 to 59% of cases, depending on period and position. Rows are marked only at the positions where they proved a useful signal. It records what was seen, not that text is certainly there.</li>
     <li><strong>Surfaces not read.</strong> The draft edition marks surfaces the object has but the model did not read: an edge with no usable view, a seal, an envelope, the other sides of a prism or cylinder. Seal impressions are never read.</li>
-    <li><strong>Positions are estimates.</strong> Dots on the photo mark estimated sign positions. They help you find a sign. They do not prove the sign is there. A line without calibrated positions has no dots and no line strip. The page says why.</li>
+    {positions && <li><strong>Positions are estimates.</strong> Dots help locate a sign on the photo. Check the wedges before accepting the reading. A line without calibrated positions has no dots or line strip.</li>}
   </ul>
 
   <h2 id="numerals">Numerals</h2>
@@ -203,7 +215,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   </p>
   <ul>
     <li>Look beyond the highlight. The next sign may continue the number. Check the unit and the whole line on the photo or in the linked edition.</li>
-    <li>One cluster of wedges can be read as two numeral signs at one position. On the photo both then share one dot. Selecting the dot selects both.</li>
+    <li>One cluster of wedges can be read as two numeral signs at one position.{positions && " Where both share one dot on the photo, selecting it selects both signs."}</li>
     <li>Validation shows numerals recovered unevenly across periods. In Late Babylonian, decoding with the sign language model found more numeral signs but also wrote more numeral signs that the published transliterations do not have.{hasLateBabylonian && <> See <a href="/guide/limitations/#numerals">Limitations: numerals</a>.</>}</li>
   </ul>
 

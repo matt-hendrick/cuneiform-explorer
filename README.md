@@ -4,16 +4,16 @@ Find a sequence of signs in automated readings of tablet photographs and in text
 
 ## Compare a passage across tablets
 
-In the Ur III release with 4,326 photo readings, search **Signs** for `UR AN PA SAG SZU BA TI`. The four results give you two ways to check the sequence.
+In the nine-period release, choose **Signs** and search for `UR AN PA SAG SZU BA TI`. Leave the filters at their defaults. Two automated readings and two CDLI text records match, all from Ur III.
 
-- Choose **Compare two occurrences**. Set P388913 reverse 4 as A and compare it with P423358 reverse 15. Read the surrounding lines. In the open release, P388913 has a reference photo and P423358 links to CDLI. Neither has verified sign positions.
-- Open P108634 and P110292 at CDLI. Check reverse 14 and obverse 12 respectively. The index locates the sequence in each edition. Check the clay before treating a restored sign as visible.
+- Choose **Compare two occurrences**. On P388913 reverse 4, select **Choose as A**. On P423358 reverse 15, select **Compare with A**. Both readings start with the same seven signs. One stops at TI. The other continues for six more signs. Check the line breaks on each photograph.
+- Open the two CDLI records. Look at reverse 14 on P108634 and obverse 12 on P110292. Check the edition for damage and restorations before using either passage as a parallel.
 
 ## Find and check a passage
 
 1. Choose **Signs** and enter two or more adjacent sign names, such as `MU USZ SA` (also `MU UŠ SA`). In `MU USZ *`, the wildcard matches one indexed sign position, even an unknown count in a photo reading. To include text records, each named sign needs a named neighbor. For a single sign, use the **sign concordance**.
-2. Open a photo reading and check the line against the clay. **Check photo** links to the source and can show a strip when the image and positions are available. Photo readings and editions can spell a quantity differently. Search nearby signs too. A confident sign can sit beside an omission.
-3. On the tablet page, choose **Cite a passage**, set **From** and **Through**, then **Copy citation**. Keep the release ID with the link. Readings can change between releases.
+2. Choose a line number to open the highlighted passage. Find the row on the photo by comparing nearby lines. The nine-period release has no calibrated sign positions. For P388913 you can load the photo in Explorer. For P423358 follow **Photo page** to CDLI.
+3. On the tablet page, choose **Cite a passage or search editions**. Check the selected signs and choose **Copy citation**. For a longer passage, use **Change lines** to set **From** and **Through** first. Keep the release ID with the link. Readings can change between releases.
 
 For a known tablet, use **Catalogue ID** with its P-number, museum number or eBL number. **Download results** saves all result pages as CSV or TSV.
 
@@ -23,7 +23,7 @@ You can also paste a single CDLI artifact link or eBL fragment link into **Catal
 
 ### Before concluding a passage is absent
 
-- **Words** searches only photo readings with word analysis. Try **Signs** to include indexed editions and periods with signs alone.
+- **Words** searches photo readings from five reader groups (Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and Neo-Assyrian). Use **Signs** to include all nine groups and indexed editions.
 - Leave **Minimum confidence** at 0% to include signs without a calibrated estimate. Search includes lines marked **Below line threshold**.
 - **Release → Search coverage** lists the indexed sources. When two editions share a record, only the one with the most indexable signs supplies the searchable sequence. Check other editions for variants.
 
