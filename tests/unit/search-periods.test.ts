@@ -1,3 +1,4 @@
+import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { withheldIndex, withheldNotices } from "../../src/lib/search/withheld";
 import { LIST_PAGE } from "../../src/lib/paging";
 import { mkdtempSync } from "node:fs";
@@ -209,4 +210,31 @@ test("word matches warn about partial numbers without treating reading indices a
   }
   expect(await lookup("sila₃")).toMatchObject({ ok: true, notes: [], results: [{ tid: 1 }] });
   expect(await lookup("3(disz)")).toMatchObject({ ok: true, notes: [], results: [] });
+});
+
+test("long sign searches cover every position with the fewest triples", async () => {
+  const signs = "MU USZ SA KI DU SZE GUR AN LU".split(" ");
+  const rows = catalogRows(release);
+  const cat = buildCatalog(rows, buildIdShards(rows), release.info);
+  const unused = () => { throw new Error("Unexpected shard"); };
+  for (let size = 3; size <= signs.length; size++) {
+    const query = signs.slice(0, size);
+    // Edition 3 matches. Edition 4 has the same triples displaced after the first sign.
+    const grams = Object.fromEntries(query.slice(2).map((_, pos) => [
+      query.slice(pos, pos + 3).join(" "),
+      [{ tid: 3, line: 0, pos }, { tid: 4, line: 0, pos: pos ? pos + 1 : pos }],
+    ]));
+    const shard = parseShard(encodeShard(3, "00", grams), "triples");
+    const requested: string[] = [];
+    const input: Source = {
+      catalog: () => Promise.resolve(cat), names: (i) => Promise.resolve(buildNameChunks(rows).get(i)!),
+      shard: () => Promise.resolve({ ...shard, postings(gram: string) { requested.push(gram); return shard.postings(gram); } }),
+      words: unused, checks: unused, drafts: unused, editedLines: unused, facts: unused, ids: unused,
+    };
+    const result = await search(req({ text: query.join(" ") }), new SignKeys(signs), input);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.results.map((r) => r.tid)).toEqual(size === 3 ? [3, 4] : [3]);
+    expect(requested).toHaveLength(Math.ceil(size / 3));
+    expect(new Set(requested.flatMap((g) => g.split(" ")))).toEqual(new Set(query));
+  }
 });

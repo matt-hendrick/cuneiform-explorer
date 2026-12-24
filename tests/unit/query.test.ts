@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { SignKeys, mentionsCount, normaliseId, normaliseReading, normaliseSign, parseSignQuery, parseWordQuery, runs } from "../../src/lib/search/query";
 
+import { WORD_SHARDS, wordShardName, wordShardOf } from "../../src/lib/search/data";
 import { literalSequence } from "../../src/lib/search/literal";
+
+test("word lookups use two hex digits even for a leading zero", async () => {
+  const names = Array.from({ length: WORD_SHARDS }, (_, i) => wordShardName(i));
+  expect(new Set(names).size).toBe(256);
+  expect(names.every((name) => /^[0-9a-f]{2}$/.test(name))).toBe(true);
+  expect(await Promise.all(["en", "1(disz)", "udu"].map(wordShardOf))).toEqual(["09", "7a", "fc"]);
+});
 
 test("passage searches preserve sign identities and never turn a sign into query syntax", () => {
   expect(literalSequence(["S,A", "1/2(DISZ)"])).toBe("ṢA 1/2(DIŠ)");

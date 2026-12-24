@@ -102,7 +102,11 @@ async function candidates(seq: Sequence, load: Loader, second: boolean): Promise
   let places: Map<string, Place> | null = null;
   for (const run of runs(seq.terms).filter((r) => r.names.length >= 2)) {
     const n = run.names.length === 2 ? 2 : 3;
-    for (let k = 0; k + n <= run.names.length; k++) {
+    // Each posting fixes the line and absolute position. Cover every sign once,
+    // overlapping the last gram only when needed to fit the end of the run.
+    const last = run.names.length - n;
+    const offsets = Array.from({ length: Math.ceil(last / n) + 1 }, (_, i) => Math.min(i * n, last));
+    for (const k of offsets) {
       const gram = run.names.slice(k, k + n).join(" ");
       const hh = await shardOf(gram);
       const shard = await (second ? load.altShard(n, hh) : load.shard(n, hh));

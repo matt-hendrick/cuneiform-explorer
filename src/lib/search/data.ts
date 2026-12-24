@@ -6,7 +6,7 @@
 export const DRAFT_CHUNK = 8;
 export const EDITED_CHUNK = 128;
 export const NAME_CHUNK = 64;
-export const WORD_SHARDS = 16;
+export const WORD_SHARDS = 256;
 export const ID_SHARDS = 1024;
 
 /** The matching lines a search result lists before folding the rest away; the guide states it. */
@@ -21,10 +21,13 @@ export const draftChunkOf = (tid: number): number => Math.floor(tid / DRAFT_CHUN
 export const editedChunkOf = (tid: number): number => Math.floor(tid / EDITED_CHUNK);
 export const nameChunkOf = (tid: number): number => Math.floor(tid / NAME_CHUNK);
 
-/** The word shard ("0" to "f") of a normalised reading: the first hex digit of SHA-1 of its UTF-8. */
+// Use two digits even for 00 to 0f so no URL overlaps the older single-digit shards.
+export const wordShardName = (byte: number): string => byte.toString(16).padStart(2, "0");
+
+/** Route a normalised reading by the first byte of SHA-1 of its UTF-8. */
 export async function wordShardOf(reading: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(reading));
-  return (new Uint8Array(digest)[0]! >> 4).toString(16);
+  return wordShardName(new Uint8Array(digest)[0]!);
 }
 
 /** The number shard (0 to ID_SHARDS - 1) of three characters of a normalised number: 32-bit FNV-1a of their UTF-8. */
