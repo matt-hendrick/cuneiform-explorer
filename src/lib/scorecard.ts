@@ -45,7 +45,10 @@ export function readerNote(m: AnyMeasure): string | null {
   if (!isStated(m)) return "Reader and decoder match unknown.";
   if (!m.same_model_as_drafts) return "Different reading model.";
   if (m.same_decoder_as_drafts === false) return "Different decoder.";
-  if (m.same_decoder_as_drafts === null) return "Decoder match unknown.";
+  if (m.same_decoder_as_drafts === null) {
+    const reason = m.missing.same_decoder_as_drafts;
+    return reason ? `Same reader. Decoder settings unverified. ${reason}` : "Decoder match unknown.";
+  }
   return null;
 }
 

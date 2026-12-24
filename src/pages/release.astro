@@ -153,10 +153,11 @@ const reader = readerDownloads(info.periods);
         <h2 id="h-reader" class="border-b border-ink pb-1">Read your own photograph</h2>
         <p class="mt-2">
           Cuneiform Reader-1.0 runs on your CPU. Use a local JPEG and choose its period.
-          Your photo stays on your computer.
+          Your photo stays on your computer. The reader covers all ten periods, including
+          experimental sign readings for Early Dynastic III, which you cannot search here.
         </p>
         <p class="mt-2">
-          Download the source and ONNX models. Verify both against
+          Download the source and ONNX models. Verify both against{" "}
           <a href={`/downloads/${info.release}/${SUMS}`} download>SHA256SUMS</a>.
           Extract them into separate <code>reader</code> and <code>models</code> folders side by side.
           Follow <code>reader/README.md</code> for setup and your first reading.

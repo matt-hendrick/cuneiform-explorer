@@ -253,6 +253,10 @@ test("brief period tables flag a different or unverified decoder", () => {
   expect(readerNote(validation())).toBe("Different reading model.");
   expect(readerNote(measure({ same_decoder_as_drafts: false }))).toBe("Different decoder.");
   expect(readerNote(measure({ same_decoder_as_drafts: null }))).toBe("Decoder match unknown.");
+  const missing = { same_decoder_as_drafts: "Image scale unavailable." };
+  expect(readerNote(measure({ same_decoder_as_drafts: null, missing }))).toBe(
+    "Same reader. Decoder settings unverified. Image scale unavailable.",
+  );
 });
 
 test("the decoder study renders as the Limitations table did before it moved into guide.ts", () => {

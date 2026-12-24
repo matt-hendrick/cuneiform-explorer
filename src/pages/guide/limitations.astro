@@ -38,7 +38,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   <h1>Limitations</h1>
   <p>
     Release {info.release} covers {n === 1 ? "one period" : spelled(n) + " periods"}. Accuracy varies by period,
-    genre and photo source. See the <a href="/release/#scorecard">scorecard</a> for individual results and
+    genre and photo source. See the <a href="/release/#scorecard">scorecard</a> for individual results and{" "}
     <a href="/guide/methods/#metrics">Methods</a> for definitions.{addedShown && <> The earlier decoder study below
     compares two readings of the same photographs by a candidate reader.</>}
   </p>
@@ -87,7 +87,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     A collection with many readings here may have few or no examples in the evaluation.</p>
   {tested.length > 0 && <>
   <h3 id="test">Test results</h3>
-  <p>When citing release {info.release}, specify the set, reader and decoder. Some test sets were used in
+  <p>When citing release {info.release}, specify the set, reader and decoder. Some test sets were used in{" "}
   <a href="/guide/methods/#selection">earlier experiments</a>.</p>
   {tested.map((p) => (
     <section aria-labelledby={`test-${p.key}`}>
@@ -170,7 +170,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   </>}
 
   <h2 id="languages">Languages and scripts</h2>
-  <p>A reader group can cover several catalogue periods or follow a script label. On a tablet, open
+  <p>A reader group can cover several catalogue periods or follow a script label. On a tablet, open{" "}
     <strong>Catalogue and model</strong> to check the catalogue period and reader group.
     For a dated text, check the date formula and the cited edition. A period alone cannot identify the language or script.</p>
   <ul>
