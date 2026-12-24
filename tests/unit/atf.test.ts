@@ -43,3 +43,12 @@ test("rejects structural drift and unsupported edits, keeping legacy readings in
     expect(readingProblem(good), good).toBeNull();
   }
 });
+
+test("matches the full museum designation for an ATF placeholder", () => {
+  const atf = "\uFEFF&X000000 = 1880,1112.2204\r\n@obverse\r\n1. a";
+  expect(parseEdition(atf, "1880,1112.2204", 1).readings[0]?.original).toBe("a");
+  for (const id of ["1880,1112.220", "1880,1112.2212", "X000000"]) {
+    expect(() => parseEdition(atf, id, 1)).toThrow("identifier");
+  }
+  expect(() => parseEdition(atf.replace("1880,1112.2204", "P100001"), "P100001", 1)).toThrow("identifier");
+});

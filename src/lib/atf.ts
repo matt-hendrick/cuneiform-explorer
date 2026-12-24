@@ -21,8 +21,13 @@ const OBJECT = /^(tablet|envelope|prism|bulla|object\b|fragment\b)/;
 
 export function parseEdition(text: string, id: string, expected: number) {
   const rows = text.split(/(?<=\n)/);
-  const header = rows[0]?.replace(/^\uFEFF/, "").split(/\s/)[0];
-  if (header !== `&${id}`) throw new Error("The ATF tablet identifier differs from the release.");
+  const header = (rows[0] ?? "").replace(/^\uFEFF/, "").trimEnd();
+  // C-ATF uses the designation to identify a text without a CDLI P-number.
+  const code = header.split(/\s/, 1)[0];
+  const matches = code === "&X000000"
+    ? !/^P\d{6}$/.test(id) && header === "&X000000 = " + id
+    : code === "&" + id;
+  if (!matches) throw new Error("The ATF tablet identifier differs from the release.");
   const readings: Reading[] = [];
   // An object directive (@tablet, @envelope, ...) stays active across the face
   // directives that follow it, so an envelope's reverse is not labelled as the
