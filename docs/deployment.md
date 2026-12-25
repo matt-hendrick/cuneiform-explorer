@@ -1,6 +1,8 @@
 # Deploying Cuneiform Explorer on R2
 
-Serve the [Explorer](../README.md) as static files on a dedicated R2 custom domain. Keep credentials, staging manifests, model files and unpublished data outside the public bucket.
+Serve the [Explorer](../README.md) as static files on a dedicated R2 custom domain. Keep credentials, staging manifests, raw checkpoints and unpublished data outside the public bucket.
+
+Only approved reader archives in the stage manifest belong in downloads.
 
 ## Stage a build
 
@@ -16,9 +18,33 @@ For each manifest entry, upload the bytes of `site/<file>` to `key` with the spe
 
 Upload versioned sign indexes (`*.bin.gz`) as `application/gzip` **without a Content-Encoding header**. Preserve the staged bytes. The browser decompresses each file before checking the index. A normal local build still uses raw `.bin` files. Keep older builds' files available to open tabs.
 
+## Transfer and verify
+
+Use trusted, unchanged staging directories. The offline plan compares the new manifest with any retained manifests. Omit the previous directory for a first deployment.
+
+```sh
+node scripts/transfer-r2.mjs plan ../stage-b ../stage-a
+node --test scripts/transfer-r2.test.mjs
+```
+
+For remote operations, install the optional client in the scripts directory. Set `SITE_URL` to the site's public HTTPS origin. Supply `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` through the environment. Use bucket-scoped credentials. See [Cloudflare's S3 API compatibility notes](https://developers.cloudflare.com/r2/api/s3/api/).
+
+```sh
+npm install --prefix scripts --no-save --package-lock=false --ignore-scripts @aws-sdk/client-s3@3.1197.0
+```
+
+**Uploading to a public bucket exposes the files immediately**, even before switching the page routes. After approval, use the same stage arguments for both commands.
+
+```sh
+node scripts/transfer-r2.mjs upload ../stage-b ../stage-a
+node scripts/transfer-r2.mjs verify ../stage-b ../stage-a
+```
+
+Upload reads each key, creates missing objects with `If-None-Match: *` and reads them back. Rerun after interruption. A byte or header mismatch stops the transfer. Investigate the conflict and stage changed content under fresh keys. Verify reads every listed object without writing. Budget one GET per object per pass plus a PUT and readback for each new object. Neither command changes routing or deletes objects.
+
 ## Route requests
 
-Scope the rules to the Explorer hostname and preserve the query string. Redirect slashless page paths to the same HTTPS URL with a trailing slash (308). Exclude assets and paths containing dots. Apply these [URL rewrites](https://developers.cloudflare.com/rules/transform/url-rewrite/) for build `demo-a`.
+Scope the rules to the Explorer hostname and preserve the query string. Redirect slashless page paths to the same HTTPS URL with a trailing slash (308). Exclude file paths, including extensionless checksum lists such as `/downloads/v1-rc1/SHA256SUMS`. Match page routes explicitly so dots in tablet identifiers remain valid. Apply these [URL rewrites](https://developers.cloudflare.com/rules/transform/url-rewrite/) for build `demo-a`.
 
 | Incoming path | Destination |
 | --- | --- |
