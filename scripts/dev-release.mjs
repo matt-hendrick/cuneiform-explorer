@@ -25,6 +25,11 @@ export function devRelease(dir, mode) {
   return {
     name: "dev-release",
     hooks: {
+      "astro:config:setup": ({ command, updateConfig }) => {
+        // Astro treats downloads/[release]/[file] as a page-like path, even for ZIPs.
+        // Match the static files' slashless URLs in dev without changing built page URLs.
+        if (command === "dev") updateConfig({ trailingSlash: "ignore" });
+      },
       "astro:server:setup": ({ server }) => {
         const stale = releaseChanged(dir, () => loadEnv(mode, process.cwd(), "CUNEIFORM_RELEASE").CUNEIFORM_RELEASE);
         server.middlewares.use((_req, res, next) => {

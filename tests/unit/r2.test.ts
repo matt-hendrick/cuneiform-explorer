@@ -30,7 +30,11 @@ test("the README's rewrite rules: pages and root files go to the live build's pa
     expect(rewriteKey("b1", "/" + f)).toBe(objectOf("b1", f).key);
   }
   expect(rewriteKey("b1", "/assets/b0/data/search/catalog.json")).toBe("assets/b0/data/search/catalog.json");
-  expect(rewriteKey("b1", "/downloads/t0/NOTICE.md")).toBe("downloads/t0/NOTICE.md");
+  for (const name of ["NOTICE.md", "SHA256SUMS", "reader.zip", "benchmark-v1-public.zip"]) {
+    const file = "downloads/t0/" + name;
+    expect(rewriteKey("b1", "/" + file)).toBe(file);
+    expect(objectOf("b1", file).key).toBe(file);
+  }
   expect(rewriteKey("b1", "/data/sitemap-0.xml")).toBe("data/sitemap-0.xml");
 });
 
