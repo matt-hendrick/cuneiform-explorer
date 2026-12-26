@@ -82,15 +82,15 @@ const reader = readerDownloads(info.periods);
             </tbody>
           </table>
 
-          <h3 class="mt-6 font-semibold" id={`measured-${key}`}>Measured</h3>
+          <h3 class="mt-6 font-semibold" id={`measured-${key}`}>Reading accuracy</h3>
           <p class="text-sm">
-            {p.measured.test ? <a href={`/guide/limitations/#test-${key}`}>Test results and limitations</a>
+            {p.measured.test ? <a href={`/guide/limitations/#test-${key}`}>Sign recall and limitations</a>
               : Object.keys(p.measured).length ? <a href={`#scorecard-${key}`}>Reader, decoder and coverage</a>
               : p.sign_only_reason && isEvidenceCode(key)
                 ? <a href={`/guide/limitations/#decoder-${key}`}>Earlier decoder study on {p.period} validation tablets</a>
                 : <a href="/guide/limitations/">Limitations</a>}
           </p>
-          <div class="mt-1"><PeriodNumbers period={p} /></div>
+          <details class="mt-1"><summary>Detailed scores for {p.period}</summary><PeriodNumbers period={p} /></details>
 
           <h3 class="mt-6 font-semibold" id={`model-${key}`}>Model and calibration</h3>
           <table class="data mt-1 w-full">
@@ -104,15 +104,15 @@ const reader = readerDownloads(info.periods);
               </> : <tr><th scope="row">Sign readings only</th><td>{p.sign_only_reason}</td></tr>}
             </tbody>
           </table>
-          {p.calibration && <TableScroll label={`${p.period} calibration bins`}>
+          {p.calibration && <details><summary>Accuracy by confidence range</summary><TableScroll label={`${p.period} calibration bins`}>
             <table class="data mt-3">
-              <caption class="pb-1 text-left text-sm text-muted">Calibration bins: model confidence up to the bin's edge, and the share of signs right in the bin</caption>
+              <caption class="pb-1 text-left text-sm text-muted">Each column ends at the confidence shown.</caption>
               <tbody>
                 <tr><th scope="row">Confidence up to</th>{p.calibration.edges.map((e) => <td class="r num">{e.toFixed(3)}</td>)}</tr>
                 <tr><th scope="row">Right</th>{p.calibration.p.map((v) => <td class="r num">{pct(v, 0)}</td>)}</tr>
               </tbody>
             </table>
-          </TableScroll>}
+          </TableScroll></details>}
         </section>
       );
     })
@@ -196,8 +196,8 @@ const reader = readerDownloads(info.periods);
               </tr>
             );
           })}
-          <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} shards per gram size; postings counted</td></tr>
-          {alt && <tr><td class="mono">data/signgrams-alt/</td><td class="r num">{count(alt.postings)}</td><td class="r num">{bytes(alt.bytes)}</td><td class="text-muted">The text records of {alt.periods.map((c) => info.periods[c]!.period).join(", ")} under a second spelling of sign names, the one their photo readings use; searched apart from the first, with the lines that read the same in both (same/)</td></tr>}
+          <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} files per sequence length. Rows count index entries.</td></tr>
+          {alt && <tr><td class="mono">data/signgrams-alt/</td><td class="r num">{count(alt.postings)}</td><td class="r num">{bytes(alt.bytes)}</td><td class="text-muted">Additional index for {alt.periods.map((c) => info.periods[c]!.period).join(", ")}. It uses the sign spellings in photo readings.</td></tr>}
         </tbody>
       </table>
     </TableScroll>

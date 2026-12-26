@@ -1,22 +1,16 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
-import PeriodNumbers from "../../components/PeriodNumbers.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
-import { readerNote } from "../../lib/scorecard";
 import { scoredOf } from "../../lib/release/types";
 import { count, prop } from "../../lib/format";
-import { coverageRows, DECODER_STUDY, DECODER_STUDY_DATE, evidencePeriods, evidenceRows, exactOfEligible, f1Pair, listOf, pair, periodSummary, spelled } from "../../lib/guide";
+import { coverageRows, DECODER_STUDY, DECODER_STUDY_DATE, evidencePeriods, evidenceRows, exactOfEligible, f1Pair, pair, periodSummary } from "../../lib/guide";
 
 const { release } = await getSite();
 const info = release.info;
 const periods = periodSummary(info);
 const coverage = coverageRows(info);
 const yes = (b: boolean) => (b ? "yes" : "no");
-const n = periods.length;
-const withWords = periods.filter((p) => p.words).map((p) => p.period);
-const tested = periods.filter((p) => p.test);
-const signOnly = periods.filter((p) => !p.calibrated && !p.test).map((p) => p.period);
 // Format 9 measures give the catalogue languages of the scored tablets; earlier releases record none.
 const languagesGiven = Object.values(info.periods).some((p) => Object.values(p.measured).some((m) => "languages" in m && m.languages !== null));
 const has = evidencePeriods(info);
@@ -30,143 +24,37 @@ const NUMERALS = evidenceRows(info, [
   { code: "lb", found: "3,416 of 6,030 (56.7%)", right: "71.1%" },
   { code: "ach", found: "963 of 1,435 (67.1%)", right: "80.7%" },
 ]);
-const addedShown = VALIDATION.length > 0;
-const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).map((c) => info.periods[c]!.period);
 ---
 
 <GuidePage title="Limitations" description="For each period: what the readings include, how well they did on tablets with published transliterations, and where they fail.">
   <h1>Limitations</h1>
-  <p>
-    Release {info.release} covers {n === 1 ? "one period" : spelled(n) + " periods"}. Accuracy varies by period,
-    genre and photo source. See the <a href="/release/#scorecard">scorecard</a> for individual results and{" "}
-    <a href="/guide/methods/#metrics">Methods</a> for definitions.{addedShown && <> The earlier decoder study below
-    compares two readings of the same photographs by a candidate reader.</>}
-  </p>
-
-  {has.has("ed3") && <>
-  <h2 id="ed3">Early Dynastic III in the earlier decoder study</h2>
-  <p>
-    In the study of {DECODER_STUDY_DATE}, a candidate reader with a sign language model read{" "}
-    <strong>19 of 2,407 eligible lines exactly (0.8%)</strong> across 150 validation tablets. Its sign F1 was 19.5%. It found 267 of 4,064 visible
-    numeral signs (6.6%), and 30.5% of the numeral signs it wrote were right. On one tablet with 52 eligible lines, two
-    training runs with simple decoding missed 49 and 51 of them.
-  </p>
-  <p>Check each proposed sign on the photo. See <a href="/release/#scorecard-ed3">ED III evidence for this release</a>.</p>
-  </>}
-
-  <h2 id="periods">Summary by period</h2>
-  <p>What each period of release {info.release} includes, and the number of test tablets behind its figures on the <a href="/release/">Release</a> page:</p>
+  <p id="measured">How much text might be missing? <strong>Sign recall</strong> counts the share of visible signs in an edition the reader found. Misread signs and skipped columns both lower the score.</p>
+  <h2 id="periods">What you can check by period</h2>
+  <p id="test">Choose a period for its test results. A dash means there is no test figure in this release. <a href="/guide/methods/#selection">Some test tablets were used in earlier experiments.</a></p>
   <TableScroll label="Summary by period">
     <table class="data min-w-[40rem] w-full">
       <thead>
-        <tr><th scope="col">Period</th><th scope="col">Signs</th><th scope="col">Words</th><th scope="col">Confidence colours</th><th scope="col">Draft edition (ATF)</th><th scope="col" class="r">Test tablets</th></tr>
+        <tr><th scope="col">Period</th><th scope="col">Words and ATF</th><th scope="col">Confidence colours</th><th scope="col" class="r">Test tablets</th><th scope="col" class="r">Sign recall</th></tr>
       </thead>
       <tbody>
         {periods.map((p) => (
-          <tr>
-            <th scope="row"><a href={`/release/#h-${p.key}`}>{p.period}</a></th>
-            <td>yes</td>
+          <tr id={`test-${p.key}`} class="target:bg-shade">
+            <th scope="row"><a href={`/release/#measured-${p.key}`}>{p.period}</a></th>
             <td>{yes(p.words)}</td>
             <td>{yes(p.calibrated)}</td>
-            <td>{yes(p.words)}</td>
-            <td class="r num">{p.test ? count(scoredOf(p.test)) : ""}</td>
+            <td class="r num">{p.test ? count(scoredOf(p.test)) : "—"}</td>
+            <td class="r num">{p.test ? prop(p.test.sign_r) : "—"}</td>
           </tr>
         ))}
       </tbody>
     </table>
   </TableScroll>
-  <p>
-    <a href="/guide/#sign-only">Sign-only periods</a> have no word search or draft editions.
-    Search by sign sequence and check the line. A match may fall inside a longer word or span two words.
-    Without calibration the signs have no confidence colours.
-  </p>
-  <h2 id="measured">Measured quality</h2>
-  <p>The <a href="/release/#scorecard">scorecard</a> reports results on specific sets of tablets.
-    A collection with many readings here may have few or no examples in the evaluation.</p>
-  {tested.length > 0 && <>
-  <h3 id="test">Test results</h3>
-  <p>When citing release {info.release}, specify the set, reader and decoder. Some test sets were used in{" "}
-  <a href="/guide/methods/#selection">earlier experiments</a>.</p>
-  {tested.map((p) => (
-    <section aria-labelledby={`test-${p.key}`}>
-      <h4 id={`test-${p.key}`}>{p.period}</h4>
-      <div class="mt-1"><PeriodNumbers period={info.periods[p.key]!} /></div>
-    </section>
-  ))}
-  </>}
-  {signOnly.length > 0 && <p>{listOf(signOnly)} {signOnly.length === 1 ? "has" : "have"} sign readings only and no test figures in this release.</p>}
+  <h2 id="omitted">Missing lines and columns</h2>
+  <p>A tablet listed as <em>read</em> may lack whole columns. Draft editions sometimes flag empty rows with <code>$</code>. Missing regions have no marker. Count the rows and columns on the full photo.</p>
 
-  {VALIDATION.length > 0 && <>
-  <h3 id="validation-added">Earlier decoder study on validation tablets, {DECODER_STUDY_DATE}</h3>
-  <p>
-    <strong>These figures compare two ways of decoding an earlier candidate. They do not measure release {info.release}.</strong>
-    We used the same visual predictions from one training run for both readings,
-    including edge views where available. <em>Simple</em> decoding takes the most likely sign at each step.
-    <em>With language model</em> searches alternatives using sequences of up to four signs from the period.
-    The <a href="/guide/methods/#metrics">exact-line counts</a> cover fully visible reference lines of at least four signs.
-  </p>
-  <TableScroll label="Validation results for the added periods">
-    <table class="data min-w-[52rem] w-full">
-      <thead>
-        <tr><th scope="col">Period</th><th scope="col" class="r">Validation tablets</th><th scope="col" class="r">Sign F1, simple / with language model</th><th scope="col" class="r">Exact lines, simple / with language model, of eligible</th><th scope="col" class="r">Lines that became exact / stopped being exact</th><th scope="col" class="r">Tablets better / worse in sign F1</th></tr>
-      </thead>
-      <tbody>
-        {VALIDATION.map((v) => (
-          <tr id={`decoder-${v.code}`} class="scroll-mt-72 target:bg-shade"><th scope="row">{v.period}</th><td class="r num">{v.tablets}</td><td class="r num">{f1Pair(v)}</td><td class="r num">{exactOfEligible(v)}</td><td class="r num">{pair(v.changed)}</td><td class="r num">{pair(v.better)}</td></tr>
-        ))}
-      </tbody>
-    </table>
-  </TableScroll>
-  <p>
-    The gain in sign F1 from the language model, with 95% paired intervals over tablets:{" "}
-    {VALIDATION.map((v, i) => `${v.period} ${v.gain}${i === 0 ? " points" : ""} ${v.ci}`).join(", ")}.
-  </p>
-  <p>
-    Part of each gain comes from formula rather than from the photo. Scored against the wrong tablet, the language model
-    also gained, so the margin of the right tablet over the wrong one grew by less than the raw gain:{" "}
-    {listOf(VALIDATION.map((v, i) => `${i === 0 ? "by " : ""}${v.margin}${i === 0 ? " points" : ""} in ${v.period}`))}.{" "}
-    {has.has("ach") && " For Achaemenid the wrong-tablet sign F1 was 17.6% against 78.8% on the right tablet."}
-  </p>
-  <p>
-    <strong>Errors that rose as well.</strong> Lines in the reading that pair with no reference line rose even where
-    omissions fell{has.has("ach") ? ": in Achaemenid from 166 to 214" : ""}.{" "}
-    {edgeUnpaired.length > 0 && ` In ${listOf(edgeUnpaired)}, edge surfaces supplied most of the additional unpaired lines.`}{" "}
-    These counts are diagnostic: an unpaired line may be invented, or may be real text the reference does not include.
-  </p>
-  </>}
-
-  <h2 id="numerals">Numerals</h2>
-  {NUMERALS.length > 0 && <>
-  <p>Numeral signs on validation tablets of the added periods, with the period’s sign language model:</p>
-  <TableScroll label="Numeral signs on validation tablets">
-    <table class="data">
-      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Visible numeral signs found</th><th scope="col" class="r">Of numeral signs written, share right</th></tr></thead>
-      <tbody>
-        {NUMERALS.map((r) => <tr><th scope="row">{r.period}</th><td class="r num">{r.found}</td><td class="r num">{r.right}</td></tr>)}
-      </tbody>
-    </table>
-  </TableScroll>
-  {has.has("lb") && <p>
-    In each of the five added periods evaluated, the language model found more numeral signs. In four of them the share of written numeral
-    signs that were right also rose. In Late Babylonian it did not rise (71.14% before, 71.08% after), and numeral signs
-    that match no reference numeral rose from 516 to 560. Two long tablets accounted for most of that rise.
-  </p>}
-  </>}
-  <p>
-    Numeral counts are of signs. A numeral sign can match while the quantity it belongs to is still wrong, and no figure
-    here checks units, totals or commodities. Read every quantity on the photo.
-  </p>
-
-  {has.has("oa") && <>
-  <h2 id="oa">Old Assyrian</h2>
-  <p>
-    Old Assyrian has the highest exact-line rate of the five added periods evaluated on validation (30.0%). Most of the
-    exact lines gained by the language model across those five periods were Old Assyrian (337 of 606 net). These results come from
-    150 validation tablets. They should not be taken to describe Old Assyrian texts in general: other archives, genres,
-    object types or photo sources may read worse.
-  </p>
-  </>}
-
+  <h2 id="surfaces">Which side?</h2>
+  <p>Scoring pairs lines across the whole tablet. A line can count as correct on the wrong side. In one earlier Neo-Babylonian sample the reader swapped 8 of 57 pairs of faces. Check the surface before citing a line.</p>
+  <p>One surface label may cover several views in a composite image. The reader can miss inscriptions on curved objects or mistake a scale bar for a surface. Follow the writing around the edge before joining lines.</p>
   <h2 id="languages">Languages and scripts</h2>
   <p>A reader group can cover several catalogue periods or follow a script label. On a tablet, open{" "}
     <strong>Catalogue and model</strong> to check the catalogue period and reader group.
@@ -187,49 +75,8 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
       : "This release does not record which languages and scripts those tablets contain."}</li>
   </ul>
 
-  <h2 id="surfaces">Surfaces and positions</h2>
-  <ul>
-    <li>Surface names come from the layout of the photo. On some photos the reverse is shown on top and the names swap. In one earlier Neo-Babylonian validation set, 8 of 57 tablets with two faces were swapped. On one Old Akkadian validation tablet the reference has all its text on the reverse, and both decoders placed their lines on the obverse.</li>
-    <li>One surface heading such as “Obverse” or “Reverse” can hold more than one view of the object when the photo shows views close together or is a tiled composite. On a few objects a scale bar, label or ruler takes the place of a surface. Before citing the side of a line, check it against the full photograph, especially a composite one.</li>
-    <li>The scorecard pairs a reading’s lines with the reference lines across the whole tablet, not surface by surface, and does not compare surface names. A sign can therefore count as matched when the reading puts its line on the obverse and the reference has it on the reverse. The figures measure the text recovered, not whether each line is on the right surface.</li>
-    <li>Edge views can recover text and can also add lines without a counterpart in the edition.
-      Check where the writing continues around the tablet before joining an edge line to a face.</li>
-    <li>Objects that are not flat tablets (cones, prisms, barrels, cylinders, bricks) are often read poorly: the two largest views can be a blank side, and the inscribed sides are missed.</li>
-    <li>A confidence colour estimates how likely the sign reading is to be right. Locating that sign on the photo requires separate calibration. See <a href="/guide/#checking">Verify a line</a> for this release.</li>
-  </ul>
-
-  <h2 id="omitted">Omitted text: columns and regions</h2>
-  <p>
-    Count the rows and columns in the photo. A tablet listed as <em>read</em> under
-    <a href="#coverage">Coverage</a> can still be missing an entire column.
-    Draft editions sometimes flag <a href="/guide/#missing">rows with no signs read</a>.
-    There is no corresponding marker for a missing column or region.
-  </p>
-  {tested.length > 0 && <>
-  <p>
-    How much text the readings recover is measured only on scored tablets, as sign recall: of the visible signs of the
-    published transliterations, the share the reader found. Signs in omitted lines and columns count as not found, as do
-    misread signs. Sign recall on the test tablets of release {info.release}:
-  </p>
-  <TableScroll label="Sign recall by period">
-    <table class="data">
-      <thead><tr><th scope="col">Period</th><th scope="col">Set</th><th scope="col" class="r">Test tablets</th><th scope="col" class="r">Sign recall</th></tr></thead>
-      <tbody>
-        {tested.map((p) => <tr><th scope="row"><a href={`#test-${p.key}`}>{p.period}</a></th><td>{p.test!.label} {readerNote(p.test!)}</td><td class="r num">{count(scoredOf(p.test!))}</td><td class="r num">{prop(p.test!.sign_r)}</td></tr>)}
-      </tbody>
-    </table>
-  </TableScroll>
-  </>}
-
-  <h2 id="biases">Biases</h2>
-  <ul>
-    <li><strong>Which tablets were measured.</strong> Validation and test tablets have published transliterations. Of the {count(coverage.total.considered)} tablets considered for this release, {count(coverage.total.edited)} {coverage.total.edited === 1 ? "has" : "have"} a linked text record in the source snapshots (see <a href="#coverage">Coverage</a>). Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so unpublished tablets may read worse than the figures suggest.</li>
-    <li><strong>Formulaic text.</strong> Readers and their language models learn frequent formulae. They read formulaic text better and may push unusual text toward a formula, as in the <a href="/guide/#example">worked example</a>. The wrong-tablet control shows how much a set rewards formula.</li>
-    <li><strong>Training data by period.</strong> Periods differ greatly in how many transliterated texts and photographs were available for training (see the language model sizes on <a href="/guide/methods/#training">Methods</a>).</li>
-    <li><strong>Photo sources.</strong> Most photographs come from CDLI; eBL supplies others, with different layouts and views. A reader trained mostly on one kind of photograph may read the other less well.</li>
-    <li><strong>Collections and proveniences.</strong> The release reads what has been photographed and published online, so some archives and collections are much better represented than others.</li>
-  </ul>
-
+  <h2 id="biases">How representative are the scores?</h2>
+  <p>The tests cover tablets with published transliterations. Preservation, genre and photo quality can differ in unedited collections. Repeated formulae can inflate scores and <a href="/guide/#example">hide unusual readings</a>.</p>
   <h2 id="coverage">Coverage of this release</h2>
   <p>
     Photographed tablets considered for reading, by period. <em>Read</em> counts photos the reader returned lines from;
@@ -247,21 +94,47 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
       </tbody>
     </table>
   </TableScroll>
-  <p>
-    {coverage.rows.some((r) => r.sample) && "A period marked (sample) counts a sample of its candidates; the Release page describes it. "}The{" "}
-    <a href="/release/">Release</a> page gives the reasons for withholding and links to the lists of tablets;{" "}
-    <a href="/guide/#photo-check">Guide: photo check</a> says how to look at their photos.
-    Some candidates may be further records of objects already published under another number; such matches are flagged
-    for checking, and a reading here is not a claim that a text is unpublished.
-  </p>
+
+  <p>See <a href="/release/#h-withheld">why readings were withheld</a>. A tablet may already have an edition under another number.</p>
 
   <h2 id="search">Search coverage</h2>
-  <ul>
-    <li>The <strong>Period</strong> filter and the <code>period</code> column in CSV and TSV downloads use the reader
-      group for photo readings and the record’s period for edited texts. A broad filter can include narrower record
-      labels. The download keeps each record’s label.</li>
-    <li><strong>Sign search</strong> requires an indexed pair of adjacent signs in a photo reading or source text record. See <a href="/release/#h-edited">search coverage</a>. <strong>Word search</strong> covers only photo readings with words in these periods{withWords.length ? `: ${listOf(withWords)}` : "; this release has none"}.</li>
-    <li>The edited index holds the CDLI and eBL snapshots named on the <a href="/release/">Release</a> page, for the periods and places listed there. Where CDLI and eBL hold the same object, one source’s lines are indexed.</li>
-    <li>A search with no match does not show that a text is unpublished. See <a href="/guide/#search-coverage">Guide: searching</a>.</li>
-  </ul>
+  <p>Period filters use the reader group for photos and the catalogue period for editions. A broad filter can include narrower labels. Downloads keep each label. See <a href="/guide/#search-coverage">why a passage might be missing</a>.</p>
+  {VALIDATION.length > 0 && <>
+  <h2 id="validation-added">Earlier study of reading errors</h2>
+  <p>These figures come from an earlier candidate reader ({DECODER_STUDY_DATE}). For the current reader, use the <a href="/release/#scorecard">release scorecard</a>.</p>
+
+    <p>On the same images, we compared the most likely sign at each step with a reading that favours familiar sequences of up to four signs.</p>
+  <TableScroll label="Validation results for the added periods">
+    <table class="data min-w-[52rem] w-full">
+      <thead>
+        <tr><th scope="col">Period</th><th scope="col" class="r">Validation tablets</th><th scope="col" class="r">Sign F1, simple / with language model</th><th scope="col" class="r">Exact lines, simple / with language model, of eligible</th><th scope="col" class="r">Lines that became exact / stopped being exact</th><th scope="col" class="r">Tablets better / worse in sign F1</th></tr>
+      </thead>
+      <tbody>
+        {VALIDATION.map((v) => (
+          <tr id={`decoder-${v.code}`} class="scroll-mt-72 target:bg-shade"><th scope="row">{v.period}</th><td class="r num">{v.tablets}</td><td class="r num">{f1Pair(v)}</td><td class="r num">{exactOfEligible(v)}</td><td class="r num">{pair(v.changed)}</td><td class="r num">{pair(v.better)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </TableScroll>
+    <p>Familiar phrases helped even when we compared readings with the wrong tablet. The language model also returned more lines without a counterpart in the edition. Some may be real edge text.</p>
+
+  </>}
+  <h2 id="numerals">Numerals</h2>
+  {NUMERALS.length > 0 && <>
+  <p>The earlier study measured individual numeral signs. Check each quantity, unit and total separately.</p>
+  <TableScroll label="Numeral signs on validation tablets">
+    <table class="data">
+      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Visible numeral signs found</th><th scope="col" class="r">Of numeral signs written, share right</th></tr></thead>
+      <tbody>
+        {NUMERALS.map((r) => <tr><th scope="row">{r.period}</th><td class="r num">{r.found}</td><td class="r num">{r.right}</td></tr>)}
+      </tbody>
+    </table>
+  </TableScroll>
+  {has.has("lb") && <p>
+
+    In Late Babylonian, unmatched numeral signs rose from 516 to 560 with the language model. Two long tablets accounted for most of the increase.
+  </p>}
+  </>}
+  {has.has("oa") && <p id="oa">In the earlier Old Assyrian sample of 150 tablets, the reader matched 30% of eligible lines exactly. Other archives and genres may differ.</p>}
+  {has.has("ed3") && <p id="ed3">In Early Dynastic III, the earlier reader matched only 19 of 2,407 eligible lines exactly. Check each sign against the photo.</p>}
 </GuidePage>

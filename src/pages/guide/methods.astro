@@ -5,27 +5,19 @@ import TableScroll from "../../components/TableScroll.astro";
 
 <GuidePage title="Methods" description="How the reader identifies signs and how to interpret its test scores.">
   <h1>Methods</h1>
-  <p>
-    The reader predicts a sequence of signs from each view of a tablet. To judge whether a result applies
-    to your material, check <a href="#selection">which tablets were tested</a> and
-    <a href="#metrics">what counted as a match</a>.
-  </p>
+  <p>To interpret a <a href="/release/#scorecard">score</a>, check <a href="#selection">which tablets were tested</a> and <a href="#metrics">what counted as a match</a>.</p>
   <h2 id="reading">From photograph to reading</h2>
   <ol>
-    <li><strong>Views.</strong> The reader uses the layout of a photograph to identify surfaces. On a typical CDLI photo, the largest view at the top shows the obverse and the largest below it shows the reverse. Some periods also include edges. For an envelope, check the separate photo of the clay covering. Older releases may lack this link. The reader skips seal inscriptions.</li>
-    <li><strong>Scale.</strong> A sign detector estimates the height of the signs so the reader can resize each view to a consistent scale.</li>
-    <li><strong>Signs.</strong> An image model reads a whole view at once, predicting both sign names and line breaks. It can identify a sign without locating it precisely on the photo.</li>
-    <li><strong>Decoding.</strong> The simplest method takes the most likely sign at each step. An alternative weighs several sequences using a sign language model trained on groups of up to four signs from the same period. This can recover a faint sign or substitute a familiar phrase. The draft edition’s header identifies the method.</li>
-    <li><strong>Words.</strong> Where available, a second model divides the signs into words, assigns readings (for example, <code>udu</code> for <code>LU</code>) and marks determinatives. A word match requires the right signs, values and boundaries.</li>
-    <li><strong>Confidence.</strong> For some periods, the reader estimates how often signs at each confidence level match an edition. This calibration uses isotonic regression. The <a href="/release/">Release page</a> lists the confidence ranges and calibration tablets for each period.</li>
-    <li><strong>Draft edition.</strong> Readings with words are written as C-ATF with a header of <code>#</code> comment lines that records its provenance (see <a href="/guide/citing/#atf-header">Citing</a>).</li>
+    <li>The reader identifies surfaces by photo layout, estimates sign height and resizes each view. It skips seal inscriptions. Some periods include edges.</li>
+    <li>An image model predicts signs and line breaks for a whole view. It can read a sign without locating it precisely.</li>
+    <li>The decoder either takes the most likely sign at each step or weighs alternatives using sequences of up to four signs from the period. Familiar sequences can help with faint signs or mask an unusual reading.</li>
+    <li>Where available, a word model groups signs, assigns readings and marks determinatives. The <a href="/guide/citing/#atf-header">ATF header</a> records how the text was read.</li>
+    <li>For periods with confidence colours, the reader estimates agreement with published signs using isotonic regression. See the <a href="/release/">ranges by period</a>.</li>
   </ol>
-
   <h2 id="training">What the models learned from</h2>
-  <ul>
-    <li>Training sources include photographs and transliterations from the Cuneiform Digital Library Initiative (CDLI) and the electronic Babylonian Library (eBL). The Release page lists the source versions and dates.</li>
-    <li>
-      <strong>Sign language models.</strong> The table covers the five periods added after Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and Neo-Assyrian. A period can have a trained model even if Explorer has no readings for it in this release.
+  <p>Training sources include photographs and transliterations from the Cuneiform Digital Library Initiative (CDLI) and the electronic Babylonian Library (eBL).</p>
+  <details>
+    <summary>Texts available for five sign language models</summary>
       <TableScroll label="Sign language model sizes">
         <table class="data">
           <thead><tr><th scope="col">Period</th><th scope="col" class="r">Texts eligible for the sign language model</th><th scope="col">Sources</th></tr></thead>
@@ -38,32 +30,12 @@ import TableScroll from "../../components/TableScroll.astro";
           </tbody>
         </table>
       </TableScroll>
-      <p>Some eligible texts contribute no readable signs.</p>
-    </li>
-  </ul>
-  <p>
-    <strong>Training exclusions.</strong> Current rules exclude validation and test tablets from reader and
-    language model training, along with known duplicates and near-verbatim copies. Catalogue and museum numbers
-    help identify records of the same object across CDLI and eBL. Earlier models have known exceptions.
-    Training can include other manuscripts of the same composition and recurring formulae.
-  </p>
-  <h2 id="selection">How the evaluation sets were used</h2>
-  <p>
-    <strong>Validation</strong> tablets help choose a reader, decoder or threshold. A choice can look better on those
-    tablets than on new ones. Fitting a confidence estimate and checking it on the same signs gives no independent
-    check of its reliability.
-  </p>
-  <p>
-    <strong>Final test</strong> identifies the test result reported for a period. Some sets, including Ur III
-    administrative texts and Old Babylonian letters, were scored in earlier experiments. The label alone does
-    not establish that the tablets were unseen throughout development.
-  </p>
-  <p>
-    The <a href="/release/#scorecard">scorecard</a> lists the reader, decoder and number of tablets scored where
-    recorded. Compare readers on the same tablets. Results can change with training, genre and photo source.
-    See <a href="/guide/limitations/#measured">limitations by period</a>.
-  </p>
+    <p>Some eligible texts contributed no readable signs. Explorer may omit periods the model supports.</p>
+  </details>
+  <p>Current training rules exclude validation and test tablets, known duplicates and near-verbatim copies. Earlier models have exceptions. Other manuscripts of the same composition and recurring formulae can occur in training.</p>
 
+  <h2 id="selection">Which tablets were tested?</h2>
+  <p>We use <strong>validation</strong> tablets to choose settings, so scores there can be optimistic. <strong>Final test</strong> marks the reported result. Earlier experiments also scored some test sets, including Ur III administrative texts and Old Babylonian letters.</p>
   <h2 id="metrics">How readings are scored</h2>
   <p>
     The scorer compares the reading with a published transliteration (the <em>reference</em>).

@@ -13,23 +13,7 @@ Try this search in the nine-period release.
 3. Check the line breaks on the photographs. Open the photo in Explorer for P388913. For P423358, follow **Photo page** to CDLI. Use neighbouring lines to locate the row. This release has no verified sign positions.
 4. Compare the editions on CDLI, especially P108634 reverse 14 and P110292 obverse 12. Check for damage and editorial restorations before citing a parallel.
 
-## Find and check a passage
-
-| What you have | Where to look |
-|---|---|
-| A tablet number or link | **Catalogue ID** accepts museum numbers, eBL numbers and links to CDLI artifacts or eBL fragments. For a CDLI number include P and all six digits. |
-| A sequence of signs | **Signs** searches both photo readings and indexed editions. Try `MU USZ SA` or `MU UŠ SA`. Use `MU USZ *` for an uncertain third sign. |
-| A single sign | Open **Compare one sign across tablets** under **Search filters** to see occurrences in photo readings. |
-| A word | **Words** searches photo readings in Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and Neo-Assyrian. It skips indexed editions. |
-
-If a passage is missing, try two adjacent signs you trust and reset **Minimum confidence** to 0%. A wildcard stands for one position. For edition searches each named sign needs a named neighbour. Check **Release → Search coverage** for the sources searched. When editions share a record, only the one with the most indexable signs supplies the searchable sequence.
-
-## Cite or save a result
-
-- Select a line number to open the passage. Choose **Cite a passage or search editions** on the tablet page. To adjust the range, open **Change lines** and set **From** and **Through**. Choose **Copy citation** and keep the release ID.
-- **Download results** saves every results page as CSV or TSV. In **My collection**, choose **Download collection** before closing the tab unless you enabled browser autosave. Saving private notes requires a separate choice.
-- Where a draft edition is available, **Edit a private copy** lets you download a revised ATF file. Your edits stay private.
-
+**Missing a passage?** Try two adjacent signs you trust. **Words** searches only photo readings in five periods. For a known tablet, choose **Catalogue ID**. The **Guide** in Explorer explains gaps, doubtful signs and how to cite a passage.
 ## Run locally
 
 You need Node.js 22.22 or a later 22.x release, or Node.js 24.8 or newer, and a **Cuneiform Explorer data release**. This checkout contains the website code only. If you do not have a data release, request the archive from the project maintainer. A model download alone cannot supply the searchable corpus.

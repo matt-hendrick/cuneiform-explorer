@@ -18,39 +18,14 @@ const COLUMNS = 8;
 <section aria-labelledby="h-scorecard" class="mt-8" id="scorecard">
   <h2 id="h-scorecard" class="border-b border-ink pb-1">Scorecard by period</h2>
   <div class="mt-2 max-w-3xl space-y-2">
-    <p>
-      <strong>Final test</strong> identifies the test set used for reporting. Some sets were also scored in earlier
-      experiments. <strong>Validation</strong> figures help choose readers and settings and can overstate performance.{" "}
-      <strong>Historical</strong> figures and earlier studies provide context. Check the reader, decoder and photo
-      source before applying a score to your tablets. See <a href="/guide/methods/#selection">how the sets were used</a>
-      and <a href="/guide/methods/#metrics">how readings are scored</a>.
-    </p>
-    <p>
-      Every figure was measured on tablets that already have a published transliteration, because a reading can only be
-      scored against one. Accuracy on these tablets does not establish accuracy on tablets with no published edition.
-      Published tablets may differ from unpublished ones in preservation, photo quality, genre or collection, so
-      unpublished tablets may read worse.
-    </p>
-    <p>
-      Each row states how many tablets it rests on. "N scored of E eligible" means the figures are computed on the N
-      scored tablets: E is the fixed set less the tablets excluded by rule before any reading (for example a tablet
-      of a held-out benchmark), and E − N eligible tablets were unavailable, for the reasons given under the row; the
-      coverage is N of E. In older releases "N of M" means that M − N tablets of a fixed set of M were not scored. A
-      figure from fewer tablets can change more with a different set; the 95% interval, where given, shows by how
-      much. Numeral figures count signs, not verified amounts: where a row says "glyphs recovered at reference numeral
-      positions", the transliterations' numerals were compared by their glyph alone, so the reader's own numerals and
-      their precision are not counted.
-    </p>
-    <p>
-      Lines are paired with the reference across the whole tablet, so a sign can count as matched even when the reading
-      puts its line on the wrong surface. See <a href="/guide/limitations/#surfaces">Limitations: surfaces and
-      positions</a>.
-    </p>
-    <p>
-      The validation and test sets are fixed lists of tablets. A fixed set defines the starting list. Compare readers
-      on tablets both scored. A set gives no permission to copy or redistribute its tablets' photographs or
-      transliterations.
-    </p>
+    <p>Compare readers on the same tablets. <strong>Final test</strong> marks the reported result. <strong>Validation</strong> helped choose settings. <strong>Historical</strong> gives earlier results. See <a href="/guide/methods/#selection">which sets were reused</a>.</p>
+    <p>These tablets all have editions. Unedited tablets may read worse. Scores allow <a href="/guide/limitations/#surfaces">lines on the wrong side</a>. Numeral scores count signs. Verify amounts separately.</p>
+    <details>
+      <summary>How to read the counts and intervals</summary>
+      <p>Eligible tablets exclude objects set aside by rule. The figures cover only those scored. Rows explain any shortfall. Older releases may show the entire set as the denominator.</p>
+      <p>The 95% interval reflects uncertainty from sampling tablets. Glyph recovery checks sign shapes only at numeral positions in the edition. See <a href="/guide/methods/#metrics">all measures</a>.</p>
+      <p>Inclusion in a test set grants no right to redistribute photographs or editions.</p>
+    </details>
   </div>
 
   <TableScroll label="Scorecard table">

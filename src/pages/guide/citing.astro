@@ -69,11 +69,19 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
     <li>Say whether you checked the photo or the object, and give your reading where it differs.</li>
     <li>Use the passage link to preserve the release ID. If the data have changed, the link warns you and offers the tablet page.</li>
   </ul>
-  <h2 id="provenance">Provenance you can check</h2>
+  <h2 id="photographs">Photographs</h2>
   <p>
-    Each part of a reading can be traced to a file of the release. The files and their SHA-256 hashes are listed on the{" "}
-    <a href="/release/#downloads">Release</a> page, and <code>release.json</code> holds the hashes of all the others.
+    Each tablet links to its photo source. Only photographs marked for inline display in the release load here. The credit and licence apply to the photograph. Sign positions, line traces and boxes are estimates from the reading models. The page footer names the CDLI and eBL snapshots the release used.
   </p>
+
+  <h2 id="exports">Save the evidence</h2>
+  <ul>
+    <li><strong>Download results</strong> saves every match. Check <code>position_unit</code> before comparing sign positions with edition index slots. Positions start at one.</li>
+    <li>After you <strong>Edit a private copy</strong>, save the ATF and choose <strong>Download change record</strong> to keep each original line and your revision.</li>
+    <li>In <strong>My collection</strong>, download your collection before closing the tab unless you enabled autosave. Notes require a separate choice.</li>
+  </ul>
+  <h2 id="provenance">Trace a reading to the release files</h2>
+    <p>Compare the files with the SHA-256 hashes on the <a href="/release/#downloads">Release page</a>.</p>
   <TableScroll label="Where provenance is recorded">
     <table class="data min-w-[40rem]">
       <thead><tr><th scope="col">Question</th><th scope="col">Where it is recorded</th></tr></thead>
@@ -86,7 +94,7 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
   </TableScroll>
   <p><code>schema.json</code> in the release describes every field in plain words.</p>
 
-  <h2 id="atf-header">The draft edition’s header</h2>
+  <h2 id="atf-header">Read an ATF header</h2>
   <p>Each draft edition (<code>/tablets/&lt;number&gt;.atf</code>) begins with <code>#</code> comment lines:</p>
   <TableScroll label="Draft edition header lines">
     <table class="data">
@@ -100,15 +108,4 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
   </TableScroll>
   <p>Periods with sign readings only have no draft edition.</p>
 
-  <h2 id="exports">Files you make on the site</h2>
-  <ul>
-    <li><strong>Search results</strong> (CSV or TSV) give <code>tid</code> and <code>line_id</code> for the release’s text and line, and <code>position_start</code> and <code>position_end</code> counted from one. <code>position_unit</code> says whether the positions count signs of a reading or index slots of an edition. Readings include a passage URL for the release.</li>
-    <li><strong>Edited draft editions</strong> from <strong>Edit a private copy</strong>. An unchanged download is byte-identical to the release file. A changed one adds comment lines naming the release, the original URL, its SHA-256, the photo source and the original readings. <strong>Download change record</strong> writes a separate JSON file (<code>cuneiform-explorer-atf-changes-1</code>) listing each change with its line label and before and after text.</li>
-    <li><strong>My collection</strong> files (<code>cuneiform-explorer-collection-2</code>) record each tablet or line range with its release ID, data fingerprint, citation and your note.</li>
-  </ul>
-
-  <h2 id="photographs">Photographs</h2>
-  <p>
-    Each tablet links to its photo source. Only photographs marked for inline display in the release load here. The credit and licence apply to the photograph. Sign positions, line traces and boxes are estimates from the reading models. The page footer names the CDLI and eBL snapshots the release used.
-  </p>
 </GuidePage>
