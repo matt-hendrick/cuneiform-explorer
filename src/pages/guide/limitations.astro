@@ -59,7 +59,7 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
   <TableScroll label="Summary by period">
     <table class="data min-w-[40rem] w-full">
       <thead>
-        <tr><th scope="col">Period</th><th scope="col">Signs</th><th scope="col">Words</th><th scope="col">Chance right (colours)</th><th scope="col">Draft edition (ATF)</th><th scope="col" class="r">Test tablets</th></tr>
+        <tr><th scope="col">Period</th><th scope="col">Signs</th><th scope="col">Words</th><th scope="col">Confidence colours</th><th scope="col">Draft edition (ATF)</th><th scope="col" class="r">Test tablets</th></tr>
       </thead>
       <tbody>
         {periods.map((p) => (
@@ -76,12 +76,10 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
     </table>
   </TableScroll>
   <p>
-    For periods with signs only, search by sign sequence and check the matching line. The same signs can occur
-    inside a longer word or across two words. Word search, word view and draft editions are unavailable for these periods.
-    A period without calibrated chances
-    shows signs without colours or <code>?</code> marks. See <a href="/guide/#sign-only">Guide: sign readings only</a>.
+    <a href="/guide/#sign-only">Sign-only periods</a> have no word search or draft editions.
+    Search by sign sequence and check the line. A match may fall inside a longer word or span two words.
+    Without calibration the signs have no confidence colours.
   </p>
-
   <h2 id="measured">Measured quality</h2>
   <p>The <a href="/release/#scorecard">scorecard</a> reports results on specific sets of tablets.
     A collection with many readings here may have few or no examples in the evaluation.</p>
@@ -202,10 +200,10 @@ const edgeUnpaired = (["ach", "oa", "lb"] as const).filter((c) => has.has(c)).ma
 
   <h2 id="omitted">Omitted text: columns and regions</h2>
   <p>
-    A reading holds only the lines the reader returned. It can leave out whole columns, regions of a surface or whole
-    surfaces. The draft edition marks rows seen with no sign read and surfaces the model did not read (see{" "}
-    <a href="/guide/#missing">Guide: what confidence does not cover</a>). It marks no missed column or region. A tablet counted as read under{" "}
-    <a href="#coverage">Coverage</a> is a photo the reader returned lines from, not a tablet whose text is covered.
+    Count the rows and columns in the photo. A tablet listed as <em>read</em> under
+    <a href="#coverage">Coverage</a> can still be missing an entire column.
+    Draft editions sometimes flag <a href="/guide/#missing">rows with no signs read</a>.
+    There is no corresponding marker for a missing column or region.
   </p>
   {tested.length > 0 && <>
   <p>

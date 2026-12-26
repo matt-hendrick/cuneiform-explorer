@@ -3,34 +3,29 @@ import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
 ---
 
-<GuidePage title="Methods" description="How the readings are made, what the models learned from, how the models were chosen and how the published numbers are measured.">
+<GuidePage title="Methods" description="How the reader identifies signs and how to interpret its test scores.">
   <h1>Methods</h1>
   <p>
-    How the readings in this release are made, what the models learned from, how the models were chosen and how the
-    numbers on <a href="/release/">Release</a> and <a href="/guide/limitations/">Limitations</a> are measured.
+    The reader predicts a sequence of signs from each view of a tablet. To judge whether a result applies
+    to your material, check <a href="#selection">which tablets were tested</a> and
+    <a href="#metrics">what counted as a match</a>.
   </p>
-  <p>
-    The reader was first built for five periods: Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and
-    Neo-Assyrian. Old Akkadian, Early Dynastic III, Old Assyrian, Late Babylonian
-    and Achaemenid were added later (<em>the added periods</em>). The evidence available differs between the two groups.
-  </p>
-
   <h2 id="reading">From photograph to reading</h2>
   <ol>
-    <li><strong>Views.</strong> The photo is split into its views. Each view is named by its place in the photo: on a typical CDLI photo the obverse is the largest view at the top and the reverse the largest below it. Edges are read as surfaces of their own in the periods where this was tested. An envelope is a separate clay covering. To check an envelope line, open the envelope photo linked beside the reading. Older releases may lack that link. The tablet photo shows the clay inside. Seals are not read.</li>
-    <li><strong>Scale.</strong> A sign detector estimates the size of the signs, so that each view is scaled to a standard line height before reading.</li>
-    <li><strong>Reading.</strong> An image model reads each whole view and writes a sequence of sign names with line breaks. It does not cut the view into lines first. A sign can have a calibrated chance of being right even when its position on the photo is unknown. The <a href="/release/">Release</a> page names the reading model of each period.</li>
-    <li><strong>Decoding.</strong> The model’s output is turned into lines of signs, either by taking the most likely sign at each step or by a search that also weighs a <em>sign language model</em>: a table of how often four-sign sequences occur in the period’s transliterated texts, fitted on transliterations. See the training exclusions below. Each draft edition’s header records how its lines were decoded; periods with sign readings only have no draft edition.</li>
-    <li><strong>Words.</strong> In periods with a word model, a second model turns sign names into readings and word boundaries (<code>LU</code> to <code>udu</code>, determinatives marked). A word counts as right only if every sign, value and boundary in it is right.</li>
-    <li><strong>Confidence.</strong> In periods with calibrated readings, each sign’s confidence is mapped to a chance of being right by a monotone fit on scored tablets (isotonic regression). The bins are listed on the Release page, which also states for each period the tablets the calibration was fitted on.</li>
+    <li><strong>Views.</strong> The reader uses the layout of a photograph to identify surfaces. On a typical CDLI photo, the largest view at the top shows the obverse and the largest below it shows the reverse. Some periods also include edges. For an envelope, check the separate photo of the clay covering. Older releases may lack this link. The reader skips seal inscriptions.</li>
+    <li><strong>Scale.</strong> A sign detector estimates the height of the signs so the reader can resize each view to a consistent scale.</li>
+    <li><strong>Signs.</strong> An image model reads a whole view at once, predicting both sign names and line breaks. It can identify a sign without locating it precisely on the photo.</li>
+    <li><strong>Decoding.</strong> The simplest method takes the most likely sign at each step. An alternative weighs several sequences using a sign language model trained on groups of up to four signs from the same period. This can recover a faint sign or substitute a familiar phrase. The draft edition’s header identifies the method.</li>
+    <li><strong>Words.</strong> Where available, a second model divides the signs into words, assigns readings (for example, <code>udu</code> for <code>LU</code>) and marks determinatives. A word match requires the right signs, values and boundaries.</li>
+    <li><strong>Confidence.</strong> For some periods, the reader estimates how often signs at each confidence level match an edition. This calibration uses isotonic regression. The <a href="/release/">Release page</a> lists the confidence ranges and calibration tablets for each period.</li>
     <li><strong>Draft edition.</strong> Readings with words are written as C-ATF with a header of <code>#</code> comment lines that records its provenance (see <a href="/guide/citing/#atf-header">Citing</a>).</li>
   </ol>
 
   <h2 id="training">What the models learned from</h2>
   <ul>
-    <li><strong>Photographs and transliterations</strong> from the Cuneiform Digital Library Initiative (CDLI) and the electronic Babylonian Library (eBL). The snapshots the release used are listed with their dates and file hashes on the Release page.</li>
+    <li>Training sources include photographs and transliterations from the Cuneiform Digital Library Initiative (CDLI) and the electronic Babylonian Library (eBL). The Release page lists the source versions and dates.</li>
     <li>
-      <strong>Sign language models</strong> for the added periods were fitted on sign sequences from transliterated texts of each period. Old Akkadian, Early Dynastic III and Old Assyrian use CDLI texts. Late Babylonian and Achaemenid add eBL texts to CDLI texts:
+      <strong>Sign language models.</strong> The table covers the five periods added after Ur III, Old Babylonian, Middle Babylonian, Neo-Babylonian and Neo-Assyrian. A period can have a trained model even if Explorer has no readings for it in this release.
       <TableScroll label="Sign language model sizes">
         <table class="data">
           <thead><tr><th scope="col">Period</th><th scope="col" class="r">Texts eligible for the sign language model</th><th scope="col">Sources</th></tr></thead>
@@ -47,13 +42,11 @@ import TableScroll from "../../components/TableScroll.astro";
     </li>
   </ul>
   <p>
-    <strong>Kept out of training.</strong> Under the current rules, no validation or test tablet, no other record of the
-    same object and no near-verbatim copy of its text trains a reading model or a language model. Models built before
-    these rules have known exceptions. Other manuscripts of the same composition and recurring formulae may train: they
-    are knowledge a scholar would also bring. Records of one object in CDLI and eBL are matched by their catalogue and
-    museum numbers and treated as one object.
+    <strong>Training exclusions.</strong> Current rules exclude validation and test tablets from reader and
+    language model training, along with known duplicates and near-verbatim copies. Catalogue and museum numbers
+    help identify records of the same object across CDLI and eBL. Earlier models have known exceptions.
+    Training can include other manuscripts of the same composition and recurring formulae.
   </p>
-
   <h2 id="selection">How the evaluation sets were used</h2>
   <p>
     <strong>Validation</strong> tablets help choose a reader, decoder or threshold. A choice can look better on those
@@ -93,8 +86,8 @@ import TableScroll from "../../components/TableScroll.astro";
 
   <h3 id="controls">Controls</h3>
   <ul>
-    <li><strong>Wrong-tablet control.</strong> The same readings scored against other tablets’ references. Much cuneiform text is formulaic, so a reading can score some points without reading the tablet at all. A real result sits far above its control. Where a change in decoding raises the control as well, part of its gain comes from formula, not from the photo.</li>
-    <li><strong>Paired intervals.</strong> When two readers or decoders are compared on the same tablets, the 95% interval comes from resampling tablets (a paired bootstrap). It describes the uncertainty from which tablets happened to be in the set. It does not include the variation between training runs unless stated.</li>
+    <li><strong>Wrong-tablet control.</strong> The scorer pairs each reading with a different tablet’s edition. Repeated formulae can still match. If a decoder improves both scores, some of its gain may come from familiar phrases.</li>
+    <li><strong>Paired intervals.</strong> To compare readers, we repeatedly sample the same tablets for both systems with replacement. The 95% interval measures uncertainty from the choice of tablets. Unless stated, it excludes variation between training runs.</li>
   </ul>
 
   <h2 id="reproducing">Reproducing a reading</h2>

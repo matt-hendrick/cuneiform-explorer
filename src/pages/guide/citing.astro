@@ -53,30 +53,22 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
 <GuidePage title="Citing a reading" description="What to cite for a machine reading on Cuneiform Explorer, and where the provenance of each reading is recorded.">
   <h1>Citing a reading</h1>
   <p>
-    Readings change between releases when the models change. A citation therefore names the release, and a passage link
-    checks that the release’s data are the ones you cited. This page shows what to cite and where the provenance of each reading is recorded.
+    Keep the release ID with every citation. The same tablet URL may show a different reading after an update.
   </p>
 
   <h2 id="what">What to cite</h2>
-  <p>
-    Cite the release, the tablet and, where it matters, the lines. Every tablet page has a <strong>Cite</strong> section
-    and a <strong>Cite a passage</strong> button that produce these for you.
-  </p>
-  <p><strong>A whole tablet:</strong></p>
+  <p><strong>Whole tablet.</strong> Copy the citation from the tablet’s <strong>Cite</strong> section.</p>
   <blockquote><p>{tablet}</p></blockquote>
-  <p><strong>A passage</strong> (choose <strong>Cite a passage</strong>, then <strong>From</strong> and <strong>Through</strong>):</p>
+  <p><strong>Passage.</strong> Select the line, then <strong>Cite a passage or search editions</strong>.
+    For a range, open <strong>Change lines</strong> and set <strong>From</strong> and <strong>Through</strong>.
+    Check the selected signs and choose <strong>Copy citation</strong>.</p>
   <blockquote><p>{passage}</p></blockquote>
-  <p>
-    The examples use a placeholder tablet number. Copy real citations from the page. A passage citation adds the column
-    where the tablet has columns, and the sign range when you selected signs.
-  </p>
-  <p>When you rely on a reading:</p>
+  <p>These examples use a placeholder number. The copied citation includes the column and selected signs where applicable.</p>
   <ul>
-    <li><strong>Say it is a machine reading,</strong> naming the model as the citation does, and keep it apart from any edition you cite.</li>
-    <li><strong>Say what you checked.</strong> If you collated the reading against the photo or the object, say so and give your own reading where it differs.</li>
-    <li><strong>Keep the release ID.</strong> A plain tablet URL can show a newer reading later. A passage link carries the release and a fingerprint of its data. If that data changes, the link says so and offers the tablet instead.</li>
+    <li>Identify the automated reading by model. Cite any published edition separately.</li>
+    <li>Say whether you checked the photo or the object, and give your reading where it differs.</li>
+    <li>Use the passage link to preserve the release ID. If the data have changed, the link warns you and offers the tablet page.</li>
   </ul>
-
   <h2 id="provenance">Provenance you can check</h2>
   <p>
     Each part of a reading can be traced to a file of the release. The files and their SHA-256 hashes are listed on the{" "}

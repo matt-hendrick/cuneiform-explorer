@@ -4,6 +4,19 @@ Serve the [Explorer](../README.md) as static files on a dedicated R2 custom doma
 
 Only approved reader archives in the stage manifest belong in downloads.
 
+## Offer reader downloads
+
+To add **Read your own photograph** on the Release page, set `CUNEIFORM_READER_DIR` to a folder outside the checkout. Leave it unset for a data-only site.
+
+For Cuneiform Reader-1.0, include exactly these four files.
+
+- `reader.zip`
+- `cuneiform-release-1.0.zip`
+- `cuneiform-release-1.0-torch.zip`
+- The publisher’s `SHA256SUMS` (one lowercase SHA-256, two spaces and the filename per ZIP)
+
+The build checks the model name for every period and verifies the archives before serving them under `/downloads/<release>/`. Keep the folder unchanged during the build. Use a new release ID whenever a download changes.
+
 ## Stage a build
 
 Configure the release folder and public HTTPS origin as in the README. Pick a fresh build ID for every deployment, including code-only changes. Use lowercase letters, digits, hyphens and underscores, starting with a letter or digit. Choose a new directory on the same volume outside the checkout.

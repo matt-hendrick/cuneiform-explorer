@@ -36,8 +36,8 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 <GuidePage title="Check a reading" description="Check a passage against the photograph, interpret missing matches and cite the evidence.">
   <h1>Check a reading</h1>
   <p id="what">
-    A photo reading is an automated proposal. Check it against the clay before citing it as evidence. Open the tablet number to see the full reading and its photo source.
-    Text records link to CDLI or eBL.
+    Choose a tablet number to open its automated reading and photo source. Check the passage against the clay before
+    citing it. For a text record, follow the link to the edition on CDLI or eBL.
   </p>
   <nav aria-label="Reading tasks" class="mt-4 flex flex-wrap gap-x-5 gap-y-3 border-y border-rule py-3">
     <a href="#checking">Verify a line</a>
@@ -56,10 +56,10 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="checking">Verify a line</h2>
   <ol>
-    <li><strong>Confirm the object and photo.</strong> Check the tablet number, museum number and photo source. Open the source page, or load the photo here and make sure no <strong>Photo changed at the source</strong> notice appears.</li>
-    <li><strong>Check the surfaces.</strong> Compare the surfaces read with the views on the photo. On some photos the reverse is shown on top and the names swap. On non-flat objects a blank side may have been read instead of the inscribed one.{photos.coverageExample && <> Where the page has <a href="#photo-coverage">Photo coverage</a>, compare it with the views on the photo.</>}</li>
-    <li><strong>Count the lines.</strong> Compare the number of lines on each surface with the photo. Look for <code>$</code> lines in the draft edition marking rows seen with nothing read.</li>
-    <li><strong>Read sign by sign.</strong> Start with signs under 80% and signs marked <code>?</code>. {positions ? "Where sign positions are available, select a word to highlight its signs on the photo." : "This release has no calibrated sign positions. Use neighbouring lines to locate the row on the photo."} In sign-only periods, check every sign.</li>
+    <li><strong>Confirm the object.</strong> Check the tablet number, museum number and photo credit. If you see <strong>Photo changed at the source</strong>, the image may differ from the one the reader used.</li>
+    <li><strong>Identify the surface.</strong> Some photos show the reverse above the obverse. On prisms and cylinders the reader can select a blank side.{photos.coverageExample && <> Compare <a href="#photo-coverage">Photo coverage</a> with the views in the image.</>}</li>
+    <li><strong>Count the lines.</strong> Check each surface for missing rows or columns. In a draft edition, look for <code>$</code> where the reader detected a row but read no signs.</li>
+    <li><strong>Check the signs.</strong> Start with signs below 80% confidence and those marked <code>?</code>. {positions ? "Where positions are available, select a word to highlight its signs on the photo." : "Use neighbouring lines to locate the row. This release has no calibrated sign positions."} In sign-only periods, check every sign.</li>
     <li><strong>Check numerals separately.</strong> Read each numeral on the photo. Do not take a total from the reading.</li>
     <li><strong>Check against parallels.</strong> Use <strong>Similar edited texts</strong> and the sign search to find related texts. A parallel can support a reading. It can also be the reason a model produced a plausible but wrong sequence.</li>
     <li><strong>Keep a private copy.</strong> For readings with a draft edition, choose <strong>Edit a private copy</strong> beside it. Your changes stay in this tab. Download the revised ATF and a separate change record before closing it.</li>
@@ -69,7 +69,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="search-coverage">When search misses a passage</h2>
   <ol>
-    <li>Check the sources listed with the results. If you searched for a word, try its signs instead to include indexed text records. A word search can also miss a passage whose signs are there: where a word reading could not be checked against the signs, the word is left out and only its signs are shown (see <a href="#word-doubt">Words marked <code>?</code></a>).</li>
+    <li>If you searched for a word, try its signs. This includes indexed editions and passages where the reader found the signs but <a href="#word-doubt">could not verify the word</a>.</li>
     <li>Check <strong>Search filters</strong>. Remove catalogue restrictions and set minimum confidence to 0% to include uncalibrated signs.</li>
     <li>Try two neighbouring signs you trust. Widen the context on the tablet page and check the missing or disputed sign on the photo.</li>
   </ol>
@@ -87,56 +87,46 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li><strong>Both sources.</strong> <strong>Match source</strong> starts at photo readings and text records, with no catalogue filter.</li>
     <li><strong>Every line of a reading.</strong> Lines below the line threshold are searched too. Their matches carry the note <strong>Below line threshold</strong>. Several matches can overlap on one line. For example, <code>BAD BAD BAD</code> contains two matches for <code>BAD BAD</code>.</li>
-    <li><strong>Every sign.</strong> <strong>Minimum confidence</strong> starts at 0%, so signs without a calibrated chance match. Any minimum above 0% leaves them out; a sign search notes when that removed a match.</li>
+    <li><strong>Confidence.</strong> Keep <strong>Minimum confidence</strong> at 0% to include signs without an estimate. Sign search reports when a higher minimum removes a match.</li>
     <li><strong>One line at a time.</strong> Several sign sequences must stand in the same line. To find them anywhere in a text, set <strong>Sequences in the same</strong> to <em>text</em> under <strong>Search filters</strong>.</li>
     <li><strong>Withheld tablets.</strong> Search by exact ID to see why a reading was withheld. A published text record can still appear separately. Browse <a href="/release/#h-withheld">withheld tablets by reason</a>.</li>
   </ul>
 
-  <h3 id="search-all">Reaching all the text</h3>
+  <h3 id="search-all">See all matches</h3>
   <ul>
     <li>For a photo reading, expand <strong>All <em>n</em> matches</strong> to see the other occurrences, or <strong>Match details</strong> for a single hit. Follow the photo link to the source. For a text record, the preview shows up to {HIT_PREVIEW} matches.</li>
     <li><strong>Download results</strong> gives every match on every result page, one row per match. The <code>searched_sources</code> and <code>search_notes</code> columns record coverage and limitations. Its <code>line_included</code> column is 0 for a line below the threshold.</li>
-    <li>The whole reading, every line on every surface it covers, is on the tablet page. Follow the tablet number in the result.</li>
-    <li>Text records carry no text in this release. Follow the result to CDLI or eBL to read it.</li>
+    <li>Open a tablet number for its full photo reading. To read an indexed edition, follow its source link.</li>
     <li><strong>Compare one sign across tablets</strong>, under Search filters, opens the sign concordance. It covers all photo readings and ignores the search filters.</li>
   </ul>
   <p>
-    Where CDLI and eBL both hold a record of the same object, the index keeps them as one group and indexes the lines of
-    one source: the one with the most indexable signs. A sequence that appears only in the other source’s version will
-    not be found.
+    If CDLI and eBL describe the same object, Explorer searches the edition with the most indexable signs.
+    A variant found only in the other edition will be missing. Check both sources.
   </p>
   <p>
-    <strong>No match does not mean no edition.</strong> The index covers only the CDLI and eBL snapshots named on the{" "}
-    <a href="/release/">Release</a> page, only the periods and places listed there, and only signs that can be indexed.
-    Editions in other databases or in print are not included. A tablet with no text record link here may still be published.
+    <strong>A tablet without a match may still have an edition.</strong> Check the dates and coverage on the
+    <a href="/release/">Release page</a>. The index excludes editions available only in print or in other databases.
   </p>
-  <p>
-    The site says which sources each search covered. Each tablet page credits its photo and, where the source has one,
-    links its photo page; the page footer names the CDLI and eBL snapshots.
-  </p>
-
   <h2 id="tablet-page">Read the tablet page</h2>
   <ul>
-    <li><strong>Text.</strong> The reading, in signs, in words, or both. Signs are written as sign names in capitals (UŠ, |SAL.TUG2|). Words are the word model’s guess at readings and word boundaries, shown in conventional Unicode transliteration.</li>
-    <li><strong>Chance right.</strong> In periods with calibrated readings, each sign is coloured by the chance that it is right (see <a href="#confidence">Confidence</a>). The legend gives this tablet’s count of signs in each class.</li>
-    <li><strong>Photo.</strong> Open the source link when a photo is available only at its source. Photos approved for display here load when you ask (<strong>Show photo</strong>, <strong>Load photo</strong>), or by itself for small files. The site never copies the photo. It checks, as far as the source allows, that the photo it receives is the one the model read (see <a href="#photo-check">Photo check</a>). <strong>Full photo</strong> shows the whole image again after zooming. Where the source has a photo page, <strong>Photo page</strong> opens it; otherwise <strong>Photo file</strong> opens the image file at the source. {positions && "Switches for sign positions, line traces and face boxes appear where available."}</li>
+    <li><strong>Text.</strong> Capital letters identify signs (UŠ, |SAL.TUG2|). Where available, the word view shows suggested readings and word boundaries.</li>
+    <li><strong>Confidence.</strong> Where available, colours show the <a href="#confidence">estimated accuracy</a> of individual signs. The legend counts the signs in each range.</li>
+    <li><strong>Photo.</strong> Choose <strong>Show photo</strong> or <strong>Load photo</strong> if the image has not loaded. For photos available only at the source, use <strong>Photo page</strong> or <strong>Photo file</strong>. <strong>Full photo</strong> resets the zoom. See <a href="#photo-check">how Explorer checks the image</a>. {positions && "You can toggle sign positions, line traces and face boxes where available."}</li>
     {photos.coverageExample && <li><strong>Photo coverage.</strong> Expand this list to see the surfaces the reader considered and what it returned from each (see <a href="#photo-coverage">Photo coverage</a>).</li>}
     <li><strong>Draft edition (ATF).</strong> For readings with words, a C-ATF file of the reading, with <code>?</code> after each doubtful sign and a header that records which model read it, how, and which photo is listed as its source. Open it in your own ATF tools. <strong>Edit a private copy</strong> lets you correct it in the browser and download the result with a change record.</li>
     <li><strong>Similar edited texts.</strong> Explorer compares the included lines with edited texts from every period in the index. Each distinct shared three-sign sequence counts once. Rarer sequences weigh more, so scores can change when the index changes. Use the ranking to find passages to check.</li>
-    <li><strong>Cite</strong> and <strong>Cite a passage.</strong> Citations tied to this release (see <a href="/guide/citing/">Citing</a>).</li>
+    <li><strong>Cite</strong> and <strong>Cite a passage or search editions.</strong> Citations tied to this release (see <a href="/guide/citing/">Citing</a>).</li>
   </ul>
 
   <h2 id="confidence">Confidence</h2>
   <h3 id="calibrated">Periods with calibrated readings</h3>
   <p>
-    In these periods each sign carries an estimated chance of being right. The number comes from the model’s own
-    confidence, mapped onto how often signs at that confidence turned out right on tablets with published
-    transliterations (the <em>calibration</em>; the bins are on the <a href="/release/">Release</a> page for each period).
-    The site shows four classes:
+    The colours show how often signs with similar confidence agreed with a published transliteration.
+    The <a href="/release/">Release page</a> lists the ranges by period.
   </p>
   <TableScroll label="Confidence classes">
     <table class="data">
-      <thead><tr><th scope="col">Colour class</th><th scope="col">Chance right</th><th scope="col">Read as</th></tr></thead>
+      <thead><tr><th scope="col">Colour class</th><th scope="col">Estimated accuracy</th><th scope="col">Read as</th></tr></thead>
       <tbody>
         {CONFIDENCE_CLASSES.map((c) => (
           <tr>
@@ -149,45 +139,31 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     </table>
   </TableScroll>
   <p>
-    Colours show confidence in individual signs. A sign marked <code>?</code> falls at or below the
-    period’s doubt threshold, stated on the <a href="/release/">Release</a> page: the confidence of the least confident
-    share of the signs the calibration was fitted on.
+    The reader adds <code>?</code> when a sign’s confidence falls at or below the period’s threshold.
+    Check the <a href="/release/">Release page</a> for the cutoff.
   </p>
   <p id="word-doubt">
-    <strong>Words marked <code>?</code>.</strong> A <code>?</code> also appears where the word model proposed a reading
-    that could not be checked against the signs read. The word is left out, the sign stands on its own with{" "}
-    <code>?</code>, and no quantity is inferred from it. This mark says nothing about the sign’s chance of being right.
-    A word search does not find such a word, but a search for its signs can.
-  </p>
-  <p>
-    These are rates over many signs, not a judgement about one sign. A blue sign can still be wrong: about one in twenty
-    or fewer at that level, more on a damaged or unusual tablet.
-  </p>
-  <p>
-    In periods with sign readings only, all lines are included in similar-text ranking. Where a line threshold applies,
-    a line is <em>included</em> when the model’s mean sign confidence before calibration reaches that threshold.
-    Lower-scoring lines stay on the page and in sign and word searches. They do not contribute to similarity scores
-    or to year, month and commodity facts. The release page reports sign precision across the scored readings
-    separately from precision on lines that meet the ranking cutoff. A period can have calibrated sign probabilities
-    and word readings even when nobody has measured precision at that cutoff.
+    <strong>A word can be uncertain even when the signs look clear.</strong> If the reader cannot verify a proposed
+    word against its signs, it shows the sign with <code>?</code> instead. It infers no quantity from that word.
+    Search by sign to find these passages.
   </p>
   <p id="no-doubt-mark">
-    <strong>A sign without <code>?</code> is not certain.</strong> Where doubt marks are used, an unmarked sign is above
-    the period’s doubt threshold and can still be wrong. The rate for each colour class describes a group of signs, not a
-    promise about any one sign. Some readings carry no <code>?</code> at all, even where words are shown: without
-    calibration there is no doubt threshold, so no sign is marked for low confidence however doubtful it is (see{" "}
-    <a href="#sign-only">Periods with sign readings only</a>).
+    <strong>Unmarked signs can still be wrong.</strong> Even the highest confidence range includes errors.
+    Without calibration there is no threshold for marking low-confidence signs.
   </p>
-
-  <h3 id="chance-means">What the chance describes</h3>
   <p>
-    The chance right estimates how often a sign at that confidence agreed with the sign of the published
-    transliteration on scored tablets. It measures sign accuracy only, sign by sign. It does not verify:
+    Lines marked <strong>Below line threshold</strong> remain visible and searchable. They do not contribute
+    to similar-text rankings or year, month and commodity facts. The cutoff uses the line’s mean sign confidence
+    before calibration. In sign-only periods, every line contributes to the ranking.
+  </p>
+  <h3 id="chance-means">What to check separately</h3>
+  <p>
+    Confidence estimates agreement on individual signs. Check these separately.
   </p>
   <ul>
-    <li><strong>the position.</strong> A dot on the photo is a separate estimate of where the sign stands. A high chance does not show that the dot is on that sign.</li>
-    <li><strong>a quantity or a unit.</strong> A numeral sign can be right while the amount or the unit it belongs to is wrong (see <a href="#numerals">Numerals</a>).</li>
-    <li><strong>a name or a word.</strong> Even when all the signs are right, the reader can choose the wrong value or divide a name incorrectly. Check the signs and the photo before citing a word or a quantity.</li>
+    <li><strong>Position.</strong> Where the photo has dots, check that each one marks the right sign.</li>
+    <li><strong>Quantity and unit.</strong> A numeral sign can be right while the amount or the unit it belongs to is wrong (see <a href="#numerals">Numerals</a>).</li>
+    <li><strong>Names and words.</strong> Even when all the signs are right, the reader can choose the wrong value or divide a name incorrectly. </li>
   </ul>
 
   <h3 id="sign-only">Periods with sign readings only</h3>
