@@ -7,7 +7,7 @@ import { getSite } from "../lib/release/model";
 import { isEvidenceCode, searchCoverage } from "../lib/guide";
 import { bytes, count, day, pct } from "../lib/format";
 import { downloadsOf, noticeHref, SITE_NOTICES } from "../lib/downloads";
-import { readerDownloads, SUMS } from "../lib/reader-downloads";
+import { BENCHMARK, readerDownloads, SUMS } from "../lib/reader-downloads";
 import { slugify } from "../lib/slug";
 
 const site = await getSite();
@@ -24,6 +24,7 @@ const alt = site.release.alt && {
 };
 const notice = noticeHref(info);
 const reader = readerDownloads(info.periods);
+const benchmark = reader?.zips.find((z) => z.file === BENCHMARK);
 ---
 
 <Layout title={`Release ${info.release}`} description={`Release ${info.release}: coverage, the model and its measured error rates, calibration, source snapshots and files.`}>
@@ -63,7 +64,14 @@ const reader = readerDownloads(info.periods);
     </details>
   </section>
 
-  <Scorecard info={info} />
+  <Scorecard info={info}>
+    {benchmark && (
+      <p>
+        <a download href={`/downloads/${info.release}/${benchmark.file}`}>{benchmark.label} (ZIP, {bytes(benchmark.size)})</a>{" "}
+        includes results and a scorer. Obtain photos and editions separately.
+      </p>
+    )}
+  </Scorecard>
 
   {
     Object.entries(info.periods).map(([key, p]) => {
@@ -163,7 +171,7 @@ const reader = readerDownloads(info.periods);
           Follow <code>reader/README.md</code> for setup and your first reading.
         </p>
         <ul class="mt-3 space-y-3">
-          {reader.zips.map((z) => (
+          {reader.zips.filter((z) => z.file !== BENCHMARK).map((z) => (
             <li>
               <strong>{z.label}</strong> ({bytes(z.size)})<br />
               <a class="mono break-all" download href={`/downloads/${info.release}/${z.file}`}>{z.file}</a>

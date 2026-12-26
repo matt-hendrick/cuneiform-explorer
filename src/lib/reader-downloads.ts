@@ -6,6 +6,7 @@ import type { PeriodInfo } from "./release/types";
 import { ReleaseError } from "./release/validate";
 
 export const SUMS = "SHA256SUMS";
+export const BENCHMARK = "benchmark-v1-public.zip";
 const packages = [
   ["reader.zip", "Reader source"],
   ["cuneiform-release-1.0.zip", "ONNX models"],
@@ -20,15 +21,18 @@ export function readerDownloads(periods: Record<string, Pick<PeriodInfo, "model"
     throw new ReleaseError("Reader downloads require Cuneiform Reader-1.0 across all periods");
   }
   const entries = readdirSync(dir, { withFileTypes: true });
-  const names = [SUMS, ...packages.map(([file]) => file)];
+  const archives = entries.some((e) => e.name === BENCHMARK)
+    ? [...packages, [BENCHMARK, "Ten-period photo benchmark"] as const]
+    : packages;
+  const names = [SUMS, ...archives.map(([file]) => file)];
   if (entries.length !== names.length || entries.some((e) => !e.isFile() || !names.includes(e.name))) {
     throw new ReleaseError("CUNEIFORM_READER_DIR must contain only " + names.join(", "));
   }
   const sums = readFileSync(join(dir, SUMS), "utf8");
   const lines = sums.replace(/\r?\n$/, "").split(/\r?\n/);
-  const zips = packages.map(([file, label]) => {
+  const zips = archives.map(([file, label]) => {
     const line = lines.find((s) => s.slice(64) === "  " + file);
-    if (lines.length !== packages.length || !line || !/^[a-f0-9]{64}  /.test(line)) {
+    if (lines.length !== archives.length || !line || !/^[a-f0-9]{64}  /.test(line)) {
       throw new ReleaseError("Invalid SHA256SUMS entry for " + file);
     }
     return { file, label, size: statSync(join(dir, file)).size, hash: line.slice(0, 64) };

@@ -3,17 +3,23 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { readerDownloads, readerResponse, SUMS } from "../../src/lib/reader-downloads";
+import { BENCHMARK, readerDownloads, readerResponse, SUMS } from "../../src/lib/reader-downloads";
 
 const periods = { ob: { model: "Cuneiform Reader-1.0" } };
 const names = ["reader.zip", "cuneiform-release-1.0.zip", "cuneiform-release-1.0-torch.zip"];
 
-test("optional reader downloads verify the bytes served and reject unlisted files", async () => {
+function fixture(files: string[]) {
   const dir = mkdtempSync(join(tmpdir(), "reader-"));
-  const sums = names.map((name) => {
+  const lines = files.map((name) => {
     writeFileSync(join(dir, name), name);
     return createHash("sha256").update(name).digest("hex") + "  " + name;
-  }).join("\r\n");
+  });
+  return { dir, lines };
+}
+
+test("optional reader downloads verify the bytes served and reject unlisted files", async () => {
+  const { dir, lines } = fixture(names);
+  const sums = lines.join("\r\n");
   expect(() => readerDownloads(periods, dir)).toThrow(/SHA256SUMS/);
   writeFileSync(join(dir, SUMS), sums);
   const reader = readerDownloads(periods, dir)!;
@@ -31,6 +37,17 @@ test("optional reader downloads verify the bytes served and reject unlisted file
   writeFileSync(join(dir, SUMS), sums);
   writeFileSync(join(dir, "private.zip"), "");
   expect(() => readerDownloads(periods, dir)).toThrow(/must contain only/);
+});
+
+test("the optional benchmark needs its own checksum and is verified before download", async () => {
+  const { dir, lines } = fixture([...names, BENCHMARK]);
+  writeFileSync(join(dir, SUMS), lines.slice(0, -1).join("\n"));
+  expect(() => readerDownloads(periods, dir)).toThrow(/Invalid SHA256SUMS/);
+  writeFileSync(join(dir, SUMS), lines.join("\n"));
+  const reader = readerDownloads(periods, dir)!;
+  expect(await readerResponse(reader, BENCHMARK).text()).toBe(BENCHMARK);
+  writeFileSync(join(dir, BENCHMARK), "changed");
+  expect(() => readerResponse(reader, BENCHMARK)).toThrow(/SHA-256 mismatch/);
 });
 
 test("only explicitly configured compatible releases offer the reader", () => {

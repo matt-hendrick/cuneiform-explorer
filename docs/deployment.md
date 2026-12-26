@@ -2,18 +2,20 @@
 
 Serve the [Explorer](../README.md) as static files on a dedicated R2 custom domain. Keep credentials, staging manifests, raw checkpoints and unpublished data outside the public bucket.
 
-Only approved reader archives in the stage manifest belong in downloads.
+Only approved reader and benchmark archives in the stage manifest belong in downloads.
 
 ## Offer reader downloads
 
 To add **Read your own photograph** on the Release page, set `CUNEIFORM_READER_DIR` to a folder outside the checkout. Leave it unset for a data-only site.
 
-For Cuneiform Reader-1.0, include exactly these four files.
+For Cuneiform Reader-1.0, include these four files.
 
 - `reader.zip`
 - `cuneiform-release-1.0.zip`
 - `cuneiform-release-1.0-torch.zip`
 - The publisher’s `SHA256SUMS` (one lowercase SHA-256, two spaces and the filename per ZIP)
+
+To offer the ten-period benchmark beside the scores, add `benchmark-v1-public.zip` and its entry in `SHA256SUMS`.
 
 The build checks the model name for every period and verifies the archives before serving them under `/downloads/<release>/`. Keep the folder unchanged during the build. Use a new release ID whenever a download changes.
 
