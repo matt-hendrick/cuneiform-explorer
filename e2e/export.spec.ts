@@ -342,10 +342,12 @@ test("mobile filters show the pending scope while the results retain the submitt
   await expect(appliedFilters).not.toHaveClass(/sr-only/);
   await page.getByLabel("Match source").selectOption("editions");
   await expect(page.locator("[data-floor-controls]")).toBeHidden();
+  await page.getByLabel("Text record link").selectOption("unedited");
+  await expect(summary).toContainText("No linked CDLI or eBL text");
   await page.getByLabel("Text record link").selectOption("edited");
   await summary.click();
   await expect(summary).toContainText("Text records only");
-  await expect(summary).toContainText("With text record");
+  await expect(summary).toContainText("Linked CDLI or eBL text");
   await expect(summary).not.toContainText("50%");
   await expect(page.locator("[data-applied]")).toContainText("50%");
   await expect(appliedFilters).not.toHaveClass(/sr-only/);
