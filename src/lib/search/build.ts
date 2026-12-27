@@ -82,6 +82,7 @@ interface CatalogRow extends Names {
 export function catalogRows(r: Release): CatalogRow[] {
   const drafted = r.tables["tablets.parquet"].filter((t) => t.status === "drafted");
   const fragments = tabletFragments(r);
+  const photoReadings = new Map(drafted.filter((t) => t.edition).map((t) => [t.edition, t.id]));
   return [
     ...drafted.map((t): CatalogRow => ({
       tid: t.tid, kind: KIND.drafted, id: t.id, designation: t.designation, museum: t.museum_no, cdliId: null,
@@ -93,12 +94,14 @@ export function catalogRows(r: Release): CatalogRow[] {
     })),
     ...r.tables["edited.parquet"].map((e): CatalogRow => {
       const { source, id, url } = indexedEdition(e);
+      const photoReadingId = photoReadings.get(e.edition);
       // An eBL fragment may carry a CDLI number even when the group has no CDLI edition.
       const cdliRef = source === "ebl" && e.cdli_id === null
         ? /^cdli:(P(?!000000)\d{6})$/.exec(e.edition)?.[1] : undefined;
       return {
         tid: e.tid, kind: KIND[source], id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id, eblIds: e.ebl_ids,
         ...(cdliRef && { cdliRef }),
+        ...(photoReadingId && { photoReadingId }),
         url, edited: 1, period: e.period, provenience: e.provenience, genre: e.genre, collection: e.collection,
       };
     }),
@@ -174,6 +177,7 @@ export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
     c[String(x.tid)] = [x.id, x.designation, x.museum, x.cdliId ?? x.cdliRef ?? null, x.url];
     if (x.photo) c[String(x.tid)]![5] = x.photo;
     if (x.envelope) c[String(x.tid)]![6] = x.envelope;
+    if (x.photoReadingId) c[String(x.tid)]![7] = x.photoReadingId;
     out.set(nameChunkOf(x.tid), c);
   }
   return out;

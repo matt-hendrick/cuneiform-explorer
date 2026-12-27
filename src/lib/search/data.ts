@@ -142,12 +142,14 @@ export interface Names {
   cdliId: string | null;
   /** The CDLI or eBL page of an edited text, or of a drafted tablet that is edited; else null. */
   url: string | null;
+  /** Local tablet page for this edition when a matching photo reading exists. */
+  photoReadingId?: string;
   envelope?: [source: string, url: string, credit: string | null];
   photo?: [source: string, page: string, credit: string | null, referenceOnly?: true];
 }
 
-/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?]. */
-export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?]>;
+/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?, photoReadingId?]. */
+export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?, string?]>;
 
 /** Decoded number shard: [tid, normalised numbers with a trigram in this shard joined by "\n"].
  * Optional fields: eBL aliases for number searches, CDLI number, exact eBL link IDs. */

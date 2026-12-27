@@ -5,8 +5,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { readRelease, type Release } from "../../src/lib/release/read";
 import {
-  buildCatalog, buildDraftChunks, buildPairChecks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows,
-  signNames,
+  buildCatalog, buildDraftChunks, buildPairChecks, buildEditedChunks, buildFacts, buildIdShards, buildNameChunks, buildWordShards, catalogRows, signNames,
 } from "../../src/lib/search/build";
 import { exportResults, record } from "../../src/lib/search/export";
 import { resultNames, search, type Request, type Source } from "../../src/lib/search/engine";
@@ -343,9 +342,10 @@ describe("search", () => {
   });
 
   test("a result's names and link come from its names chunk", async () => {
-    const out = await search(req({ mode: "ids", text: "BM.1" }), keys, source);
+    const out = await search(req({ texts: "editions", edited: "edited" }), keys, source);
     const names = await resultNames(out.ok ? out.results : [], source);
     expect(names.get(4)).toEqual({ id: "BM.1", designation: null, museum: null, cdliId: "P200001", url: "https://ebl.invalid/BM.1" });
+    expect(names.get(5)).toMatchObject({ photoReadingId: "P100002", url: "https://cdli.invalid/P100002" });
   });
 
   test("an unknown sign is an error, not an empty result", async () => {

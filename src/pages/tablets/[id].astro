@@ -40,9 +40,9 @@ if (!test && !period.sign_only_reason) throw new Error(`period ${row.period} has
 
 const museumNo = shown(row.museum_no);
 const name = shown(row.designation) ?? museumNo ?? row.id;
-// The edition's number is the last part of its URL: the tablets table carries the URL only.
+// A CDLI inscription URL identifies a revision. Keep its number distinct from the object ID.
 const editions = [
-  ...(row.cdli_url ? [{ source: "CDLI", url: row.cdli_url }] : []),
+  ...(row.cdli_url ? [{ source: new URL(row.cdli_url).pathname.startsWith("/inscriptions/") ? "CDLI inscription" : "CDLI", url: row.cdli_url }] : []),
   ...(row.ebl_url ? [{ source: "eBL", url: row.ebl_url }] : []),
 ].map((e) => ({ ...e, id: decodeURIComponent(new URL(e.url).pathname.split("/").filter(Boolean).at(-1) ?? "") }));
 if (row.edited !== editions.length > 0) throw new Error(`${row.id}: edited is ${String(row.edited)}, with ${editions.length} edition URLs`);

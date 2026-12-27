@@ -106,6 +106,7 @@ function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surfa
     h("a", { href, className: "mono font-semibold" }, id),
     h("span", { className: "text-sm wrap-anywhere" }, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
     h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
+    ...(n.photoReadingId ? [h("a", { href: `/tablets/${n.photoReadingId}/`, className: "text-xs" }, "View photo reading")] : []),
     ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
   if (drafted) {
     const photo = previewPhoto(n, surface);
