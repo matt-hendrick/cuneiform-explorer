@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 import { downloadsOf } from "../../src/lib/downloads";
 import { BDTNS, BDTNS_EDITED, bdtnsLinks, editedBdtnsLinks } from "../../src/lib/release/bdtns";
 import { buildNameChunks, catalogueHelp, catalogRows } from "../../src/lib/search/build";
+import { bdtnsUrl } from "../../src/lib/search/catalogue-link";
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease } from "../fixture";
 
@@ -23,6 +24,7 @@ test("BDTNS catalogue links preserve leading zeroes and leave the edition index 
   }));
   expect(downloadsOf(release.info)).toContain(BDTNS);
   expect([...release.bdtns]).toEqual([["P100001", "026768"]]);
+  expect(bdtnsUrl(release.bdtns.get("P100001")!)).toBe("https://bdtns.cesga.es/catalogo_directo_new.php?numBDTS=026768");
   expect(release.info.edited).toEqual(base.info.edited);
   const tablets = release.tables["tablets.parquet"];
   const parse = (s: string, rows = 1) => bdtnsLinks(new TextEncoder().encode(s), { ...entry, rows }, tablets);

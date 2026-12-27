@@ -3,6 +3,11 @@ import type { TabletRow } from "../release/types";
 
 interface Reference { source: "cdli" | "ebl"; id: string }
 
+/** The short BDTNS permalink redirects through plain HTTP. */
+export function bdtnsUrl(number: string) {
+  return `https://bdtns.cesga.es/catalogo_directo_new.php?numBDTS=${encodeURIComponent(number)}`;
+}
+
 /** Only single-record links written by the catalogue. Never follow a submitted URL. */
 export function catalogueLink(input: string): Reference | undefined {
   const text = input.trim();

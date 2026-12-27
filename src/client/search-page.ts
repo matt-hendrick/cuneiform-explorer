@@ -5,6 +5,7 @@ import { collectionMenu, fillForm, hasMinimum, photoLookup, searchScope, syncFil
 import { bindJump, onHistory, rememberResult, restoreResult, resultPage, submitQuery, urlParams } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { draftPreview, draftSummary, previewGroups } from "./search-occurrence";
+import { bdtnsUrl } from "../lib/search/catalogue-link";
 import { pairEligibility } from "../lib/search/pair";
 import { lineReference, readerGroup } from "../lib/passage-link";
 import { signName } from "../lib/translit";
@@ -96,17 +97,16 @@ function showPair(list: HTMLElement) {
 }
 
 function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surface?: string) {
-  const id = n.id;
-  const href = drafted ? `/tablets/${id}/` : n.url!;
+  const href = drafted ? `/tablets/${n.id}/` : n.url!;
   const where = drafted ? "Automated reading" : cat.kind[r.row] === KIND.cdli ? "CDLI text record" : "eBL text record";
   const label = cat.facets.period[cat.period[r.row]!];
   const period = drafted && label ? readerGroup(label) : label ?? "Period unknown";
   const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
   const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
-    h("a", { href, className: "mono font-semibold" }, id),
+    h("a", { href, className: "mono font-semibold" }, n.id),
     h("span", { className: "text-sm wrap-anywhere" }, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
     h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
-    ...(n.bdtns ? [h("a", { href: `https://bdtns.cesga.es/${n.bdtns}`, className: "text-xs" }, `BDTNS ${n.bdtns}`)] : []),
+    ...(n.bdtns ? [h("a", { href: bdtnsUrl(n.bdtns), className: "text-xs" }, `BDTNS ${n.bdtns}`)] : []),
     ...(n.photoReadingId ? [h("a", { href: `/tablets/${n.photoReadingId}/`, className: "text-xs" }, "View photo reading")] : []),
     ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
   if (drafted) {
@@ -114,7 +114,7 @@ function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surfa
     if (photo) head.append(h("a", {
       href: photo.href, target: "_blank", rel: "noopener", className: "ml-auto text-sm font-semibold",
       title: photo.credit ?? photo.label,
-      ariaLabel: [photo.label, id, photo.credit, "opens in new tab"].filter(Boolean).join(", "),
+      ariaLabel: [photo.label, n.id, photo.credit, "opens in new tab"].filter(Boolean).join(", "),
     }, photo.label + " ↗"));
   }
   return head;

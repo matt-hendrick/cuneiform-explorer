@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Layout from "../../layouts/Layout.astro";
+import { bdtnsUrl } from "../../lib/search/catalogue-link";
 import { photoLink } from "../../lib/photo-check";
 import { isEnvelope } from "../../lib/envelope";
 import TabletText from "../../components/TabletText.astro";
@@ -87,7 +88,7 @@ const facts = period.facts;
         {place && <> · <a href={`/proveniences/${slugify(row.provenience!)}/`}>{place}</a></>}
         {row.genre && <> · {row.genre}</>}
       </p>
-      {bdtns && <p class="mt-1"><a href={`https://bdtns.cesga.es/${bdtns}`}>BDTNS {bdtns}</a> · Catalogue record</p>}
+      {bdtns && <p class="mt-1"><a href={bdtnsUrl(bdtns)}>BDTNS {bdtns}</a> · Catalogue record</p>}
       {editions.length > 0 && (
         <p class="mt-1 font-semibold">Text record: {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)}</p>
       )}
