@@ -101,6 +101,20 @@ function indexLookup(rows: ReturnType<typeof catalogRows>) {
   };
 }
 
+test("qualified BDTNS numbers match photo and edited references without adding bare digits", async () => {
+  const lookup = indexLookup(catalogRows({
+    ...release,
+    bdtns: new Map([["P100001", "015742"]]),
+    editedBdtns: new Map([["cdli:P100001", "015742"]]),
+    tables: { ...release.tables, "edited.parquet": release.tables["edited.parquet"].map(e =>
+      e.tid === 4 ? { ...e, edition: "cdli:P100001", cdli_id: null } : e) },
+  }));
+  expect(await lookup("BDTNS 015742")).toEqual([0, 4]);
+  expect(await lookup("bdtns:15742")).toEqual([0, 4]);
+  expect(await lookup("015742")).toEqual([]);
+  expect(await lookup("BDTNS 015743")).toEqual([]);
+});
+
 test("complete CDLI numbers match only their own rows in the packed number index", async () => {
   const rows = catalogRows(release);
   // P010000 used to retrieve P100001 and P100002. A museum field must not supply a CDLI identity either.

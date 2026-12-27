@@ -6,7 +6,7 @@ import { indexedEdition } from "../release/edition";
 import { ReleaseError } from "../release/validate";
 import { normaliseId, normaliseReading } from "./query";
 import {
-  FACETS, ID_SHARDS, KIND, addEditedPair, editedRange, type PairCheck, cdliShard, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
+  FACETS, ID_SHARDS, KIND, addEditedPair, editedRange, type PairCheck, bdtnsShard, cdliShard, draftChunkOf, editedChunkOf, idShardOf, nameChunkOf, trigrams, wordShardOf,
   type Catalog, type Facet, type DraftChunk, type EditedLinesChunk, type SameChunk, type FactsIndex, type IdShard, type Kind, type Names,
   type NamesChunk, type WordShard,
 } from "./data";
@@ -18,6 +18,12 @@ export function facetOptions(cat: Catalog, f: Facet) {
     for (const [label, parent] of Object.entries(cat.periodParents ?? {})) counts[parent]! += counts[Number(label)]!;
   }
   return cat.facets[f].map((v, i) => ({ v, n: counts[i]! })).sort((a, b) => b.n - a.n || a.v.localeCompare(b.v));
+}
+
+export function catalogueHelp(r: Release) {
+  const number = r.bdtns.values().next().value ?? r.editedBdtns.values().next().value;
+  const hint = number ? ` For BDTNS, enter the prefix and number, e.g. BDTNS ${number}.` : "";
+  return "Enter a P-number, museum number or eBL number, or paste a CDLI artifact or eBL fragment link." + hint;
 }
 
 export function searchOptions(info: Release["info"]) {
@@ -87,6 +93,7 @@ export function catalogRows(r: Release): CatalogRow[] {
     ...drafted.map((t): CatalogRow => ({
       tid: t.tid, kind: KIND.drafted, id: t.id, designation: t.designation, museum: t.museum_no, cdliId: null,
       fragmentIds: fragments(t),
+      ...(r.bdtns.has(t.id) && { bdtns: r.bdtns.get(t.id)! }),
       ...(t.envelope_photo && { envelope: [t.envelope_photo.source, t.envelope_photo.page_url, t.envelope_photo.credit] as NonNullable<Names["envelope"]> }),
       photo: [t.photo_source ?? new URL(t.photo_url!).hostname, t.photo_page_url ?? t.photo_url!, t.photo_credit, ...(t.positions_withheld ? [true] as const : [] as const)],
       url: t.cdli_url ?? t.ebl_url, edited: t.edited ? 1 : 0,
@@ -100,6 +107,7 @@ export function catalogRows(r: Release): CatalogRow[] {
         ? /^cdli:(P(?!000000)\d{6})$/.exec(e.edition)?.[1] : undefined;
       return {
         tid: e.tid, kind: KIND[source], id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id, eblIds: e.ebl_ids,
+        ...(r.editedBdtns.has(e.edition) && { bdtns: r.editedBdtns.get(e.edition)! }),
         ...(cdliRef && { cdliRef }),
         ...(photoReadingId && { photoReadingId }),
         url, edited: 1, period: e.period, provenience: e.provenience, genre: e.genre, collection: e.collection,
@@ -147,6 +155,13 @@ function fragmentShards(row: CatalogRow, aliases: Map<number, string[]>) {
   return links;
 }
 
+function idRow(tid: number, text: string, refs: string[], cdli?: string, fragments?: string[], bdtns?: string): IdShard[number] {
+  if (bdtns) return [tid, text, refs, cdli ?? null, fragments ?? [], bdtns];
+  if (fragments) return [tid, text, refs, cdli ?? null, fragments];
+  if (cdli) return [tid, text, refs, cdli];
+  return refs.length ? [tid, text, refs] : [tid, text];
+}
+
 export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
   const out = new Map<number, IdShard>();
   for (const row of rows) {
@@ -156,14 +171,13 @@ export function buildIdShards(rows: CatalogRow[]): Map<number, IdShard> {
     const exact = cdli ? cdliShard(cdli) : undefined;
     if (exact !== undefined && !aliases.has(exact)) aliases.set(exact, []);
     const fragments = fragmentShards(row, aliases);
+    const bdtns = row.bdtns ? bdtnsShard(row.bdtns) : undefined;
+    if (bdtns !== undefined && !aliases.has(bdtns)) aliases.set(bdtns, []);
     for (const [hh, names] of aliases) {
       const shard = out.get(hh) ?? [];
       const local = names.join("\n");
       const ref = hh === exact ? cdli : row.cdliRef;
-      const linked = fragments.get(hh);
-      if (linked) shard.push([row.tid, local, refs, ref ?? null, linked]);
-      else if (ref) shard.push([row.tid, local, refs, ref]);
-      else shard.push(refs.length ? [row.tid, local, refs] : [row.tid, local]);
+      shard.push(idRow(row.tid, local, refs, ref, fragments.get(hh), hh === bdtns ? row.bdtns : undefined));
       out.set(hh, shard);
     }
   }
@@ -178,6 +192,7 @@ export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
     if (x.photo) c[String(x.tid)]![5] = x.photo;
     if (x.envelope) c[String(x.tid)]![6] = x.envelope;
     if (x.photoReadingId) c[String(x.tid)]![7] = x.photoReadingId;
+    if (x.bdtns) c[String(x.tid)]![8] = x.bdtns;
     out.set(nameChunkOf(x.tid), c);
   }
   return out;

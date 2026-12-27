@@ -25,7 +25,7 @@ const signKeys = shared(() => signNames().then((n) => new SignKeys(n)));
 const HELP: Record<string, [string, string]> = {
   signs: ["Sign names", "* matches one indexed sign position, including an unknown count in a photo reading. Use the sign names in this release. Check numbers against the full line. A comma requires both sequences. Use š or sz, ₂ or 2."],
   words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Word search covers only photo readings with word splits."],
-  ids: ["Catalogue ID", "Enter a P-number, museum number or eBL number, or paste a CDLI artifact or eBL fragment link."],
+  ids: ["Catalogue ID", ""],
 };
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
@@ -106,6 +106,7 @@ function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surfa
     h("a", { href, className: "mono font-semibold" }, id),
     h("span", { className: "text-sm wrap-anywhere" }, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
     h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
+    ...(n.bdtns ? [h("a", { href: `https://bdtns.cesga.es/${n.bdtns}`, className: "text-xs" }, `BDTNS ${n.bdtns}`)] : []),
     ...(n.photoReadingId ? [h("a", { href: `/tablets/${n.photoReadingId}/`, className: "text-xs" }, "View photo reading")] : []),
     ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
   if (drafted) {
@@ -273,7 +274,7 @@ export function initSearch(): void {
     const mode = (form.elements.namedItem("mode") as RadioNodeList).value;
     const [label, help] = HELP[mode]!;
     form.querySelector("[data-q-label]")!.textContent = label;
-    form.querySelector("[data-q-help]")!.textContent = help;
+    form.querySelector("[data-q-help]")!.textContent = mode === "ids" ? form.dataset.idHelp! : help;
     form.querySelector<HTMLElement>("[data-sign-options]")!.hidden = mode !== "signs";
     q.classList.toggle("mono", mode !== "words");
     if (mode === "signs") q.setAttribute("list", "sign-names");

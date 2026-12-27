@@ -37,6 +37,8 @@ export function idShardOf(trigram: string): number {
   return h % ID_SHARDS;
 }
 
+/** Exact BDTNS lookups use one shard without indexing unqualified digits. */
+export const bdtnsShard = (number: string) => idShardOf("bdtns" + number);
 /** Exact CDLI lookups use one shard, usually already needed for the substring index. */
 export const cdliShard = (number: string) => idShardOf(number.slice(-3));
 
@@ -144,16 +146,17 @@ export interface Names {
   url: string | null;
   /** Local tablet page for this edition when a matching photo reading exists. */
   photoReadingId?: string;
+  bdtns?: string;
   envelope?: [source: string, url: string, credit: string | null];
   photo?: [source: string, page: string, credit: string | null, referenceOnly?: true];
 }
 
-/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?, photoReadingId?]. */
-export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?, string?]>;
+/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?, photoReadingId?, bdtns?]. */
+export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?, string?, string?]>;
 
 /** Decoded number shard: [tid, normalised numbers with a trigram in this shard joined by "\n"].
- * Optional fields: eBL aliases for number searches, CDLI number, exact eBL link IDs. */
-export type IdShard = [number, string, string[]?, (string | null)?, string[]?][];
+ * Optional fields: eBL aliases for number searches, CDLI number, exact eBL link IDs, exact BDTNS number. */
+export type IdShard = [number, string, string[]?, (string | null)?, string[]?, string?][];
 
 export const FACETS = ["period", "provenience", "genre", "collection"] as const;
 export type Facet = (typeof FACETS)[number];

@@ -1,6 +1,6 @@
 ---
 import { searchCoverage } from "../lib/guide";
-import { searchOptions } from "../lib/search/build";
+import { catalogueHelp, searchOptions } from "../lib/search/build";
 import Layout from "../layouts/Layout.astro";
 import { readerDownloads } from "../lib/reader-downloads";
 import { getSite, type Site } from "../lib/release/model";
@@ -69,7 +69,7 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
           </div>
         </div>
         <p class="words">{wordScope} Enter consecutive readings, for example <span class="mono">udu niga</span>.</p>
-        <p class="ids">Enter a P-number, museum number or eBL number, or paste a CDLI artifact or eBL fragment link.{" "}
+        <p class="ids">{catalogueHelp(site.release)}{" "}
           {sample && <a class="mono inline-block py-3" href={`/search/?mode=ids&q=${encodeURIComponent(sample.tablet.row.id)}`}>{sample.tablet.row.id}</a>}
         </p>
       </div>

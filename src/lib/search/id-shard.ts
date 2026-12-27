@@ -1,10 +1,10 @@
 import { catalogueLink } from "./catalogue-link";
 import { cdliNumber, normaliseId } from "./query";
 import type { Source } from "./engine";
-import { cdliShard, idShardOf, trigrams, type Catalog, type IdShard } from "./data";
+import { bdtnsShard, cdliShard, idShardOf, trigrams, type Catalog, type IdShard } from "./data";
 
 // An older build of the same release can lack exact references at unchanged row counts.
-export const idManifest = (manifest: string) => "exact-2:" + manifest;
+export const idManifest = (manifest: string) => "exact-3:" + manifest;
 
 // Shared with the writer. Ranking by bytes, or fetching an arbitrary trigram, would lose matches.
 export function smallerIdShard(counts: number[], candidate: number, current: number): boolean {
@@ -70,10 +70,13 @@ export function readIdShard(file: IdFile, shard: number, catalog: Pick<Catalog, 
 
 /** Complete CDLI numbers use the unabridged reference. Packed substrings cannot establish identity. */
 export async function idMatches(raw: string, cat: Catalog, source: Source) {
+  // Only qualified numbers search BDTNS. Bare digits retain ordinary catalogue semantics.
+  const bdtns = /^bdtns[\s:.-]*(\d{1,6})$/i.exec(raw.trim())?.[1]?.padStart(6, "0");
+  if (bdtns) return exactMatches(bdtns, "bdtns", cat, source);
   const link = catalogueLink(raw);
-  if (link?.source === "ebl") return exactMatches(link.id, true, cat, source);
+  if (link?.source === "ebl") return exactMatches(link.id, "ebl", cat, source);
   const number = link?.id ?? cdliNumber(raw);
-  if (number) return exactMatches(number, false, cat, source);
+  if (number) return exactMatches(number, "cdli", cat, source);
   if (/^(?:[a-z][\w+.-]*:\/\/|\/\/|(?:https?|javascript|file|data|blob):)/i.test(raw.trim())) {
     return "Use a CDLI artifact link, an eBL fragment link or a catalogue number.";
   }
@@ -83,12 +86,14 @@ export async function idMatches(raw: string, cat: Catalog, source: Source) {
   return partialMatches(id, cat, source);
 }
 
-async function exactMatches(id: string, fragment: boolean, cat: Catalog, source: Source) {
-  const h = fragment ? idShardOf(id) : cdliShard(id);
+async function exactMatches(id: string, kind: "cdli" | "ebl" | "bdtns", cat: Catalog, source: Source) {
+  const h = { cdli: cdliShard, ebl: idShardOf, bdtns: bdtnsShard }[kind](id);
   const rows = cat.idShards[h] ? await source.ids(h) : [];
   const matches = new Map<number, string[]>();
-  for (const [tid, , , cdli, fragments] of rows) {
-    if (fragment ? fragments?.includes(id) : cdli === id) matches.set(tid, fragment ? [id] : []);
+  for (const [tid, , , cdli, fragments, bdtns] of rows) {
+    if (kind === "ebl") {
+      if (fragments?.includes(id)) matches.set(tid, [id]);
+    } else if ((kind === "bdtns" ? bdtns : cdli) === id) matches.set(tid, []);
   }
   return matches;
 }
