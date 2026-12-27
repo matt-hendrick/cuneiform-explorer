@@ -33,8 +33,8 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 <GuidePage title="Check a reading" description="Check a passage against the photograph, interpret missing matches and cite the evidence.">
   <h1>Check a reading</h1>
   <p id="what">
-    Choose a tablet number to open its automated reading and photo source. Check the passage against the clay before
-    citing it. For a text record, follow the link to the edition on {release.oracc?.size ? "CDLI, eBL or ORACC" : "CDLI or eBL"}.
+    Choose a tablet number to check its automated transcription (OCR) against the photograph before citing it.
+    Explorer indexes signs from editions and links to the full texts on {release.oracc?.size ? "CDLI, eBL or ORACC" : "CDLI or eBL"}.
   </p>
   <nav aria-label="Reading tasks" class="mt-4 flex flex-wrap gap-x-5 gap-y-3 border-y border-rule py-3">
     <a href="#checking">Verify a line</a>
@@ -69,7 +69,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ul>
     <li>Use <code>*</code> for one unknown sign. It cannot cross a gap. In editions, each named sign needs a named neighbour. <code>MU USZ *</code> searches both sources, but <code>MU USZ * KI</code> searches only photo readings.</li>
     <li>A comma requires both sequences on the same line. Under <strong>Search filters</strong>, choose <em>text</em> to allow separate lines. For a single sign, <strong>Compare one sign across tablets</strong> searches all photo readings regardless of filters.</li>
-    <li>Try an exact ID for <a href="/release/#h-withheld">withheld tablets</a> or records without adjacent signs. For linked editions, Explorer indexes the one with the most searchable signs. Check the other edition for variants. See <a href="/release/#h-edited">search coverage</a>.</li>
+    <li>Try an exact ID for <a href="/release/#h-withheld">withheld tablets</a> or records without adjacent signs. When CDLI and eBL records are grouped, Explorer indexes the version with the most searchable signs. Check the others for variants. See <a href="/release/#h-edited">search coverage</a>.</li>
   </ul>
   <p id="search-all">
     A text record previews up to {HIT_PREVIEW} matches. <strong>Download results</strong> saves one row per match across all pages, including overlapping matches.

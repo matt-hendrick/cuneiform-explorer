@@ -1,6 +1,8 @@
 # Cuneiform Explorer
 
-Search cuneiform signs across automated readings of tablet photographs and editions indexed from CDLI and eBL. Some releases also include selected ORACC editions. Use the photograph to check a reading and follow the source link to consult an edition.
+Search signs in photo readings and editions from CDLI, eBL and, in some releases, ORACC. Check a reading against the photograph or follow the source link for the full edition.
+
+A photo reading is an automated transcription (OCR). The tablet may already have a published edition, even if this release has no link to it.
 
 If you have the code and a data release, [run Explorer locally](#run-locally).
 
