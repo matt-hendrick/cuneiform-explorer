@@ -52,7 +52,7 @@ export function signReference({ start, end }: { start: number; end: number }) {
 }
 
 export function lineReference(line: Pick<Line, "surface" | "column" | "label">) {
-  return [line.surface, line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
+  return [line.surface, !line.column || line.column === "0" ? "" : `col. ${line.column}`, line.label].filter(Boolean).join(" ");
 }
 
 export function photoSource(photo: Witness["photo"]) {

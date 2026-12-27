@@ -34,7 +34,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <h1>Check a reading</h1>
   <p id="what">
     Choose a tablet number to open its automated reading and photo source. Check the passage against the clay before
-    citing it. For a text record, follow the link to the edition on CDLI or eBL.
+    citing it. For a text record, follow the link to the edition on {release.oracc?.size ? "CDLI, eBL or ORACC" : "CDLI or eBL"}.
   </p>
   <nav aria-label="Reading tasks" class="mt-4 flex flex-wrap gap-x-5 gap-y-3 border-y border-rule py-3">
     <a href="#checking">Verify a line</a>

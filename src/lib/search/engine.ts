@@ -12,7 +12,7 @@
 import { idMatches } from "./id-shard";
 import { parseSignQuery, parseWordQuery, mentionsCount, runs, type SignKeys, type Sequence, type QueryError } from "./query";
 import {
-  coversEditedSpan, periodNote, draftChunkOf, editedChunkOf, nameChunkOf, wordShardOf, KIND, FACETS,
+  textUnit, coversEditedSpan, periodNote, draftChunkOf, editedChunkOf, nameChunkOf, wordShardOf, KIND, FACETS,
   type Catalog, type DraftChunk, type DraftLine, type EditedLine, type EditedLinesChunk, type Facet, type FactsIndex, type IdShard, type SameChunk,
   type Names, type NamesChunk, type PairCheck, type WordShard,
 } from "./data";
@@ -77,7 +77,7 @@ export type Outcome = Matches | QueryError;
 
 class Loader {
   private readonly cache = new Map<string, Promise<unknown>>();
-  constructor(readonly source: Source) {}
+  constructor(readonly source: Source, readonly projectStarts?: Catalog["projectStarts"]) {}
   private memo<T>(key: string, load: () => Promise<T>): Promise<T> {
     if (!this.cache.has(key)) this.cache.set(key, load());
     return this.cache.get(key) as Promise<T>;
@@ -209,7 +209,7 @@ async function signHits(seqs: Sequence[], req: Request, load: Loader, keep: (tid
   if (pass && req.scope === "text" && seqs.length > 1) await joinSame(per, pass.first, keep, load.sameLines);
   // Intersect postings before fetching lines. Intersect again after verification:
   // a wildcard gap or a low-confidence sign can remove the last match in a unit.
-  const unit = (p: Place) => (req.scope === "line" ? `${p.tid}:${p.line}` : `${p.tid}`);
+  const unit = (p: Place) => (req.scope === "line" ? `${p.tid}:${p.line}` : textUnit(load.projectStarts, p));
   function intersect() {
     if (per.length === 1) return;
     const shared = per.map((ps) => new Set(ps.map(unit))).reduce((a, b) => new Set([...a].filter((u) => b.has(u))));
@@ -376,8 +376,8 @@ const pctUp = (p: number) => `${Math.ceil(p * 1000) / 10}%`;
  * hits first, then catalogue order. */
 export async function search(req: Request, keys: SignKeys, source: Source, signOnly?: ReadonlySet<string>,
   ceilings?: ReadonlyMap<string, number>): Promise<Outcome> {
-  const load = new Loader(source);
   const cat = await source.catalog();
+  const load = new Loader(source, cat.projectStarts);
   const plan = planSearch(req, keys);
   if (!plan.ok) return plan;
   const { sources, notes } = plan;
@@ -438,10 +438,10 @@ export async function resultNames(results: Result[], source: Source): Promise<Ma
   for (const r of results) {
     const row = chunks.get(nameChunkOf(r.tid))![String(r.tid)];
     if (row === undefined) throw new Error(`names chunk ${nameChunkOf(r.tid)} lacks text ${r.tid}`);
-    const [id, designation, museum, cdliId, url, photo, envelope, photoReadingId, bdtns] = row;
+    const [id, designation, museum, cdliId, url, photo, envelope, photoReadingId, bdtns, oracc, unindexed] = row;
     out.set(r.tid, {
       id, designation, museum, cdliId, url,
-      ...(photo && { photo }), ...(envelope && { envelope }), ...(photoReadingId && { photoReadingId }), ...(bdtns && { bdtns }),
+      ...(photo && { photo }), ...(envelope && { envelope }), ...(photoReadingId && { photoReadingId }), ...(bdtns && { bdtns }), ...(oracc && { oracc }), ...(unindexed && { unindexed }),
     });
   }
   return out;

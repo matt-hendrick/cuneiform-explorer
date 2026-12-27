@@ -45,7 +45,7 @@ export const cdliShard = (number: string) => idShardOf(number.slice(-3));
 /** Every run of three characters of a normalised number. */
 export const trigrams = (s: string): string[] => Array.from({ length: Math.max(0, s.length - 2) }, (_, i) => s.slice(i, i + 3));
 
-export const KIND = { drafted: 0, cdli: 1, ebl: 2 } as const;
+export const KIND = { drafted: 0, cdli: 1, ebl: 2, oracc: 3 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
 /** The catalog (catalog.json, as CatalogFile): what every query filters on, one column per field over every text of the release, drafted and
@@ -53,6 +53,8 @@ export type Kind = (typeof KIND)[keyof typeof KIND];
 export interface Catalog {
   tid: number[];
   kind: Kind[];
+  /** Only for multi-edition records. Group text-level matches by project. */
+  projectStarts?: Record<number, number[]>;
   /** Whether a drafted tablet is edited (always 1 for edited texts). */
   edited: (0 | 1)[];
   /** Facet values as indices into `facets[name]`, -1 when the catalogue has none. */
@@ -102,6 +104,12 @@ function unpack<T extends number>({ values, counts }: Runs<T>, size: number): T[
   return out;
 }
 
+/** Several sequences in one text must refer to the same edition of a grouped tablet. */
+export function textUnit(groups: Catalog["projectStarts"], { tid, line }: { tid: number; line: number }) {
+  const starts = groups?.[tid];
+  return starts ? `${tid}:${starts.findLastIndex(i => i <= line)}` : String(tid);
+}
+
 export function writeCatalog(cat: Catalog): PackedCatalog {
   const { tid, kind, edited, period, provenience, genre, collection, ...rest } = cat;
   // Most IDs advance by one. Gaps preserve the exact IDs shared with postings and downloads.
@@ -142,17 +150,19 @@ export interface Names {
   museum: string | null;
   /** The CDLI number an eBL fragment carries. */
   cdliId: string | null;
-  /** The CDLI or eBL page of an edited text, or of a drafted tablet that is edited; else null. */
+  /** The source page of an edited text, or of a drafted tablet that is edited; else null. */
   url: string | null;
   /** Local tablet page for this edition when a matching photo reading exists. */
   photoReadingId?: string;
   bdtns?: string;
+  unindexed?: boolean;
+  oracc?: import("../release/edition").ProjectLink[];
   envelope?: [source: string, url: string, credit: string | null];
   photo?: [source: string, page: string, credit: string | null, referenceOnly?: true];
 }
 
-/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?, photoReadingId?, bdtns?]. */
-export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?, string?, string?]>;
+/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?, photoReadingId?, bdtns?, oracc?, unindexed?]. */
+export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?, string?, string?, Names["oracc"]?, boolean?]>;
 
 /** Decoded number shard: [tid, normalised numbers with a trigram in this shard joined by "\n"].
  * Optional fields: eBL aliases for number searches, CDLI number, exact eBL link IDs, exact BDTNS number. */

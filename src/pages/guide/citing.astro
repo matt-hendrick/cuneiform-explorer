@@ -36,6 +36,9 @@ const PROVENANCE: [string, string][] = [
   ["Why is a tablet missing?", "`tablets.parquet` `withheld`, explained in `release.json` `withheld_reasons`"],
   ["Does the tablet have an edition?", "`tablets.parquet` `edited`, `edition`, `cdli_url`, `ebl_url`"],
 ];
+if (release.oracc?.size) PROVENANCE.push(["Which ORACC edition matched?",
+  "`oracc-v1.json` lists the project, link and credit. Its line range starts at `firstLine` and spans `lines` rows for that `tid` in `edited_lines.parquet`."]);
+
 const HEADER: [string, string][] = [
   ["# reader:", "the reading model’s public name and version"],
   ["# decode:", "how the lines were decoded"],

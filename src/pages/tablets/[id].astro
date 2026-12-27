@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Layout from "../../layouts/Layout.astro";
+import { editionStatus, projectName } from "../../lib/release/edition";
 import { bdtnsUrl } from "../../lib/search/catalogue-link";
 import { photoLink } from "../../lib/photo-check";
 import { isEnvelope } from "../../lib/envelope";
@@ -43,11 +44,13 @@ const museumNo = shown(row.museum_no);
 const name = shown(row.designation) ?? museumNo ?? row.id;
 // A CDLI inscription URL identifies a revision. Keep its number distinct from the object ID.
 const bdtns = site.release.bdtns.get(row.id);
+const oracc = site.release.oracc?.get(row.edition ?? "") ?? [];
+const status = editionStatus(row.edited, site.unindexed.has(row.edition ?? ""));
 const editions = [
   ...(row.cdli_url ? [{ source: new URL(row.cdli_url).pathname.startsWith("/inscriptions/") ? "CDLI inscription" : "CDLI", url: row.cdli_url }] : []),
   ...(row.ebl_url ? [{ source: "eBL", url: row.ebl_url }] : []),
 ].map((e) => ({ ...e, id: decodeURIComponent(new URL(e.url).pathname.split("/").filter(Boolean).at(-1) ?? "") }));
-if (row.edited !== editions.length > 0) throw new Error(`${row.id}: edited is ${String(row.edited)}, with ${editions.length} edition URLs`);
+if (row.edited !== editions.length + oracc.length > 0) throw new Error(`${row.id}: edited is ${String(row.edited)}, with ${editions.length} edition URLs`);
 const place = row.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? null;
 const title = `${row.id} · ${name}`;
 const url = new URL(Astro.url.pathname, Astro.site).href;
@@ -89,8 +92,17 @@ const facts = period.facts;
         {row.genre && <> · {row.genre}</>}
       </p>
       {bdtns && <p class="mt-1"><a href={bdtnsUrl(bdtns)}>BDTNS {bdtns}</a> · Catalogue record</p>}
+      {!row.edited && <p class="mt-1 text-sm text-muted">{status}</p>}
+      {oracc.length > 0 && <div id="oracc" class="mt-1 space-y-1">
+        {oracc.map(e => <div class="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span>{status} · <a class="font-semibold" href={e.url}>{projectName(e.project)} {e.id}</a></span>
+          <details><summary class="cursor-pointer text-link">Credits</summary>
+            <p class="mt-1 wrap-anywhere text-muted">{e.credit}</p>
+          </details>
+        </div>)}
+      </div>}
       {editions.length > 0 && (
-        <p class="mt-1 font-semibold">Text record: {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)}</p>
+        <p class="mt-1 text-sm">{status} · {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.source} {e.id}</a></>)}</p>
       )}
       <details class="mt-2 text-sm">
         <summary class="cursor-pointer text-link">Catalogue and model</summary>
@@ -199,7 +211,7 @@ const facts = period.facts;
         {row.n_lines_included === 0 ? (
           <p class="mt-2 text-muted">No comparison available. All lines fall below the threshold.</p>
         ) : (
-          <SimilarTexts similar={tablet.similar} ownEdition={row.edition} tablet={row.id} identity={passageIdentity(info)} />
+          <SimilarTexts oracc={site.release.oracc} similar={tablet.similar} ownEdition={row.edition} tablet={row.id} identity={passageIdentity(info)} />
         )}
       </section>
 

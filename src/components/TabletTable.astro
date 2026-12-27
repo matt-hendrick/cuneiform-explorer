@@ -20,7 +20,7 @@ const { tablets, showPlace = true } = Astro.props;
       <tr>
         <th scope="col">Number</th><th scope="col">Designation</th><th scope="col">Museum no.</th>
         {showPlace && <th scope="col">Provenience</th>}
-        <th scope="col" class="r">Lines</th><th scope="col" class="r">Signs</th><th scope="col" class="r">Mean sign probability</th><th scope="col">Source</th>
+        <th scope="col" class="r">Lines</th><th scope="col" class="r">Signs</th><th scope="col" class="r">Mean sign probability</th><th scope="col">Edition</th>
       </tr>
     </thead>
     <tbody>
@@ -34,7 +34,7 @@ const { tablets, showPlace = true } = Astro.props;
             <td class="r num">{count(t.n_lines)}</td>
             <td class="r num">{count(t.n_signs)}</td>
             <td class="r num">{t.mean_sign_p === null ? "" : <span class:list={["sign", confidenceClass(t.mean_sign_p).key]}>{prop(t.mean_sign_p, 2)}</span>}</td>
-            <td class="space-x-3 whitespace-nowrap">{t.cdli_url && <a href={t.cdli_url}>CDLI</a>}{t.ebl_url && <a href={t.ebl_url}>eBL</a>}</td>
+            <td class="space-x-3 whitespace-nowrap">{!t.edited && <span class="text-muted">None linked here</span>}{t.cdli_url && <a href={t.cdli_url}>CDLI</a>}{t.ebl_url && <a href={t.ebl_url}>eBL</a>}{t.edition?.startsWith("oracc:") && <a href={`/tablets/${t.id}/#oracc`}>ORACC</a>}</td>
           </tr>
         ))
       }

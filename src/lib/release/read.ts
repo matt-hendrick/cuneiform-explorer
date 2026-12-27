@@ -17,6 +17,7 @@ import signOnlyContract from "../../../contracts/release-5.schema.json";
 import frameContract from "../../../contracts/release-4.schema.json";
 import legacyContract from "../../../contracts/release-3.schema.json";
 import { checkInvariants } from "./invariants";
+import { ORACC, oraccEditions } from "./oracc";
 import { BDTNS, BDTNS_EDITED, bdtnsLinks, editedBdtnsLinks } from "./bdtns";
 import { CATALOGUE_VIEWS, catalogueViews } from "./catalogue-views";
 import { parseShard, type Shard } from "./shards";
@@ -47,6 +48,7 @@ const contracts = new Map<string, object>([
 ]);
 
 export interface Release {
+  oracc?: ReturnType<typeof oraccEditions>;
   editedBdtns: ReadonlyMap<string, string>;
   bdtns: ReadonlyMap<string, string>;
   catalogueViews: ReadonlyMap<string, string>;
@@ -213,7 +215,9 @@ function catalogueLinks(info: ReleaseInfo, bytes: Release["files"], tables: Tabl
   const editedBdtns = editedLinks
     ? editedBdtnsLinks(bytes.get(BDTNS_EDITED)!, editedLinks, tables["edited.parquet"], bdtns)
     : new Map<string, string>();
-  return { bdtns, editedBdtns };
+  const count = info.edited.texts.oracc ?? 0;
+  if ((info.files[ORACC]?.rows ?? 0) !== count) throw new ReleaseError(ORACC + ": inconsistent edition count");
+  return { bdtns, editedBdtns, oracc: oraccEditions(bytes.get(ORACC), count, tables) };
 }
 
 /** Reads and checks the release in DIR. */

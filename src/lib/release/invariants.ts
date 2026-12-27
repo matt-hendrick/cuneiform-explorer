@@ -220,7 +220,7 @@ function checkTablets(r: Release, p: Problems): void {
     p.add(withheld === (t.withheld !== null), () => `tablets: ${t.id} is ${t.status} with reason ${String(t.withheld)}`);
     p.add(t.withheld === null || t.withheld in r.info.withheld_reasons, () => `tablets: ${t.id}: unknown reason ${String(t.withheld)}`);
     p.add(!withheld || t.n_lines === 0, () => `tablets: withheld ${t.id} has ${t.n_lines} lines`);
-    p.add(t.edited === (t.cdli_url !== null || t.ebl_url !== null), () => `tablets: ${t.id}: edited ${String(t.edited)} disagrees with its links`);
+    p.add(t.edited === (t.cdli_url !== null || t.ebl_url !== null || !!r.oracc?.has("oracc:" + t.id)), () => `tablets: ${t.id}: edited ${String(t.edited)} disagrees with its links`);
     if (t.positions_withheld != null) {
       p.add(!!t.positions_withheld.trim(), () => `tablets: ${t.id} has a blank positions_withheld reason`);
       p.add(t.faces === null, () => `tablets: ${t.id} has face regions despite withheld positions`);

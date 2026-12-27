@@ -1,4 +1,5 @@
 import { isEnvelope } from "../envelope";
+import { unindexedTablets } from "./edition";
 import { signNames } from "../search/build";
 import { SignKeys } from "../search/query";
 // The site's view of a checked release: tablets with their lines, words and facts in reading order, the browse
@@ -61,6 +62,7 @@ export interface Site {
   proveniences: Group[];
   collections: Group[];
   editedByTid: Map<number, EditedRow>;
+  unindexed: Set<string>;
 }
 
 export const SIMILAR_SHOWN = 5;
@@ -141,7 +143,7 @@ export function buildSite(release: Release): Site {
     withheld: t["tablets.parquet"].filter((r) => r.status === "withheld"),
     proveniences: groupBy(drafted, (r) => r.provenience, "provenience"),
     collections: groupBy(drafted, (r) => r.collection, "collection"),
-    editedByTid,
+    editedByTid, unindexed: unindexedTablets(t),
   };
 }
 

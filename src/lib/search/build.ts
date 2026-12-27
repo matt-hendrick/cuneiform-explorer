@@ -2,7 +2,7 @@
 import type { Shard } from "../release/shards";
 import type { Release } from "../release/read";
 import { tabletFragments } from "./catalogue-link";
-import { indexedEdition } from "../release/edition";
+import { indexedEdition, unindexedTablets } from "../release/edition";
 import { ReleaseError } from "../release/validate";
 import { normaliseId, normaliseReading } from "./query";
 import {
@@ -88,11 +88,17 @@ interface CatalogRow extends Names {
 export function catalogRows(r: Release): CatalogRow[] {
   const drafted = r.tables["tablets.parquet"].filter((t) => t.status === "drafted");
   const fragments = tabletFragments(r);
+  const unindexed = unindexedTablets(r.tables);
+  // Keep full credits on the tablet page. Search only needs project attribution and line ranges.
+  const links = new Map(Array.from(r.oracc ?? [], ([key, projects]) =>
+    [key, projects.map(({ firstLine, lines, project, url }) => ({ firstLine, lines, project, url }))] as const));
   const photoReadings = new Map(drafted.filter((t) => t.edition).map((t) => [t.edition, t.id]));
   return [
     ...drafted.map((t): CatalogRow => ({
       tid: t.tid, kind: KIND.drafted, id: t.id, designation: t.designation, museum: t.museum_no, cdliId: null,
       fragmentIds: fragments(t),
+      ...(t.edition && unindexed.has(t.edition) && { unindexed: true }),
+      ...(t.edition && links.has(t.edition) && { oracc: links.get(t.edition)! }),
       ...(r.bdtns.has(t.id) && { bdtns: r.bdtns.get(t.id)! }),
       ...(t.envelope_photo && { envelope: [t.envelope_photo.source, t.envelope_photo.page_url, t.envelope_photo.credit] as NonNullable<Names["envelope"]> }),
       photo: [t.photo_source ?? new URL(t.photo_url!).hostname, t.photo_page_url ?? t.photo_url!, t.photo_credit, ...(t.positions_withheld ? [true] as const : [] as const)],
@@ -100,15 +106,16 @@ export function catalogRows(r: Release): CatalogRow[] {
       period: r.info.periods[t.period]!.period, provenience: t.provenience, genre: t.genre, collection: t.collection,
     })),
     ...r.tables["edited.parquet"].map((e): CatalogRow => {
-      const { source, id, url } = indexedEdition(e);
+      const oracc = links.get(e.edition);
+      const { source, id, url } = indexedEdition(e, oracc);
       const photoReadingId = photoReadings.get(e.edition);
       // An eBL fragment may carry a CDLI number even when the group has no CDLI edition.
-      const cdliRef = source === "ebl" && e.cdli_id === null
+      const cdliRef = source === "oracc" ? id : source === "ebl" && e.cdli_id === null
         ? /^cdli:(P(?!000000)\d{6})$/.exec(e.edition)?.[1] : undefined;
       return {
         tid: e.tid, kind: KIND[source], id, designation: e.designation, museum: e.museum_no, cdliId: e.cdli_id, eblIds: e.ebl_ids,
         ...(r.editedBdtns.has(e.edition) && { bdtns: r.editedBdtns.get(e.edition)! }),
-        ...(cdliRef && { cdliRef }),
+        ...(cdliRef && { cdliRef }), ...(oracc && { oracc }),
         ...(photoReadingId && { photoReadingId }),
         url, edited: 1, period: e.period, provenience: e.provenience, genre: e.genre, collection: e.collection,
       };
@@ -193,6 +200,8 @@ export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
     if (x.envelope) c[String(x.tid)]![6] = x.envelope;
     if (x.photoReadingId) c[String(x.tid)]![7] = x.photoReadingId;
     if (x.bdtns) c[String(x.tid)]![8] = x.bdtns;
+    if (x.oracc) c[String(x.tid)]![9] = x.oracc;
+    if (x.unindexed) c[String(x.tid)]![10] = true;
     out.set(nameChunkOf(x.tid), c);
   }
   return out;
@@ -228,8 +237,15 @@ export function buildCatalog(rows: CatalogRow[], ids: Map<number, IdShard>, info
     { dict: string[]; idx: number[] }
   >;
   const periodParents = groupPeriods(f.period.dict, info);
+  const projectStarts: Record<number, number[]> = {};
+  for (const row of rows) {
+    if (row.kind === KIND.oracc && row.oracc && row.oracc.length > 1) {
+      projectStarts[row.tid] = row.oracc.map(p => p.firstLine);
+    }
+  }
   return {
     ...(Object.keys(periodParents).length && { periodParents }),
+    ...(Object.keys(projectStarts).length && { projectStarts }),
     tid: rows.map((x) => x.tid),
     kind: rows.map((x) => x.kind),
     edited: rows.map((x) => x.edited),

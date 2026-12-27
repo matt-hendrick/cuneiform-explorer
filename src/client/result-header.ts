@@ -1,0 +1,59 @@
+import { bdtnsUrl } from "../lib/search/catalogue-link";
+import { editionStatus, projectAt, projectName } from "../lib/release/edition";
+import { readerGroup } from "../lib/passage-link";
+import { KIND, type Catalog, type Names } from "../lib/search/data";
+import type { Result } from "../lib/search/engine";
+import { previewPhoto } from "./search-photo";
+
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+
+function resultLabel({ id, designation, museum, cdliId }: Names, ebl: boolean, refs?: string[]): string {
+  const cross = ebl && cdliId ? `CDLI cross-reference ${cdliId}` : null;
+  if (!refs || (ebl && refs.length === 1 && refs[0] === id)) return [designation ?? museum, cross].filter(Boolean).join(" · ");
+  return [designation, `eBL cross-reference ${refs.join(", ")}`, cross, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
+}
+
+function heading(r: Result, n: Names, cat: Catalog, drafted: boolean) {
+  if (drafted) return { href: `/tablets/${n.id}/`, where: "Automated reading · " + editionStatus(!!cat.edited[r.row], n.unindexed) };
+  const project = projectAt(n.oracc, r.hits[0]?.line ?? 0);
+  if (!project) return { href: n.url!, where: cat.kind[r.row] === KIND.cdli ? "CDLI text record" : "eBL text record" };
+  const multi = n.oracc!.length > 1;
+  return { href: multi && !r.hits.length ? `/tablets/${n.id}/#oracc` : project.url,
+    where: multi ? "ORACC" : projectName(project.project) };
+}
+
+function sourceLinks(r: Result, n: Names, drafted: boolean) {
+  const multi = (n.oracc?.length ?? 0) > 1;
+  return [
+    ...(drafted || (multi && !r.hits.length) ? (n.oracc ?? []).map(p =>
+      h("a", { href: p.url, className: "text-xs" }, projectName(p.project))) : []),
+    ...(drafted && n.url && !n.oracc ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []),
+  ];
+}
+
+export function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surface?: string) {
+  const { href, where } = heading(r, n, cat, drafted);
+  const label = cat.facets.period[cat.period[r.row]!];
+  const period = drafted && label ? readerGroup(label) : label ?? "Period unknown";
+  const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
+  const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
+    h("a", { href, className: "mono font-semibold" }, n.id),
+    h("span", { className: "text-sm wrap-anywhere" }, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
+    h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
+    ...(n.bdtns ? [h("a", { href: bdtnsUrl(n.bdtns), className: "text-xs" }, `BDTNS catalogue ${n.bdtns}`)] : []),
+    ...(n.photoReadingId ? [h("a", { href: `/tablets/${n.photoReadingId}/`, className: "text-xs" }, "View photo reading")] : []),
+    ...sourceLinks(r, n, drafted));
+  if (drafted) {
+    const photo = previewPhoto(n, surface);
+    if (photo) head.append(h("a", {
+      href: photo.href, target: "_blank", rel: "noopener", className: "ml-auto text-sm font-semibold",
+      title: photo.credit ?? photo.label,
+      ariaLabel: [photo.label, n.id, photo.credit, "opens in new tab"].filter(Boolean).join(", "),
+    }, photo.label + " ↗"));
+  }
+  return head;
+}

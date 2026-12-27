@@ -1,6 +1,7 @@
 ---
 import type { Similar } from "../lib/release/model";
-import { indexedEdition } from "../lib/release/edition";
+import type { Release } from "../lib/release/read";
+import { indexedEdition, sourceLabel, projectName } from "../lib/release/edition";
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import { exampleLocation } from "../lib/release/similar";
 import type { PassageIdentity } from "../lib/passage-link";
@@ -9,11 +10,12 @@ import { count } from "../lib/format";
 
 interface Props {
   similar: Similar[];
+  oracc: Release["oracc"];
   ownEdition: string | null;
   tablet: string;
   identity: PassageIdentity;
 }
-const { similar, ownEdition, tablet, identity } = Astro.props;
+const { oracc, similar, ownEdition, tablet, identity } = Astro.props;
 const topCount = similar[0]?.topCount ?? 0;
 const tiesPath = similar[0]?.tiesPath;
 ---
@@ -39,7 +41,9 @@ const tiesPath = similar[0]?.tiesPath;
       )}
       <ol class="mt-1 list-decimal divide-y divide-rule pl-5 text-sm">
         {similar.map((s) => {
-          const { id, source, url } = indexedEdition(s.edited);
+          const projects = oracc?.get(s.edited.edition);
+          const { id, source, url } = indexedEdition(s.edited, projects, s.indexed.line);
+          const project = projects?.find(p => p.url === url);
           const { draft, indexed } = s;
           const hit = occurrenceKey(identity, tablet, lineKey(draft.signs), { line: draft.line, start: s.start, length: 3 });
           const example = draft.signs.slice(s.start, s.start + 3).map(signName).join(" ");
@@ -47,7 +51,7 @@ const tiesPath = similar[0]?.tiesPath;
           return (
             <li class="py-2 break-words">
               <div class="flex flex-wrap justify-between gap-x-2">
-                <span><a class="mono" href={url}>{id}</a> {source === "cdli" ? "CDLI" : "eBL"}{ownEdition !== null && s.edited.edition === ownEdition && ", this tablet’s edition"}</span>
+                <span><a class="mono" href={url}>{id}</a> {project ? projectName(project.project) : sourceLabel(source)}{ownEdition !== null && s.edited.edition === ownEdition && ", this tablet’s edition"}</span>
                 <span class="num text-muted">{count(s.shared)} shared {s.shared === 1 ? "triple" : "triples"}</span>
               </div>
               {label && <p class="text-muted">{label}</p>}

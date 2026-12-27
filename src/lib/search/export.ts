@@ -1,3 +1,4 @@
+import { projectAt, projectName } from "../release/edition";
 import { isEnvelope } from "../envelope";
 import { lineKey, occurrenceKey } from "../occurrence";
 import { passagePath, type PassageIdentity } from "../passage-link";
@@ -35,20 +36,30 @@ export function record(fields: Field[], format: Format) {
   }).join(separator) + "\r\n";
 }
 
-function metadata(r: Result, names: Names, cat: Catalog, query: ExportQuery, envelope = false): Field[] {
+function editionSource(names: Names, kind: number, site: string, line?: number) {
+  const { id, url } = names;
+  const draft = kind === KIND.drafted;
+  const match = line === undefined || draft ? undefined : projectAt(names.oracc, line);
+  const edition = match?.url ?? (names.oracc && names.oracc.length > 1 ? new URL(`/tablets/${id}/#oracc`, site).href : names.oracc?.[0]?.url ?? url);
+  const source = match ? projectName(match.project) : names.oracc ? "ORACC" : kind === KIND.cdli ? "CDLI" : "eBL";
+  return { source, edition };
+}
+
+function metadata(r: Result, names: Names, cat: Catalog, query: ExportQuery, envelope = false, line?: number): Field[] {
   const { params, site, release } = query;
   const { id, designation, museum, cdliId, url } = names;
   const photo = envelope ? names.envelope ?? ["Envelope photo unavailable", null, null] : names.photo;
   const kind = cat.kind[r.row];
   const draft = kind === KIND.drafted;
   if (draft ? !photo : !url) throw new Error(`Missing source for ${id}`);
+  const { source, edition } = editionSource(names, kind!, site, line);
   const facets = FACETS.map((f) => cat.facets[f][cat[f][r.row]!] ?? null);
   return [
     release, params.get("mode"), params.get("q"), new URL(`/search/?${params}`, site).href,
     r.tid, id, cdliId, designation, museum, ...facets,
     draft ? "photo reading" : "indexed edition", cat.edited[r.row]!,
-    draft ? photo![0] : kind === KIND.cdli ? "CDLI" : "eBL", draft ? photo![1] : url,
-    photo?.[2] ?? null, url, draft ? new URL(`/tablets/${id}/`, site).href : url,
+    draft ? photo![0] : source, draft ? photo![1] : edition,
+    photo?.[2] ?? null, edition, draft ? new URL(`/tablets/${id}/`, site).href : edition,
     { drafts: "photo readings", editions: "text records", all: "photo readings and text records" }[query.sources], query.notes.join(" "),
   ];
 }
@@ -111,9 +122,13 @@ export async function exportResults(results: Result[], cat: Catalog, source: Sou
         const r = results[i]!;
         const name = names.get(r.tid)!;
         const common = metadata(r, name, cat, query);
+        const fields = (hit: Hit) => {
+          if (cat.kind[r.row] === KIND.oracc) return metadata(r, name, cat, query, false, hit.line);
+          return isEnvelope(lines.drafts.get(`${r.tid}:${hit.line}`)?.surface ?? "") ? metadata(r, name, cat, query, true) : common;
+        };
         rows[i] = r.hits.length ? r.hits.map((hit) =>
           record([
-            ...secondNoted(isEnvelope(lines.drafts.get(`${r.tid}:${hit.line}`)?.surface ?? "") ? metadata(r, name, cat, query, true) : common, hit),
+            ...secondNoted(fields(hit), hit),
             ...occurrence(hit, r.tid, name.id, lines, query),
           ], format)).join("")
           : record([...common, ...Array<Field>(columns.length - common.length).fill(null)], format);

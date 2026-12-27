@@ -101,11 +101,11 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
               <label class="block">Text record link
                 <select name="edited" class="field" aria-describedby="edition-help">
                   <option value="any">Any</option>
-                  <option value="edited">Linked CDLI or eBL text</option>
-                  <option value="unedited">No linked CDLI or eBL text</option>
+                  <option value="edited">Linked text in this release</option>
+                  <option value="unedited">No linked text in this release</option>
                 </select>
               </label>
-              <p id="edition-help" class="text-xs text-muted">A linked record may lack searchable signs. Other collections may have editions. <a href="/release/#h-edited">Search coverage</a>.</p>
+              <p id="edition-help" class="text-xs text-muted">{site.release.oracc?.size ? "Includes selected ORACC editions. " : ""}Other collections may have editions. A linked record may lack searchable signs. BDTNS links alone are catalogue references. <a href="/release/#h-edited">Search coverage</a>.</p>
               {FACETS.filter((name) => name !== "collection").map((name) => (
                 <label class="block">{facetLabel[name]}
                   <select name={name} class="field">

@@ -33,7 +33,8 @@ const info = site.release.info;
 const { modes, wordScope } = searchOptions(info);
 const scope = searchCoverage(site.release);
 const readings = counted(scope.draftPairs, "photo reading");
-const records = counted(scope.withPairs, "CDLI or eBL text record", "CDLI or eBL text records");
+const collections = site.release.oracc?.size ? "CDLI, eBL or ORACC" : "CDLI or eBL";
+const records = counted(scope.withPairs, `${collections} text record`, `${collections} text records`);
 const sample = example(site);
 const hasMeasure = site.release.tables["lines.parquet"].some(l => l.included &&
   l.signs.some((s, i) => s === "1(DISZ)" && l.signs[i + 1] === "SILA3"));

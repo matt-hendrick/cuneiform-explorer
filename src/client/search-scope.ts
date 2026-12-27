@@ -56,7 +56,7 @@ export function hasMinimum(req: Request) {
 function filterLabels(req: Request, signOnly: ReadonlySet<string>) {
   const words = req.mode === "words" && !!req.text.trim() && req.texts !== "editions";
   const filters = [sourceLabel(req, words, signOnly)];
-  if (req.edited !== "any") filters.push(req.edited === "edited" ? "Linked CDLI or eBL text" : "No linked CDLI or eBL text");
+  if (req.edited !== "any") filters.push(req.edited === "edited" ? "Linked text in this release" : "No linked text in this release");
   if (req.mode === "signs" && req.scope === "text") filters.push("Across lines");
   if (hasMinimum(req)) {
     filters.push(`${Math.round(req.floor * 100)}% minimum on ${words ? "word signs" : "named photo signs"}`);

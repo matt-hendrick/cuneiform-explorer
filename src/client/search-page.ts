@@ -5,16 +5,17 @@ import { collectionMenu, fillForm, hasMinimum, photoLookup, searchScope, syncFil
 import { bindJump, onHistory, rememberResult, restoreResult, resultPage, submitQuery, urlParams } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { draftPreview, draftSummary, previewGroups } from "./search-occurrence";
-import { bdtnsUrl } from "../lib/search/catalogue-link";
+import { projectAt, projectName } from "../lib/release/edition";
+import { h, resultHeader } from "./result-header";
 import { pairEligibility } from "../lib/search/pair";
-import { lineReference, readerGroup } from "../lib/passage-link";
+import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
 import { SignKeys, type QueryError } from "../lib/search/query";
-import { FACETS, HIT_PREVIEW, KIND, SECOND_HIT, type Catalog, type DraftLine, type Names } from "../lib/search/data";
+import { FACETS, HIT_PREVIEW, KIND, SECOND_HIT, type Catalog, type DraftLine } from "../lib/search/data";
 import { lookupWithheld, showWithheld } from "./search-withheld";
 import { isEnvelope } from "../lib/envelope";
-import { previewPhoto, resultSurface } from "./search-photo";
+import { resultSurface } from "./search-photo";
 
 const PAGE = 50;
 const FIRST = 10;
@@ -28,12 +29,6 @@ const HELP: Record<string, [string, string]> = {
   words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Word search covers only photo readings with word splits."],
   ids: ["Catalogue ID", ""],
 };
-
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...kids);
-  return e;
-}
 
 function readForm(form: HTMLFormElement): Request {
   const d = new FormData(form);
@@ -80,12 +75,6 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   item.append(panel);
 }
 
-function resultLabel({ id, designation, museum, cdliId }: Names, ebl: boolean, refs?: string[]): string {
-  const cross = ebl && cdliId ? `CDLI cross-reference ${cdliId}` : null;
-  if (!refs || (ebl && refs.length === 1 && refs[0] === id)) return [designation ?? museum, cross].filter(Boolean).join(" · ");
-  return [designation, `eBL cross-reference ${refs.join(", ")}`, cross, museum && `Museum number ${museum}`].filter(Boolean).join(" · ");
-}
-
 // Comparison controls load after the results, outside the page's first download.
 function showPair(list: HTMLElement) {
   const { release, source } = document.querySelector<HTMLElement>("[data-export]")!.dataset;
@@ -94,30 +83,6 @@ function showPair(list: HTMLElement) {
     bar.hidden = false;
     bar.querySelector("[data-pair-note]")!.textContent = `Comparison unavailable: ${(error as Error).message}`;
   });
-}
-
-function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surface?: string) {
-  const href = drafted ? `/tablets/${n.id}/` : n.url!;
-  const where = drafted ? "Automated reading" : cat.kind[r.row] === KIND.cdli ? "CDLI text record" : "eBL text record";
-  const label = cat.facets.period[cat.period[r.row]!];
-  const period = drafted && label ? readerGroup(label) : label ?? "Period unknown";
-  const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
-  const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
-    h("a", { href, className: "mono font-semibold" }, n.id),
-    h("span", { className: "text-sm wrap-anywhere" }, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
-    h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
-    ...(n.bdtns ? [h("a", { href: bdtnsUrl(n.bdtns), className: "text-xs" }, `BDTNS ${n.bdtns}`)] : []),
-    ...(n.photoReadingId ? [h("a", { href: `/tablets/${n.photoReadingId}/`, className: "text-xs" }, "View photo reading")] : []),
-    ...(drafted && n.url ? [h("a", { href: n.url, className: "text-xs" }, "text record")] : []));
-  if (drafted) {
-    const photo = previewPhoto(n, surface);
-    if (photo) head.append(h("a", {
-      href: photo.href, target: "_blank", rel: "noopener", className: "ml-auto text-sm font-semibold",
-      title: photo.credit ?? photo.label,
-      ariaLabel: [photo.label, n.id, photo.credit, "opens in new tab"].filter(Boolean).join(", "),
-    }, photo.label + " ↗"));
-  }
-  return head;
 }
 
 async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, source: Source, signal: AbortSignal): Promise<void> {
@@ -144,7 +109,9 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         if (d) {
           hits.append(draftPreview(id, d, group, pairEligibility(drafted, isEnvelope(d.surface) ? !!n.envelope : !!n.photo)));
         } else if (e) {
-          hits.append(h("li", { className: "mono text-xs text-muted" }, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slots ${hit.start + 1}–${hit.start + hit.length}${hit.second ? SECOND_HIT : ""}`));
+          const project = projectAt(n.oracc, hit.line);
+          const link = project && n.oracc!.length > 1 ? [h("a", { href: project.url }, projectName(project.project)), " · "] : [];
+          hits.append(h("li", { className: "mono text-xs text-muted" }, ...link, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slots ${hit.start + 1}–${hit.start + hit.length}${hit.second ? SECOND_HIT : ""}`));
         }
       }
       if (!drafted && r.hits.length > HIT_PREVIEW) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - HIT_PREVIEW} more`));
