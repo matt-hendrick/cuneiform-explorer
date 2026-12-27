@@ -1,12 +1,13 @@
 // The release files the site serves for download, as they are in the release folder.
 import { TABLE_FILES, type ReleaseInfo } from "./release/types";
+import { BDTNS } from "./release/bdtns";
 import { CATALOGUE_VIEWS } from "./release/catalogue-views";
 
 export const DOWNLOADS = ["release.json", "schema.json", ...TABLE_FILES] as const;
 
 /** The release's sources, credits and terms: only the files listed in release.json are served. */
 const NOTICE = "NOTICE.md";
-const OPTIONAL_FILES = [NOTICE, "NOTICES.json", CATALOGUE_VIEWS];
+const OPTIONAL_FILES = [NOTICE, "NOTICES.json", CATALOGUE_VIEWS, BDTNS];
 /** The notices for the third-party code and fonts the site itself ships, written by the build (scripts/notices.mjs). */
 export const SITE_NOTICES = "/THIRD-PARTY-NOTICES.txt";
 

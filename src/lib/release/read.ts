@@ -17,6 +17,7 @@ import signOnlyContract from "../../../contracts/release-5.schema.json";
 import frameContract from "../../../contracts/release-4.schema.json";
 import legacyContract from "../../../contracts/release-3.schema.json";
 import { checkInvariants } from "./invariants";
+import { BDTNS, bdtnsLinks } from "./bdtns";
 import { CATALOGUE_VIEWS, catalogueViews } from "./catalogue-views";
 import { parseShard, type Shard } from "./shards";
 import { ALT_FAMILY, ALT_INFO, ALT_SAME, altInfoProblem, sameLinesProblem, type AltInfo, type SameLines } from "./alt";
@@ -46,6 +47,7 @@ const contracts = new Map<string, object>([
 ]);
 
 export interface Release {
+  bdtns: ReadonlyMap<string, string>;
   catalogueViews: ReadonlyMap<string, string>;
   /** Exact input bytes, including the manifest used to validate the other files. */
   files: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
@@ -239,9 +241,11 @@ export async function readRelease(dir: string): Promise<Release> {
   const { shardBytes, shards } = readShards("signgrams", info.signgrams.shards, info.signgrams, bytes, files[SHARD_SCHEMA_KEY]!);
   const alt = readAlt(info, bytes, files[SHARD_SCHEMA_KEY]!);
   const checked = tables as unknown as Tables;
+  const links = info.files[BDTNS];
   const views = info.files[CATALOGUE_VIEWS];
   const release: Release = {
     files: bytes, manifestSha256: sha256(manifest.bytes), info, tables: checked, shardBytes, shards, ...(alt ? { alt } : {}),
+    bdtns: links ? bdtnsLinks(bytes.get(BDTNS)!, links, checked["tablets.parquet"]) : new Map(),
     catalogueViews: views ? catalogueViews(bytes.get(CATALOGUE_VIEWS)!, views, checked["tablets.parquet"]) : new Map(),
   };
   checkInvariants(release);

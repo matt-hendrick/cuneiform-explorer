@@ -55,6 +55,7 @@ const benchmark = reader?.zips.find((z) => z.file === BENCHMARK);
       <summary class="cursor-pointer text-link">Which source texts were indexed?</summary>
       <p class="mt-2">{count(scope.withSigns)} text records have at least one indexed sign.
         {scope.withSigns < scope.records && " Records without indexed signs can include catalogue notes alone."}</p>
+      {site.release.bdtns.size > 0 && <p class="mt-2">The CDLI catalogue links {count(site.release.bdtns.size)} tablets to the <a href="https://bdtns.cesga.es/">Database of Neo-Sumerian Texts (BDTNS)</a>. Some records include a transliteration. Explorer does not search BDTNS text.</p>}
       <p class="mt-2">Source texts before grouping by tablet: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${s === "cdli" ? "CDLI" : "eBL"}`).join(", ")}.</p>
       <ul class="mt-1 text-sm text-muted">
         {Object.entries(info.edited.scope).map(([k, s]) => (
