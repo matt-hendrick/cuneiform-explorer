@@ -18,6 +18,10 @@ test("staged objects: notices get text types; the site's notices file is served 
   expect(objectOf("b1", "favicon.svg").key).toBe("pages/b1/favicon.svg");
   expect(() => objectOf("b1", "notes.txt")).toThrow("Unversioned asset: notes.txt");
   expect(objectOf("b1", "downloads/t0/reader.zip").contentType).toBe("application/zip");
+  const viewer = "downloads/t0/results.html";
+  expect(objectOf("b1", viewer)).toEqual({
+    key: viewer, contentType: "text/html; charset=utf-8", cacheControl: "public, max-age=31536000, immutable",
+  });
   expect(objectOf("b1", "downloads/t0/SHA256SUMS").contentType).toBe("text/plain; charset=utf-8");
   expect(() => objectOf("b1", "downloads/t0/x.unknown")).toThrow("Unknown MIME type");
 });
@@ -30,7 +34,7 @@ test("the README's rewrite rules: pages and root files go to the live build's pa
     expect(rewriteKey("b1", "/" + f)).toBe(objectOf("b1", f).key);
   }
   expect(rewriteKey("b1", "/assets/b0/data/search/catalog.json")).toBe("assets/b0/data/search/catalog.json");
-  for (const name of ["NOTICE.md", "SHA256SUMS", "reader.zip", "benchmark-v1-public.zip"]) {
+  for (const name of ["NOTICE.md", "SHA256SUMS", "reader.zip", "benchmark-v1-public.zip", "results.html"]) {
     const file = "downloads/t0/" + name;
     expect(rewriteKey("b1", "/" + file)).toBe(file);
     expect(objectOf("b1", file).key).toBe(file);

@@ -6,6 +6,7 @@ import type { PeriodInfo } from "./release/types";
 import { ReleaseError } from "./release/validate";
 
 export const SUMS = "SHA256SUMS";
+export const RESULTS = "results.html";
 export const BENCHMARK = "benchmark-v1-public.zip";
 const packages = [
   ["reader.zip", "Reader source"],
@@ -25,28 +26,33 @@ export function readerDownloads(periods: Record<string, Pick<PeriodInfo, "model"
     ? [...packages, [BENCHMARK, "Ten-period photo benchmark"] as const]
     : packages;
   const names = [SUMS, ...archives.map(([file]) => file)];
+  const viewer = names.includes(BENCHMARK) && entries.some((e) => e.name === RESULTS);
+  if (viewer) names.push(RESULTS);
   if (entries.length !== names.length || entries.some((e) => !e.isFile() || !names.includes(e.name))) {
     throw new ReleaseError("CUNEIFORM_READER_DIR must contain only " + names.join(", "));
   }
   const sums = readFileSync(join(dir, SUMS), "utf8");
   const lines = sums.replace(/\r?\n$/, "").split(/\r?\n/);
-  const zips = archives.map(([file, label]) => {
+  function checksum(file: string) {
     const line = lines.find((s) => s.slice(64) === "  " + file);
-    if (lines.length !== archives.length || !line || !/^[a-f0-9]{64}  /.test(line)) {
+    if (lines.length !== names.length - 1 || !line || !/^[a-f0-9]{64}  /.test(line)) {
       throw new ReleaseError("Invalid SHA256SUMS entry for " + file);
     }
-    return { file, label, size: statSync(join(dir, file)).size, hash: line.slice(0, 64) };
-  });
-  return { dir, sums, zips };
+    return line.slice(0, 64);
+  }
+  const zips = archives.map(([file, label]) => ({
+    file, label, size: statSync(join(dir, file)).size, hash: checksum(file),
+  }));
+  return { dir, sums, zips, resultsHash: viewer ? checksum(RESULTS) : null };
 }
 
 export function readerResponse(reader: NonNullable<ReturnType<typeof readerDownloads>>, file: string) {
   if (file === SUMS) return new Response(reader.sums, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
-  const zip = reader.zips.find((z) => z.file === file);
-  if (!zip) throw new ReleaseError("Unexpected reader download");
-  const data = readFileSync(join(reader.dir, zip.file));
-  if (createHash("sha256").update(data).digest("hex") !== zip.hash) {
+  const hash = file === RESULTS ? reader.resultsHash : reader.zips.find((z) => z.file === file)?.hash;
+  if (!hash) throw new ReleaseError("Unexpected reader download");
+  const data = readFileSync(join(reader.dir, file));
+  if (createHash("sha256").update(data).digest("hex") !== hash) {
     throw new ReleaseError("Reader SHA-256 mismatch for " + file);
   }
-  return new Response(data, { headers: { "Content-Type": "application/zip" } });
+  return new Response(data, { headers: { "Content-Type": file === RESULTS ? "text/html; charset=utf-8" : "application/zip" } });
 }

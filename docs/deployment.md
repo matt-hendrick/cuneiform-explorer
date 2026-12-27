@@ -15,7 +15,7 @@ For Cuneiform Reader-1.0, include these four files.
 - `cuneiform-release-1.0-torch.zip`
 - The publisher’s `SHA256SUMS` (one lowercase SHA-256, two spaces and the filename per ZIP)
 
-To offer the ten-period benchmark beside the scores, add `benchmark-v1-public.zip` and its entry in `SHA256SUMS`.
+To offer the ten-period benchmark beside the scores, add `benchmark-v1-public.zip` and its entry in `SHA256SUMS`. For **View benchmark results**, also include the matching self-contained `results.html` beside the ZIP and its entry in the same checksum file. Use only a trusted publisher's reviewed HTML and checksums. The viewer runs on the site origin at `/downloads/<release>/results.html`.
 
 The build checks the model name for every period and verifies the archives before serving them under `/downloads/<release>/`. Keep the folder unchanged during the build. Use a new release ID whenever a download changes.
 

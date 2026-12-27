@@ -3,7 +3,7 @@
 import type { APIRoute, GetStaticPaths } from "astro";
 import { getSite } from "../../../lib/release/model";
 import { downloadsOf, downloadType } from "../../../lib/downloads";
-import { readerDownloads, readerResponse, SUMS } from "../../../lib/reader-downloads";
+import { readerDownloads, readerResponse, RESULTS, SUMS } from "../../../lib/reader-downloads";
 
 export const getStaticPaths = (async () => {
   const site = await getSite();
@@ -11,13 +11,15 @@ export const getStaticPaths = (async () => {
   const files = downloadsOf(info);
   const reader = readerDownloads(info.periods);
   if (reader) files.push(SUMS, ...reader.zips.map((z) => z.file));
+  if (reader?.resultsHash) files.push(RESULTS);
   return files.map((file) => ({ params: { release: info.release, file } }));
 }) satisfies GetStaticPaths;
 
 export const GET: APIRoute = async ({ params }) => {
   const site = await getSite();
   const file = params.file!;
-  const bytes = site.release.files.get(file);
+  // Extra manifest entries must never shadow the independently checked reader files.
+  const bytes = downloadsOf(site.release.info).includes(file) ? site.release.files.get(file) : undefined;
   if (!bytes) {
     const reader = readerDownloads(site.release.info.periods);
     if (reader) return readerResponse(reader, file);

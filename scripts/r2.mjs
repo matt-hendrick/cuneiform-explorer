@@ -25,7 +25,9 @@ export function objectOf(id, file) {
   const prefix = assetPrefix(id);
   const contentType = file.endsWith("/SHA256SUMS") ? TYPES.get(".txt") : TYPES.get(extname(file));
   if (!contentType) throw new Error("Unknown MIME type: " + file);
-  const page = /\.(html|xml)$/.test(file) || PAGE_FILES.includes(file);
+  // The standalone benchmark viewer travels with its immutable, release-specific downloads.
+  const viewer = /^downloads\/[^/]+\/results\.html$/.test(file);
+  const page = !viewer && (/\.(html|xml)$/.test(file) || PAGE_FILES.includes(file));
   if (!page && ![prefix.slice(1), "_astro", "downloads", "data/tablets", "data/concordance"].some(p => file.startsWith(p + "/"))) {
     throw new Error("Unversioned asset: " + file);
   }

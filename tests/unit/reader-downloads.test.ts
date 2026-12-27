@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { BENCHMARK, readerDownloads, readerResponse, SUMS } from "../../src/lib/reader-downloads";
+import { BENCHMARK, readerDownloads, readerResponse, RESULTS, SUMS } from "../../src/lib/reader-downloads";
 
 const periods = { ob: { model: "Cuneiform Reader-1.0" } };
 const names = ["reader.zip", "cuneiform-release-1.0.zip", "cuneiform-release-1.0-torch.zip"];
@@ -45,9 +45,28 @@ test("the optional benchmark needs its own checksum and is verified before downl
   expect(() => readerDownloads(periods, dir)).toThrow(/Invalid SHA256SUMS/);
   writeFileSync(join(dir, SUMS), lines.join("\n"));
   const reader = readerDownloads(periods, dir)!;
+  expect(reader.resultsHash).toBeNull();
   expect(await readerResponse(reader, BENCHMARK).text()).toBe(BENCHMARK);
   writeFileSync(join(dir, BENCHMARK), "changed");
   expect(() => readerResponse(reader, BENCHMARK)).toThrow(/SHA-256 mismatch/);
+});
+
+test("the standalone viewer needs the benchmark and its own matching checksum", async () => {
+  const orphan = fixture([...names, RESULTS]);
+  writeFileSync(join(orphan.dir, SUMS), orphan.lines.join("\n"));
+  expect(() => readerDownloads(periods, orphan.dir)).toThrow(/must contain only/);
+
+  const { dir, lines } = fixture([...names, BENCHMARK, RESULTS]);
+  writeFileSync(join(dir, SUMS), lines.slice(0, -1).join("\n"));
+  expect(() => readerDownloads(periods, dir)).toThrow(/Invalid SHA256SUMS/);
+  writeFileSync(join(dir, SUMS), lines.join("\n"));
+  const reader = readerDownloads(periods, dir)!;
+  expect(reader.zips.map((z) => z.file)).toEqual([...names, BENCHMARK]);
+  const response = readerResponse(reader, RESULTS);
+  expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+  expect(await response.text()).toBe(RESULTS);
+  writeFileSync(join(dir, RESULTS), "changed");
+  expect(() => readerResponse(reader, RESULTS)).toThrow(/SHA-256 mismatch/);
 });
 
 test("only explicitly configured compatible releases offer the reader", () => {

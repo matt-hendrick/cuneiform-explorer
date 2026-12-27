@@ -7,7 +7,7 @@ import { getSite } from "../lib/release/model";
 import { isEvidenceCode, searchCoverage } from "../lib/guide";
 import { bytes, count, day, pct } from "../lib/format";
 import { downloadsOf, noticeHref, SITE_NOTICES } from "../lib/downloads";
-import { BENCHMARK, readerDownloads, SUMS } from "../lib/reader-downloads";
+import { BENCHMARK, readerDownloads, RESULTS, SUMS } from "../lib/reader-downloads";
 import { slugify } from "../lib/slug";
 
 const site = await getSite();
@@ -68,6 +68,7 @@ const benchmark = reader?.zips.find((z) => z.file === BENCHMARK);
   <Scorecard info={info}>
     {benchmark && (
       <p>
+        {reader?.resultsHash && <><a href={`/downloads/${info.release}/${RESULTS}`}>View benchmark results</a>.{" "}</>}
         <a download href={`/downloads/${info.release}/${benchmark.file}`}>{benchmark.label} (ZIP, {bytes(benchmark.size)})</a>{" "}
         includes results and a scorer. Obtain photos and editions separately.
       </p>
