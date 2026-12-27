@@ -17,6 +17,7 @@ import signOnlyContract from "../../../contracts/release-5.schema.json";
 import frameContract from "../../../contracts/release-4.schema.json";
 import legacyContract from "../../../contracts/release-3.schema.json";
 import { checkInvariants } from "./invariants";
+import { EXTERNAL, externalEditions } from "./external";
 import { ORACC, oraccEditions } from "./oracc";
 import { BDTNS, BDTNS_EDITED, bdtnsLinks, editedBdtnsLinks } from "./bdtns";
 import { CATALOGUE_VIEWS, catalogueViews } from "./catalogue-views";
@@ -48,6 +49,7 @@ const contracts = new Map<string, object>([
 ]);
 
 export interface Release {
+  external?: ReturnType<typeof externalEditions>;
   oracc?: ReturnType<typeof oraccEditions>;
   editedBdtns: ReadonlyMap<string, string>;
   bdtns: ReadonlyMap<string, string>;
@@ -217,7 +219,9 @@ function catalogueLinks(info: ReleaseInfo, bytes: Release["files"], tables: Tabl
     : new Map<string, string>();
   const count = info.edited.texts.oracc ?? 0;
   if ((info.files[ORACC]?.rows ?? 0) !== count) throw new ReleaseError(ORACC + ": inconsistent edition count");
-  return { bdtns, editedBdtns, oracc: oraccEditions(bytes.get(ORACC), count, tables) };
+  const sources = info.files[EXTERNAL];
+  const external = sources ? externalEditions(bytes.get(EXTERNAL)!, sources, tables["tablets.parquet"]) : new Map();
+  return { bdtns, editedBdtns, external, oracc: oraccEditions(bytes.get(ORACC), count, tables) };
 }
 
 /** Reads and checks the release in DIR. */

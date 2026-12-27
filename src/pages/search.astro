@@ -98,14 +98,14 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
                   <option value="editions">Text records only</option>
                 </select>
               </label>
-              <label class="block">Text record link
+              <label class="block">Edition coverage
                 <select name="edited" class="field" aria-describedby="edition-help">
                   <option value="any">Any</option>
-                  <option value="edited">Linked text in this release</option>
-                  <option value="unedited">No linked text in this release</option>
+                  <option value="edited">Text record in the index</option>
+                  <option value="unedited">No text record in the index</option>
                 </select>
               </label>
-              <p id="edition-help" class="text-xs text-muted">{site.release.oracc?.size ? "Includes selected ORACC editions. " : ""}Other collections may have editions. A linked record may lack searchable signs. BDTNS links alone are catalogue references. <a href="/release/#h-edited">Search coverage</a>.</p>
+              <p id="edition-help" class="text-xs text-muted">{site.release.oracc?.size ? "Includes selected ORACC editions. " : ""}External links alone don’t count. Some records are searchable only by ID. <a href="/release/#h-edited">Search coverage</a>.</p>
               {FACETS.filter((name) => name !== "collection").map((name) => (
                 <label class="block">{facetLabel[name]}
                   <select name={name} class="field">

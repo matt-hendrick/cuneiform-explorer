@@ -43,6 +43,7 @@ if (!test && !period.sign_only_reason) throw new Error(`period ${row.period} has
 const museumNo = shown(row.museum_no);
 const name = shown(row.designation) ?? museumNo ?? row.id;
 // A CDLI inscription URL identifies a revision. Keep its number distinct from the object ID.
+const external = site.release.external?.get(row.id) ?? [];
 const bdtns = site.release.bdtns.get(row.id);
 const oracc = site.release.oracc?.get(row.edition ?? "") ?? [];
 const status = editionStatus(row.edited, site.unindexed.has(row.edition ?? ""));
@@ -91,8 +92,11 @@ const facts = period.facts;
         {place && <> · <a href={`/proveniences/${slugify(row.provenience!)}/`}>{place}</a></>}
         {row.genre && <> · {row.genre}</>}
       </p>
-      {bdtns && <p class="mt-1"><a href={bdtnsUrl(bdtns)}>BDTNS {bdtns}</a> · Catalogue record</p>}
-      {!row.edited && <p class="mt-1 text-sm text-muted">{status}</p>}
+      {bdtns && !external.some(e => e.url === bdtnsUrl(bdtns)) && <p class="mt-1"><a href={bdtnsUrl(bdtns)}>BDTNS {bdtns}</a> · Catalogue record</p>}
+      {external.length > 0 && (
+        <p class="mt-1 text-sm">External edition{external.length > 1 ? "s" : ""} · Not indexed · {external.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.label}</a></>)}</p>
+      )}
+      {!row.edited && !external.length && <p class="mt-1 text-sm text-muted">{status}</p>}
       {oracc.length > 0 && <div id="oracc" class="mt-1 space-y-1">
         {oracc.map(e => <div class="flex flex-wrap items-baseline gap-x-2 text-sm">
           <span>{status} · <a class="font-semibold" href={e.url}>{projectName(e.project)} {e.id}</a></span>
