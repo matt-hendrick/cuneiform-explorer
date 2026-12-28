@@ -57,7 +57,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Count rows and columns.</strong> Look for missing text, especially near edges. In a draft edition, <code>$</code> can mark a detected row with no signs read.</li>
     <li id="tablet-page"><strong>Locate the passage.</strong> Use neighbouring lines. {positions && "Where positions are available, select a word to highlight its signs on the photo. "}Capitals identify signs. The word view suggests how to read and group them.</li>
     <li><strong>Check the wedges.</strong> Start with doubtful signs and numerals. Compare <strong>Similar edited texts</strong> for parallels, then verify any proposed reading on the photo.</li>
-    <li><strong>Save your reading.</strong> Where a draft edition is available, choose <strong>Edit a private copy</strong>. Download your ATF and change record before closing this tab.</li>
+    <li><strong>Save your reading.</strong> If you see a Download ATF link, you can also choose <strong>Edit in browser</strong>. Download your ATF and change record before closing this tab.</li>
   </ol>
 
   <h2 id="search-coverage">When search misses a passage</h2>
@@ -107,7 +107,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <p>The reader marks neither damage nor restorations. It can supply a familiar sequence where the clay is broken. Compare only the visible signs in an edition. After a break, match by context because line numbers start at 1 for each surface and column.</p>
 
   <h2 id="photo-check">Can I rely on the photo?</h2>
-  <p><strong>Reference photo only</strong> means the image cannot be tied to the reading. Explorer checks other images by file hash where possible, otherwise by dimensions. Equal dimensions alone cannot establish identity. Explorer hides changed images.</p>
+  <p>Photos load from their original source. If a photo is unavailable here, follow its source link.</p>
   {photos.inspectLists.length > 0 && <>
   <p>
     Use <strong>Inspect photo</strong> to check for missed writing in these reference images.

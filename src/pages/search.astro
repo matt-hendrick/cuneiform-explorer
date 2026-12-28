@@ -60,6 +60,13 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         <p>Check the form before continuing. Only the settings shown in the form will apply.</p>
         <button type="button" data-recover class="border border-ink px-3 py-1.5">Use current form instead</button>
       </div>
+      <label class="block">Match source
+        <select name="texts" class="field">
+          <option value="all">Photo readings and text records</option>
+          <option value="drafts">Photo readings only</option>
+          <option value="editions">Text records only</option>
+        </select>
+      </label>
       <div class="flex flex-wrap items-center gap-2">
         <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white disabled:opacity-50">Search</button>
         <button type="reset" class="border border-muted px-3 py-1.5">Clear</button>
@@ -68,6 +75,8 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
         <details>
           <summary class="cursor-pointer py-1 text-link">Search tips</summary>
           <p id="q-help" class="my-1 text-sm text-muted" data-q-help></p>
+          <p class="mt-2"><a href="/concordance/" data-compare>Compare one sign across tablets</a></p>
+          <p class="mt-2"><a href="/between/">Find what’s read between two signs</a></p>
           <a href="/guide/#search-coverage">What search covers</a>
         </details>
         <details data-filters>
@@ -80,8 +89,6 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
               <legend class="font-semibold">Sequences in the same</legend>
               <label class="mr-3"><input type="radio" name="scope" value="line" checked /> line</label>
               <label><input type="radio" name="scope" value="text" /> text</label>
-              <p class="mt-2"><a href="/concordance/" data-compare>Compare one sign across tablets</a></p>
-              <p class="mt-2"><a href="/between/">Find what’s read between two signs</a></p>
             </fieldset>
             <div data-floor-controls>
               <label for="floor" class="font-semibold" data-floor-label>Minimum confidence per named sign</label> <output for="floor" class="num font-semibold" data-floor-out>0%</output>
@@ -91,13 +98,6 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
 
             <fieldset class="space-y-2">
               <legend class="font-semibold">Source and catalogue</legend>
-              <label class="block">Match source
-                <select name="texts" class="field">
-                  <option value="all">Photo readings and text records</option>
-                  <option value="drafts">Photo readings only</option>
-                  <option value="editions">Text records only</option>
-                </select>
-              </label>
               <label class="block">Edition coverage
                 <select name="edited" class="field" aria-describedby="edition-help">
                   <option value="any">Any</option>

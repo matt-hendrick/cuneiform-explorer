@@ -87,8 +87,8 @@ const benchmark = reader?.zips.find((z) => z.file === BENCHMARK);
           <table class="data mt-3" id={`coverage-${key}`}>
             <caption class="pb-1 text-left font-semibold">Coverage</caption>
             <tbody>
-              <tr><th scope="row">Photographed tablets considered</th><td class="r num">{count(c.considered)}</td><td class="text-muted">{c.sample && <>sample of {count(c.sample.n)} of {count(c.sample.of)} (seed <span class="mono">{c.sample.seed}</span>; {c.sample.proveniences.join("; ")})</>}</td></tr>
-              <tr><th scope="row">Read</th><td class="r num">{count(c.drafted)}</td><td class="text-muted">{pct(c.drafted / c.considered, 0)}</td></tr>
+              <tr><th scope="row">Tablets selected for OCR</th><td class="r num">{count(c.considered)}</td><td class="text-muted">{c.sample && <>sample of {count(c.sample.n)} of {count(c.sample.of)} (seed <span class="mono">{c.sample.seed}</span>; {c.sample.proveniences.join("; ")})</>}</td></tr>
+              <tr><th scope="row">Tablets with readings</th><td class="r num">{count(c.drafted)}</td><td class="text-muted">{pct(c.drafted / c.considered, 0)}</td></tr>
               {Object.entries(c.withheld).map(([r, n]) => <tr><th scope="row">Withheld</th><td class="r num">{count(n)}</td><td class="text-muted">{info.withheld_reasons[r]}</td></tr>)}
               <tr><th scope="row">Linked to a <a href="#h-edited">source text record</a></th><td class="r num">{count(c.edited_since)}</td><td></td></tr>
             </tbody>

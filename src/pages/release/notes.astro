@@ -12,7 +12,7 @@ const periods = periodSummary(info);
 const has = evidencePeriods(info);
 const coverage = coverageRows(info).total;
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
-const snapshots = info.sources.map((s) => `${s.kind === "cdli" ? "CDLI" : "eBL"} as of ${day(s.date)}`);
+const snapshots = info.sources.map((s) => `${s.name.startsWith("cdli-additions-") ? "CDLI additions" : s.kind === "cdli" ? "CDLI" : "eBL"} as of ${day(s.date)}`);
 const edited = Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${sourceLabel(s)}`);
 ---
 

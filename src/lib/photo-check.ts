@@ -80,3 +80,20 @@ export function checkMessage(c: PhotoCheck, rec: PhotoRecord): string {
     ? "Photo changed at the source: its SHA-256 differs from the photo the model read. No positions are drawn."
     : `Photo changed at the source: it is now ${w}×${h} px; the model read ${W}×${H} px. No positions are drawn.`;
 }
+
+export interface PhotoEvidence {
+  url: string | null;
+  source: string | null;
+  sha256: string | null;
+  credit: string | null;
+  display?: string | null | undefined;
+  display_basis?: string | null | undefined;
+  licence?: string | null | undefined;
+  licence_url?: string | null | undefined;
+}
+
+export function canDisplay(photo: PhotoEvidence, allowed: ReadonlySet<string>): boolean {
+  if (photo.licence) return allowed.has(photo.licence);
+  return photo.display_basis === "Noncommercial viewing from CDLI. The image stays at its source."
+    && !!photo.url?.startsWith("https://cdli.earth/dl/photo/");
+}

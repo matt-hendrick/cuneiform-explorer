@@ -141,6 +141,7 @@ async function load(fig: HTMLElement): Promise<void> {
   if (fig.dataset.state) return;
   fig.dataset.state = "loading";
   const status = fig.querySelector<HTMLElement>("[data-photo-status]")!;
+  status.textContent = "";
   const stage = fig.querySelector<HTMLElement>(".stage")!;
   const rec = record(fig);
   // The photo's space is reserved from here on, so the page does not jump when it arrives.

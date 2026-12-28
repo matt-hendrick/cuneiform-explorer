@@ -7,13 +7,13 @@ const { editions } = await getConcordance();
 const { info } = (await getSite()).release;
 ---
 
-<Layout title="Edit a private copy" description="Revise a private copy of a C-ATF edition and download it with a record of your changes.">
-  <h1 class="mt-6">Edit a private copy</h1>
+<Layout title="Edit in browser" description="Edit the transcription in this tab and download it with a record of your changes.">
+  <h1 class="mt-6">Edit in browser</h1>
   <p class="mt-2 max-w-3xl text-sm">Edits stay in this tab. Download your ATF before leaving. Nothing is submitted.</p>
   <div data-edit data-editions={editions} data-release={info.release} data-site={Astro.site!.origin} class="mt-3 text-sm">
     <p data-status role="status">Checking original ATF…</p>
     <section data-editor hidden aria-label="Personal edition">
-      <h2 class="mt-4" data-heading>Private edition</h2>
+      <h2 class="mt-4" data-heading>Transcription</h2>
       <p class="my-2 flex flex-wrap gap-x-4 gap-y-2 leading-6" data-edition-links></p>
       <details>
         <summary class="cursor-pointer text-link">Source, editing rules and downloads</summary>

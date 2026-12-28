@@ -3,30 +3,9 @@ import { searchCoverage } from "../lib/guide";
 import { catalogueHelp, searchOptions } from "../lib/search/build";
 import Layout from "../layouts/Layout.astro";
 import { readerDownloads } from "../lib/reader-downloads";
-import { getSite, type Site } from "../lib/release/model";
-import { passageIdentity } from "../lib/release/passage";
-import { lineReference, passagePath } from "../lib/passage-link";
-import { lineKey, occurrenceKey } from "../lib/occurrence";
-import { confidenceClass, DOUBT_KEY } from "../lib/confidence";
-import { count, counted, pct } from "../lib/format";
-import { signName } from "../lib/translit";
-import { photoLink } from "../lib/photo-check";
+import { getSite } from "../lib/release/model";
+import { count, counted } from "../lib/format";
 import { SITE_NAME } from "../lib/seo";
-
-// Prefer the seal line when its wording and reference still match. Other
-// releases can demonstrate the same operation on their own first short line.
-function example(site: Site) {
-  const tablet = site.tablets.get("P420969");
-  const line = tablet?.lines.find(l => l.included && lineReference(l) === "reverse 1"
-    && l.signs.join(" ") === "DUB UR AN NU MUSZ DA");
-  if (tablet && line) return { tablet, line, start: 2 };
-  for (const tablet of site.tablets.values()) {
-    const line = tablet.lines.find(l => l.included && l.signs.length >= 2 && l.signs.length <= 7
-      && l.signs.slice(0, 2).every(s => /^[A-Z][A-Z0-9]*$/.test(s)));
-    if (line) return { tablet, line, start: 0 };
-  }
-  return undefined;
-}
 
 const site = await getSite();
 const info = site.release.info;
@@ -35,15 +14,17 @@ const scope = searchCoverage(site.release);
 const readings = counted(scope.draftPairs, "photo reading");
 const collections = site.release.oracc?.size ? "CDLI, eBL or ORACC" : "CDLI or eBL";
 const records = counted(scope.withPairs, `${collections} text record`, `${collections} text records`);
-const sample = example(site);
-const hasMeasure = site.release.tables["lines.parquet"].some(l => l.included &&
-  l.signs.some((s, i) => s === "1(DISZ)" && l.signs[i + 1] === "SILA3"));
-const pair = sample?.line.signs.slice(sample.start, sample.start + 2).join(" ");
+const examples = ["AN NU", "1(DISZ) SILA3"].filter(pair => {
+  const [first, second] = pair.split(" ");
+  return site.release.tables["lines.parquet"].some(l => l.included &&
+    l.signs.some((sign, i) => sign === first && l.signs[i + 1] === second));
+});
+const groups = Object.entries(info.periods).sort(([, a], [, b]) => a.period.localeCompare(b.period));
 const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q }).toString()}`;
 ---
 
 <Layout title={SITE_NAME} description={`Search sign sequences in ${readings} and ${records}. ${wordScope}`}>
-  <section class="py-5 sm:py-10" aria-labelledby="find">
+  <section class="mx-auto max-w-4xl py-6 sm:py-12" aria-labelledby="find">
     <h1 id="find" class="text-[clamp(2rem,5vw,3.6rem)] leading-tight">Search cuneiform texts</h1>
     <form action="/search/" method="get" class="mt-2 sm:mt-4" role="search">
       <fieldset class="flex flex-wrap gap-x-2 text-sm sm:gap-x-7 sm:text-base">
@@ -60,79 +41,45 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
           class="min-h-12 min-w-0 flex-1 border border-muted px-3 py-2 font-mono sm:text-xl" />
         <button type="submit" class="bg-ink px-4 py-2 font-semibold text-white hover:bg-link sm:px-9">Search</button>
       </div>
-      <div id="home-help" class="mt-2 text-sm text-muted sm:text-base">
+      <div class="mt-2 text-sm text-muted sm:text-base">
+        <p id="home-help">
+            <span class="signs">Enter two or more consecutive sign names separated by spaces.</span>
+            <span class="words">Enter consecutive readings, for example <span class="mono">udu niga</span>.</span>
+            <span class="ids">{catalogueHelp(site.release)}</span>
+        </p>
         <div class="signs">
-          <p>Enter two or more signs. Search {readings} and {records}.</p>
+          <p class="mt-1">Search {readings} and {records}.</p>
           <div class="flex flex-wrap items-center gap-x-5">
-            {pair && <a class="mono py-3" href={search(pair)}>{pair}</a>}
-            {hasMeasure && <a class="mono py-3" href={search("1(DISZ) SILA3")}>1(DISZ) SILA3</a>}
+            {examples.map(pair => <a class="mono py-3" href={search(pair)}>Try {pair}</a>)}
             <a class="py-3" href="/concordance/">Single sign concordance</a>
           </div>
         </div>
-        <p class="words">{wordScope} Enter consecutive readings, for example <span class="mono">udu niga</span>.</p>
-        <p class="ids">{catalogueHelp(site.release)}{" "}
-          {sample && <a class="mono inline-block py-3" href={`/search/?mode=ids&q=${encodeURIComponent(sample.tablet.row.id)}`}>{sample.tablet.row.id}</a>}
-        </p>
+        <p class="words">{wordScope}</p>
       </div>
     </form>
-    {readerDownloads(info.periods) && <a class="inline-block py-3" href="/release/#reader">Read your own photograph</a>}
     <noscript>Search requires JavaScript. <a href="/browse/">Browse tablets</a> instead.</noscript>
   </section>
 
-  <div class="grid gap-8 border-t border-ink pt-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12">
-    {sample && (() => {
-      const { tablet, line, start } = sample;
-      const { id, photo_source, photo_page_url, photo_url } = tablet.row;
-      const photo = photo_url && photoLink(photo_page_url, photo_url);
-      const identity = passageIdentity(info);
-      const hit = occurrenceKey(identity, id, lineKey(line.signs), { line: line.line, start, length: 2 });
-      const path = passagePath(identity, id, line.line, line.line, hit);
-      return (
-        <section aria-labelledby="example">
-          <h2 id="example" class="font-serif text-2xl font-normal">{id}, {lineReference(line)}</h2>
-          <p class="mt-1 text-sm text-muted">{tablet.period.period} · Automated reading</p>
-          <ol class="my-4 flex flex-wrap gap-1" aria-label="Signs and estimated accuracy">
-            {line.signs.map((sign, i) => {
-              const p = line.signP?.[i];
-              const match = i >= start && i < start + 2;
-              return <li class:list={["max-w-full text-center", p != null && confidenceClass(p).key]}>
-                {match && <span class="sr-only">Selected </span>}
-                <span class:list={["block border-b-[3px] bg-[var(--tint,white)] px-2 py-1 font-mono sm:text-xl wrap-anywhere", match ? "border-ink" : "border-transparent"]}>
-                  {signName(sign)}{line.signDoubt?.[i] && <><span aria-hidden="true">?</span><span class="sr-only select-none">, marked with a question mark</span></>}
-                </span>
-                {p != null && <span class="num text-sm">{pct(p, 0)}</span>}
-              </li>;
-            })}
-          </ol>
-          <p class="max-w-md text-sm text-muted">
-            {line.signP ? "Estimated accuracy per sign." : "Sign confidence is unavailable."}
-            {line.signDoubt?.some(Boolean) && ` ${DOUBT_KEY}`}
-          </p>
-          <div class="mt-2 flex flex-wrap items-center gap-x-5">
-            <a class="py-3 font-semibold" href={path}>Inspect and cite {pair}</a>
-            {photo && <a class="py-3 text-sm" href={photo.href}>{photo.text}{photo_source && ` · ${photo_source}`}</a>}
-          </div>
-        </section>
-      );
-    })()}
-    <section aria-labelledby="coverage">
-      <h2 id="coverage" class="font-serif text-2xl font-normal">Photographed tablets</h2>
-      <table class="data mt-3 w-full">
-        <thead><tr><th scope="col">Period</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th></tr></thead>
-        <tbody>
-          {Object.entries(info.periods).map(([key, p]) =>
-            <tr>
-              <th scope="row"><a href={`/periods/${key}/`}>{p.period}</a>{p.coverage.sample && " (sample)"}</th>
-              <td class="r num">{count(p.coverage.considered)}</td>
-              <td class="r num">{count(p.coverage.drafted)}</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-      <p class="mt-2 text-sm text-muted">Sign searches cover readings with two adjacent indexed signs. <a href="/release/#h-edited">Check search coverage</a></p>
-      <a class="mt-2 inline-block py-3" href="/browse/">Browse proveniences and collections</a>
-    </section>
-  </div>
+  <section aria-labelledby="coverage" class="mx-auto max-w-4xl border-t border-ink pt-5">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 id="coverage" class="font-serif text-2xl font-normal">Browse photo readings</h2>
+      <a class="py-2" href="/browse/">By place or collection</a>
+    </div>
+    <ul class="mt-3 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+      {groups.map(([key, p]) => (
+        <li class="border-b border-rule">
+          <a class="flex items-baseline justify-between gap-2 py-3 hover:bg-shade" href={`/periods/${key}/`}>
+            <span>{p.period}{p.coverage.sample && " (sample)"}</span>
+            <span class="num text-sm text-muted">{count(p.coverage.drafted)}<span class="sr-only"> tablets</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div class="mt-5 flex flex-wrap gap-x-6 text-sm">
+      <a class="py-3" href="/release/#h-edited">What’s searchable?</a>
+      {readerDownloads(info.periods) && <a class="py-3" href="/release/#reader">Download the Reader for your own photos</a>}
+    </div>
+  </section>
 </Layout>
 
 <style>
@@ -140,6 +87,4 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
   form:has(:checked:not([value=signs])) .signs { display: none; }
   form:has([value=words]:checked) .words,
   form:has([value=ids]:checked) .ids { display: block; }
-  .data :is(td, th) { padding: 0.5rem 0 0.5rem 0.5rem; }
-  .data th:first-child { padding-left: 0; overflow-wrap: anywhere; }
 </style>

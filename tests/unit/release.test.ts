@@ -257,6 +257,11 @@ describe("readRelease", () => {
     expect(check).toThrow(/P100001 envelope licence not in inline_licences/);
     release.info.inline_licences = ["CC-BY-NC-4.0", "CC0-1.0"];
     expect(check).not.toThrow();
+    t.envelope_photo.licence = null;
+    t.envelope_photo.licence_url = null;
+    expect(check).toThrow(/licence not in inline_licences/);
+    t.envelope_photo.display_basis = "Noncommercial viewing from CDLI. The image stays at its source.";
+    expect(check).not.toThrow();
     t.envelope_photo.display = "link";
     release.info.inline_licences = [];
     expect(check).toThrow(/P100001 licence not in inline_licences/);

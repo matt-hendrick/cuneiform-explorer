@@ -49,17 +49,20 @@ const layers = [
   data-positions={inline && !row.positions_withheld ? `/data/tablets/${positionAsset(info, row, lines).key}.json` : undefined}
 >
   <slot />
-  {row.positions_withheld && <p class="mb-2 text-sm">
-    <strong>Reference photo only.</strong> {row.positions_withheld}
-  </p>}
+  {!inline && (
+    <a class="mb-1 inline-block font-semibold" data-photo-source href={link.href} target="_blank" rel="noopener">
+      View photo at {source} <span aria-hidden="true">↗</span><span class="sr-only"> (opens in new tab)</span>
+    </a>
+  )}
+  {inline && row.positions_withheld && <p class="mb-2 text-sm">Positions unavailable for this photo.</p>}
   {row.envelope_photo && <p class="mb-2 text-sm">
     <EnvelopeSource photo={row.envelope_photo} />
   </p>}
   {coverage && (
     <details class="coverage mb-2 text-sm">
-      <summary class="cursor-pointer font-medium">Photo coverage{cue && <> · <strong class="font-semibold">{cue}</strong></>}</summary>
-      <p class="mt-1 text-muted">Surface names are inferred. A crop can contain several views, and views can overlap.</p>
-      <p class="text-muted">Check edges and fragments for missed writing.</p>
+      <summary class="cursor-pointer font-medium">Photo coverage</summary>
+      {cue && <p class="my-1 font-semibold">{cue}</p>}
+      <p class="text-muted">The reader estimates which side is shown.</p>
       <dl>
         {coverage.surfaces.map((entry) => ({ ...entry, ...coverageEntry(entry) })).map(({ surface, heading, detail, zoom }) => (
           <div class="flex flex-wrap items-center justify-between gap-x-3 border-b border-rule py-1">
@@ -101,10 +104,8 @@ const layers = [
   </> : null}
   <figcaption class="mt-1 text-sm">
     <p class="text-muted">
-      <a data-photo-source class="font-semibold" href={link.href} target={inline ? undefined : "_blank"} rel={inline ? undefined : "noopener"}>
-        {link.text}{!inline && <><span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in new tab)</span></>}
-      </a>{row.photo_credit !== `Photo via ${source}` && ` at ${source}`}
-      {detail && <> · {detail}</>}{row.photo_credit && <> · {row.photo_credit}</>}
+      {inline && <><a data-photo-source class="font-semibold" href={link.href}>{link.text} at {source}</a>{row.photo_credit && " · "}</>}
+      {row.photo_credit}{detail && <> · {detail}</>}
       {row.photo_licence && row.photo_licence_url && <> · <a href={row.photo_licence_url}>{row.photo_licence}</a></>}
     </p>
     {views && <p class="mt-1 text-muted">CDLI also lists {views}.</p>}

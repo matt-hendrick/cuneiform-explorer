@@ -16,13 +16,5 @@ const notice = noticeHref(info);
       <a class="py-3" href="/release/#downloads">Downloads</a>
       {notice && <a class="py-3" href={notice}>Sources, credits and terms</a>}
     </div>
-    <p class="flex flex-wrap gap-x-4">
-      {info.sources.map(s => (
-        <span class="py-3">
-          {s.kind === "cdli" ? <a href="https://cdli.earth/">CDLI</a> : <a href="https://www.ebl.lmu.de/">eBL</a>}
-          {" as of "}{day(s.date)}
-        </span>
-      ))}
-    </p>
   </div>
 </footer>

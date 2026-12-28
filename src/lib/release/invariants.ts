@@ -1,3 +1,4 @@
+import { canDisplay, type PhotoEvidence } from "../photo-check";
 // What schema.json cannot say: the tables agree with each other and with release.json's counts. Every page's
 // numbers rest on these, so any break stops the build.
 import { validAdvisories } from "./advisories";
@@ -173,17 +174,6 @@ function checkPhotos(t: Release["tables"]["tablets.parquet"][number], allowed: S
   }
 }
 
-interface PhotoEvidence {
-  url: string | null;
-  source: string | null;
-  sha256: string | null;
-  credit: string | null;
-  display?: string | null | undefined;
-  display_basis?: string | null | undefined;
-  licence?: string | null | undefined;
-  licence_url?: string | null | undefined;
-}
-
 function checkDisplay(id: string, photo: PhotoEvidence, allowed: Set<string>, p: Problems): void {
   const { url, display, display_basis: basis, licence, licence_url: page } = photo;
   p.add(url ? !!display && !!basis?.trim() : display == null && basis == null && licence == null,
@@ -191,7 +181,7 @@ function checkDisplay(id: string, photo: PhotoEvidence, allowed: Set<string>, p:
   p.add(licence == null ? page == null : !!page && licencePages.get(licence) === page,
     () => `tablets: ${id} has invalid photo licence information`);
   if (display === "inline") {
-    p.add(!!licence && allowed.has(licence), () => `tablets: ${id} licence not in inline_licences`);
+    p.add(canDisplay(photo, allowed), () => `tablets: ${id} licence not in inline_licences`);
     p.add(!!photo.credit?.trim() && photo.source === "CDLI" && /^[0-9a-f]{64}$/.test(photo.sha256 ?? ""),
       () => `tablets: ${id} lacks inline photo attribution or a CDLI checksum`);
   }
