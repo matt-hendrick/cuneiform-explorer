@@ -1,4 +1,4 @@
-// The photo panel: loads the photo from its source when asked (or when small and in view), checks it is the photo
+// The photo panel: loads the photo from its source when in view, checks it is the photo
 // the model read (src/lib/photo-check.ts), and draws the sign positions over it.
 import { checkMessage, type PhotoRecord } from "../lib/photo-check";
 import { confidenceClass } from "../lib/confidence";
@@ -8,8 +8,6 @@ import { linkReading, markSigns, photoMark } from "./link-reading";
 import { clear, light, onHover } from "./highlight";
 import { traceRuns, traceScale } from "../lib/trace";
 
-/** Photos up to this size load when they scroll into view; larger ones wait for the button. */
-const AUTO_LOAD_BYTES = 2_500_000;
 const SVG = "http://www.w3.org/2000/svg";
 
 interface Positions {
@@ -147,7 +145,9 @@ async function load(fig: HTMLElement): Promise<void> {
   // The photo's space is reserved from here on, so the page does not jump when it arrives.
   stage.style.aspectRatio = `${fig.dataset.readW!} / ${fig.dataset.readH!}`;
   stage.dataset.sized = "";
-  stage.querySelector("[data-load-photo]")?.setAttribute("disabled", "");
+  const button = stage.querySelector<HTMLButtonElement>("[data-load-photo]")!;
+  button.disabled = true;
+  button.textContent = "Loading photo…";
   let loaded;
   try {
     loaded = await loadPhoto(fig.dataset.src!, rec);
@@ -155,7 +155,8 @@ async function load(fig: HTMLElement): Promise<void> {
     fig.dataset.state = "failed";
     stage.style.aspectRatio = "";
     delete stage.dataset.sized;
-    stage.querySelector<HTMLButtonElement>("[data-load-photo]")!.disabled = false;
+    button.disabled = false;
+    button.textContent = "Load photo";
     status.textContent = "The photo did not load from its source.";
     return;
   }
@@ -229,8 +230,8 @@ export function initPhoto(): void {
       if (fig.dataset.state === "failed") delete fig.dataset.state;
       void load(fig);
     });
-    const size = Number(fig.dataset.bytes || NaN);
-    if (size <= AUTO_LOAD_BYTES) {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (!connection?.saveData) {
       const io = new IntersectionObserver((entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           io.disconnect();

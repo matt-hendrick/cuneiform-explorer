@@ -1,5 +1,5 @@
 ---
-// The photo at its source, loaded in the visitor's browser when asked for (or when small, as it scrolls into view),
+// The photo at its source, loaded in the visitor's browser as it scrolls into view,
 // checked against the photo the model read, with sign positions, line traces and face boxes drawn over it
 // (src/client/photo.ts). Each layer has its own switch, remembered across pages.
 import EnvelopeSource from "./EnvelopeSource.astro";
@@ -37,7 +37,6 @@ const layers = [
   class="m-0"
   data-photo
   data-src={inline ? row.photo_url : undefined}
-  data-bytes={row.photo_bytes ?? ""}
   data-read-w={row.photo_read_width}
   data-read-h={row.photo_read_height}
   data-max-side={row.photo_max_side ?? ""}
