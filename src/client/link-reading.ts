@@ -56,7 +56,7 @@ export function photoMark(event: MouseEvent): SVGElement | null {
 }
 
 export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>, natural: [number, number],
-                            areas: Map<number, Region>, faces: Map<string, Region>) {
+                            areas: Map<number, Region>) {
   const text = document.querySelector<HTMLElement>("[data-tablet-text]")!;
   const summary = fig.querySelector<HTMLElement>("[data-selection]")!;
   const toText = fig.querySelector<HTMLButtonElement>("[data-to-text]")!;
@@ -75,22 +75,15 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     label.disabled = false;
     label.ariaLabel = `Inspect ${row.closest("section")!.ariaLabel!}, line ${label.textContent.trim()}`;
   }
-  const faceOnly = new Set<HTMLElement>();
-  {
-    for (const row of text.querySelectorAll<HTMLElement>(".line[data-surface]")) {
-      if (regions.has(row)) continue;
-      const surface = row.dataset.surface!;
-      if (!["obverse", "reverse"].includes(surface)) continue;
-      const area = areas.get(Number(row.dataset.line));
-      const box = area ?? faces.get(surface);
-      if (!box) continue;
-      regions.set(row, box);
-      if (!area) faceOnly.add(row);
-      row.dataset.navigate = "";
-      const label = row.querySelector<HTMLButtonElement>("[data-line-label]")!;
-      label.disabled = false;
-      label.ariaLabel = area ? `Show approximate area for ${label.textContent.trim()}` : `Show ${surface} for ${label.textContent.trim()}`;
-    }
+  for (const row of text.querySelectorAll<HTMLElement>(".line[data-surface]")) {
+    if (regions.has(row)) continue;
+    const area = areas.get(Number(row.dataset.line));
+    if (!area) continue;
+    regions.set(row, area);
+    row.dataset.navigate = "";
+    const label = row.querySelector<HTMLButtonElement>("[data-line-label]")!;
+    label.disabled = false;
+    label.ariaLabel = `Show approximate area for ${label.textContent.trim()}`;
   }
   if (!regions.size) return;
   fig.dataset.linked = "";
@@ -100,7 +93,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   const next = fig.querySelector<HTMLButtonElement>("[data-next]")!;
   const strip = fig.querySelector<HTMLButtonElement>("[data-strip]")!;
   strip.textContent = "Zoom to line";
-  fig.querySelector<HTMLElement>("[data-lines]")!.hidden = faceOnly.size === regions.size;
+  fig.querySelector<HTMLElement>("[data-lines]")!.hidden = false;
   prev.disabled = true;
   let current = -1;
   let chosen: number[] | null = null;
@@ -173,7 +166,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     const region = regions.get(row);
     if (!region) return;
     current = rows.indexOf(row);
-    strip.disabled = faceOnly.has(row);
+    strip.disabled = false;
     previous = current - 1;
     following = current + 1;
     chosen = signs;
@@ -187,13 +180,8 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     const target = word ?? label;
     select(Number(row.dataset.line), signs, hit);
     describe(row, signs, label);
-    if (faceOnly.has(row)) {
-      summary.textContent = `Showing the full ${row.dataset.surface!}.`;
-      view.full();
-    } else {
-      if (areas.has(Number(row.dataset.line))) summary.prepend("Approximate area · ");
-      view.select(region, source === "zoom");
-    }
+    if (areas.has(Number(row.dataset.line))) summary.prepend("Approximate area · ");
+    view.select(region, source === "zoom");
     toText.hidden = false;
     function showText() {
       target.focus({ preventScroll: true });

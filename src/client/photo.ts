@@ -179,8 +179,8 @@ async function load(fig: HTMLElement): Promise<void> {
     explainLayers(controls, pos, status);
     applyLayers(fig);
     const { areas, faces } = navigation(pos, natural, check.scale);
-    linkReading(fig, view, natural, areas, faces);
-    if (check.how === "sha256") enableFaceZoom(fig, faces, view);
+    linkReading(fig, view, natural, areas);
+    enableFaceZoom(fig, faces, view);
   } catch (error) {
     view.plane.querySelector(".overlay")?.remove();
     fig.querySelector<HTMLFieldSetElement>("[data-layers]")!.disabled = true;

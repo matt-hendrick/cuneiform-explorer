@@ -103,7 +103,7 @@ for (const width of [375, 1366]) {
     const names = fig.locator(".overlay .face-name");
     await expect(names).toHaveText(["Obverse", "Reverse"]);
     await expect(names.first()).toBeVisible();
-    await expect(fig.locator("[data-face-zoom]:not([hidden])")).toHaveCount(0);
+    await expect(fig.locator("[data-face-zoom]:not([hidden])")).toHaveCount(2);
     const layer = fig.getByLabel("Inferred faces");
     await layer.press("Space");
     await expect(names.first()).toBeHidden();
@@ -131,16 +131,16 @@ for (const width of [375, 1366]) {
     await page.locator("#line-1 .tok").first().hover();
     await expect(cite).toHaveAttribute("href", /&from=0&to=0$/);
     await expect(fig.locator("[data-selection]")).toContainText("MU UŠ SA KI");
-    const goToLine = fig.getByRole("button", { name: "Go to line" });
+    const goToLine = fig.getByRole("button", { name: "Go to line" }), stage = fig.locator(".stage");
     if (width < 1024) await goToLine.press("Enter");
     else await goToLine.click();
     await expect(label).toBeFocused();
     await expect(line).toBeInViewport({ ratio: 0.99 });
     await expect(line).toHaveCSS("outline-style", "solid");
-    await expect(label).toBeFocused();
     await label.press("Enter");
     await expect(fig.locator(".dot.lit")).toHaveCount(4);
-    const stage = fig.locator(".stage");
+    await expect(stage).not.toHaveAttribute("data-zoom", "");
+    await fig.locator("[data-strip]").click();
     await expect(stage).toHaveAttribute("data-zoom", "");
     const dot = fig.locator('.dot[data-i="2"]');
     await expect(dot).toBeInViewport();
