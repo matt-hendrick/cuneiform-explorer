@@ -3,7 +3,7 @@
 import { checkMessage, type PhotoRecord } from "../lib/photo-check";
 import { confidenceClass } from "../lib/confidence";
 import { loadPhoto, sha256Hex } from "./load-photo";
-import { photoView } from "./photo-view";
+import { photoView, type Region } from "./photo-view";
 import { linkReading, markSigns, photoMark } from "./link-reading";
 import { clear, light, onHover } from "./highlight";
 import { traceRuns, traceScale } from "../lib/trace";
@@ -16,6 +16,7 @@ interface Positions {
   tablet: string;
   release: string;
   frame: "photo";
+  areas: [number, Region][];
   /** [line, x, y, P(right)] per line, in the pixels of the photo the model read. */
   lines: [number, number[], number[], number[]][];
   faces: { surface: string; x: number; y: number; w: number; h: number }[] | null;
@@ -93,15 +94,26 @@ function overlay(pos: Positions, natural: [number, number], scale: readonly [num
   return svg;
 }
 
-function enableFaceZoom(fig: HTMLElement, pos: Positions, view: ReturnType<typeof photoView>,
-                        natural: readonly [number, number], scale: readonly [number, number]) {
+function navigation(pos: Positions, natural: readonly [number, number], scale: readonly [number, number]) {
   const [sx, sy] = scale;
+  const areas = new Map(pos.areas.map(([i, a]) => [i, {
+    x: a.x * sx, y: a.y * sy, width: a.width * sx, height: a.height * sy,
+  }]));
+  const faces = new Map<string, Region>();
+  for (const f of pos.faces ?? []) {
+    if (pos.faces!.filter(g => g.surface === f.surface).length !== 1 ||
+        !(f.w > 0 && f.h > 0 && f.x >= 0 && f.y >= 0 &&
+          (f.x + f.w) * sx <= natural[0] && (f.y + f.h) * sy <= natural[1])) continue;
+    faces.set(f.surface, { x: (f.x + f.w / 2) * sx, y: (f.y + f.h / 2) * sy, width: f.w * sx, height: f.h * sy });
+  }
+  return { areas, faces };
+}
+
+function enableFaceZoom(fig: HTMLElement, faces: Map<string, Region>, view: ReturnType<typeof photoView>) {
   for (const button of fig.querySelectorAll<HTMLButtonElement>("[data-face-zoom]")) {
-    const matches = pos.faces?.filter((f) => f.surface === button.dataset.faceZoom);
-    if (matches?.length !== 1) continue;
-    const { x, y, w, h } = matches[0]!;
-    if (!(w > 0 && h > 0 && x >= 0 && y >= 0 && (x + w) * sx <= natural[0] && (y + h) * sy <= natural[1])) continue;
-    button.onclick = () => { view.focusFace({ x: (x + w / 2) * sx, y: (y + h / 2) * sy, width: w * sx, height: h * sy }); };
+    const face = faces.get(button.dataset.faceZoom!);
+    if (!face) continue;
+    button.onclick = () => { view.focusFace(face); };
     button.hidden = false;
   }
 }
@@ -146,8 +158,9 @@ async function load(fig: HTMLElement): Promise<void> {
     const switches = fig.querySelector<HTMLElement>("[data-layers]");
     if (switches) switches.hidden = false;
     applyLayers(fig);
-    linkReading(fig, view, natural);
-    if (check.how === "sha256") enableFaceZoom(fig, pos, view, natural, check.scale);
+    const { areas, faces } = navigation(pos, natural, check.scale);
+    linkReading(fig, view, natural, areas, faces);
+    if (check.how === "sha256") enableFaceZoom(fig, faces, view);
   } catch (error) {
     view.plane.querySelector(".overlay")?.remove();
     fig.querySelector<HTMLElement>("[data-layers]")?.setAttribute("hidden", "");

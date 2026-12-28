@@ -64,7 +64,7 @@ function bindTextSelection(root: HTMLElement) {
     tok.querySelector(".signs")!.removeAttribute("aria-hidden");
   }
   function activate(target: Element) {
-    const tok = target.closest<HTMLElement>(".line:not([data-linked]) .tok");
+    const tok = target.closest<HTMLElement>(".line:not([data-linked], [data-navigate]) .tok");
     if (!tok) return;
     const sign = target.closest<HTMLElement>(".sign");
     const indices = sign ? [Number(sign.dataset.i)] : tok.dataset.signs!.split(",").map(Number);
@@ -76,7 +76,7 @@ function bindTextSelection(root: HTMLElement) {
   });
   root.addEventListener("keydown", (e) => {
     const target = e.target as Element;
-    if ((e.key === "Enter" || e.key === " ") && target.matches(".line:not([data-linked]) .tok")) {
+    if ((e.key === "Enter" || e.key === " ") && target.matches(".line:not([data-linked], [data-navigate]) .tok")) {
       e.preventDefault();
       activate(target);
     }

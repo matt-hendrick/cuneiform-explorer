@@ -1,3 +1,4 @@
+import { photoAreas, type Area } from "./photo-areas";
 import { isEnvelope } from "../envelope";
 import { unindexedTablets } from "./edition";
 import { signNames } from "../search/build";
@@ -32,6 +33,7 @@ export interface Line {
   frame: "photo" | "raw" | "unknown" | null;
   /** Only calibrated coordinates can reach the photo endpoint. */
   points: [number[], number[]] | null;
+  area?: Area;
 }
 
 export interface Similar extends Candidate {
@@ -111,12 +113,14 @@ export function buildSite(release: Release): Site {
     const k = `${w.tid}:${w.line}`;
     wordsByLine.set(k, [...(wordsByLine.get(k) ?? []), w]);
   }
+  const areas = photoAreas(release);
   const linesByTid = new Map<number, Line[]>();
   for (const l of t["lines.parquet"]) {
     const words = wordsByLine.get(`${l.tid}:${l.line}`)?.sort((a, b) => a.word - b.word);
     const line: Line = {
       line: l.line, surface: l.surface, column: l.column, label: l.label, included: l.included, p: l.line_p,
       ...linePositions(l),
+      ...(areas?.has(l) && { area: areas.get(l)! }),
       signs: l.signs, signP: l.sign_p, signDoubt: l.sign_doubt, tokens: tokens(l, words),
     };
     linesByTid.set(l.tid, [...(linesByTid.get(l.tid) ?? []), line]);

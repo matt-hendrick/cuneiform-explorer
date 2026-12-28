@@ -38,8 +38,9 @@ export async function showStrips(content: HTMLElement, lookup: string, id: strin
       figure.append(envelopeLink(witness.envelope));
       return figure;
     }
+    if (line.area) caption.append(element("span", "Approximate area", "text-muted"));
     if (!region) {
-      if (photo.display === "inline") figure.append(element("p", "No distinct calibrated positions for this match.", "text-muted"));
+      if (photo.display === "inline") figure.append(element("p", "Open the tablet to inspect the full photo.", "text-muted"));
       return figure;
     }
     draws.push((img) => {

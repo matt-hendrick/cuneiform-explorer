@@ -111,9 +111,9 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
   return {
     plane,
     full,
-    focusFace(box: Region) {
+    focusFace(box: Region, focus = true) {
       fitFace(box);
-      stage.focus({ preventScroll: true });
+      if (focus) stage.focus({ preventScroll: true });
     },
     select(line: Region, focus: boolean) {
       region = line;

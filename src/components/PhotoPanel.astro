@@ -19,7 +19,7 @@ const { info, catalogueViews } = (await getSite()).release;
 const views = catalogueViews.get(row.id);
 const inline = row.photo_display === "inline";
 const calibrated = lines.some((line) => line.frame === "photo");
-const raw = lines.some((line) => line.frame === "raw");
+const areas = lines.some((line) => line.area);
 const unknown = lines.some((line) => line.frame === "unknown");
 if (!row.photo_url || row.photo_read_width === null || row.photo_read_height === null) {
   throw new Error(`${row.id}: a read tablet without its photo URL or read size`);
@@ -117,8 +117,7 @@ const layers = [
       <summary class="cursor-pointer text-link">How to inspect estimated positions</summary>
       Choose a dot, word or line number. Enter selects a word. Shift + ← or → selects a sign within it.
     </details>}
-    {!row.positions_withheld && !calibrated && !raw && !unknown && <p>No sign positions are available for this tablet.</p>}
-    {raw && <p>Uncalibrated reader positions are approximate and hidden.</p>}
+    {inline && areas && <p>Choose a line to see its approximate location.</p>}
     {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
     {(coverage ?? lines.length > 0) && <p class="text-muted">Check edges and fragments for missed writing.</p>}
     {inline && !row.positions_withheld && layers.length > 0 && <p class="text-muted">{info.overlay_credit}</p>}

@@ -39,6 +39,10 @@ test("overlapping hits share one strip, with exact line identity required", () =
   expect(match()).toMatchObject([{ selected: new Set([0, 1, 2]), region: { x: 200, y: 120 } }]);
   witness.lines = [{ ...line, points: [[100, 200, 700], [120, 120, 120]] }];
   expect(match()[0]!.region).toBeUndefined();
+  const area = { x: 300, y: 160, width: 500, height: 80 };
+  witness.lines = [{ ...line, points: null, frame: "raw", area }];
+  expect(match()[0]!.region).toEqual(area);
+  expect(detail(witness.lines[0]!, 0, [600, 400])).toBeNull();
   witness.lines = [{ ...line, signs: ["LU", "MU", "MU"] }];
   expect(match).toThrow("Search line mismatch");
   witness.id = "B";

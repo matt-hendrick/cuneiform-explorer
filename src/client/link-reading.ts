@@ -55,7 +55,8 @@ export function photoMark(event: MouseEvent): SVGElement | null {
   return tied ? null : best ?? target;
 }
 
-export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>, natural: [number, number]) {
+export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>, natural: [number, number],
+                            areas: Map<number, Region>, faces: Map<string, Region>) {
   const text = document.querySelector<HTMLElement>("[data-tablet-text]")!;
   const summary = fig.querySelector<HTMLElement>("[data-selection]")!;
   const toText = fig.querySelector<HTMLButtonElement>("[data-to-text]")!;
@@ -74,14 +75,32 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     label.disabled = false;
     label.ariaLabel = `Inspect ${row.closest("section")!.ariaLabel!}, line ${label.textContent.trim()}`;
   }
+  const faceOnly = new Set<HTMLElement>();
+  if (!regions.size || areas.size) {
+    for (const row of text.querySelectorAll<HTMLElement>(".line[data-surface]")) {
+      if (regions.has(row)) continue;
+      const surface = row.dataset.surface!;
+      if (!["obverse", "reverse"].includes(surface)) continue;
+      const area = areas.get(Number(row.dataset.line));
+      const box = area ?? faces.get(surface);
+      if (!box) continue;
+      regions.set(row, box);
+      if (!area) faceOnly.add(row);
+      row.dataset.navigate = "";
+      const label = row.querySelector<HTMLButtonElement>("[data-line-label]")!;
+      label.disabled = false;
+      label.ariaLabel = area ? `Show approximate area for ${label.textContent.trim()}` : `Show ${surface} for ${label.textContent.trim()}`;
+    }
+  }
   if (!regions.size) return;
   fig.dataset.linked = "";
 
-  const rows = [...regions.keys()];
+  const rows = [...text.querySelectorAll<HTMLElement>(".line")].filter(row => regions.has(row));
   const prev = fig.querySelector<HTMLButtonElement>("[data-prev]")!;
   const next = fig.querySelector<HTMLButtonElement>("[data-next]")!;
   const strip = fig.querySelector<HTMLButtonElement>("[data-strip]")!;
-  fig.querySelector<HTMLElement>("[data-lines]")!.hidden = false;
+  if (areas.size) strip.textContent = "Line area";
+  fig.querySelector<HTMLElement>("[data-lines]")!.hidden = faceOnly.size === regions.size;
   prev.disabled = true;
   let current = -1;
   let chosen: number[] | null = null;
@@ -142,17 +161,21 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     }
   }
 
+  function focusControl() {
+    (strip.disabled ? toText : strip).focus();
+  }
+
   function inspect(row: HTMLElement, signs: number[] | null, source: "mark" | "text" | "controls", hit?: string) {
     const region = regions.get(row);
     if (!region) return;
     current = rows.indexOf(row);
-    strip.disabled = false;
+    strip.disabled = faceOnly.has(row);
     previous = current - 1;
     following = current + 1;
     chosen = signs;
     const end = (current === 0 && document.activeElement === prev) ||
       (current === rows.length - 1 && document.activeElement === next);
-    if (end) strip.focus();
+    if (end) focusControl();
     prev.disabled = current === 0;
     next.disabled = current === rows.length - 1;
     const label = row.querySelector<HTMLElement>("[data-line-label]")!;
@@ -160,7 +183,13 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     const target = word ?? label;
     select(Number(row.dataset.line), signs, hit);
     describe(row, signs, label);
-    view.select(region, source !== "mark");
+    if (faceOnly.has(row)) {
+      summary.textContent = `Showing the full ${row.dataset.surface!}.`;
+      view.focusFace(region, false);
+    } else {
+      if (row.hasAttribute("data-navigate")) summary.textContent = "Approximate area · " + summary.textContent;
+      view.select(region, source !== "mark");
+    }
     toText.hidden = false;
     function showText() {
       target.focus({ preventScroll: true });
@@ -197,7 +226,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     inspect(row, markSigns(mark), "mark");
   });
   function activate(target: Element) {
-    const row = target.closest<HTMLElement>(".line[data-linked]");
+    const row = target.closest<HTMLElement>(".line[data-linked], .line[data-navigate]");
     if (!row) return;
     const sign = target.closest<HTMLElement>(".sign");
     const tok = target.closest<HTMLElement>(".tok");
@@ -216,8 +245,8 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   }
   text.addEventListener("keydown", (e) => {
     const target = e.target as HTMLElement;
-    if (target.matches(".line[data-linked] .tok")) {
-      if (e.shiftKey && ["ArrowRight", "ArrowLeft"].includes(e.key)) {
+    if (target.matches(".line[data-linked] .tok, .line[data-navigate] .tok")) {
+      if (target.closest("[data-linked]") && e.shiftKey && ["ArrowRight", "ArrowLeft"].includes(e.key)) {
         e.preventDefault();
         cycle(target, e.key === "ArrowRight" ? 1 : -1);
       } else if (e.key === "Enter" || e.key === " ") {

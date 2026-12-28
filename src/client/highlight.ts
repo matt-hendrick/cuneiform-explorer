@@ -201,7 +201,7 @@ function mobilePassage(line: string, href: string): void {
   if (!place || !back) return;
   const row = textLine(Number(line));
   place.hidden = !row || (!selected && location.hash !== `#line-${line}`);
-  if (!row || place.hidden || row.hasAttribute("data-linked")) back.hidden = true;
+  if (!row || place.hidden || row.matches("[data-linked], [data-navigate]")) back.hidden = true;
   if (!row || place.hidden) return;
   const label = row.querySelector<HTMLElement>("[data-line-label]")!.textContent.trim();
   place.querySelector<HTMLElement>("[data-current-line]")!.textContent = label;

@@ -12,6 +12,7 @@ export function positionAsset(info: ReleaseInfo, row: TabletRow, lines: Line[]) 
     frame: "photo",
     lines: lines.filter((l) => l.points).map((l) => [l.line, ...l.points!, l.signP]),
     faces: row.faces,
+    areas: lines.filter(l => l.area).map(l => [l.line, l.area]),
   });
   const digest = createHash("sha256").update(body).digest("hex");
   return { key: `${row.id}.${digest}`, body };

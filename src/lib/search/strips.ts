@@ -27,7 +27,7 @@ export function matchingStrips(witness: Witness, id: string, result: Result, dra
     const points = line.points;
     const region = points && [...selected].every((i) => detail(line, i, size))
       ? lineBounds(points[0].map((x, i) => [x, points[1][i]!]), size)
-      : undefined;
+      : line.area;
     return { line, selected, region };
   });
 }
