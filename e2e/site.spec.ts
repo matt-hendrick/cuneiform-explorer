@@ -52,7 +52,7 @@ test("the photo: a photo of another size is reported as changed and gets no over
   await load(w!, h!);
   await expect(status).toContainText("cannot confirm photo identity");
   await expect(fig.locator(".overlay")).toHaveCount(1);
-  if (await fig.getByText(/Sign positions are hidden|Uncalibrated reader positions/).count() && !(await fig.getByText(/Dots estimate/).count())) {
+  if (await page.locator('.line[data-frame="photo"]').count() === 0) {
     await expect(fig.locator(".dot, .path")).toHaveCount(0);
     await expect(page.getByLabel("Sign positions")).toHaveCount(0);
     return;

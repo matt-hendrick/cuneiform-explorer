@@ -1,5 +1,6 @@
 // The release files the site serves for download, as they are in the release folder.
 import { TABLE_FILES, type ReleaseInfo } from "./release/types";
+import { AREAS } from "./release/photo-areas";
 import { EXTERNAL } from "./release/external";
 import { ORACC } from "./release/oracc";
 import { BDTNS, BDTNS_EDITED } from "./release/bdtns";
@@ -9,7 +10,7 @@ export const DOWNLOADS = ["release.json", "schema.json", ...TABLE_FILES] as cons
 
 /** The release's sources, credits and terms: only the files listed in release.json are served. */
 const NOTICE = "NOTICE.md";
-const OPTIONAL_FILES = [NOTICE, "NOTICES.json", CATALOGUE_VIEWS, BDTNS, BDTNS_EDITED, ORACC, EXTERNAL];
+const OPTIONAL_FILES = [NOTICE, "NOTICES.json", CATALOGUE_VIEWS, BDTNS, BDTNS_EDITED, ORACC, EXTERNAL, AREAS];
 /** The notices for the third-party code and fonts the site itself ships, written by the build (scripts/notices.mjs). */
 export const SITE_NOTICES = "/THIRD-PARTY-NOTICES.txt";
 

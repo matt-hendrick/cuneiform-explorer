@@ -20,7 +20,7 @@ const views = catalogueViews.get(row.id);
 const inline = row.photo_display === "inline";
 const calibrated = lines.some((line) => line.frame === "photo");
 const areas = lines.some((line) => line.area);
-const unknown = lines.some((line) => line.frame === "unknown");
+
 if (!row.photo_url || row.photo_read_width === null || row.photo_read_height === null) {
   throw new Error(`${row.id}: a read tablet without its photo URL or read size`);
 }
@@ -62,6 +62,7 @@ const layers = [
     <details class="coverage mb-2 text-sm">
       <summary class="cursor-pointer font-medium">Photo coverage{cue && <> · <strong class="font-semibold">{cue}</strong></>}</summary>
       <p class="mt-1 text-muted">Surface names are inferred. A crop can contain several views, and views can overlap.</p>
+      <p class="text-muted">Check edges and fragments for missed writing.</p>
       <dl>
         {coverage.surfaces.map((entry) => ({ ...entry, ...coverageEntry(entry) })).map(({ surface, heading, detail, zoom }) => (
           <div class="flex flex-wrap items-center justify-between gap-x-3 border-b border-rule py-1">
@@ -77,7 +78,7 @@ const layers = [
     </details>
   )}
   {inline ? <>
-    <p data-photo-status aria-live="polite" class="text-sm font-medium not-empty:mb-2"></p>
+    <p data-photo-status aria-live="polite" class="text-sm not-empty:mb-2"></p>
     {layers.length > 0 && (
       <fieldset class="mb-1.5 flex flex-wrap gap-x-4 text-sm" data-layers hidden>
         <legend class="sr-only">Show on the photo</legend>
@@ -117,14 +118,17 @@ const layers = [
       <summary class="cursor-pointer text-link">How to inspect estimated positions</summary>
       Choose a dot, word or line number. Enter selects a word. Shift + ← or → selects a sign within it.
     </details>}
-    {inline && areas && <p>Choose a line to see its approximate location.</p>}
-    {unknown && <p>Sign positions are hidden where calibration is unknown.</p>}
-    {(coverage ?? lines.length > 0) && <p class="text-muted">Check edges and fragments for missed writing.</p>}
-    {inline && !row.positions_withheld && layers.length > 0 && <p class="text-muted">{info.overlay_credit}</p>}
+    {inline && areas && <p data-area-help>Choose a line to see its approximate location.</p>}
+    {!coverage && lines.length > 0 && <p class="text-muted">Check edges and fragments for missed writing.</p>}
+    {inline && !row.positions_withheld && layers.length > 0 && (
+      calibrated ? <p class="text-muted">{info.overlay_credit}</p> :
+        <p class="text-muted">{areas ? "Face outlines and line areas" : "Face outlines"} estimated by Cuneiform Explorer.</p>
+    )}
   </figcaption>
 </figure>
 
 <style>
+  [data-photo]:has([data-selection]:not(:empty)) [data-area-help] { display: none; }
   .coverage summary { padding-block: 0.35rem; }
   .coverage dl { margin-block: 0.35rem; }
   .coverage dl > div { border-color: var(--color-rule); }

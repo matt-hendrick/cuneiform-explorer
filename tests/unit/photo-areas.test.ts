@@ -2,6 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { downloadsOf } from "../../src/lib/downloads";
 import { AREAS, photoAreas } from "../../src/lib/release/photo-areas";
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease } from "../fixture";
@@ -18,6 +19,7 @@ test("photo areas require a unique line on the correct face of the same release"
   };
   const a = [0, 1, 120, 180];
   expect(read([a])?.get(line)).toEqual({ x: 500, y: 150, width: 800, height: 60 });
+  expect(downloadsOf(release.info)).toContain(AREAS);
   expect(() => read([a], "stale")).toThrow(/mismatched/);
   expect(() => read([a, a])).toThrow(/duplicate/);
   expect(() => read([[0, 1, 1200, 1300]])).toThrow(/invalid face/);
