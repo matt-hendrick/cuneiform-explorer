@@ -12,10 +12,10 @@ Try this search in the nine-period release.
 
 1. Choose **Signs**, enter `UR AN PA SAG SZU BA TI` and keep the default filters. Expect two photo readings and two CDLI records, all Ur III.
 2. Select **Compare two occurrences**. Choose P388913 reverse 4 as A, then select **Compare with A** on P423358 reverse 15. The first reading ends at TI. The second continues for six more signs.
-3. Check the line breaks on the photographs. Open the photo in Explorer for P388913. For P423358, follow **Photo page** to CDLI. Use neighbouring lines to locate the row. This release has no verified sign positions.
+3. Open each tablet and choose **Load photo** if prompted. Use **Line traces** to locate the passage, then check the line break against the clay. The overlay estimates where the writing falls.
 4. Compare the editions on CDLI, especially P108634 reverse 14 and P110292 obverse 12. Check for damage and editorial restorations before citing a parallel.
 
-**Missing a passage?** Try two adjacent signs you trust. **Words** searches only photo readings in five periods. For a known tablet, choose **Catalogue ID**. The **Guide** in Explorer explains gaps, doubtful signs and how to cite a passage.
+**Missing a passage?** Try two adjacent signs you trust. **Words** searches photo readings. Use **Signs** to include indexed editions. For a known tablet, choose **Catalogue ID**. The **Guide** in Explorer explains gaps, doubtful signs and how to cite a passage.
 ## Run locally
 
 You need Node.js 22.22 or a later 22.x release, or Node.js 24.8 or newer, and a **Cuneiform Explorer data release**. This checkout contains the website code only. If you do not have a data release, request the archive from the project maintainer. A model download alone cannot supply the searchable corpus.
