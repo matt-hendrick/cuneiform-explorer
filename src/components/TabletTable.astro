@@ -34,7 +34,7 @@ const { tablets, showPlace = true } = Astro.props;
             <td class="r num">{count(t.n_lines)}</td>
             <td class="r num">{count(t.n_signs)}</td>
             <td class="r num">{t.mean_sign_p === null ? "" : <span class:list={["sign", confidenceClass(t.mean_sign_p).key]}>{prop(t.mean_sign_p, 2)}</span>}</td>
-            <td class="space-x-3 whitespace-nowrap">{!t.edited && <span class="text-muted">None linked here</span>}{t.cdli_url && <a href={t.cdli_url}>CDLI</a>}{t.ebl_url && <a href={t.ebl_url}>eBL</a>}{t.edition?.startsWith("oracc:") && <a href={`/tablets/${t.id}/#oracc`}>ORACC</a>}</td>
+            <td class="space-x-3 whitespace-nowrap">{!t.edited && <span class="text-muted">No indexed text linked</span>}{t.cdli_url && <a href={t.cdli_url}>CDLI</a>}{t.ebl_url && <a href={t.ebl_url}>eBL</a>}{t.edition?.startsWith("oracc:") && <a href={`/tablets/${t.id}/#oracc`}>ORACC</a>}</td>
           </tr>
         ))
       }

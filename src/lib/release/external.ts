@@ -39,7 +39,7 @@ export function externalEditions(bytes: Uint8Array, entry: FileEntry, tablets: T
   const links = new Map<string, Link[]>();
   for (const row of rows as unknown[]) {
     if (!isLink(row) || !eligible.has(row.id)) {
-      throw new ReleaseError(EXTERNAL + ": expected a photo reading without an indexed text record");
+      throw new ReleaseError(EXTERNAL + ": expected a photo reading without a linked text record");
     }
     const { id, source, url } = row;
     const group = links.get(id) ?? [];

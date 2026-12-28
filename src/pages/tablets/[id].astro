@@ -94,7 +94,7 @@ const facts = period.facts;
       </p>
       {bdtns && !external.some(e => e.url === bdtnsUrl(bdtns)) && <p class="mt-1"><a href={bdtnsUrl(bdtns)}>BDTNS {bdtns}</a> · Catalogue record</p>}
       {external.length > 0 && (
-        <p class="mt-1 text-sm">External edition{external.length > 1 ? "s" : ""} · Not indexed · {external.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.label}</a></>)}</p>
+        <p class="mt-1 text-sm">External edition{external.length > 1 ? "s" : ""} · {external.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.label}</a></>)}</p>
       )}
       {!row.edited && !external.length && <p class="mt-1 text-sm text-muted">{status}</p>}
       {oracc.length > 0 && <div id="oracc" class="mt-1 space-y-1">

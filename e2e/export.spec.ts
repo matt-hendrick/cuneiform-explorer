@@ -343,11 +343,11 @@ test("mobile filters show the pending scope while the results retain the submitt
   await page.getByLabel("Match source").selectOption("editions");
   await expect(page.locator("[data-floor-controls]")).toBeHidden();
   await page.getByLabel("Edition coverage").selectOption("unedited");
-  await expect(summary).toContainText("No text record in the index");
+  await expect(summary).toContainText("No linked text record in the index");
   await page.getByLabel("Edition coverage").selectOption("edited");
   await summary.click();
   await expect(summary).toContainText("Text records only");
-  await expect(summary).toContainText("Text record in the index");
+  await expect(summary).toContainText("Linked to a text record in the index");
   await expect(summary).not.toContainText("50%");
   await expect(page.locator("[data-applied]")).toContainText("50%");
   await expect(appliedFilters).not.toHaveClass(/sr-only/);

@@ -61,7 +61,7 @@ describe("ORACC project attribution", () => {
     const bdtns = new Map([[pid, "123456"]]);
     const draft = catalogRows({ ...release, bdtns }).find(row => row.tid === 0)!;
     expect(draft.bdtns).toBe("123456");
-    expect(editionStatus(!!draft.edited, draft.unindexed)).toBe("No indexed edition in this release");
+    expect(editionStatus(!!draft.edited, draft.unindexed)).toBe("No indexed edition linked");
     const r = withProjects();
     const indexed = catalogRows(r).find(row => row.tid === 0)!;
     expect(editionStatus(!!indexed.edited, indexed.unindexed)).toBe("Indexed edition");

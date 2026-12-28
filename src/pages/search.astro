@@ -101,8 +101,8 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
               <label class="block">Edition coverage
                 <select name="edited" class="field" aria-describedby="edition-help">
                   <option value="any">Any</option>
-                  <option value="edited">Text record in the index</option>
-                  <option value="unedited">No text record in the index</option>
+                  <option value="edited">Linked to a text record in the index</option>
+                  <option value="unedited">No linked text record in the index</option>
                 </select>
               </label>
               <p id="edition-help" class="text-xs text-muted">{site.release.oracc?.size ? "Includes selected ORACC editions. " : ""}External links alone don’t count. Some records are searchable only by ID. <a href="/release/#h-edited">Search coverage</a>.</p>
