@@ -117,7 +117,7 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
     },
     select(line: Region, focus: boolean) {
       region = line;
-      if (focus) focusLine();
+      if (focus || inStrip) focusLine();
     },
   };
 }

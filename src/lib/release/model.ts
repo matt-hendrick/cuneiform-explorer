@@ -1,4 +1,4 @@
-import { photoAreas, type Area } from "./photo-areas";
+import { estimatedPoints, photoAreas, type Estimate, type Area } from "./photo-areas";
 import { isEnvelope } from "../envelope";
 import { unindexedTablets } from "./edition";
 import { signNames } from "../search/build";
@@ -34,6 +34,7 @@ export interface Line {
   /** Only calibrated coordinates can reach the photo endpoint. */
   points: [number[], number[]] | null;
   area?: Area;
+  estimate?: Estimate;
 }
 
 export interface Similar extends Candidate {
@@ -114,13 +115,20 @@ export function buildSite(release: Release): Site {
     wordsByLine.set(k, [...(wordsByLine.get(k) ?? []), w]);
   }
   const areas = photoAreas(release);
+  const estimates = estimatedPoints(release, areas);
+  function location(row: LineRow) {
+    return {
+      ...(estimates?.has(row) && { estimate: estimates.get(row)! }),
+      ...(areas?.has(row) && { area: areas.get(row)! }),
+    };
+  }
   const linesByTid = new Map<number, Line[]>();
   for (const l of t["lines.parquet"]) {
     const words = wordsByLine.get(`${l.tid}:${l.line}`)?.sort((a, b) => a.word - b.word);
     const line: Line = {
       line: l.line, surface: l.surface, column: l.column, label: l.label, included: l.included, p: l.line_p,
       ...linePositions(l),
-      ...(areas?.has(l) && { area: areas.get(l)! }),
+      ...location(l),
       signs: l.signs, signP: l.sign_p, signDoubt: l.sign_doubt, tokens: tokens(l, words),
     };
     linesByTid.set(l.tid, [...(linesByTid.get(l.tid) ?? []), line]);

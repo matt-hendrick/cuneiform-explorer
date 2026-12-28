@@ -50,11 +50,11 @@ test("the photo: a photo of another size is reported as changed and gets no over
 
   await page.evaluate(() => { localStorage.removeItem("photo-layers"); });
   await load(w!, h!);
-  await expect(status).toContainText("cannot confirm photo identity");
+  await expect(fig.locator("[data-photo-check]")).toContainText("cannot confirm photo identity");
   await expect(fig.locator(".overlay")).toHaveCount(1);
-  if (await page.locator('.line[data-frame="photo"]').count() === 0) {
+  if (await page.locator('.line:is([data-frame="photo"], [data-frame="estimate"])').count() === 0) {
     await expect(fig.locator(".dot, .path")).toHaveCount(0);
-    await expect(page.getByLabel("Sign positions")).toHaveCount(0);
+    await expect(page.getByLabel("Sign positions")).toBeDisabled();
     return;
   }
   await expect(page.locator(".overlay .dot").first()).toBeVisible();

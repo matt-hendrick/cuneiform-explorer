@@ -19,7 +19,8 @@ const { lines, envelope } = Astro.props;
 
 const SHORT: Record<string, string> = { obverse: "o", reverse: "r", left: "l.e.", right: "r.e.", top: "t.e.", bottom: "b.e." };
 const surfaces: { name: string; column: string; lines: Line[] }[] = [];
-for (const l of lines) {
+for (const line of lines) {
+  const l = line.estimate ? { ...line, signP: line.estimate.confidence } : line;
   const last = surfaces.at(-1);
   if (last?.name === l.surface && last.column === l.column) last.lines.push(l);
   else surfaces.push({ name: l.surface, column: l.column, lines: [l] });
@@ -43,7 +44,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
         </p>}
         <ol class="lines">
           {s.lines.map((l) => (
-            <li id={`line-${l.line}`} class="line" data-line={l.line} data-surface={l.surface} data-frame={l.frame} data-count={l.signs.length} data-line-key={lineKey(l.signs)}>
+            <li id={`line-${l.line}`} class="line" data-line={l.line} data-surface={l.surface} data-frame={l.estimate ? "estimate" : l.frame} data-count={l.signs.length} data-line-key={lineKey(l.signs)}>
               <button type="button" disabled class="label mono" data-line-label title={l.p === null ? "Confidence unavailable" : `${l.included ? "" : "Below line threshold. "}Mean calibrated chance right per sign ${pct(l.p, 0)}`}>
                 {SHORT[l.surface] ?? l.surface} {l.label}
               </button>

@@ -65,3 +65,54 @@ function areaFor(t: TabletRow | undefined, row: LineRow, top: number, bottom: nu
   }
   return { x: face.x + face.w / 2, y: (top + bottom) / 2, width: face.w, height: bottom - top };
 }
+
+
+export const ESTIMATES = "photo-estimates-v1.json";
+export interface Estimate { x: number[]; y: number[]; confidence: number[] }
+
+function inside(values: unknown, size: number, start: number, width: number): values is number[] {
+  return Array.isArray(values) && values.length === size &&
+    values.every((v: unknown) => typeof v === "number" && start <= v && v < start + width);
+}
+
+function estimateFor(raw: unknown, row: LineRow, tablet: TabletRow): Estimate {
+  const face = tablet.faces?.find(f => f.surface === row.surface);
+  if (!face || !Array.isArray(raw) || raw.length !== 5 ||
+      !inside(raw[2], row.signs.length, face.x, face.w) ||
+      !inside(raw[3], row.signs.length, face.y, face.h)) throw new ReleaseError("Invalid sign estimates");
+  const confidence: unknown = row.sign_p ?? raw[4];
+  if ((row.sign_p && raw[4] !== null) || !inside(confidence, row.signs.length, 0, 1 + Number.EPSILON)) {
+    throw new ReleaseError("Invalid sign confidence");
+  }
+  return { x: raw[2], y: raw[3], confidence };
+}
+
+// Keep estimates out of the calibrated points used for individual sign crops.
+export function estimatedPoints(release: Release, areas: Map<LineRow, Area> | undefined) {
+  const { info, files, tables } = release;
+  const entry = info.files[ESTIMATES];
+  if (!entry) return;
+  const data: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(files.get(ESTIMATES)));
+  if (!areas || !data || typeof data !== "object" || !("areas" in data) ||
+      data.areas !== info.files[AREAS]!.sha256 || !("points" in data) ||
+      !Array.isArray(data.points) || data.points.length !== entry.rows) {
+    throw new ReleaseError("Sign estimates do not match photo areas");
+  }
+  const tablets = new Map(tables["tablets.parquet"].map(t => [t.tid, t]));
+  return pointIndex(areas, tablets, data.points);
+}
+
+function pointIndex(areas: Map<LineRow, Area>, tablets: Map<number, TabletRow>, points: unknown[]) {
+  const byLine = new Map<string, LineRow>();
+  for (const row of areas.keys()) byLine.set(`${row.tid}:${row.line}`, row);
+  const result = new Map<LineRow, Estimate>();
+  for (const raw of points) {
+    if (!Array.isArray(raw) || typeof raw[0] !== "number" || typeof raw[1] !== "number") {
+      throw new ReleaseError("Invalid sign estimate key");
+    }
+    const row = byLine.get(`${raw[0]}:${raw[1]}`);
+    if (!row || result.has(row)) throw new ReleaseError("Unknown or duplicate sign estimate");
+    result.set(row, estimateFor(raw, row, tablets.get(row.tid)!));
+  }
+  return result;
+}

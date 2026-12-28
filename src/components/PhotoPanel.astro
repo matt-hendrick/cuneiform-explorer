@@ -6,6 +6,7 @@ import EnvelopeSource from "./EnvelopeSource.astro";
 import { getSite, type Line } from "../lib/release/model";
 import type { TabletRow } from "../lib/release/types";
 import { positionAsset } from "../lib/release/position-asset";
+import { CONFIDENCE_CLASSES } from "../lib/confidence";
 import { bytes } from "../lib/format";
 import { coverageCue, coverageEntry } from "../lib/photo-coverage";
 import { photoDetail, photoLink } from "../lib/photo-check";
@@ -18,9 +19,6 @@ const { row, lines } = Astro.props;
 const { info, catalogueViews } = (await getSite()).release;
 const views = catalogueViews.get(row.id);
 const inline = row.photo_display === "inline";
-const calibrated = lines.some((line) => line.frame === "photo");
-const areas = lines.some((line) => line.area);
-
 if (!row.photo_url || row.photo_read_width === null || row.photo_read_height === null) {
   throw new Error(`${row.id}: a read tablet without its photo URL or read size`);
 }
@@ -31,8 +29,7 @@ const cue = coverageCue(coverage, row.advisories);
 const link = photoLink(row.photo_page_url, row.photo_url);
 const detail = photoDetail(row.photo_url, row.positions_withheld);
 const layers = [
-  ...(calibrated ? [["dots", "Sign positions"], ["paths", "Line traces"]] : []),
-  ...(row.faces?.length ? [["faces", "Inferred faces"]] : []),
+  ["dots", "Sign positions"], ["paths", "Line traces"], ["confidence", "Confidence"], ["faces", "Inferred faces"],
 ];
 ---
 
@@ -79,12 +76,10 @@ const layers = [
   )}
   {inline ? <>
     <p data-photo-status aria-live="polite" class="text-sm not-empty:mb-2"></p>
-    {layers.length > 0 && (
-      <fieldset class="mb-1.5 flex flex-wrap gap-x-4 text-sm" data-layers hidden>
-        <legend class="sr-only">Show on the photo</legend>
-        {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
-      </fieldset>
-    )}
+    <fieldset class="mb-1.5 flex flex-wrap gap-x-3 text-sm" data-layers disabled>
+      <legend class="sr-only">Photo overlays</legend>
+      {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
+    </fieldset>
     <div data-tools class="mb-2 flex flex-wrap items-center gap-1 text-sm" hidden>
       <button type="button" data-out aria-label="Zoom out">−</button>
       <button type="button" data-in aria-label="Zoom in">+</button>
@@ -114,26 +109,23 @@ const layers = [
     </p>
     {views && <p class="mt-1 text-muted">CDLI also lists {views}.</p>}
 
-    {inline && calibrated && <details data-help>
-      <summary class="cursor-pointer text-link">How to inspect estimated positions</summary>
-      Choose a dot, word or line number. Enter selects a word. Shift + ← or → selects a sign within it.
+    {inline && <details>
+      <summary class="cursor-pointer text-link">Overlay key</summary>
+      <p>Choose a dot, word or line. Positions are estimates and can fall on a neighboring sign.</p>
+      <p>Color shows confidence in the reading.</p>
+      <p class="flex gap-2 flex-wrap">
+        {CONFIDENCE_CLASSES.map(c => <span class={c.key} style="background:var(--tint);padding:0 0.25rem">{c.label}</span>)}
+      </p>
+      <p data-photo-check class="text-muted"></p>
     </details>}
-    {inline && areas && <p data-area-help>Choose a line to see its approximate location.</p>}
-    {!coverage && lines.length > 0 && <p class="text-muted">Check edges and fragments for missed writing.</p>}
-    {inline && !row.positions_withheld && layers.length > 0 && (
-      calibrated ? <p class="text-muted">{info.overlay_credit}</p> :
-        <p class="text-muted">{areas ? "Face outlines and line areas" : "Face outlines"} estimated by Cuneiform Explorer.</p>
-    )}
   </figcaption>
 </figure>
 
 <style>
-  [data-photo]:has([data-selection]:not(:empty)) [data-area-help] { display: none; }
   .coverage summary { padding-block: 0.35rem; }
   .coverage dl { margin-block: 0.35rem; }
   .coverage dl > div { border-color: var(--color-rule); }
-  [data-tools][hidden], [data-layers][hidden],
-  [data-photo]:not([data-linked]) [data-help] { display: none; }
+  [data-tools][hidden] { display: none; }
   [data-lines]:not([hidden]) { display: inline-flex; gap: 0.2rem; }
   [data-tools] button {
     min-width: 2.25rem;
@@ -179,7 +171,7 @@ const layers = [
   .stage :global(.dot) {
     stroke: #fff;
     stroke-width: 1;
-    r: calc(var(--radius) * 1px);
+    r: calc(var(--radius) * 0.72px);
     vector-effect: non-scaling-stroke;
   }
   .stage :global(.path) {
@@ -210,6 +202,7 @@ const layers = [
   .stage :global(.overlay.focused .path:not(.lit)) {
     opacity: 0.3;
   }
+  .stage :global(.overlay.no-confidence .dot) { fill: #20313a; }
   .stage :global(.dot.lit) {
     stroke: #000;
     stroke-width: 3;

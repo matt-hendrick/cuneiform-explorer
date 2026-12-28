@@ -32,12 +32,13 @@ async function positions(fig: HTMLElement): Promise<Positions> {
   const digest = await sha256Hex(bytes);
   if (url !== `/data/tablets/${tablet!}.${digest}.json`) throw new Error("Position digest mismatch");
   const data = JSON.parse(new TextDecoder().decode(bytes)) as Positions;
-  const rows = document.querySelectorAll<HTMLElement>('.line[data-frame="photo"]');
+  const rows = document.querySelectorAll<HTMLElement>('.line:is([data-frame="photo"], [data-frame="estimate"])');
   if (data.frame !== "photo" || data.tablet !== tablet || data.release !== release ||
       !Array.isArray(data.lines) || data.lines.length !== rows.length) throw new Error("Position source mismatch");
   rows.forEach(({ dataset }, i) => {
     const [line, ...values] = data.lines[i]!;
-    if (line !== Number(dataset.line) || values.length !== 3 ||
+    if (values.length !== 3) throw new Error("Invalid position record");
+    if (line !== Number(dataset.line) ||
         values.some((v) => !Array.isArray(v) || v.length !== Number(dataset.count) || !v.every(Number.isFinite))) {
       throw new Error("Position line mismatch");
     }
@@ -82,7 +83,11 @@ function overlay(pos: Positions, natural: [number, number], scale: readonly [num
     }
     xs.forEach((x, i) => {
       const dot = el("circle", { class: "dot", cx: x * sx, cy: ys[i]! * sy, r, "data-line": line, "data-i": i,
-        fill: `var(--conf-${confidenceClass(ps[i]!).key})` });
+        fill: `var(--conf-${confidenceClass(ps[i]!).key})`, "data-confidence": Math.round(100 * ps[i]!) });
+      const title = el("title", {});
+      const sign = document.querySelector<HTMLElement>(`.line[data-line="${line}"] .sign[data-i="${i}"]`);
+      title.textContent = `${sign?.textContent ?? ""} · ${dot.dataset.confidence!}%`;
+      dot.append(title);
       dot.style.pointerEvents = "all";
       svg.append(dot);
     });
@@ -118,6 +123,20 @@ function enableFaceZoom(fig: HTMLElement, faces: Map<string, Region>, view: Retu
   }
 }
 
+function explainLayers(controls: HTMLFieldSetElement, pos: Positions, status: HTMLElement) {
+  const available: Record<string, boolean> = {
+    dots: pos.lines.length > 0,
+    paths: pos.lines.some(([, xs]) => xs.length > 1),
+    faces: !!pos.faces?.length,
+    confidence: pos.lines.some(([, , , ps]) => !!ps),
+  };
+  for (const box of controls.querySelectorAll<HTMLInputElement>("[data-layer]")) {
+    box.disabled = !available[box.dataset.layer!];
+  }
+  if (!available.dots) status.textContent = "No sign positions for this photo.";
+  else if (!available.confidence) status.textContent = "No confidence scores for these signs.";
+}
+
 async function load(fig: HTMLElement): Promise<void> {
   if (fig.dataset.state) return;
   fig.dataset.state = "loading";
@@ -142,28 +161,29 @@ async function load(fig: HTMLElement): Promise<void> {
   const { img, natural, check } = loaded;
   stage.style.aspectRatio = `${natural[0]} / ${natural[1]}`;
   stage.style.setProperty("--ar", String(natural[0] / natural[1]));
-  status.textContent = checkMessage(check, rec);
+  const checkText = fig.querySelector<HTMLElement>("[data-photo-check]")!;
+  (check.ok ? checkText : status).textContent = checkMessage(check, rec);
   fig.dataset.state = check.ok ? "checked" : "changed";
   if (!check.ok) {
     stage.hidden = true;
     return;
   }
   const view = photoView(fig, img);
-  // The layer switches stay hidden unless an overlay is drawn.
   if (rec.positionsWithheld) return;
   try {
     const pos = await positions(fig);
     const svg = overlay(pos, natural, check.scale);
     view.plane.append(svg);
-    const switches = fig.querySelector<HTMLElement>("[data-layers]");
-    if (switches) switches.hidden = false;
+    const controls = fig.querySelector<HTMLFieldSetElement>("[data-layers]")!;
+    controls.disabled = false;
+    explainLayers(controls, pos, status);
     applyLayers(fig);
     const { areas, faces } = navigation(pos, natural, check.scale);
     linkReading(fig, view, natural, areas, faces);
     if (check.how === "sha256") enableFaceZoom(fig, faces, view);
   } catch (error) {
     view.plane.querySelector(".overlay")?.remove();
-    fig.querySelector<HTMLElement>("[data-layers]")?.setAttribute("hidden", "");
+    fig.querySelector<HTMLFieldSetElement>("[data-layers]")!.disabled = true;
     status.textContent += " Photo positions could not be loaded.";
     console.error(error);
   }
@@ -185,7 +205,7 @@ function applyLayers(fig: HTMLElement): void {
   const off = hidden();
   fig.querySelectorAll<HTMLInputElement>("[data-layer]").forEach((box) => (box.checked = !off.has(box.dataset.layer!)));
   const svg = fig.querySelector(".overlay");
-  for (const layer of ["dots", "paths", "faces"]) svg?.classList.toggle(`no-${layer}`, off.has(layer));
+  for (const layer of ["dots", "paths", "confidence", "faces"]) svg?.classList.toggle(`no-${layer}`, off.has(layer));
 }
 
 function initLayers(fig: HTMLElement): void {
