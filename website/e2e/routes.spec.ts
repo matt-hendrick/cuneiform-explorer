@@ -4,7 +4,7 @@ import { noViolations } from "./accessibility";
 // Representative routes from the CI release. Wait for real readings before scanning client-rendered views.
 // The site currently has one palette. Exercise both OS preferences at different viewport sizes.
 const routes: [string, string?][] = [
-  ["/"], ["/release/"], ["/release/notes/"], ["/browse/"], ["/periods/ur3/"],
+  ["/"], ["/reader/"], ["/release/"], ["/release/notes/"], ["/browse/"], ["/periods/ur3/"],
   ["/collections/penn-museum/"], ["/proveniences/nippur-mod-nuffar/"], ["/withheld/no-lines/"],
   ["/guide/"], ["/guide/limitations/"], ["/guide/citing/"], ["/guide/methods/"], ["/404.html"],
   ["/search/?mode=signs&q=MU+USZ+SA", "[data-results] > li"],
@@ -16,6 +16,7 @@ const routes: [string, string?][] = [
   ["/edit/?tablet=P100001", "textarea"],
   ["/passage/", "[data-citation]"],
 ];
+if (process.env.CUNEIFORM_BROWSER_DIR) routes.push(["/read/", "#period"]);
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(colorScheme, () => {

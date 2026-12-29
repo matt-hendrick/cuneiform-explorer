@@ -6,7 +6,7 @@ Explorer brings together **44,695 OCR readings** from nine periods and **160,739
 
 1. [Search for UR AN PA SAG SZU BA TI](https://cuneiformexplorer.org/search/?mode=signs&q=UR+AN+PA+SAG+SZU+BA+TI). The results include two Ur III photo readings and two CDLI records.
 2. Choose **Compare two occurrences**. Explorer opens P388913, reverse 4, beside P423358, reverse 15. The first reading ends at TI. The second continues for six more signs.
-3. Select a photo preview to open the line on its tablet. Use **Line traces** to check the estimated positions against the clay. Follow the CDLI links to compare the published readings.
+3. Open a matching line and choose **Load photo** if prompted. Use **Line traces** to check the estimated positions against the clay. Follow the CDLI links to compare the published readings.
 
 **Signs** searches OCR and indexed editions. **Words** searches only OCR readings with word boundaries. Use **Catalogue ID** for a known tablet. The [guide](https://cuneiformexplorer.org/guide/) explains uncertain readings and how to cite a passage.
 

@@ -6,7 +6,7 @@ import { getSite } from "../lib/release/model";
 import { searchFiles } from "../lib/search/files";
 import { catalogueHelp, confidenceCeilings, facetOptions, recordOnlyPeriods, searchOptions, signOnlyPeriods } from "../lib/search/build";
 import { FACETS } from "../lib/search/data";
-import { count, counted } from "../lib/format";
+import { counted } from "../lib/format";
 import { CONFIDENCE_CLASSES } from "../lib/confidence";
 
 const site = await getSite();
@@ -115,7 +115,7 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
                         data-record-only={name === "period" && recordOnly.has(o.v) ? "" : undefined}
                         data-sign-only={name === "period" && signOnly.has(o.v) && !recordOnly.has(o.v) ? "" : undefined}
                         data-ceiling={name === "period" && ceilings.has(o.v) ? String(ceilings.get(o.v)) : undefined}
-                      >{o.v} ({count(o.n)})</option>
+                      >{o.v}</option>
                     ))}
                   </select>
                 </label>
@@ -131,7 +131,7 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
                 <legend class="font-semibold">Ur III facts</legend>
                 {factOptions.map((f) => (
                   <label class="block">{f.kind[0]!.toUpperCase() + f.kind.slice(1)}
-                    <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v} ({count(o.n)})</option>)}</select>
+                    <select name={f.kind} class="field mono"><option value="">Any</option>{f.options.map((o) => <option value={o.v}>{o.v}</option>)}</select>
                   </label>
                 ))}
               </fieldset>
