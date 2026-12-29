@@ -308,7 +308,7 @@ export function linkReading(view,{list,photo,caption,selected:initial=null}){
     });
   }
   selected=initial;
-  light(selected);
+  light(selected??focused());
   if(selected)follow(selected);
   return {selected:()=>selected,light};
 }
