@@ -112,7 +112,7 @@ jobs:
           uv run --no-sync ty check --config-file ../../../tools/ty.toml --extra-search-path tools/viewer --error-on-warning \
             src/cuneiform/reader src/cuneiform/portable src/cuneiform/reading.py src/cuneiform/score.py src/cuneiform/face_read.py \
             scripts/recog scripts/studies/i717_train.py scripts/studies/i717_export.py jobs/specs tests/recog
-      - run: uv --directory build/combined run --no-sync pytest tests/recog -p no:cacheprovider -k "not forward_lengths and not backbone_matches"
+      - run: uv --directory build/combined run --no-sync pytest tests/recog -p no:cacheprovider
 
   benchmark:
     runs-on: ubuntu-latest

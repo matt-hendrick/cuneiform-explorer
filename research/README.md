@@ -12,9 +12,9 @@ From `research/`, use uv 0.9.13 or later. The first command combines the trainin
 uv run --no-project --python 3.12 python tools/combine_sources.py --out build/combined --replace
 uv --directory build/combined lock --check
 uv --directory build/combined sync --locked --python 3.12 --no-default-groups --group portable --group dev --group test-cpu
-uv --directory build/combined run --no-sync pytest tests/recog -p no:cacheprovider -k "not forward_lengths and not backbone_matches"
+uv --directory build/combined run --no-sync pytest tests/recog -p no:cacheprovider
 ```
 
-The first sync downloads dependencies, including the CPU build of PyTorch. The tests use synthetic inputs. The command skips two tests that require pretrained weights.
+The first sync downloads dependencies, including the CPU build of PyTorch. The tests use synthetic inputs and randomly initialised models, so they need no model weights, photographs or network access.
 
 Paths in the [methods guide](../docs/reader-methods.md) refer to the assembled directory. The assembled README gives standalone setup instructions.
