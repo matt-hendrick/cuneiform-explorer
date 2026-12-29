@@ -22,14 +22,20 @@ export function showWithheld(notices: Awaited<ReturnType<typeof lookupWithheld>>
     return;
   }
   if (!notices.length) return;
-  if (!count) status.textContent = "No matching text";
+  if (!count) status.textContent = notices.some(n => n.editions?.length) ? "No indexed text" : "No matching text";
   status.append(". Photo reading withheld.");
-  for (const { id, href, reason } of notices) {
+  for (const { id, href, reason, editions } of notices) {
     const li = document.createElement("li");
     const link = document.createElement("a");
     link.href = href;
     link.textContent = `View ${id} in withheld tablets`;
     li.append(link, ". ", reason);
+    for (const edition of editions ?? []) {
+      const source = document.createElement("a");
+      source.href = edition.url;
+      source.textContent = edition.label;
+      li.append(" · ", source);
+    }
     notes.append(li);
   }
 }

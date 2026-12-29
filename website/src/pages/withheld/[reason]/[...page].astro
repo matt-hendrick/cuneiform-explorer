@@ -6,6 +6,7 @@ import Layout from "../../../layouts/Layout.astro";
 import ListPager from "../../../components/ListPager.astro";
 import { getSite } from "../../../lib/release/model";
 import type { ListPage } from "../../../lib/paging";
+import type { TabletRow } from "../../../lib/release/types";
 import { counted, shown } from "../../../lib/format";
 import { withheldPages } from "../../../lib/search/withheld";
 import { inspectable } from "../../../lib/photo-coverage";
@@ -20,20 +21,25 @@ export const getStaticPaths = (async () => {
 const site = await getSite();
 const { text, list } = Astro.props as { text: string; list: ListPage };
 const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
+const wrongObject = list.rows[0]?.withheld === "wrong_object";
+
+function recordLink(t: TabletRow) {
+  if (!wrongObject && (t.photo_page_url || t.photo_url)) return photoLink(t.photo_page_url, t.photo_url ?? "");
+  const pid = /^P(\d{6})$/.exec(t.id)?.[1];
+  return pid && Number(pid) > 0 ? { href: `https://cdli.earth/artifacts/${Number(pid)}`, text: "CDLI record" } : null;
+}
 ---
 
 <Layout title={`Withheld: ${text.replace(/\.$/, "")}${of}`} description={`${counted(list.total, "tablet")} of release ${site.release.info.release} withheld. ${text}${of ? ` Page ${list.page + 1} of ${list.pages}.` : ""}`} wide>
   <p class="mt-4 text-sm text-muted"><a href="/release/">Release {site.release.info.release}</a> / Withheld tablets</p>
   <h1 class="mt-1">Withheld tablets</h1>
   <p class="mt-1">{text}</p>
-  <p class="mt-1 text-muted">{counted(list.total, "tablet")}. A photo can include writing outside the areas the reader checked. Look at the edges and any separate fragments.</p>
+  {!wrongObject && <p class="mt-1 text-muted">{counted(list.total, "tablet")}. A photo can include writing outside the areas the reader checked. Look at the edges and any separate fragments.</p>}
   <ListPager list={list} />
   <ul class="divide-y divide-rule">
     {list.rows.map((t) => {
-      const pid = /^P(\d{6})$/.exec(t.id)?.[1];
-      const source = t.photo_page_url || t.photo_url
-        ? photoLink(t.photo_page_url, t.photo_url ?? "")
-        : pid && Number(pid) > 0 ? { href: `https://cdli.earth/artifacts/${Number(pid)}`, text: "CDLI record" } : null;
+      const editions = site.release.external?.get(t.id) ?? [];
+      const source = recordLink(t);
       const inspect = inspectable(t);
       const label = [shown(t.designation), shown(t.museum_no) ? `Museum no. ${t.museum_no!}` : null, t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "")].filter(Boolean).join(" \u00b7 ");
       return (
@@ -43,6 +49,9 @@ const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
             <span class="min-w-0 flex-1 basis-48">{label}</span>
             {source && <a class="text-sm" href={source.href} aria-label={`${source.text} for ${t.id}`}>{source.text}</a>}
           </div>
+          {editions.length > 0 && (
+            <p class="mt-1 text-sm">External edition{editions.length > 1 ? "s" : ""} · {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.label}</a></>)}</p>
+          )}
           <ReviewCues row={t} />
           {inspect && (
             <details class="mt-1" name="inspect">
