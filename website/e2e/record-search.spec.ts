@@ -45,3 +45,28 @@ test("expand a cited hit in edited texts without changing the citation", async (
   await page.goBack();
   await expect(citation).toHaveText(original);
 });
+
+test("an unfinished query and mode survive search startup, but not history navigation", async ({ page }) => {
+  const gate = Promise.withResolvers<undefined>();
+  await page.route("**/*.js", async route => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.goto("/search/?mode=signs&q=MU+USZ", { waitUntil: "commit" });
+  const q = page.locator("#q");
+  const ids = page.locator("input[name=mode][value=ids]");
+  try {
+    await page.locator("label:has(input[name=mode][value=ids])").first().click();
+    await q.fill("P100002");
+  } finally {
+    gate.resolve(undefined);
+  }
+  await expect(page.locator("[data-sign-options]")).toBeHidden();
+  await expect(q).toHaveValue("P100002");
+  await expect(ids).toBeChecked();
+  await q.press("Enter");
+  await expect(page).toHaveURL(/P100002/);
+  await page.goBack();
+  await expect(q).toHaveValue("MU USZ");
+  await expect(page.locator("input[name=mode][value=signs]")).toBeChecked();
+});

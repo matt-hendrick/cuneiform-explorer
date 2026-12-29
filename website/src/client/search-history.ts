@@ -1,3 +1,5 @@
+import { FACETS } from "../lib/search/data";
+import type { Request } from "../lib/search/engine";
 import { PAIR, carryPair, keepPair } from "../lib/search/pair";
 
 /** Start a different lookup with the applied filters, independent of unsent form edits. */
@@ -119,4 +121,26 @@ export function onHistory(restore: () => void) {
     latest = current();
     restore();
   });
+}
+
+const FACT_KINDS = ["year", "month", "commodity"];
+
+export function readForm(form: HTMLFormElement): Request {
+  const d = searchData(form);
+  const s = (k: string) => {
+    const v = d.get(k);
+    return typeof v === "string" ? v : "";
+  };
+  const pick = (names: readonly string[]) =>
+    Object.fromEntries(names.flatMap((n) => (s(n) ? [[n, s(n)]] : []))) as Record<string, string>;
+  return {
+    mode: s("mode") as Request["mode"],
+    text: s("q"),
+    scope: s("scope") === "text" ? "text" : "line",
+    floor: Number(s("floor") || 0),
+    facets: pick(FACETS),
+    texts: s("texts") as Request["texts"],
+    edited: s("edited") as Request["edited"],
+    facts: pick(FACT_KINDS),
+  };
 }

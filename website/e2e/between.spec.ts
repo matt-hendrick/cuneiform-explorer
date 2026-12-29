@@ -52,3 +52,23 @@ test("a wildcard gap offers a separate photo lookup without losing the original 
   await expect(page.locator("[data-status]")).toContainText("needs two sign names");
   await expect(lookup).toHaveCount(0);
 });
+
+test("signs typed before the page scripts load survive initialization", async ({ page }) => {
+  const gate = Promise.withResolvers<undefined>();
+  await page.route("**/*.js", async route => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.goto("/between/", { waitUntil: "commit" });
+  const first = page.getByLabel("First sign");
+  const last = page.getByLabel("Last sign");
+  try {
+    await first.fill("mu");
+    await last.fill("uš");
+  } finally {
+    gate.resolve(undefined);
+  }
+  await expect(page.locator("#names option").first()).toBeAttached();
+  await expect(first).toHaveValue("mu");
+  await expect(last).toHaveValue("uš");
+});

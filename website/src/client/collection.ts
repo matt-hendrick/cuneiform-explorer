@@ -97,7 +97,7 @@ function setupAdd(root: HTMLElement, cat: Catalogue & Index, add: (entry: Entry,
   }
   from.onchange = selectLines;
   input.oninput = () => { suggest(); void populate(); };
-  input.value = new URLSearchParams(location.search).get("tablet") ?? "";
+  input.defaultValue = new URLSearchParams(location.search).get("tablet") ?? "";
   void populate();
   function entryFor(value: string, start = "", end = "") {
     const ref = parseReference(value, start, end, cat);
