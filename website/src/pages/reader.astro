@@ -6,6 +6,7 @@ import { getSite } from "../lib/release/model";
 import { BENCHMARK, readerDownloadRoot, readerDownloads, SUMS } from "../lib/reader-downloads";
 
 const { info } = (await getSite()).release;
+const inBrowser = browserReader() !== null;
 const bundle = readerDownloads(info.periods);
 const archives = bundle?.zips.filter(z => z.file !== BENCHMARK);
 const root = readerDownloadRoot(info.release);
@@ -19,18 +20,32 @@ const run = [
   'uv run --no-sync cuneiform viewer',
 ].join("\n");
 ---
-<Layout title="Cuneiform Reader" description="Transcribe a tablet photograph on your computer with Cuneiform Reader 1.0. Download the software and models and run a first reading.">
+<Layout title="Cuneiform Reader" description={inBrowser
+  ? "Transcribe a tablet photograph with Cuneiform Reader 1.0 in your browser, or download the software and models to read many photographs on your computer."
+  : "Transcribe a tablet photograph on your computer with Cuneiform Reader 1.0. Download the software and models and run a first reading."}>
   <section class="my-9 max-w-3xl">
     <h1>Cuneiform Reader 1.0</h1>
     <p class="mt-3 text-lg">Transcribe the signs in a tablet photograph on your own computer. Choose the period, then check the reading against the photograph. No GPU or photo upload is needed.</p>
-    <div class="mt-5 flex flex-wrap items-center gap-5">
-      {browserReader() && <a href="/read/" class="bg-ink px-4 py-3 font-semibold text-paper no-underline hover:underline">Read a photo in your browser</a>}
-      <a href="/benchmark/">Compare accuracy by period</a>
-    </div>
+    {inBrowser ? (
+      <div class="mt-7 border-l-2 border-clay pl-4">
+        <h2>Read a photograph in your browser</h2>
+        <p>Read one tablet surface at a time and suggest words for the period. Your photograph stays in your browser. The first reading downloads the models and needs several GB of free memory.</p>
+        <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <a href="/read/" class="bg-ink px-6 py-4 text-lg font-semibold text-paper no-underline hover:underline">Read your own photograph</a>
+          <a href="/benchmark/">Compare accuracy by period</a>
+        </div>
+      </div>
+    ) : (
+      <div class="mt-5"><a href="/benchmark/">Compare accuracy by period</a></div>
+    )}
   </section>
   {archives ? (
     <section class="border-y border-rule py-5">
-      <h2>Download both files</h2>
+      {inBrowser && <>
+        <h2>Or download the Reader</h2>
+        <p class="max-w-3xl">Install it on your computer to read many photographs in one run, add a photograph of a clay envelope, or fetch photographs by CDLI or eBL catalogue number. It adds ATF export, edge strips, alternate column layouts and high-resolution retries.</p>
+      </>}
+      {inBrowser ? <h3 class="mt-6 font-semibold">Download both files</h3> : <h2>Download both files</h2>}
       <p class="text-sm">Tested on 64-bit Windows. The portable setup does not support Intel Macs or Linux with musl.</p>
       <div class="my-4 grid gap-3 sm:grid-cols-2">
         {archives.slice(0, 2).map(z => (

@@ -66,5 +66,5 @@ test("in the browser Reader a tap beside a sign's mark chooses that sign", async
   await tapBelow(page, dot);
   await expect(page.locator(".dot.lit")).toHaveCount(1);
   await expect(page.locator('.sign[data-line="1"][data-i="1"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#selection")).toHaveText("Line 1 · sign 2 of 3 · KA · confidence 90–95%");
+  await expect(page.locator("#selection")).toHaveText("Line 1 · sign 2 of 3 · KA · reading confidence 90–95%");
 });

@@ -1,4 +1,5 @@
 ---
+import { browserReader } from "../lib/browser-reader";
 import { passageExample, searchCoverage } from "../lib/guide";
 import { catalogueHelp, searchOptions } from "../lib/search/build";
 import Layout from "../layouts/Layout.astro";
@@ -20,6 +21,8 @@ const examples = ["SAG SZU BA TI", "1(DISZ) SILA3"].filter(query => {
   return site.release.tables["lines.parquet"].some(line => line.included &&
     line.signs.some((sign, i) => sign === terms[0] && terms.every((term, j) => line.signs[i + j] === term)));
 });
+const inBrowser = browserReader() !== null;
+const download = readerDownloads(info.periods) !== null;
 const groups = Object.entries(info.periods).sort(([, a], [, b]) => a.period.localeCompare(b.period));
 const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q }).toString()}`;
 ---
@@ -65,6 +68,12 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
       </div>
     </form>
     <noscript>Search requires JavaScript. <a href="/browse/">Browse tablets</a> instead.</noscript>
+    {inBrowser && (
+      <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 bg-shade p-4 sm:mt-8 sm:p-5">
+        <a href="/read/" class="bg-ink px-5 py-3 font-semibold text-paper no-underline hover:underline">Read your own photograph</a>
+        <p class="min-w-0 flex-1 basis-64 text-sm sm:text-base">Your photograph stays on your device. The first reading downloads about 370 MB.</p>
+      </div>
+    )}
   </section>
 
   <section aria-labelledby="coverage" class="mx-auto max-w-4xl border-t border-ink pt-5">
@@ -84,7 +93,7 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
     </ul>
     <div class="mt-5 flex flex-wrap gap-x-6 text-sm">
       <a class="py-3" href="/release/#h-edited">What’s searchable?</a>
-      {readerDownloads(info.periods) && <a class="py-3" href="/reader/">Download the Reader for your own photos</a>}
+      {download && <a class="py-3" href="/reader/">{inBrowser ? "Download the Reader to read many photographs at once" : "Download the Reader for your own photos"}</a>}
     </div>
   </section>
 </Layout>
