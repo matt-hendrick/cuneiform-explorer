@@ -65,8 +65,9 @@
 #browser-reader button:focus-visible, #browser-reader .choose:focus-within { outline: 3px solid var(--clay); outline-offset: 4px; }
 #browser-reader .image { background: var(--shade); display: grid; place-items: center; min-height: 20rem; }
 #browser-reader .stage { position: relative; line-height: 0; max-width: 100%; }
-/* The photograph before a located reading; with one, the shared panel sizes the stage (photo-panel.css). */
-#browser-reader .stage:not([data-ready]) #photo { max-height: 65vh; max-width: 100%; display: block; }
+/* The photograph before a located reading, in its own size rather than the shared panel's absolute layout; with a
+   reading, the shared panel sizes the stage (photo-panel.css). */
+#browser-reader .stage:not([data-ready]) #photo { position: static; width: auto; height: auto; max-height: 65vh; max-width: 100%; display: block; }
 #browser-reader #selection { margin-top: .5rem; min-height: 1.55em; font-size: .89rem; font-weight: 600; overflow-wrap: anywhere; }
 #browser-reader #empty { display: flex; align-items: center; flex-direction: column; gap: 1.1rem; padding: .5rem; }
 #browser-reader .choose, #browser-reader #run { position: relative; display: inline-block; border: 1px solid var(--ink); padding: .6rem 1.1rem; font-weight: 600; }

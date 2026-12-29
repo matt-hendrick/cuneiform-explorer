@@ -33,6 +33,7 @@ test("a period selected during image decoding cannot start an empty reading", as
   await expect(run).toBeDisabled({ timeout: 1000 });
   await page.evaluate(() => window.dispatchEvent(new Event("finish-decode")));
   await expect(run).toBeEnabled();
+  await expect(page.locator('#photo')).toBeVisible();
   await run.click();
   await expect(run).toHaveText("Cancel");
   await run.click();
