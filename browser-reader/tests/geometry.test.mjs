@@ -16,9 +16,20 @@ test('the detector passes the median sign height, before rounding to a line coun
     scores: {data: [.9, .8, .7, .2], dims: [1, 4, 1]},
     pred_boxes: {data: [.5,.5,.2,.25, .5,.5,.2,.375, .5,.5,.2,.5, .5,.5,.2,.1]},
   };
-  assert.deepEqual(structuredClone(worker.linesOfSigns(input, 400)), {n: 3, pitch: 150, count: 3});
+  assert.deepEqual(structuredClone(worker.linesOfSigns(input, 400, 300)), {
+    n:3,pitch:150,count:3,detections:[[150,200,.9],[150,200,.8],[150,200,.7]]
+  });
   input.scores.data[0] = .1;
   assert.throws(() => worker.linesOfSigns(input, 400), /Too few signs/);
+});
+
+test('nearby detections pull a row into place without moving signs horizontally or crossing rows',()=>{
+  const rows=[[[15,12],[30,12]],[[18,32]],[],[null]];
+  worker.alignRows(rows,[[15,7,1],[30,7,1],[18,27,1]],10,50);
+  assert.deepEqual(rows,[[[15,7],[30,7]],[[18,27]],[],[null]]);
+  const reversed=[[[10,20]],[[10,10]]];
+  worker.alignRows(reversed,[[10,12,1],[8,19,1],[12,15,1]],10,50);
+  assert.deepEqual(reversed,[[[10,20]],[[10,10]]]);
 });
 
 // Real obverse, rotated by -3 degrees. The 391px resize was truncated to 388px for inference.
@@ -46,5 +57,14 @@ test('missing scale or invalid frames cannot produce a location', () => {
   for (const result of [locate([[1068]]), locate([[null]],60), locate([[-1]],60), locate([[97*28]],60)]) {
     assert.deepEqual(result.points, [[null]]);
     assert.deepEqual(result.bounds, [null]);
+  }
+});
+
+test('incomplete or nonfinite detections cannot move a marker',()=>{
+  const detections=[[10,18,.8],[12,18,.9]];
+  for(const boxes of [detections,[...detections,[NaN,18,1]],[...detections,[10,18,NaN]]]){
+    const points=[[[10,13]]];
+    worker.alignRows(points,boxes,10,40);
+    assert.deepEqual(points,[[[10,13]]]);
   }
 });

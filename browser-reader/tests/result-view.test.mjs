@@ -158,6 +158,15 @@ test('scrolling beneath a stationary pointer keeps keyboard focus highlighted',(
   assert.deepEqual(lit(list),['button:1:0']);
 });
 
+test('overlapping context strips track the nearest reading, including clipped first rows',()=>{
+  const photo=face();
+  photo.bounds=[[0,0,400,240],null,[0,60,400,300]];
+  const v=readingView(photo);
+  assert.deepEqual(markAt(v,220,70,10),{line:1,sign:null});
+  assert.deepEqual(markAt(v,220,148,10),{line:3,sign:null});
+  assert.deepEqual(markAt(v,220,205,10),{line:3,sign:null});
+});
+
 test('markAt prefers the nearest sign within reach over a line region',()=>{
   const v=readingView(face());
   assert.deepEqual(markAt(v,52,41,10),{line:1,sign:0});
