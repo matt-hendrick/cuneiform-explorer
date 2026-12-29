@@ -145,6 +145,22 @@ test('focusing or choosing a sign lights its mark and line trace, and the revers
   assert.deepEqual(lit(svg).sort(),['circle:3:0','polyline:3:']);
 });
 
+test('a sign chosen before the photo is ready stays chosen and lit once the panel mounts',()=>{
+  const {win,fig,list,view,caption}=page(face(),{photo:false});
+  const early=linkReading(view,{list,photo:null,caption});
+  list.querySelector('.sign[data-line="3"]').click();
+  const img=win.document.createElement('img');
+  Object.defineProperty(img,'naturalWidth',{value:800});
+  Object.defineProperty(img,'naturalHeight',{value:600});
+  const shown=mountPhoto(view,{fig,photo:img});
+  const link=linkReading(view,{list,photo:shown,caption,selected:early.selected()});
+  assert.deepEqual(link.selected(),{line:3,sign:0});
+  assert.equal(list.querySelector('.sign[data-line="3"]').getAttribute('aria-pressed'),'true');
+  assert.deepEqual(lit(shown.svg).sort(),['circle:3:0','polyline:3:']);
+  assert.equal(fig.querySelector('[data-next]').disabled,true);
+  assert.equal(caption.textContent,'Line 3 · sign 1 of 1 · KA · confidence 90–95%');
+});
+
 test('arrow keys move between signs and lines, skipping empty lines',()=>{
   const {document,list}=page(face());
   const key=k=>document.activeElement.dispatchEvent(new document.defaultView.KeyboardEvent('keydown',{key:k,bubbles:true}));

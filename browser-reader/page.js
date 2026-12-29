@@ -116,7 +116,7 @@ function showReading(reading){
   renderReading(view,{list:result,legend});
   where.hidden=false;
   where.textContent=view.located?'Marks on the photograph show approximate sign and line locations.':'No locations are available for this reading.';
-  linkReading(view,{list:result,photo:null,caption});
+  const early=linkReading(view,{list:result,photo:null,caption});
   if(reading.words)displayWords(reading);
   if(!view.located)return;
   // Marks drawn on a photograph of another shape would point at the wrong signs.
@@ -129,7 +129,8 @@ function showReading(reading){
     }
     shown=mountPhoto(current,{fig:panel,photo});
     caption.hidden=false;
-    linkReading(current,{list:result,photo:shown,caption});
+    // A sign chosen while the photograph was decoding stays chosen.
+    linkReading(current,{list:result,photo:shown,caption,selected:early.selected()});
   },()=>{});
 }
 pick.onchange=async()=>{

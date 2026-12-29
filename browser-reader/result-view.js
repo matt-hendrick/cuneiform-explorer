@@ -184,8 +184,8 @@ export function revealBelowPhoto(b,caption){
 }
 
 /** Links the lines in LIST with the PHOTO panel's marks (from mountPhoto; null without one) both ways; CAPTION
- * describes the selection. */
-export function linkReading(view,{list,photo,caption}){
+ * describes the selection. SELECTED carries a choice made before the photo was ready. */
+export function linkReading(view,{list,photo,caption,selected:initial=null}){
   let selected=null;
   const svg=photo?.svg??null;
   const hint=view.located?'Choose a sign or a line on the photograph or in the list. Arrow keys move between signs.':'';
@@ -307,6 +307,8 @@ export function linkReading(view,{list,photo,caption}){
       revealBelowPhoto(b||list.querySelector('li[aria-current] .sign'),caption);
     });
   }
-  light(null);
+  selected=initial;
+  light(selected);
+  if(selected)follow(selected);
   return {selected:()=>selected,light};
 }
