@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { objectOf } from "./r2.mjs";
 import { spawnSync } from "node:child_process";
-import { plan, transfer, difference, applyDifference } from "./transfer-r2.mjs";
+import { plan, transfer, difference, applyDifference, checkDifference } from "./transfer-r2.mjs";
 
 test("resume without overwriting or serving gzipped indexes as decoded bytes", async t => {
   const root = await mkdtemp(join(tmpdir(), "stage-"));
@@ -45,8 +45,9 @@ test("resume without overwriting or serving gzipped indexes as decoded bytes", a
   await assert.rejects(transfer(dir, next, store, false), /Missing remote/);
   assert.equal(data.size, 0);
   await assert.rejects(transfer(dir, next, store, true), /offline/);
+  assert(!data.has("index.html")); // No pages until all assets are ready.
   interrupt = false;
-  assert.deepEqual(await transfer(dir, next, store, true), { verified: 3, written: 1 });
+  assert.deepEqual(await transfer(dir, next, store, true), { verified: 3, written: 2 });
   assert.deepEqual(await transfer(dir, next, store, false), { verified: 3, written: 0 });
   const index = data.get("assets/b/data/1.bin.gz");
   assert.equal(index.ContentType, "application/gzip");
@@ -57,7 +58,7 @@ test("resume without overwriting or serving gzipped indexes as decoded bytes", a
   await assert.rejects(transfer(dir, next, store, true), /bytes differ/);
 });
 
-const oldPage = "pages/a/research/index.html";
+const oldPage = "research/index.html";
 const asset = "_astro/new.css";
 const base = { "index.html": '<link rel="canonical" href="https://example.org/">',
   "research/index.html": "old", "_astro/old.css": "before", "downloads/v1/SHA256SUMS": "same" };
@@ -89,6 +90,11 @@ async function fixture(t, files = base) {
       events.push("get " + key);
       return data.get(key);
     },
+    delete({ Key, IfMatch }) {
+      assert.equal(IfMatch, data.get(Key).ETag, "concurrent delete");
+      events.push("delete " + Key);
+      data.delete(Key);
+    },
     put({ Key, Body, IfNoneMatch, IfMatch, ...headers }) {
       events.push("put " + Key);
       const old = data.get(Key);
@@ -107,17 +113,17 @@ async function fixture(t, files = base) {
   return { previous, next, stage, store, data, events };
 }
 
-test("same-slot sparse update, check and rollback touch only the difference", async t => {
+test("sparse update, check and rollback touch only the difference", async t => {
   const { previous, next, store, data, events } = await fixture(t);
   const delta = await difference(next, previous);
   const changed = { objects: delta.changes.map(c => c.row) };
   assert.equal(delta.retained, 1);
-  assert.deepEqual(await applyDifference(delta, store), { verified: 2, written: 2 });
+  assert.deepEqual(await applyDifference(delta, store), { verified: 2, written: 2, removed: 0 });
   assert.deepEqual(events.slice(0, 2).sort(), ["get " + asset, "get " + oldPage]);
   assert.deepEqual(events.slice(2), ["put " + asset, "get " + asset, "put " + oldPage, "get " + oldPage]);
-  assert.deepEqual(await applyDifference(delta, store), { verified: 2, written: 0 });
+  assert.deepEqual(await applyDifference(delta, store), { verified: 2, written: 0, removed: 0 });
   assert.deepEqual(await transfer(next, changed, store, false), { verified: 2, written: 0 });
-  assert.deepEqual(await applyDifference(await difference(previous, next), store), { verified: 2, written: 1 });
+  assert.deepEqual(await applyDifference(await difference(previous, next), store), { verified: 2, written: 1, removed: 0 });
   assert.equal(data.get(oldPage).Body[0].toString(), "old");
   assert(data.has(asset) && data.has("_astro/old.css"));
   await assert.rejects(transfer(next, changed, store, false), /Remote bytes differ/);
@@ -130,13 +136,13 @@ test("same-slot sparse update, check and rollback touch only the difference", as
 test("invalid or irreversible deltas stop offline", async t => {
   const { previous, next, stage } = await fixture(t);
   await assert.rejects(difference(previous, previous), /different stage/);
-  await assert.rejects(difference(await stage(base, false, "b"), previous), /Different page slots/);
+  assert.equal((await difference(await stage(base, false, "b"), previous)).changes.length, 0);
   await assert.rejects(difference(await stage({ ...base, "index.html": "bad" }), previous), /origins/);
-  await assert.rejects(difference(await stage({ ...base, "index.html": base["index.html"] + "!" }), next), /outside scoped/);
+  await assert.rejects(difference(next, await stage({ ...base, "index.html": base["index.html"] + "!" })), /outside scoped/);
   await assert.rejects(difference(await stage({ ...base, "_astro/old.css": "oops" }), previous), /Immutable/);
   const extra = await stage({ ...base, "extra/index.html": "extra" });
-  await assert.rejects(difference(extra, previous), /Added page/);
-  await assert.rejects(difference(previous, extra), /Removed page/);
+  await assert.rejects(difference(next, extra), /changed release data/);
+  await assert.rejects(difference(await stage({ ...base, "extra/index.html": "extra" }, true), previous), /changed release data/);
 });
 
 test("preflight rejects stale, missing or unguarded pages and conflicting assets before writing", async t => {
@@ -170,7 +176,7 @@ test("conditional write catches a race after staging assets and can resume", asy
   } };
   await assert.rejects(applyDifference(delta, guarded), /concurrent write/);
   assert.equal(data.get(oldPage).Body[0].toString(), "old");
-  assert.deepEqual(await applyDifference(delta, store), { verified: 2, written: 1 });
+  assert.deepEqual(await applyDifference(delta, store), { verified: 2, written: 1, removed: 0 });
 });
 
 test("failed asset readback keeps existing pages live", async t => {
@@ -249,8 +255,8 @@ test("home and guide edits pin the release and can be rolled back from the next 
   await applyDifference(await difference(edit,research),store);
   await applyDifference(await difference(previous,edit),store);
   assert.equal(data.get(oldPage).Body[0].toString(),"old");
-  assert.equal(data.get("pages/a/index.html").Body[0].toString(),base["index.html"]);
-  assert.equal(data.get("pages/a/guide/index.html").Body[0].toString(),'<h1 id="verify">Guide</h1>');
+  assert.equal(data.get("index.html").Body[0].toString(),base["index.html"]);
+  assert.equal(data.get("guide/index.html").Body[0].toString(),'<h1 id="verify">Guide</h1>');
 });
 
 test("sparse updates cannot cross unrelated edits or replace release data", async t => {
@@ -264,6 +270,92 @@ test("sparse updates cannot cross unrelated edits or replace release data", asyn
   }
   const extra = await stage({...base, "data/tablets/a.json":"{}"},true);
   await assert.rejects(difference(extra,previous), /changed release data/);
-  await assert.rejects(difference(previous,extra), /changed release data/);
+  await assert.rejects(difference(extra,previous,previous), /does not inherit/);
   assert.equal((await difference(await stage({...base, "data/tablets/a.json":"{}"}),previous)).changes.length,1);
+});
+
+test("full updates add routes before linking, retire only obsolete pages and reverse across IDs", async t => {
+  const { stage, previous, store, data, events } = await fixture(t);
+  const added = "about/index.html";
+  const next = await stage({ "index.html":base["index.html"]+"new", [added]:"new", [asset]:"css" }, false, "b");
+  const delta = await difference(next,previous);
+  assert.deepEqual(delta.removed.map(r=>r.key),[oldPage]);
+  assert.equal(delta.retained,2);
+  const forward = {verified:4,written:3,removed:1};
+  assert.deepEqual(await applyDifference(delta,store), forward);
+  assert.deepEqual(events.filter(e=>!e.startsWith("get ")),
+    ["put "+asset,"put "+added,"put index.html","delete "+oldPage]);
+  assert.deepEqual(await checkDifference(delta,store),{verified:4});
+  assert(!data.has(oldPage));
+  assert(data.has("downloads/v1/SHA256SUMS") && data.has("_astro/old.css"));
+  assert.deepEqual(await applyDifference(delta,store),{verified:4,written:0,removed:0});
+  events.length = 0;
+  const reverse = await difference(previous,next);
+  await applyDifference(reverse,store);
+  assert.deepEqual(events.filter(e=>!e.startsWith("get ")),["put "+oldPage,"put index.html","delete "+added]);
+  assert.equal(data.get(oldPage).Body[0].toString(),"old");
+  assert(data.has(asset));
+  await checkDifference(reverse,store);
+});
+
+test("interrupted writes keep old routes; already added or deleted pages can be resumed", async t => {
+  const { stage, previous, store, data } = await fixture(t);
+  const next = await stage({"index.html":base["index.html"]+"!", "new/index.html":"added"});
+  const delta = await difference(next,previous);
+  await assert.rejects(applyDifference(delta,{...store,put(input){
+    if (input.Key==="index.html") throw Error("interrupted");
+    store.put(input);
+  }}),/interrupted/);
+  assert(data.has(oldPage) && data.has("new/index.html"));
+  await assert.rejects(applyDifference(delta,{...store,delete(){
+    throw Error("offline");
+  }}),/offline/);
+  await assert.rejects(checkDifference(delta,store), /Obsolete page/);
+  await assert.rejects(applyDifference(delta,{...store,delete(input){
+    store.delete(input);
+    throw Error("lost response");
+  }}),/lost response/);
+  assert.deepEqual(await applyDifference(delta,store),{verified:3,written:0,removed:0});
+});
+
+test("retirement checks the old content, headers and ETag before and after writes", async t => {
+  const { stage, previous, store, data, events } = await fixture(t);
+  const next = await stage({"index.html":base["index.html"]+"!"});
+  const delta = await difference(next,previous);
+  const original=data.get(oldPage);
+  for (const bad of [{Body:[Buffer.from("bad")]},{ETag:"*"},{ContentType:"application/json"}]) {
+    data.set(oldPage,{...original,...bad});
+    await assert.rejects(applyDifference(delta,store),/previous page|strong ETag|headers differ/);
+  }
+  assert(events.every(e=>e.startsWith("get ")));
+  data.set(oldPage,original);
+  await assert.rejects(applyDifference(delta,{...store,put(input){
+    store.put(input);
+    data.set(oldPage,{...original,ETag:'"new"'});
+  }}),/Page changed/);
+  await assert.rejects(applyDifference(delta,{...store,delete(input){
+    data.set(oldPage,original);
+    store.delete(input);
+  }}),/concurrent delete/);
+  await assert.rejects(applyDifference(delta,{...store,delete(){}}),/Obsolete page/);
+  assert(data.has(oldPage));
+});
+
+test("a full stage supersedes a sparse one and its original supplies missing rollback files", async t => {
+  const extra="tablets/a/index.html";
+  const old={...base,[extra]:"before"};
+  const { stage, previous, store, data }=await fixture(t,old);
+  const patch=await stage({...old,[oldPage]:"patch"},true);
+  await rm(join(patch,"site",extra));
+  await applyDifference(await difference(patch,previous),store);
+  const next=await stage({"index.html":base["index.html"],"other/index.html":"other"},false,"b");
+  await applyDifference(await difference(next,patch),store);
+  await assert.rejects(difference(patch,next), /Sparse update/);
+  await assert.rejects(difference(patch,next,await stage({...old,[extra]:"wrong"})), /does not inherit/);
+  const rollback=await difference(patch,next,previous);
+  await applyDifference(rollback,store);
+  await checkDifference(rollback,store);
+  assert.equal(data.get(extra).Body[0].toString(),"before");
+  assert.equal(data.get(oldPage).Body[0].toString(),"patch");
+  assert(!data.has("other/index.html"));
 });
