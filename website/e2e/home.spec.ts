@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 test("a two-sign search opens the exact pair by keyboard on a narrow screen", async ({ page }) => {
@@ -15,6 +16,18 @@ test("a two-sign search opens the exact pair by keyboard on a narrow screen", as
   await expect(page.locator("#line-0 .tok.lit")).toHaveCount(2);
   await page.locator("[data-cite-passage]").press("Enter");
   await expect(page.locator("[data-citation]")).toContainText("obverse 1, signs 1-2");
+});
+
+test("the browser reader opens directly from the homepage when available", async ({ page }) => {
+  await page.goto("/");
+  const read = page.getByRole("link", { name: "Transcribe a tablet photo" });
+  if (!existsSync("dist/read/index.html")) {
+    await expect(read).toHaveCount(0);
+    return;
+  }
+  await expect(read).toHaveAccessibleDescription(/photo and reading stay in your browser/);
+  await read.click();
+  await expect(page).toHaveURL(/\/read\/$/);
 });
 
 test("compare one sign opens a working example without a query", async ({page}) => {

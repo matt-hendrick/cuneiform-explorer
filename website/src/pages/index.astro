@@ -67,13 +67,16 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
         Compare one sign across tablets
       </a>
       {inBrowser && (
-        <a href="/read/">
-          <svg aria-hidden="true" viewBox="0 0 28 24">
-            <path d="M2 8V2h6m12 0h6v6M2 16v6h6m12 0h6v-6"/>
-            <path d="M9 6Q14 5 19 6Q20 12 19 18Q14 19 9 18Q8 12 9 6Z"/>
-            <path d="M12 10h4m-4 4h3"/>
+        <a href="/read/" class="read-photo" aria-labelledby="read-action" aria-describedby="read-privacy">
+          <svg aria-hidden="true" viewBox="0 0 48 48">
+            <path d="M3 13V4h9m24 0h9v9M3 35v9h9m24 0h9v-9"/>
+            <path d="M11 11Q24 7 37 11Q40 24 37 37Q24 41 11 37Q8 24 11 11Z"/>
+            <path d="M15 16l12 2-12 2zm11 0h6l-3 9zm-11 8 11 2-11 2zm5 5h6l-3 6zm8-1 6 2-6 2z"
+              fill="currentColor" stroke="none"/>
           </svg>
-          Read a photo in your browser
+          <span id="read-action">Transcribe a tablet photo</span>
+          <span id="read-privacy">Your photo and reading stay in your browser, with nothing to install.</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
         </a>
       )}
     </div>
@@ -102,7 +105,7 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
 </Layout>
 
 <style>
-  .query, .tools, #home-help { display: flex; }
+  .query, #home-help { display: flex; }
   fieldset label { display: grid; }
   fieldset input, fieldset span { grid-area: 1 / 1; cursor: pointer; }
   fieldset input { place-self: start; opacity: 0; }
@@ -130,20 +133,16 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
   form:has(:checked:not([value=signs])) .signs { display: none; }
   form:has([value=words]:checked) .words,
   form:has([value=ids]:checked) .ids { display: block; }
-  .tools {
-    margin-top: 1.4rem;
-    flex-wrap: wrap;
-    column-gap: 2.5rem;
-  }
+  .tools { margin-top: .4rem; }
   .tools a {
     display: inline-flex;
     align-items: center;
-    gap: .65rem;
+    gap: .6rem;
     min-height: 2.75rem;
     font-weight: 600;
     text-decoration: none;
   }
-  .tools a:hover, .tools a:focus-visible { text-decoration: underline; }
+  .tools a:hover:not(.read-photo), .read-photo:hover #read-action { text-decoration: underline; }
   .tools svg {
     width: 1.6rem;
     flex: none;
@@ -154,12 +153,31 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
     stroke-width: 1.6;
     fill: none;
   }
+  .tools .read-photo {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: .25rem 1rem;
+    padding: 1.15rem 1.4rem;
+    margin-top: 1.1rem;
+    background: var(--color-shade);
+    font-weight: 400;
+  }
+  .read-photo svg { grid-row: 1 / 3; }
+  .read-photo svg:first-child { width: 3rem; }
+  .read-photo svg:last-child { grid-column: 3; color: var(--color-link); }
+  #read-action { font: 1.65rem/1.2 var(--font-serif); letter-spacing: -.02em; }
+  #read-privacy { color: var(--color-ink); font-size: .95rem; }
   @media (width < 40rem) {
     fieldset, .tools { font-size: .9rem; }
     #home-help { font-size: .875rem; }
-    .tools { margin-top: 1rem; }
+    .tools .read-photo { padding: .9rem; gap: .5rem; margin-top: .7rem; }
+    .read-photo svg { grid-row: 1; }
+    .read-photo svg:first-child { width: 2rem; }
+    #read-action { font-size: clamp(1.1rem, 5.3vw, 1.4rem); }
+    #read-privacy { grid-column: 1 / -1; font-size: .875rem; }
   }
   @media (width < 23rem) {
     #find { font-size: 1.75rem; }
+    .read-photo svg:last-child { width: 1rem; }
   }
 </style>
