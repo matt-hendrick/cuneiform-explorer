@@ -14,10 +14,10 @@ const scope = searchCoverage(site.release);
 const readings = counted(scope.draftPairs, "photo reading");
 const collections = site.release.oracc?.size ? "CDLI, eBL or ORACC" : "CDLI or eBL";
 const records = counted(scope.withPairs, `${collections} text record`, `${collections} text records`);
-const examples = ["AN NU", "1(DISZ) SILA3"].filter(pair => {
-  const [first, second] = pair.split(" ");
-  return site.release.tables["lines.parquet"].some(l => l.included &&
-    l.signs.some((sign, i) => sign === first && l.signs[i + 1] === second));
+const examples = ["SAG SZU BA TI", "1(DISZ) SILA3"].filter(query => {
+  const terms = query.split(" ");
+  return site.release.tables["lines.parquet"].some(line => line.included &&
+    line.signs.some((sign, i) => sign === terms[0] && terms.every((term, j) => line.signs[i + j] === term)));
 });
 const groups = Object.entries(info.periods).sort(([, a], [, b]) => a.period.localeCompare(b.period));
 const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q }).toString()}`;
@@ -43,14 +43,14 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
       </div>
       <div class="mt-2 text-sm text-muted sm:text-base">
         <p id="home-help">
-            <span class="signs">Enter two or more consecutive sign names separated by spaces.</span>
+            <span class="signs">Try four consecutive sign names separated by spaces. Two is the minimum.</span>
             <span class="words">Enter consecutive readings, for example <span class="mono">udu niga</span>.</span>
             <span class="ids">{catalogueHelp(site.release)}</span>
         </p>
         <div class="signs">
           <p class="mt-1">Search {readings} and {records}.</p>
           <div class="flex flex-wrap items-center gap-x-5">
-            {examples.map(pair => <a class="mono py-3" href={search(pair)}>Try {pair}</a>)}
+            {examples.map(query => <a class="mono py-3" href={search(query)}>Try {query}</a>)}
             <a class="py-3" href="/concordance/">Single sign concordance</a>
           </div>
         </div>

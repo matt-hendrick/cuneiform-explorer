@@ -4,6 +4,7 @@ test("a two-sign search opens the exact pair by keyboard on a narrow screen", as
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect(page.getByText(/Try four consecutive sign names/)).toBeVisible();
   const query = page.getByRole("textbox", { name: "Search terms" });
   await query.fill("MU USZ");
   await query.press("Enter");
