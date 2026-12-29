@@ -54,7 +54,7 @@
 #browser-reader .no-marks .overlay { display: none; }
 /* A line's approximate region appears only while its line is chosen; regions of neighbouring lines overlap. */
 #browser-reader .band { fill: transparent; stroke: none; }
-#browser-reader .band.lit { fill: rgb(255 255 255 / .14); stroke: #fff; stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+#browser-reader .band.lit { fill: url(#reader-row); }
 #browser-reader .mark .dot { fill: var(--mark); stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
 #browser-reader .mark.unscored .dot { fill: #20313a; }
 #browser-reader .mark .halo { fill: var(--mark, #20313a); opacity: 0; }

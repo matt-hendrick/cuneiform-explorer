@@ -43,7 +43,14 @@ export function readingView(result){
   return {lines,width:sized?w:null,height:sized?h:null,located};
 }
 
-/** The sign nearest (X, Y) within RADIUS, else the smallest line region containing it, else null. Image pixels. */
+// A context strip can overlap several rows and be shifted inward at the edge of
+// the photo. Use the same row center for the selection and the visual highlight.
+function rowCenter(line){
+  const ys=line.signs.filter(s=>s.point).map(s=>s.point[1]).sort((a,b)=>a-b);
+  return ys.length ? (ys[(ys.length-1)>>1]+ys[ys.length>>1])/2 : (line.band[1]+line.band[3])/2;
+}
+
+/** Prefer a nearby sign. Between signs, choose the closest row inside the context strips. */
 export function markAt(view,x,y,radius){
   let best=null,dist=radius*radius;
   for(const line of view.lines)line.signs.forEach((s,j)=>{
@@ -52,12 +59,12 @@ export function markAt(view,x,y,radius){
     if(d<=dist){dist=d;best={line:line.n,sign:j}}
   });
   if(best)return best;
-  let area=Infinity;
+  let nearest=Infinity;
   for(const line of view.lines){
     const b=line.band;
     if(!b||x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;
-    const a=(b[2]-b[0])*(b[3]-b[1]);
-    if(a<area){area=a;best={line:line.n,sign:null}}
+    const distance=Math.abs(y-rowCenter(line));
+    if(distance<nearest){nearest=distance;best={line:line.n,sign:null}}
   }
   return best;
 }
@@ -143,10 +150,15 @@ export function renderReading(view,{list,legend}){
   const {width:w,height:h}=view;
   const svg=svgEl(doc,'svg',{class:'overlay',viewBox:'0 0 '+w+' '+h,preserveAspectRatio:'none','aria-hidden':'true'});
   const r=Math.max(w,h)/75;
+  const fade=svgEl(doc,'linearGradient',{id:'reader-row',x1:0,y1:0,x2:0,y2:1});
+  for(const [offset,opacity] of [[0,0],[.5,.24],[1,0]]){
+    fade.append(svgEl(doc,'stop',{offset,'stop-color':'white','stop-opacity':opacity}));
+  }
+  svg.append(fade);
   for(const line of view.lines){
     if(line.band){
       const [l,t,rt,b]=line.band;
-      svg.append(svgEl(doc,'rect',{class:'band','data-line':line.n,x:l,y:t,width:rt-l,height:b-t,rx:(b-t)/3}));
+      svg.append(svgEl(doc,'rect',{class:'band','data-line':line.n,x:l,y:rowCenter(line)-(b-t)/2,width:rt-l,height:b-t}));
     }
   }
   for(const line of view.lines)line.signs.forEach((s,j)=>{
