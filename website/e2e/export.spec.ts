@@ -153,7 +153,10 @@ test("opening search filters loads a native collection menu without needing a fu
   await page.locator("[data-filters] summary").press("Enter");
   const collection = page.getByRole("combobox", { name: "Collection" });
   await expect(collection).toBeEnabled();
-  await expect(collection.locator("option")).toHaveText(["Any", "Penn Museum (2)"]);
+  await expect(collection.locator("option")).toHaveText(["Any", "Penn Museum"]);
+  // Corpus totals would be misleading when searching just one source or sequence.
+  const options = page.locator('[data-filters] select:not([name="edited"]) option:not([value=""])');
+  expect(await options.evaluateAll(items => items.every(item => item.textContent === item.getAttribute("value")))).toBe(true);
   await collection.press("End");
   await expect(collection).toHaveValue("Penn Museum");
   expect(requests).toEqual(["/data/search/collections.json"]);

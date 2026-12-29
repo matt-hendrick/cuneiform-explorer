@@ -262,7 +262,7 @@ export function collectionMenu(form: HTMLFormElement, status: HTMLElement, resto
     option.text = "Loading collections…";
     try {
       const rows = await load();
-      collection.append(...rows.map(({ v, n }) => new Option(`${v} (${n.toLocaleString("en-US")})`, v)));
+      collection.append(...rows.map(({ v }) => new Option(v, v)));
       option.text = "Any";
       collection.disabled = false;
     } catch {
