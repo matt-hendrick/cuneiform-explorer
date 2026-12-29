@@ -45,20 +45,20 @@ export function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean
     : n.cataloguePeriod ?? label ?? "Period unknown";
   const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
   const name = resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs);
-  const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
+  const items: HTMLElement[] = [
     h("a", { href, className: "mono font-semibold" }, n.id),
-    ...(name ? [" ", h("span", { className: "text-sm wrap-anywhere" }, name)] : []), " ",
+    ...(name ? [h("span", { className: "text-sm wrap-anywhere" }, name)] : []),
     h("span", { className: "text-sm text-muted" }, [period, ...facets, where].filter(Boolean).join(" · ")),
     ...(n.bdtns ? [h("a", { href: bdtnsUrl(n.bdtns), className: SMALL_LINK }, `BDTNS catalogue ${n.bdtns}`)] : []),
     ...(n.photoReadingId ? [h("a", { href: `/tablets/${n.photoReadingId}/`, className: SMALL_LINK }, "View photo reading")] : []),
-    ...sourceLinks(r, n, drafted));
-  if (drafted) {
-    const photo = previewPhoto(n, surface);
-    if (photo) head.append(h("a", {
-      href: photo.href, target: "_blank", rel: "noopener", className: "ml-auto min-h-6 text-sm leading-6 font-semibold",
-      title: photo.credit ?? photo.label,
-      ariaLabel: [photo.label, n.id, photo.credit, "opens in new tab"].filter(Boolean).join(", "),
-    }, photo.label + " ↗"));
-  }
-  return head;
+    ...sourceLinks(r, n, drafted),
+  ];
+  const photo = drafted ? previewPhoto(n, surface) : undefined;
+  if (photo) items.push(h("a", {
+    href: photo.href, target: "_blank", rel: "noopener", className: "ml-auto min-h-6 text-sm leading-6 font-semibold",
+    title: photo.credit ?? photo.label,
+    ariaLabel: [photo.label, n.id, photo.credit, "opens in new tab"].filter(Boolean).join(", "),
+  }, photo.label + " ↗"));
+  // Spaces keep the items apart in copied text and for assistive technology; the flex layout ignores them.
+  return h("p", { className: "flex flex-wrap items-baseline gap-x-3" }, ...items.flatMap((item, i) => i ? [" ", item] : [item]));
 }
