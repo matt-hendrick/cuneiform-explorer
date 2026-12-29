@@ -34,7 +34,7 @@ test("in the browser Reader a tap beside a sign's mark chooses that sign", async
   // A reading without models: two lines of signs well apart on a 400 x 300 photograph.
   await page.addInitScript(() => {
     const result = {
-      lines: [["A", "KA", "DU"], ["AN", "KI"]], confidence: [[0.97, 0.92, 0.85], [0.5, 0.97]], width: 400, height: 300,
+      lines: [["A", "KA", "DU"], ["AN", "KI"]], signP: [[0.97, 0.92, 0.85], [0.5, 0.97]], width: 400, height: 300,
       points: [[[80, 90], [200, 90], [320, 90]], [[120, 210], [280, 210]]], bounds: [[40, 60, 360, 120], [80, 180, 320, 240]],
     };
     class FakeWorker {
@@ -43,7 +43,8 @@ test("in the browser Reader a tap beside a sign's mark chooses that sign", async
       constructor(url: URL | string) { this.url = String(url); }
       terminate = () => {};
       postMessage(msg: { key?: string }) {
-        const r = this.url.includes("surfaces") ? [] : msg.key === "det" ? { n: 1, pitch: 1 } : result;
+        const r = this.url.includes("surfaces") ? [] : this.url.includes("words")
+          ? { words: [null, null] } : msg.key === "det" ? { n: 1, pitch: 1 } : result;
         setTimeout(() => this.onmessage?.({ data: { event: "done", result: r } }), 10);
       }
     }
