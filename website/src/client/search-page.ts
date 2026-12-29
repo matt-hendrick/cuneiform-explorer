@@ -2,7 +2,7 @@
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { getJson, querySource } from "./search-source";
 import { collectionMenu, fillForm, hasMinimum, photoLookup, searchScope, syncFilters } from "./search-scope";
-import { bindJump, onHistory, rememberResult, restoreResult, resultPage, searchData, signLookup, submitQuery, urlParams } from "./search-history";
+import { bindJump, onHistory, rememberResult, restoreResult, resultPage, readForm, signLookup, submitQuery, urlParams } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { draftPreview, draftSummary, previewGroups } from "./search-occurrence";
 import { projectAt, projectName } from "../lib/release/edition";
@@ -15,14 +15,13 @@ import { photoGap, readingHint, wordFilters } from "./search-words";
 import { relatedMeasure } from "./search-measure";
 import { suggestSigns } from "../lib/search/suggestion";
 import { SignKeys, type QueryError } from "../lib/search/query";
-import { FACETS, HIT_PREVIEW, KIND, SECOND_HIT, type Catalog, type DraftLine } from "../lib/search/data";
+import { HIT_PREVIEW, KIND, SECOND_HIT, type Catalog, type DraftLine } from "../lib/search/data";
 import { lookupWithheld, showWithheld } from "./search-withheld";
 import { isEnvelope } from "../lib/envelope";
 import { resultSurface } from "./search-photo";
 
 const PAGE = 50;
 const FIRST = 10;
-const FACT_KINDS = ["year", "month", "commodity"];
 
 const signNames = shared(() => getJson<string[]>("/data/search/signs.json"));
 const signKeys = shared(() => signNames().then((n) => new SignKeys(n)));
@@ -32,26 +31,6 @@ const HELP: Record<string, [string, string]> = {
   words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Word search covers only photo readings where the Reader identified word boundaries."],
   ids: ["Catalogue ID", ""],
 };
-
-function readForm(form: HTMLFormElement): Request {
-  const d = searchData(form);
-  const s = (k: string) => {
-    const v = d.get(k);
-    return typeof v === "string" ? v : "";
-  };
-  const pick = (names: readonly string[]) =>
-    Object.fromEntries(names.flatMap((n) => (s(n) ? [[n, s(n)]] : []))) as Record<string, string>;
-  return {
-    mode: s("mode") as Request["mode"],
-    text: s("q"),
-    scope: s("scope") === "text" ? "text" : "line",
-    floor: Number(s("floor") || 0),
-    facets: pick(FACETS),
-    texts: s("texts") as Request["texts"],
-    edited: s("edited") as Request["edited"],
-    facts: pick(FACT_KINDS),
-  };
-}
 
 function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts: Map<string, DraftLine>, lookup: string) {
   if (!result.hits.length) return;
@@ -367,6 +346,7 @@ export function initSearch(): void {
   let restoring = false;
   form.addEventListener("reset", () => {
     if (restoring) return;
+    pending = undefined;
     waitingForCollection();
     clearWarning();
     active?.abort();
@@ -388,10 +368,11 @@ export function initSearch(): void {
       console.warn("Sign suggestions unavailable", error);
     });
   });
+  // The search form is usable before the module arrives. Keep an unfinished
+  // query across startup (including collection loading), never on navigation.
+  const mode = form.querySelector<HTMLInputElement>("input[name=mode]:checked")!;
+  let pending = q.value !== q.defaultValue || !mode.defaultChecked ? { text: q.value, mode } : undefined;
   function restore() {
-    restoring = true;
-    form.reset();
-    restoring = false;
     const params = new URLSearchParams(location.search);
     if (waitingForCollection(params)) {
       clearResults();
@@ -399,7 +380,16 @@ export function initSearch(): void {
       warning.hidden = true;
       return;
     }
+    restoring = true;
+    form.reset();
+    restoring = false;
     const problems = fillForm(form, params, downloads.dataset.manifest!);
+    const edited = pending && (!pending.mode.checked || (pending.text && pending.text !== q.value));
+    if (pending) {
+      if (pending.text) q.value = pending.text;
+      pending.mode.checked = true;
+      pending = undefined;
+    }
     restoreSource();
     syncMode();
     syncFloor();
@@ -414,9 +404,14 @@ export function initSearch(): void {
       return;
     }
     clearWarning();
+    if (edited) {
+      updateFilters();
+      status.textContent = "";
+      return;
+    }
     void go(false);
   }
   scope.restore.onclick = restore;
-  onHistory(restore);
+  onHistory(() => { pending = undefined; restore(); });
   restore();
 }

@@ -74,7 +74,7 @@ export async function initBetween() {
   const groups = root.querySelector<HTMLElement>("[data-groups]")!;
   const result = root.querySelector<HTMLElement>("[data-context]")!;
   const params = new URLSearchParams(location.search);
-  for (const input of root.querySelectorAll("input")) input.value = params.get(input.name) ?? "";
+  for (const input of root.querySelectorAll("input")) input.defaultValue = params.get(input.name) ?? "";
   const { release, source, lookup, between } = root.dataset;
   try {
     const directory = await asset<Directory>(between!);

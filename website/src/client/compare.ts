@@ -105,7 +105,7 @@ export async function initComparison() {
   const params = new URLSearchParams(location.search);
   for (const side of sides) {
     const input = form.querySelector<HTMLInputElement>(`[name="${side}"]`)!;
-    input.value = params.get(side) ?? "";
+    input.defaultValue = params.get(side) ?? "";
   }
   try {
     const entries = await asset<[string, number][]>(form.dataset.ids!);
