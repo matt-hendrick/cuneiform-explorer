@@ -196,7 +196,7 @@ function showQueryError(req: Request, keys: SignKeys, failure: QueryError, statu
         const sequence = suggestion.includes(" ");
         const href = sequence ? signLookup(suggestion, new URLSearchParams(location.search))
           : "/concordance/?sign=" + encodeURIComponent(suggestion);
-        const label = sequence ? "Search signs " : "Open the sign concordance for ";
+        const label = sequence ? "Search signs " : "Compare photos of ";
         notes.append(h("li", {}, h("a", { href, className: "wrap-anywhere" }, label + signName(suggestion))));
         return;
       }
@@ -242,7 +242,8 @@ export function initSearch(): void {
 
   const compare = form.querySelector<HTMLAnchorElement>("[data-compare]")!;
   const syncCompare = () => {
-    const term = q.value.trim();
+    const mode = (form.elements.namedItem("mode") as RadioNodeList).value;
+    const term = mode === "signs" ? q.value.trim() : "";
     compare.href = term && !/[\s,*]/.test(term) ? `/concordance/?sign=${encodeURIComponent(term)}` : "/concordance/";
   };
   q.addEventListener("input", syncCompare);

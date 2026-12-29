@@ -7,10 +7,9 @@ const { release, source } = passageIdentity((await getSite()).release.info);
 const { directory } = await getConcordance();
 ---
 
-<Layout title="Sign concordance" description="Compare occurrences of one sign in automated readings across tablets." wide>
+<Layout title="Compare a sign across tablets" description="Compare occurrences of one sign in automated readings across tablets." wide>
   <p class="mt-8 text-sm"><a href="/search/">Search</a> / Signs</p>
-  <h1 class="mt-1">Sign concordance</h1>
-  <p class="mt-2 max-w-3xl">Compare one sign across tablets, with its surrounding signs and word reading.</p>
+  <h1 class="mt-1">Compare a sign across tablets</h1>
   <form class="my-5 flex flex-wrap items-end gap-2 text-sm" role="search" data-directory={directory} data-release={release} data-source={source}>
     <label class="font-semibold">Sign name
       <input type="text" class="mono mt-1 block w-48 border border-muted px-2 py-1.5 font-normal" name="sign" required list="sign-options" spellcheck="false" autocomplete="off" />
@@ -19,7 +18,7 @@ const { directory } = await getConcordance();
     <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
   </form>
   <p class="text-sm text-muted" data-suggestions></p>
-  <p hidden class="max-w-3xl text-sm text-muted" data-detail-help>Each photo centres on the estimated sign position. Open the line to check it on the full tablet.</p>
+  <p hidden class="max-w-3xl text-sm text-muted" data-detail-help>The arrows mark the estimated position. Select a line to see the full tablet.</p>
   <div class="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
     <h2 aria-live="polite" data-status>Loading sign names…</h2>
     <nav aria-label="Concordance pages" class="flex gap-4 text-sm" data-pages></nav>

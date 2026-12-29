@@ -24,7 +24,7 @@ function targetExists(root, pathname) {
   return existsSync(file) && statSync(file).isFile();
 }
 
-const idsOf = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+export const idsOf = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 
 /** Whether URL, a link on PAGE (whose ids are IDS), resolves; OTHER(file) gives another page's ids. */
 function resolves(root, page, ids, url, other, retained) {

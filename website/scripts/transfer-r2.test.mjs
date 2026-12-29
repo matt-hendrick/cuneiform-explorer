@@ -64,10 +64,10 @@ const base = { "index.html": '<link rel="canonical" href="https://example.org/">
 const updated = { ...base, "research/index.html": "new", [asset]: "after" };
 delete updated["_astro/old.css"];
 
-async function fixture(t) {
+async function fixture(t, files = base) {
   const root = await mkdtemp(join(tmpdir(), "diff-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  async function stage(files, patch = false, id = "a") {
+  async function stage(files, patch = false, id = "a", versions = {}) {
     const dir = await mkdtemp(join(root, "stage-"));
     const objects = [];
     for (const [file, body] of Object.entries(files)) {
@@ -78,10 +78,10 @@ async function fixture(t) {
       await mkdir(join(path, ".."), { recursive: true });
       await writeFile(path, body);
     }
-    await writeFile(join(dir, "manifest.json"), JSON.stringify({ id, objects, patch }));
+    await writeFile(join(dir, "manifest.json"), JSON.stringify({ id, objects, patch, ...versions }));
     return dir;
   }
-  const previous = await stage(base);
+  const previous = await stage(files);
   const next = await stage(updated, true);
   const data = new Map(), events = [];
   const store = {
@@ -132,7 +132,7 @@ test("invalid or irreversible deltas stop offline", async t => {
   await assert.rejects(difference(previous, previous), /different stage/);
   await assert.rejects(difference(await stage(base, false, "b"), previous), /Different page slots/);
   await assert.rejects(difference(await stage({ ...base, "index.html": "bad" }), previous), /origins/);
-  await assert.rejects(difference(await stage({ ...base, "index.html": base["index.html"] + "!" }), next), /outside research/);
+  await assert.rejects(difference(await stage({ ...base, "index.html": base["index.html"] + "!" }), next), /outside scoped/);
   await assert.rejects(difference(await stage({ ...base, "_astro/old.css": "oops" }), previous), /Immutable/);
   const extra = await stage({ ...base, "extra/index.html": "extra" });
   await assert.rejects(difference(extra, previous), /Added page/);
@@ -211,4 +211,59 @@ test("a research-only edit preserves the release and only transfers changed HTML
   await patchResearch(edit,repeat,render("/tablets/a/"));
   assert.equal((await difference(repeat,edit)).changes.length, 0);
   await assert.rejects(patchResearch(stage,join(root,"bad"),render("/missing/")), /Broken research links/);
+});
+
+test("home and guide edits pin the release and can be rolled back from the next patch", async t => {
+  const release = JSON.stringify({release:"v1"});
+  const {previous,store,data} = await fixture(t, {
+    "index.html":base["index.html"], "research/index.html":"old", "guide/index.html":'<h1 id="verify">Guide</h1>',
+    "downloads/v1/release.json":release, "downloads/v1.a/SHA256SUMS":"same",
+  });
+  const dir = join(previous, "..");
+  const inputs = {CUNEIFORM_RELEASE:dir, CUNEIFORM_READER_DIR:dir};
+  const render = async ({outDir, guide}, anchor = true) => {
+    assert.deepEqual(guide,{release:dir, reader:dir});
+    await mkdir(join(outDir,"guide"), {recursive:true});
+    await writeFile(join(outDir,"index.html"),base["index.html"] + "edited");
+    await writeFile(join(outDir,"guide/index.html"),anchor ? '<a id="verify" href="/">Home</a>' : "Home");
+  };
+  const patch = name => patchResearch(previous,join(dir,name),render,inputs);
+  await writeFile(join(dir,"release.json"),release + " ");
+  await assert.rejects(patch("bad-release"),/Wrong release/);
+  await writeFile(join(dir,"release.json"),release);
+  await writeFile(join(dir,"SHA256SUMS"),"changed");
+  await assert.rejects(patch("bad-downloads"),/Wrong Reader/);
+  await writeFile(join(dir,"SHA256SUMS"),"same");
+  await assert.rejects(patchResearch(previous,join(dir,"bad-id"),args => render(args,false),inputs), /Removed anchor guide.*#verify/);
+  await patch("guide");
+  const edit = join(dir,"guide");
+  const delta = await difference(edit,previous);
+  assert.deepEqual(delta.changes.map(c => c.row.file), ["index.html","guide/index.html"]);
+  await applyDifference(delta,store);
+  const research = join(dir,"research");
+  await patchResearch(edit,research,async ({outDir}) => {
+    await mkdir(join(outDir,"research"), {recursive:true});
+    await writeFile(join(outDir,"research/index.html"),"revised");
+  });
+  await applyDifference(await difference(research,edit),store);
+  await applyDifference(await difference(edit,research),store);
+  await applyDifference(await difference(previous,edit),store);
+  assert.equal(data.get(oldPage).Body[0].toString(),"old");
+  assert.equal(data.get("pages/a/index.html").Body[0].toString(),base["index.html"]);
+  assert.equal(data.get("pages/a/guide/index.html").Body[0].toString(),'<h1 id="verify">Guide</h1>');
+});
+
+test("sparse updates cannot cross unrelated edits or replace release data", async t => {
+  const {next, previous, stage} = await fixture(t);
+  const independent = await stage({...base, "index.html":base["index.html"] + "new"},"guide");
+  await assert.rejects(difference(next,independent), /mixed patches/);
+  await assert.rejects(difference(independent,next), /mixed patches/);
+  for (const field of ["assets", "downloads"]) {
+    const changed = await stage(base,true,"a",{[field]:"other"});
+    await assert.rejects(difference(changed,previous), /Sparse update changed/);
+  }
+  const extra = await stage({...base, "data/tablets/a.json":"{}"},true);
+  await assert.rejects(difference(extra,previous), /changed release data/);
+  await assert.rejects(difference(previous,extra), /changed release data/);
+  assert.equal((await difference(await stage({...base, "data/tablets/a.json":"{}"}),previous)).changes.length,1);
 });
