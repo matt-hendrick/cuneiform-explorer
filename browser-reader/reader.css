@@ -63,7 +63,7 @@
 #browser-reader .mark .dot, #browser-reader .mark .halo { transform-box: fill-box; transform-origin: center; }
 /* The halo circle is 2.6 dot radii; at .58 it is a light ring of about half a radius around the dot. */
 #browser-reader .mark .halo { fill: var(--mark-ring); opacity: .9; transform: scale(.58); }
-#browser-reader .mark.lit .halo { fill: rgb(255 255 255 / .5); opacity: 1; transform: none; stroke: var(--mark-outline); stroke-width: 2; vector-effect: non-scaling-stroke; }
+#browser-reader .mark.lit .halo { fill: rgb(255 255 255 / .2); opacity: 1; transform: none; stroke: var(--mark-outline); stroke-width: 2; vector-effect: non-scaling-stroke; }
 #browser-reader .mark.lit .dot { stroke: #000; stroke-width: 2.5; transform: scale(1.45); }
 #browser-reader .overlay.focused .mark:not(.lit), #browser-reader .overlay.focused .band:not(.lit) { opacity: .45; }
 /* Other signs recede less than regions so their confidence colours stay readable. */
