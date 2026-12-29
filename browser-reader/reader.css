@@ -44,8 +44,16 @@
 #browser-reader h1 { font: normal clamp(2rem,5vw,3.2rem)/1.1 Georgia,serif; letter-spacing: -.03em; margin: .4rem 0 .8rem; }
 #browser-reader .eyebrow { font-size: .77rem; text-transform: uppercase; letter-spacing: .12em; color: var(--clay); font-weight: 650; }
 #browser-reader h2 { font-size: 1rem; font-weight: 650; }
-#browser-reader .period { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; font-weight: 600; flex-wrap: wrap; }
-#browser-reader .period select { font: inherit; color: inherit; background: var(--paper); min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--muted); max-width: 100%; }
+#browser-reader .reading-controls {
+  display: flex; gap: .65rem; flex-wrap: wrap; align-items: end; margin-bottom: .75rem;
+}
+#browser-reader .period {
+  display: grid; flex: 1 1 13rem; gap: .3rem; min-width: 0; color: var(--muted); font-size: .9rem;
+}
+#browser-reader .period select {
+  width: 100%; min-width: 0; font: inherit; font-size: 1rem; color: var(--ink);
+  background: var(--paper); height: 2.875rem; padding: 0 .75rem; border: 1px solid var(--muted);
+}
 #browser-reader footer { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--rule); font-size: .86rem; }
 #browser-reader footer a { color: var(--link); }
 #browser-reader .workbench { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1rem,4vw,3rem); margin-top: 2rem; }
@@ -101,8 +109,9 @@
 #browser-reader #legend .swatch { display: inline-block; width: 1.1rem; height: .8rem; background: var(--tint); border-bottom: 2px solid var(--mark); }
 #browser-reader #legend .count { color: var(--muted); font-variant-numeric: tabular-nums; }
 #browser-reader #where { margin-top: .4rem; font-size: .89rem; color: var(--muted); }
-#browser-reader #intro { margin-top: 1rem; }
-#browser-reader #run, #browser-reader .word-actions { margin-top: .75rem; }
+#browser-reader #intro { margin-top: 1.25rem; max-width: 55ch; }
+#browser-reader #intro .subtle { margin-top: .5rem; }
+#browser-reader #run { flex: 1 0 8rem; height: 2.875rem; padding: 0 .9rem; }
 #browser-reader #activity {
   display: grid; grid-template-columns: 1em auto auto; justify-content: start; align-items: center; column-gap: .55em;
   min-height: 2rem; font-size: .89rem; line-height: 1.5; color: var(--muted);
