@@ -78,7 +78,7 @@
 #browser-reader #status { margin: .6rem 0; }
 #browser-reader #status:empty { display: none; }
 #browser-reader #status.error { color: var(--clay); }
-#browser-reader #run { margin-top: 1.3rem; text-decoration: none; background: var(--ink); color: var(--paper); }
+#browser-reader #run { min-width: 8rem; text-decoration: none; background: var(--ink); color: var(--paper); }
 #browser-reader #run:disabled { background: var(--muted); border-color: var(--muted); cursor: default; }
 #browser-reader #run:enabled:hover, #browser-reader .choose:hover { background: var(--link); color: var(--paper); }
 #browser-reader ol { padding: 0 0 0 2rem; margin: 0; font: 1.1rem/1.6 Georgia,serif; overflow-wrap: anywhere; list-style: decimal; }
@@ -101,26 +101,21 @@
 #browser-reader #legend .swatch { display: inline-block; width: 1.1rem; height: .8rem; background: var(--tint); border-bottom: 2px solid var(--mark); }
 #browser-reader #legend .count { color: var(--muted); font-variant-numeric: tabular-nums; }
 #browser-reader #where { margin-top: .4rem; font-size: .89rem; color: var(--muted); }
-#browser-reader .progress {
-  display: flex; align-items: center; gap: .7rem; height: 1.4rem; margin-top: .6rem;
-  font-size: .89rem; font-variant-numeric: tabular-nums; color: var(--muted);
+#browser-reader #intro { margin-top: 1rem; }
+#browser-reader #run, #browser-reader .word-actions { margin-top: .75rem; }
+#browser-reader #activity {
+  display: grid; grid-template-columns: 1em auto auto; justify-content: start; align-items: center; column-gap: .55em;
+  min-height: 2rem; font-size: .89rem; line-height: 1.5; color: var(--muted);
 }
-/* Keep Cancel still when switching between file loads and computation. */
-#browser-reader #status.busy { margin-top: 2.6rem; }
-#browser-reader progress {
-  appearance: none; min-width: 0; flex: 1; height: .45rem; border: 0;
-  border-radius: .3rem; overflow: hidden; background: var(--rule);
-}
-#browser-reader progress::-webkit-progress-bar { background: var(--rule); }
-#browser-reader progress::-webkit-progress-value { background: var(--link); }
-#browser-reader progress::-moz-progress-bar { background: var(--link); }
-#browser-reader .busy::before {
-  content: ""; display: inline-block; vertical-align: -.1em; margin-right: .5em;
-  width: 1em; height: 1em; border-radius: 50%; border: 2px solid var(--link);
+#browser-reader #amount { font-variant-numeric: tabular-nums; }
+#browser-reader #amount:not(:empty) { margin-left: .25em; }
+#browser-reader #amount:empty { display: none; }
+#browser-reader #activity::before {
+  content: ""; width: 1em; height: 1em; border-radius: 50%; border: 2px solid var(--link);
   border-right-color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #browser-reader .busy::before { animation: reader-spin .9s linear infinite; }
+  #browser-reader #activity::before { animation: reader-spin .9s linear infinite; }
 }
 @keyframes reader-spin { to { transform: rotate(360deg); } }
 @media (width > 42rem) {
@@ -152,7 +147,11 @@
   #browser-reader [data-tools] button { min-width: 2rem; padding: .25rem .4rem; font-size: .8rem; }
 }
 
-#browser-reader .word-actions:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:0 1rem; margin-bottom:.4rem; }
-#browser-reader #word-status { font-size:.88rem; color:var(--muted); }
+#browser-reader .word-actions:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:0 1rem; min-height:calc(2.75rem + 2px); }
+#browser-reader #word-status:not(:empty) { margin: .6rem 0; font-size: .89rem; line-height: 1.5; color: var(--muted); }
+/* The activity row makes room for the first suggestion. Reserve one line for each remaining word row. */
+#browser-reader #activity:not([hidden]) ~ #result li:not(:first-child):has(.sign)::before {
+  content: ""; display: block; height: 1lh; margin-bottom: .25rem;
+}
 #browser-reader .words { margin-bottom:.25rem; overflow-wrap:anywhere; }
 #browser-reader .words .lit { text-decoration:underline; text-underline-offset:.15em; text-decoration-color:var(--link); }
