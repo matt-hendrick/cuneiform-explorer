@@ -54,7 +54,7 @@ function context(identity: PassageIdentity, pair: readonly [string, string], hit
     row.append(i >= start && i < end ? element("mark", text, "bg-shade font-semibold underline") : element("span", text));
   });
   const probabilities = line.signP?.slice(start, end).map((p) => pct(p, 0)).join(" · ");
-  item.append(head, row, element("p", probabilities ? "Chance right per marked sign: " + probabilities : "Confidence unavailable", "mt-1 text-xs text-muted"));
+  item.append(head, row, element("p", probabilities ? "Estimated accuracy per marked sign: " + probabilities : "Confidence unavailable", "mt-1 text-xs text-muted"));
   return item;
 }
 

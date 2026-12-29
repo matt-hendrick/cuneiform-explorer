@@ -1,140 +1,201 @@
-import { drawLabels } from "./timelineLabels";
-import { outcomes } from "./timeline";
+import {drawLabels} from "./timelineLabels";
+import type { Group, Entry } from "./timeline";
 
-type Mark = HTMLButtonElement;
-function caption(graph: HTMLElement, pan: HTMLElement) {
-  const label = graph.querySelector<HTMLElement>(".caption")!;
-  return (point?: Mark) => {
-    label.hidden = !point;
-    if (!point) return;
-    const d = point.dataset;
-    label.querySelector("span")!.textContent = [d.when, d.lane, outcomes[d.kind as keyof typeof outcomes]].join(" · ");
-    label.querySelector("strong")!.textContent = d.title!;
-    const left = pan.scrollLeft;
-    const right = left + pan.clientWidth - label.offsetWidth - 30;
-    label.style.left = String(Math.max(left, Math.min(point.offsetLeft - label.offsetWidth / 2, right))) + "px";
-    const y = point.offsetTop;
-    label.style.top = String(y > label.offsetHeight + 20 ? y - label.offsetHeight - 18 : y + 18) + "px";
-  };
+const outcomes={positive:"Improved",negative:"Setback",mixed:"Tradeoff",inconclusive:"Inconclusive"};
+function rank(f:Entry,turn?:string){return f.id===turn?2:Number(!!f.outcome);}
+function anchor(entry:Entry){
+  const a=document.createElement("a");
+  a.href=entry.href;
+  const id=document.createElement("span");
+  id.textContent=entry.id;
+  if(entry.outcome){
+    const label=document.createElement("i");
+    label.textContent=outcomes[entry.outcome];
+    id.append(label);
+  }
+  a.append(id,entry.title);
+  return a;
 }
 
-export function startTimeline(root: HTMLElement) {
-  const points = Array.from(root.querySelectorAll<Mark>(".point"));
-  const edges = Array.from(root.querySelectorAll<SVGPathElement>("path"));
-  const pan = root.querySelector<HTMLElement>(".pan")!;
-  const graph = root.querySelector<HTMLElement>(".graph")!;
-  const tooltip = caption(graph, pan);
-  const keys = Array.from(root.querySelectorAll<Mark>("[data-show]"));
-  const list = root.querySelector(".connections ol")!;
-  const thread = root.querySelector<HTMLElement>(".thread")!;
-  const steps = Array.from(root.querySelectorAll<Mark>("[data-step]"));
-  const active = (button: Mark) => button.getAttribute("aria-pressed") === "true";
-  let current = points.find(active)!;
-  let filter = "";
-  const visible = () => points.filter(p => !filter || p.dataset.kind === filter);
-  function step(direction: number) {
-    const choices = visible();
-    return choices[choices.indexOf(current) + direction];
+export function startTimeline(root:HTMLElement) {
+  const data=JSON.parse(root.querySelector("[data-groups]")!.textContent) as Group[];
+  const cells=Array.from(root.querySelectorAll<HTMLButtonElement>("[data-cell]"));
+  const turns=root.querySelectorAll<HTMLButtonElement>("[data-jump]");
+  const pan=root.querySelector<HTMLElement>(".map-pan")!;
+  const links=root.querySelector<SVGSVGElement>("svg")!;
+  const entries=new Map(data.flatMap(group=>group.items.map(f=>[f.id,f] as const)));
+  const positions=new Map(data.flatMap((group,i)=>group.items.map(f=>[f.id,i] as const)));
+  let current=0;
+  let near:number[]=[];
+  const graph=root.querySelector<HTMLElement>(".lattice")!;
+  const before=root.querySelector<HTMLButtonElement>("[data-prev]")!;
+  const after=root.querySelector<HTMLButtonElement>("[data-next]")!;
+  const trace=(source:HTMLElement,target:HTMLElement,background=false)=>{
+    const x=source.offsetLeft+source.offsetWidth/2;
+    const y=source.offsetTop+source.offsetHeight/2;
+    const tx=target.offsetLeft+target.offsetWidth/2;
+    const ty=target.offsetTop+target.offsetHeight/2;
+    const middle=(x+tx)/2+(tx===x?25:0);
+    const lift=ty===y?Math.min(33,Math.abs(x-tx)*.28):0;
+    const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("d",["M",x,y,"C",middle,y-lift,middle,ty-lift,tx,ty].join(" "));
+    if(background)path.classList.add("thread");
+    links.append(path);
+  };
+  const threads=data.map((g,i)=>{
+    const references=g.items.flatMap(f=>f.related.map(key=>positions.get(key)));
+    return [...new Set(references)].filter((j):j is number=>j!==undefined && i!==j && data[j]!.topic===g.topic)
+      .sort((a,b)=>Math.abs(i-a)-Math.abs(i-b)).slice(0,2);
+  });
+  function connect(){
+    links.replaceChildren();
+    const source=cells[current]!;
+    for(const [i,row] of threads.entries()){
+      for(const j of row)if(i!==current && j!==current && (i<j || !threads[j]!.includes(i)))trace(cells[i]!,cells[j]!,true);
+    }
+    for(const i of near)trace(source,cells[i]!);
+    drawLabels(graph,cells,source,near.map(j=>cells[j]!));
   }
-  function branch(peer: Mark, mobile = false) {
-    const entry = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    const date = document.createElement("time");
-    date.dateTime = peer.dataset.date!;
-    date.textContent = peer.dataset.when!;
-    button.append(date, document.createTextNode(peer.dataset.title!));
-    button.onclick = () => {
-      select(peer);
-      root.querySelector<HTMLAnchorElement>(".open")!.focus({preventScroll:true});
-      if (mobile) thread.querySelector("button:disabled")?.scrollIntoView({block: "center"});
+  root.querySelector<HTMLInputElement>(".labels-toggle input")!.onchange=connect;
+  before.onclick=()=>{select(current-1);};
+  after.onclick=()=>{select(current+1);};
+  function describe(i:number,first:Entry,turn?:string){
+    before.disabled=i===0;
+    after.disabled=i===data.length-1;
+    const point=cells[i]!;
+    root.querySelector("[data-place]")!.textContent=point.getAttribute("aria-label");
+    const paragraph=root.querySelector<HTMLElement>("[data-summary]")!;
+    paragraph.textContent=first.summary ?? "";
+    paragraph.hidden=!first.summary || !!turn;
+    point.dataset.ref=first.id;
+    point.dataset.title=first.title;
+  }
+  function highlight(turn:string){
+    for(const b of turns)b.setAttribute("aria-pressed",String(b.dataset.jump===turn));
+    for(const story of root.querySelectorAll<HTMLElement>("[data-story]"))story.hidden=story.dataset.story!==turn;
+  }
+  function select(i:number,id?:string){
+    const group=data[i]!;
+    current=i;
+    const items=group.items.slice();
+    const turn=Array.from(turns).find(b=>positions.get(b.dataset.jump!)===i)?.dataset.jump;
+    const primary=id ?? turn;
+    items.sort((a,b)=>rank(b,primary)-rank(a,primary));
+    describe(i,items[0]!,turn);
+    if(turn) highlight(turn);
+    const focus=items.slice(0,1);
+    const targets=new Set(focus.map(f=>f.id));
+    const refs=new Set(focus.flatMap(f=>f.related));
+    for(const entry of entries.values()) if(entry.related.some(key=>targets.has(key))) refs.add(entry.id);
+    const related=[...refs].filter(key=>entries.has(key)&&!targets.has(key));
+    near=[...new Set(related.map(key=>positions.get(key)!))].filter(j=>j!==i);
+    for(const [j,b] of cells.entries()){
+      b.setAttribute("aria-pressed",String(j===i));
+      b.classList.toggle("near",near.includes(j));
+      b.tabIndex=j===i?0:-1;
+    }
+    showLinks(items,related,turn);
+    const point=cells[i]!;
+    if(point.offsetLeft<pan.scrollLeft || point.offsetLeft+point.offsetWidth>pan.scrollLeft+pan.clientWidth){
+      pan.scrollLeft=point.offsetLeft-pan.clientWidth/2;
+    }
+    connect();
+  }
+  function showLinks(items:Entry[],related:string[],turn:string|undefined){
+    const box=root.querySelector<HTMLElement>(".evidence")!;
+    box.querySelector("h3")!.textContent=items[0]!.title;
+    const list=box.querySelector<HTMLElement>(".results")!;
+    if(turn && items.length>1){
+      const more=document.createElement("details");
+      const heading=document.createElement("summary");
+      heading.textContent="More that day ("+String(items.length-1)+")";
+      more.append(heading,...items.slice(1).map(anchor));
+      list.replaceChildren(anchor(items[0]!),more);
+    }else list.replaceChildren(...items.map(anchor));
+    const link=list.querySelector("a")!;
+    link.lastChild!.textContent="Read finding →";
+    link.setAttribute("aria-label",items[0]!.id+" "+items[0]!.title);
+    list.scrollTop=0;
+    const peers=box.querySelector<HTMLElement>(".peers")!;
+    peers.hidden=related.length===0;
+    const other=peers.querySelector("div")!;
+    other.replaceChildren(...related.map(key=>anchor(entries.get(key)!)));
+    other.scrollTop=0;
+  }
+  for(const [i,b] of cells.entries()){
+    b.onclick=event=>{
+      const symbol=event.target instanceof HTMLElement ? event.target.dataset.symbol : undefined;
+      const chosen=data[i]!.items.find(f=>(f.outcome ?? "archive")===symbol);
+      select(i,chosen?.id);
     };
-    if (mobile) {
-      const icon = document.createElement("span");
-      icon.className = "mark " + peer.dataset.kind!;
-      button.prepend(icon);
-      date.textContent = [peer.dataset.when, peer.dataset.lane, outcomes[peer.dataset.kind as keyof typeof outcomes]].join(" · ");
-      button.disabled = peer === current;
-    }
-    button.onmouseenter = () => { tooltip(peer); };
-    button.onmouseleave = () => { tooltip(); };
-    entry.append(button);
-    return entry;
-  }
-  function detail(point: Mark, related: Mark[]) {
-    const d = point.dataset;
-    const text = document.getElementById(d.ref!)!.querySelector("[data-result]")!.textContent;
-    root.querySelector(".stamp")!.textContent = [d.when, d.lane, outcomes[d.kind as keyof typeof outcomes]].join(" · ");
-    root.querySelector("h3")!.textContent = d.title!;
-    root.querySelector(".selected p")!.textContent = text;
-    const currentLink = root.querySelector<HTMLAnchorElement>("[data-current]")!;
-    currentLink.textContent = `${d.ref!} · ${points.indexOf(point) + 1} of ${points.length}`;
-    currentLink.setAttribute("aria-label", "Read " + d.ref! + ": " + d.title!);
-    currentLink.href = "#" + d.ref!;
-    const link = root.querySelector<HTMLAnchorElement>(".open")!;
-    link.href = "#" + d.ref!;
-    link.textContent = "Read " + d.ref! + " →";
-    list.replaceChildren(...related.map(peer => branch(peer)));
-    thread.replaceChildren(...points.filter(p => p === current || related.includes(p)).map(peer => branch(peer, true)));
-    drawLabels(graph, points, point, related);
-  }
-  function select(point: Mark) {
-    tooltip();
-    current = point;
-    if (filter !== point.dataset.kind) filter = "";
-    const peers = new Set(point.dataset.near!.split(" "));
-    for (const p of points) {
-      p.classList.toggle("linked", peers.has(p.dataset.ref!));
-      p.classList.toggle("dim", filter !== "" && p.dataset.kind !== filter);
-      p.setAttribute("aria-pressed", String(p === point));
-      p.tabIndex = p === point ? 0 : -1;
-    }
-    for (const edge of edges) {
-      const linked = [edge.dataset.from, edge.dataset.to].includes(point.dataset.ref);
-      edge.classList.toggle("lit", linked);
-      if (linked) edge.ownerSVGElement!.append(edge);
-    }
-    for (const key of keys) key.setAttribute("aria-pressed", String(filter === key.dataset.show));
-    for (const button of steps) button.disabled = !step(Number(button.dataset.step));
-    detail(point, points.filter(p => peers.has(p.dataset.ref!)));
-    pan.scrollLeft = point.offsetLeft - pan.clientWidth / 2;
-  }
-  function navigate(event: KeyboardEvent) {
-    const direction: Record<string, number> = {ArrowLeft: -1, ArrowRight: 1};
-    const delta = direction[event.key];
-    if (!delta) return;
-    event.preventDefault();
-    const next = step(delta);
-    if (next) {
-      select(next);
-      next.focus();
-    }
-  }
-  for (const p of points) {
-    p.onclick = () => {
-      select(p);
-      if (thread.offsetWidth) tooltip(p);
-    };
-    p.onkeydown = navigate;
-    p.onmouseenter = () => { tooltip(p); };
-    p.onmouseleave = () => { tooltip(); };
-    p.onfocus = () => { if (p.matches(":focus-visible")) tooltip(p); };
-    p.onblur = () => { tooltip(); };
-  }
-  for (const key of keys) {
-    key.onclick = () => {
-      filter = active(key) ? "" : key.dataset.show!;
-      const distance = (p: Mark) => Math.abs(points.indexOf(p) - points.indexOf(current));
-      const nearest = visible().sort((a,b) => distance(a) - distance(b));
-      select(nearest[0] ?? current);
+    b.onkeydown=e=>{
+      const step:Record<string,number>={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1};
+      if(!step[e.key])return;
+      e.preventDefault();
+      const row=e.key==="ArrowLeft"||e.key==="ArrowRight";
+      const candidates=cells.filter(c=>row?c.offsetTop===b.offsetTop:c.offsetLeft===b.offsetLeft);
+      candidates.sort((a,b)=>row?a.offsetLeft-b.offsetLeft:a.offsetTop-b.offsetTop);
+      const next=candidates[candidates.indexOf(b)+step[e.key]!];
+      if(next){select(cells.indexOf(next));next.focus({preventScroll:true});next.scrollIntoView({block:"nearest",inline:"nearest"});}
     };
   }
-  for (const button of steps) button.onclick = () => { select(step(Number(button.dataset.step))!); };
-  const refresh = () => { drawLabels(graph, points, current, points.filter(p => p.classList.contains("linked"))); };
-  new ResizeObserver(() => {
-    pan.scrollLeft = current.offsetLeft - pan.clientWidth / 2;
-    refresh();
-  }).observe(pan);
-  root.querySelector(".labels-toggle input")!.addEventListener("change", refresh);
-  select(current);
+  for(const b of turns){
+    const i=positions.get(b.dataset.jump!);
+    if(i===undefined)throw new Error("Unknown milestone");
+    b.onclick=()=>{select(i,b.dataset.jump);};
+  }
+  const back=root.querySelector<HTMLButtonElement>("[data-back]")!;
+  const forward=root.querySelector<HTMLButtonElement>("[data-forward]")!;
+  function scrollState(){
+    back.disabled=pan.scrollLeft<=1;
+    forward.disabled=pan.scrollLeft+pan.clientWidth>=pan.scrollWidth-1;
+    back.parentElement!.hidden=pan.scrollWidth<=pan.clientWidth+1;
+  }
+  back.onclick=()=>{pan.scrollLeft-=pan.clientWidth*0.8;};
+  forward.onclick=()=>{pan.scrollLeft+=pan.clientWidth*0.8;};
+  pan.onscroll=scrollState;
+  new ResizeObserver(()=>{scrollState();connect();}).observe(pan);
+
+  // Returning from the archive rebuilds this chart. Keep the place on the
+  // referring history entry so exploring the chart never adds Back steps.
+  interface Place {selected:string;date:string;topic:string;href:string;area:string;expanded:boolean;left:number}
+  root.addEventListener("click",event=>{
+    const link=event.target instanceof Element ? event.target.closest("a") : null;
+    if(!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const {date,topic}=data[current]!;
+    const timeline:Place={
+      selected:cells[current]!.dataset.ref!,date,topic,href:link.getAttribute("href")!,
+      area:link.closest(".peers")?"peers":link.closest(".reading")?"reading":"results",
+      expanded:!!root.querySelector(".results details[open]"),left:pan.scrollLeft,
+    };
+    history.replaceState({...history.state as object,timeline},"");
+  });
+  function restore(){
+    const place=(history.state as {timeline?:Place}|null)?.timeline;
+    if(!place) return false;
+    const i=data.findIndex(group=>group.date===place.date && group.topic===place.topic);
+    if(i<0) return false;
+    select(i,place.selected);
+    pan.scrollLeft=place.left;
+    const details=root.querySelector<HTMLDetailsElement>(".results details");
+    if(details) details.open=place.expanded;
+    const area=place.area==="peers"?".peers a":place.area==="reading"?".reading a":".results a";
+    const link=Array.from(root.querySelectorAll<HTMLAnchorElement>(area))
+      .find(a=>a.getAttribute("href")===place.href && a.getClientRects().length);
+    if(link){
+      link.focus({preventScroll:true});
+      requestAnimationFrame(()=>{
+        if(document.activeElement!==link)return;
+        link.scrollIntoView({block:"nearest"});
+        // Keep both ends of the navigation visible when they fit on a phone.
+        const top=cells[i]!.getBoundingClientRect().top;
+        const bottom=link.getBoundingClientRect().bottom;
+        if(top<0 && bottom-top+12<=window.innerHeight)window.scrollBy({top:top-6,behavior:"instant"});
+      });
+    }
+    return true;
+  }
+  window.addEventListener("popstate",restore);
+  window.addEventListener("pageshow",restore);
+  if(!restore()) select(positions.get("L-0022") ?? 0,"L-0022");
 }

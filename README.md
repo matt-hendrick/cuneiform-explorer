@@ -1,12 +1,12 @@
 # Cuneiform Explorer
 
-[Search the collection](https://cuneiformexplorer.org/) for a sequence of signs, compare parallel passages and check a reading against the clay. Explorer brings together **43,992 OCR readings** from nine periods and **159,948 text records** indexed from CDLI, eBL and ORACC. A tablet can occur in both groups.
+Explorer brings together **44,723 OCR readings** from nine periods and **160,739 text records** from CDLI, eBL and ORACC. A tablet can occur in both groups. [Sign search](https://cuneiformexplorer.org/) covers the 43,992 readings and 159,948 text records with at least one indexed pair of signs.
 
 ## Compare two readings
 
 1. [Search for UR AN PA SAG SZU BA TI](https://cuneiformexplorer.org/search/?mode=signs&q=UR+AN+PA+SAG+SZU+BA+TI). The results include two Ur III photo readings and two CDLI records.
 2. Choose **Compare two occurrences**. Set P388913, reverse 4, as A and choose **Compare with A** on P423358, reverse 15. The first reading ends at TI. The second continues for six more signs.
-3. Open the photographs and use **Line traces** to check the line breaks. The overlays estimate positions. Follow the CDLI links to compare the published readings.
+3. Select a photo preview to open the line on its tablet. Use **Line traces** to check the estimated positions against the clay. Follow the CDLI links to compare the published readings.
 
 **Signs** searches OCR and indexed editions. **Words** searches only OCR readings with word boundaries. Use **Catalogue ID** for a known tablet. The [guide](https://cuneiformexplorer.org/guide/) explains uncertain readings and how to cite a passage.
 
@@ -22,6 +22,6 @@
 
 ## Cite and reuse
 
-For a passage, use **Cite** on the tablet and credit the photograph and any edition you consult. Identify OCR readings as automated. For software, see [CITATION.cff](CITATION.cff) and [LICENSE](LICENSE). [Source credits and reuse terms](https://cuneiformexplorer.org/release/#downloads) cover the data and downloads.
+For a passage, use **Cite** on the tablet and credit the photograph and any edition you consult. Identify OCR readings as automated. For software, see [CITATION.cff](CITATION.cff) and [LICENSE](LICENSE). [Source credits and reuse terms](https://cuneiformexplorer.org/release/#h-sources) cover the data and downloads.
 
 [contact@cuneiformexplorer.org](mailto:contact@cuneiformexplorer.org)

@@ -13,7 +13,7 @@ if (bundle?.resultsHash && createHash("sha256").update(html).digest("hex") !== b
 }
 const root = readerDownloadRoot(info.release);
 ---
-<Layout wide title="Benchmark" description="Compare Cuneiform Reader with other approaches on the same tablet photographs. Inspect sign errors, exact lines and results by period.">
+<Layout wide title="Benchmark" description="Compare Cuneiform Reader with other approaches on the same primary photographs. Inspect sign errors, exact lines and results by period.">
   <h1 class="sr-only">Cuneiform reading benchmark</h1>
   <div class="my-4 flex flex-wrap items-center justify-between gap-3 text-sm">
     <span>2,629 tablets · 10 periods</span>
@@ -25,6 +25,12 @@ const root = readerDownloadRoot(info.release);
   </div>
   <iframe id="results" class="block w-full border-0" height="900" title="Interactive benchmark results" srcdoc={html}></iframe>
 </Layout>
+<style>
+  /* The embedded report supplies its own phone gutters. */
+  @media (max-width: 410px) {
+    #results { margin-inline: -1.25rem; width: calc(100% + 2.5rem); }
+  }
+</style>
 <script>
   const frame = document.querySelector<HTMLIFrameElement>("#results");
   if (frame) {

@@ -47,7 +47,7 @@ export function rowFor(id: string, line: Line, identity?: PassageIdentity, match
     const sign = signLabel(line, i);
     sign.classList.add("sign");
     if (p !== undefined) sign.classList.add(confidenceClass(p).key);
-    sign.title = p === undefined ? "Confidence unavailable" : `${pct(p, 0)} chance right`;
+    sign.title = p === undefined ? "Confidence unavailable" : `${pct(p, 0)} estimated accuracy`;
     if (match && i >= match.start && i < match.end) {
       sign.classList.add("hit");
     }
@@ -63,9 +63,11 @@ function showPhoto(detail: HTMLElement, img: HTMLImageElement, witness: Witness,
   const region = line.frame === "photo" && points
     ? lineBounds(points[0].map((x, i) => [x, points[1][i]!]), witness.photo.read)
     : undefined;
-  const caption = region ? `Explorer crop at estimated line (resized) · ${label(line)}` : "Full photo · No calibrated strip here";
+  const caption = region ? "Estimated line" : "Full photo";
   const visual = region ? stripCanvas(img, witness.photo.read, region) : img;
-  detail.replaceChildren(visual, link(caption, href));
+  const preview = link("", href);
+  preview.append(visual, element("span", `${caption} · View ${label(line)}`));
+  detail.replaceChildren(preview);
 }
 
 export function passage(section: HTMLElement, witness: Witness, start: number, selected?: ReturnType<typeof selectedPassage>) {
@@ -112,7 +114,7 @@ export function passage(section: HTMLElement, witness: Witness, start: number, s
   source.append(...photoControls(photo, [(img) => {
     image = img;
     refreshPhoto();
-  }], ""));
+  }], "", "compare"));
   refreshPhoto();
   function mark(index: number) {
     rows[start]!.removeAttribute("data-start");

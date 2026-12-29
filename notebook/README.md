@@ -2,15 +2,21 @@
 
 Selected experiments on reading cuneiform photographs. L numbers refer to the earliest studies, dated by their first surviving records. F numbers refer to subsequent findings. The results describe the readers and samples used at the time.
 
-[Early run history](history.tsv) records sign scores from November 21 through December 15. Compare within one set. The archive includes development runs and runs using reference information (gold). Dates marked by are the latest possible dates inferred from surviving records. It omits wrong-tablet controls, undated or unassigned runs and evaluations below 90% of a validation or test set.
+The [archive](archive.json) preserves evidence excerpts, decisions, study IDs and corrections. [Topics](topics.json) groups each record by the question studied. [Activity](activity.json) distinguishes co-author credits, named development branches and recorded study assignments. Named assignments begin on December 13.
+
+[Early run history](history.tsv) records sign scores from November 21 to December 15. Compare runs on the same photographs with the same reference access. Rows marked `gold` used reference information. Dates marked `by` are the latest possible dates. The archive excludes wrong-tablet controls, undated or unassigned runs and evaluations covering less than 90% of a validation or test set.
+
+Match `finding_ids` to [experiment records](index.json). A dash means there is no verified experiment link. Blank fields indicate unavailable settings. SHA-1 hashes identify the reader, language model and crop manifest. For combined runs (`spliced`), settings may describe only part of the output.
+
+In beam search, `lm_alpha` weights the language model, `lm_beta` rewards length and `lm_blank` penalizes blanks. A value of 1 in `lm_cross_line` carries context across lines.
 
 ## Comparing readers on the same photographs
 
 The first three scores cover the nine Explorer periods. The final score isolates Ur III. Earlier readers include specialists applied outside their training period. OB, MB and NB refer to Old, Middle and Neo-Babylonian. The two short runs continued earlier training. Reader 1.0 was trained separately.
 
-Lower sign error is better. Sign F1 balances precision and recall. The exact line rate counts complete matches among eligible lines. Links count tablets with evidence of possible training overlap, including indirect matches.
+Lower sign error is better. Sign F1 balances precision and recall. The exact line rate counts complete matches among eligible lines. Possible training overlap includes indirect matches.
 
-| Trained | Reader | Sign error | Sign F1 | Exact lines | Links / 2,480 | Ur III error | Links / 458 |
+| Trained | Reader | Sign error | Sign F1 | Exact lines | Overlap / 2,480 | Ur III error | Overlap / 458 |
 |---|---|---:|---:|---:|---:|---:|---:|
 | 2026-11-24 | Old Babylonian | 70.60% | 37.95% | 5.40% | 331 | 54.85% | 204 |
 | 2026-11-26 | Neo-Babylonian | 67.43% | 42.90% | 3.62% | 585 | 78.26% | 204 |
@@ -281,6 +287,18 @@ A regnal year can guide discovery when parts of the formula are missing. Check t
 
 [Methods and measurements](experiments/F-1353.md) · [F-0195](#f-0195) · [F-1389](#f-1389)
 
+### F-1349
+
+**More than 7,000 tablets with automated readings had prior editions** · 2026-12-27 · Mixed
+
+How often did further catalogue checks identify a reading beyond the initial ORACC search pilot?
+
+In the December 27 audit of 44,723 tablets, ORACC links rose from 4,108 to 5,774 after checking identifiers, periods and sign sequences. Including CDLI, BDTNS and eBL brought the total with known readings to 7,082.
+
+A link identifies a reading of the object. It does not establish which photographed surfaces the edition covers or whether the reading is searchable in Explorer.
+
+[F-1347](#f-1347) · [F-1344](#f-1344) · [F-1390](#f-1390) · [Oracc JSON Downloads Page](https://oracc.museum.upenn.edu/json/) · [Cuneiform Digital Library Initiative](https://cdli.earth) · [Database of Neo-Sumerian Texts](https://bdtns.cesga.es/) · [electronic Babylonian Library](https://www.ebl.lmu.de)
+
 ### F-1347
 
 **A catalogue match is only the start of linking editions** · 2026-12-27 · Mixed
@@ -364,6 +382,18 @@ Across all 2,629 tablets sign error fell from 45.60% to 42.22% and sign F1 rose 
 W had training links to 940 tablets, including 487 direct identifiers. Different error patterns suggest complementary readings, although this comparison cannot tell us how to choose between them.
 
 [Methods and measurements](experiments/F-1330.md) · [F-0634](#f-0634) · [F-0714](#f-0714) · [F-1327](#f-1327)
+
+### F-1329
+
+**Dense columns accounted for most Early Dynastic III errors** · 2026-12-27 · Negative
+
+Could a few long, densely written tablets explain the reader?s difficulties with Early Dynastic III?
+
+Of 149 benchmark tablets, 29 had at least four marked columns on one face. They accounted for 8,066 of 12,893 sign edits. Reader 1.0 omitted 2,157 of the 2,453 reference lines on those 29 tablets.
+
+Even setting aside the seven longest texts left an 80.5% sign error rate. Length, layout and historical subdivision varied together, so the comparison cannot isolate the effect of columns.
+
+[F-1327](#f-1327) · [F-1237](#f-1237) · [F-1318](#f-1318)
 
 ### F-1327
 
@@ -1277,6 +1307,18 @@ These are gains in available spellings. A word model still has to choose the rig
 
 [F-0291](#f-0291) · [F-0622](#f-0622) · [Oracc JSON Downloads Page](https://oracc.museum.upenn.edu/json/)
 
+### F-0252
+
+**About half the predicted damage marks matched the edition** · 2026-12-12 · Negative
+
+Could visual features from the five-period reader identify damaged signs reliably enough to mark them in a transcription?
+
+We trained a classifier on 8,654 photographed faces. Among signs matched to Neo-Assyrian validation editions, it detected 60.2% of marked damage. Precision was 49.8% (interval 42.6?56.8%), short of the 55% target.
+
+Damage marks were less common in validation than in training. The reader could rank likely damage, but we left automatic marks out of the transcription.
+
+[F-0610](#f-0610) · [F-1360](#f-1360) · [ATF Inline Tutorial](https://oracc.museum.upenn.edu/doc/help/editinginatf/primer/inlinetutorial/index.html)
+
 ### F-0250
 
 **Scaling ConvNeXt beyond Small yielded little early advantage** · 2026-12-12 · Inconclusive
@@ -1360,6 +1402,18 @@ The monitored sign error rate fell from 31.55% to 31.19%. Across six validation 
 Small improvements during training were insufficient evidence for changing the deployed reader.
 
 [F-0206](#f-0206)
+
+### F-0207
+
+**Averaging the last four checkpoints barely changed sign recognition** · 2026-12-08 · Inconclusive
+
+Would averaging the reader?s weights over the last four training epochs improve on the final epoch alone?
+
+Across five periods, we tested the shared reader and a version fine-tuned for each period. The mean change in validation sign F1 across ten comparisons was +0.02 percentage points. The target was +0.30 points.
+
+We kept the final weights. The ten comparisons came from a single training seed.
+
+[F-0206](#f-0206) · [F-0209](#f-0209) · [F-1283](#f-1283)
 
 ### F-0206
 
@@ -1576,6 +1630,18 @@ In a single training comparison, validation sign F1 rose by 4.0 percentage point
 The benefit varied by period. Retain the strongest specialist as a comparison when testing broader training.
 
 [F-0123](#f-0123) · [F-0206](#f-0206)
+
+### F-0139
+
+**Clay envelopes supplied text missing from tablet photographs** · 2026-11-30 · Positive
+
+Could reading the separate envelope photograph recover signs that editors included in the same transcription?
+
+On nine Old Babylonian and Ur III validation tablets with envelope photos, sign F1 rose from 51.6% to 63.5%. The paired 95% interval for the gain was 6.8 to 16.4 percentage points. The wrong-tablet score fell by 0.9 points.
+
+Few tablets had these photographs. Across all 228 tablets in one Old Babylonian validation set, the gain was just 0.32 points.
+
+[F-0004](#f-0004) · [F-0639](#f-0639) · [Cuneiform Digital Library Initiative](https://cdli.earth)
 
 ### F-0135
 
@@ -2051,7 +2117,7 @@ The detector measured scale while a whole-face model read the inscription. This 
 
 Reading an entire face could avoid cutting through signs and make more photographs usable for training.
 
-Whole faces supplied 226,912 Ur III lines for training, up from about 45,000 individual strips. On 149 tablets the line reader with a language model scored 44.5% sign F1. The whole-face reader reached 62.1% without one.
+Whole faces supplied 226,912 Ur III lines for training, up from about 45,000 individual strips. Without a language model, sign F1 on the same 149 Ur III tablets was 40.7% for the line reader and 62.1% for the whole-face reader. Adding a language model to the line reader raised its score to 44.5%.
 
 A line count was still useful for sizing the image. The reader could now place line breaks itself.
 

@@ -28,7 +28,12 @@ const { lookup, tabletsById } = await getConcordance();
   <div data-navigation hidden class="flex flex-wrap items-center gap-x-5 gap-y-1 py-2 text-sm">
     <label><input data-sync type="checkbox" disabled aria-describedby="scroll-note" /> Scroll together</label>
     <button type="button" class="border border-muted px-2 py-1" data-reset disabled>Return to starts</button>
-    <span id="scroll-note" class="text-xs text-muted">Scrolling follows line counts from each start. It does not match text.</span>
+    <span id="scroll-note" class="text-xs text-muted">Scroll by line count from each start.</span>
+    <details class="max-w-prose text-xs text-muted">
+      <summary class="w-fit py-1 text-link underline underline-offset-4">About photo previews</summary>
+      <p>Explorer crops and resizes the photo around the estimated line when possible. Otherwise you see the whole photo. Select a preview to inspect the line on the tablet.</p>
+      <p>Explorer adds the line estimates. Where only image dimensions can be checked, matching dimensions do not confirm the photo is identical.</p>
+    </details>
   </div>
   <div hidden class="pair grid gap-4 md:grid-cols-2">
     {["a", "b"].map((side) => (
@@ -45,7 +50,7 @@ const { lookup, tabletsById } = await getConcordance();
   .pair section { overflow-wrap: anywhere; }
   .pair .source:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; font-size: 0.85em; }
   .pair .source > div { margin-top: 0; }
-  .pair .source button { padding: 0.15rem 0.5rem; }
+  .pair .source button { padding: 0.35rem 0.6rem; margin-top: 0.25rem; }
   .pair .source { margin-bottom: 0.4rem; }
   .pair .passage {
     position: relative;
@@ -59,12 +64,18 @@ const { lookup, tabletsById } = await getConcordance();
   .pair .passage > div:last-child { min-height: 100%; }
   .pair .passage > div[data-start] { box-shadow: inset 3px 0 var(--color-link); padding-left: 0.7rem; }
   .pair .sign { white-space: normal; }
-  .pair .detail { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85em; }
-  .pair .detail > :is(img, canvas) { object-fit: contain; max-width: 76%; max-height: 17dvh; margin: 0; }
+  .pair .detail { font-size: 0.9em; }
+  .pair .detail > a {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.45rem;
+    background: var(--color-shade);
+  }
+  .pair .detail :is(img, canvas) { object-fit: contain; max-width: 72%; max-height: 23dvh; margin: 0; }
   @media (max-width: 767px) {
-    .pair .source { margin-bottom: 0.4rem; }
-  .pair .passage { height: max(7rem, 21dvh); }
-    .pair .detail > :is(img, canvas) { max-height: 10dvh; }
+    .pair .passage { height: max(7rem, 21dvh); }
+    .pair .detail :is(img, canvas) { max-height: 17dvh; }
   }
 </style>
 

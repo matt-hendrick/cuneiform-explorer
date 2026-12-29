@@ -2,6 +2,54 @@
 
 Run the commands in this folder with Python 3.12. Choose your objects before examining predictions. Keep failed reads in the sample.
 
+## Starter run
+
+Run the [starter command](README.md#try-three-tablets) first. Keep the cache, prepared files and readings private.
+With the ONNX reader installed as described [below](#run-cuneiform-reader-10), run this from the adjacent `reader` folder.
+
+```sh
+uv run --offline --no-sync python -P ../benchmark/read_verified.py ../trial/inventory.csv ../trial/predictions.json --prefix starter
+```
+
+Return to the `benchmark` folder and run
+
+```sh
+python -I -S score.pyz ../trial/references.json ../trial/predictions.json --sign-list f42beeef4037ba3b-ogsl-sl.json --subset > ../trial/scores.json
+```
+
+Check for all three IDs, `scored` 3, and 99 visible signs and 11 eligible lines under `scores.all.submission`.
+The recorded Reader 1.0 comparison appears under `scores.all.e24`. Your CPU readings may differ.
+
+## Prepare a period
+
+Choose codes from [tablets.csv](tablets.csv). Repeat `--period` or use `--all` for all ten. This offline example
+checks Middle Babylonian inputs you already have. Add `--fetch` to request missing files.
+
+```sh
+python -I -B prepare.py --period mb --cache ../sources --out ../mb
+```
+
+Use these paths under your cache, naming each file by benchmark tablet ID.
+
+- `photos/P116040.jpg` for a photograph, plus `photos/P104470_e.jpg` for an additional envelope where listed.
+- `editions/P116040.atf` for a scholarly reference edition or `responses/P116040.json` for a provider response.
+  To supply the [archives below](#match-the-inputs), add `--cdli-dump PATH` or `--ebl-archive PATH`.
+  Of the 557 older CDLI references, [546 have matching revisions](cdli_revisions.csv).
+  The remaining 11 need the 2022 dump or matching ATF.
+- Install OpenCV, NumPy and Pillow for resized photos. Only reconstructions with the original benchmark hash count.
+
+Check `report.csv` for every requested ID, source URL and missing or changed input. Exit code 1 means incomplete.
+Only verified photo and edition pairs enter `references.json` and the readable rows of `inventory.csv`.
+If no pairs match, no reference file is written. Fix or replace rejected cache files before retrying with a new
+output folder. For the read and score commands above, replace `trial` with your folder name, choose a fresh prefix
+and pass `--envelopes ../sources/photos` to `read_verified.py`. Report any gaps.
+
+Use only sources you are permitted to access. Check provider rules before using `--fetch`.
+The script makes anonymous requests as `CuneiformBenchmark/1.0`, one at a time, waiting at least 60 seconds
+between CDLI requests and 10 between eBL requests. Large selections can take days. Run one copy at a time.
+It reuses cached inputs, backs off on transient failures and pauses a host after two unsuccessful retries or a long
+`Retry-After`. No credentials are needed. You can also [prepare files manually](#match-the-inputs).
+
 ## Match the inputs
 
 Find primary photos through [photo_leads.csv](photo_leads.csv). Some links are inferred. To match your files and recreate the resized JPEGs used for some eBL and Ur III objects, run

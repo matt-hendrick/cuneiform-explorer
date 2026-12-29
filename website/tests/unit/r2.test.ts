@@ -15,6 +15,8 @@ test("staged objects: notices get text types; the site's notices file is served 
     key: "pages/b1/THIRD-PARTY-NOTICES.txt", contentType: "text/plain; charset=utf-8", cacheControl: "no-store",
   });
   expect(objectOf("b1", "assets/b1/data/signgrams/2/0a.bin.gz").contentType).toBe("application/gzip");
+  expect(objectOf("b1", "assets/v1/data/terms.json", "v1").key).toBe("assets/v1/data/terms.json");
+  expect(() => objectOf("b1", "assets/v11/data/terms.json", "v1")).toThrow("Unversioned");
   expect(objectOf("b1", "favicon.svg").key).toBe("pages/b1/favicon.svg");
   expect(() => objectOf("b1", "notes.txt")).toThrow("Unversioned asset: notes.txt");
   expect(objectOf("b1", "downloads/t0/reader.zip").contentType).toBe("application/zip");

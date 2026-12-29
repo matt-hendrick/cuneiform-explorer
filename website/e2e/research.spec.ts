@@ -9,7 +9,7 @@ test("follow a data point to its experiment and reopen a filtered result by URL"
   await expect(chart).toHaveAttribute("data-series", "exact");
   await page.getByRole("button", {name:"Sign error rate",exact:true}).click();
   await expect(page.locator("[data-series]:visible [data-value]:visible")).toContainText("Old Babylonian specialist");
-  await page.getByRole("link", { name: "Where Reader 1.0 gained lines over W" }).click();
+  await page.getByRole("link", { name: "Where Reader 1.0 improved on the five-period reader" }).click();
   const open = page.locator("details[data-topic][open]");
   await expect(open).toHaveCount(1);
   const url = page.url();

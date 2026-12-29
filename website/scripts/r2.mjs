@@ -21,8 +21,8 @@ const PAGE_FILES = ["favicon.svg", "THIRD-PARTY-NOTICES.txt"];
 /** The R2 key, Content-Type and Cache-Control of FILE (a path under site/) in build ID: pages and the site's own root
  * files under pages/<id>/ and never cached, everything else at its own versioned key and immutable; an unknown type or
  * an unversioned asset stops. */
-export function objectOf(id, file) {
-  const prefix = assetPrefix(id);
+export function objectOf(id, file, assets = id) {
+  const prefix = assetPrefix(assets);
   const contentType = file.endsWith("/SHA256SUMS") ? TYPES.get(".txt") : TYPES.get(extname(file));
   if (!contentType) throw new Error("Unknown MIME type: " + file);
   // The standalone benchmark viewer travels with its immutable, release-specific downloads.

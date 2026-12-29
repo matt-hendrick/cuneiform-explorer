@@ -6,6 +6,8 @@ import ResearchNav from "../components/ResearchNav.astro";
 import ResearchChart from "../components/ResearchChart.astro";
 import type { Notebook } from "../lib/notebook";
 
+const archive = JSON.parse(readFileSync("../notebook/archive.json", "utf8")) as {findings: {id: string}[]};
+const evidence = new Set(archive.findings.map(r=>r.id));
 const data: Notebook = JSON.parse(readFileSync("../notebook/index.json", "utf8"));
 if (data.version !== 1 || !data.series.length || !data.findings.length) throw new Error("Incomplete research notebook");
 const exact = data.series.find(s => s.id === "exact");
@@ -15,6 +17,8 @@ const studies = new Set(Object.keys(import.meta.glob("../../../notebook/experime
   .map(path => path.split("/").pop()!.slice(0, -3)));
 const supplements = new Map([["F-1372", "F-1367"], ["F-1383", "F-1367"], ["F-1333", "F-1331"]]);
 const report = (id: string) => studies.has(id) ? id : supplements.get(id);
+const subjects:Record<string,string> = JSON.parse(readFileSync("../notebook/topics.json","utf8"));
+for(const f of data.findings) f.topic=subjects[f.id]!;
 const topics = [...new Set(data.findings.map(f => f.topic))].sort();
 const titles = new Map([...data.findings, ...data.literature].map(f => [f.id, f.title]));
 const outcomes = { positive: "Improved", negative: "Setbacks", mixed: "Tradeoff", inconclusive: "Inconclusive" };
@@ -27,7 +31,8 @@ const outcomes = { positive: "Improved", negative: "Setbacks", mixed: "Tradeoff"
   <ResearchChart series={series} />
   <ResearchPaths findings={data.findings} />
   <section id="findings" class="mt-10" aria-labelledby="experiments">
-    <h2 id="experiments" class="font-serif text-3xl">Experiments</h2>
+    <h2 id="experiments" class="font-serif text-3xl">Selected experiments</h2>
+    <a class="inline-block mt-1" href="/research/archive/">Search the archive of {evidence.size.toLocaleString("en-US")} findings</a>
     <form id="filter" role="search" aria-label="Research notebook" class="my-4 flex flex-wrap gap-2">
       <input type="search" aria-label="Search experiments" placeholder="Search experiments" class="min-w-0 grow" />
       <select aria-label="Topic" name="topic">
@@ -56,7 +61,10 @@ const outcomes = { positive: "Improved", negative: "Setbacks", mixed: "Tradeoff"
           <p>{f.implication}</p>
           {report(f.id) && <a class="inline-block font-semibold" href={"/research/" + report(f.id)! + "/"}>Methods and measurements</a>}
           <ul>{[...f.related, ...f.sources].map(id => <li><a href={(/^[FL]-/.test(id) ? "#" : "/research/literature/#") + id}>{titles.get(id)}</a></li>)}</ul>
-          <a class="text-sm text-muted" href={"#" + f.id}>Link to {f.id}</a>
+          <div class="flex gap-4 flex-wrap text-sm">
+            {evidence.has(f.id) && <a href={"/research/archive/#"+f.id}>Evidence and decisions</a>}
+            <a class="text-muted" href={"#" + f.id}>Link to {f.id}</a>
+          </div>
         </div>
       </details>
     ))}

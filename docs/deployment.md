@@ -1,6 +1,6 @@
 # Deploying Cuneiform Explorer on R2
 
-Run all commands from `website/` in a full checkout. The build reads `../benchmark/results.html` and the notebook’s `index.json`, `history.tsv` and `experiments/`. Keep release inputs and stage directories outside the checkout. Serve only the objects in the stage manifest on a dedicated R2 custom domain.
+Run all commands from `website/` in a full checkout. The build reads `../benchmark/results.html` and the JSON files and experiment pages in `../notebook/`. Keep release inputs and stage directories outside the checkout. Serve only the objects in the stage manifest on a dedicated R2 custom domain.
 
 ## Offer reader downloads
 
@@ -15,11 +15,13 @@ For Cuneiform Reader 1.0, include these four files.
 
 To offer the benchmark and offline report, add `benchmark-v1-public.zip` and `results.html` with a checksum entry for each. Use reviewed HTML from a trusted source. The report must match `../benchmark/results.html` byte for byte. The build checks the model name for every period and verifies the downloads. Keep the folder unchanged during the build.
 
-R2 stages serve these files under `/downloads/<release>.<build-id>/`. Corpus files stay under `/downloads/<release>/` and require a new release ID if their contents change.
+R2 stages serve these files under `/downloads/<release>.<download-id>/`. Corpus files stay under `/downloads/<release>/` and require a new release ID if their contents change.
+
+The command accepts independent page, search asset and download IDs. The latter two default to the page ID. For example, `npm run stage:r2 -- pages-b ../../stage-b data-a models-a` reuses existing search files and downloads under their original names. Change the corresponding ID whenever those bytes change.
 
 ## Stage a build
 
-Follow [website setup](../website/README.md#run-locally) to install dependencies and set `CUNEIFORM_RELEASE`. Set `SITE_URL` to the public HTTPS origin. Choose a fresh build ID for each deployment, including code-only changes. Use 1–64 lowercase letters, digits, hyphens and underscores, starting with a letter or digit. The stage directory must be new and on the same volume as the checkout.
+Follow [website setup](../website/README.md#run-locally) to install dependencies and set `CUNEIFORM_RELEASE`. Set `SITE_URL` to the public HTTPS origin. For a full replacement, choose a fresh build ID. For routine edits, see [Update an existing site](#update-an-existing-site). Use 1–64 lowercase letters, digits, hyphens and underscores, starting with a letter or digit. The stage directory must be new and on the same volume as the checkout.
 
 ```sh
 npm run stage:r2 -- demo-a ../../stage-a
@@ -33,7 +35,7 @@ Upload versioned sign indexes (`*.bin.gz`) as `application/gzip` **without a Con
 
 ## Transfer and verify
 
-Use trusted, unchanged staging directories. The offline plan checks the manifest against any retained manifests. For a first deployment use only `../../stage-a` in all three commands. For an upgrade, list the new stage first, followed by previous stages.
+Use trusted, unchanged staging directories. The offline plan compares manifests. For a first deployment use only `../../stage-a` in all three commands. For an upgrade, list the new stage first, followed by the latest verified stage for each retained page ID. Include each ID only once.
 
 ```sh
 node scripts/transfer-r2.mjs plan ../../stage-a
@@ -54,6 +56,36 @@ node scripts/transfer-r2.mjs verify ../../stage-a
 ```
 
 Upload reads each key, creates missing objects with `If-None-Match: *` and reads them back. Rerun after interruption. A byte or header mismatch stops the transfer. Investigate the conflict and stage changed content under fresh keys. Verify reads every listed object without writing. Budget one GET per object per pass plus a PUT and readback for each new object. Neither command changes routing or deletes objects.
+
+## Update an existing site
+
+Edits confined to the repository README or `docs/` need no website deployment. For site changes, start in `website/` with the last verified stage and a new output directory. Read the page, asset and download IDs from its manifest. Older manifests use the page ID for all three.
+
+```powershell
+$previous = '../../stage-a'
+$next = '../../stage-b'
+$manifest = Join-Path $previous 'manifest.json'
+$stage = node -e "const {objects, ...ids} = JSON.parse(require('fs').readFileSync(process.argv[1])); console.log(JSON.stringify(ids))" $manifest | ConvertFrom-Json
+$assets = if ($stage.assets) { $stage.assets } else { $stage.id }
+$downloads = if ($stage.downloads) { $stage.downloads } else { $stage.id }
+```
+
+Choose one of these local builds.
+
+- **Existing Research pages only** — `npm run patch:research -- $previous $next`. This reuses the release footer and leaves the corpus, tablet pages and downloads intact. The new stage has a complete manifest but stores only the files needed for Research updates. Keep the original full stage for recovery.
+- **Other existing pages, starting from a full stage** — `npm run stage:r2 -- $stage.id $next $assets $downloads`. Use the same release inputs. This rebuilds the full site locally under the current page ID.
+- **Other pages after a Research patch** (`$stage.patch` is true), **added or removed routes, or a single coordinated switch** — choose a fresh page ID, for example `npm run stage:r2 -- pages-b $next $assets $downloads`. A Research patch lacks the other pages needed for in-place rollback. Follow [Transfer and verify](#transfer-and-verify) with `$next $previous`, then [switch routing](#route-requests) to the fresh ID. Skip the in-place commands below.
+
+Keep asset and download IDs only while their files are unchanged. If immutable keys conflict, use a fresh full deployment with new IDs for the changed files.
+
+For an **in-place update**, run `node scripts/transfer-r2.mjs diff $next $previous` offline to see the transfer size. This compares inventories. The apply step checks the changed files on disk before writing. Set the same credentials and `SITE_URL` as for a full transfer. The following commands update and verify the live site without a routing switch.
+
+```powershell
+node scripts/transfer-r2.mjs apply $next $previous
+node scripts/transfer-r2.mjs check-diff $next $previous
+```
+
+Apply checks the changed objects, uploads new assets first and replaces pages only if their previous contents still match. Pages change individually. Retry an interrupted transfer with the same arguments. Reverse the arguments in both commands to roll back. Keep the latest verified stage for the next update. Unchanged objects are assumed to match the baseline.
 
 ## Route requests
 

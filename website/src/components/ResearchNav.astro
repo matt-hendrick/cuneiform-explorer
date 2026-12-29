@@ -1,11 +1,11 @@
 ---
-const tabs = [["Experiments", "/research/"], ["Literature", "/research/literature/"]] as const;
+const tabs = [["Experiments", "/research/"], ["Process", "/research/process/"], ["Archive", "/research/archive/"], ["Literature", "/research/literature/"]] as const;
 ---
 <div class="my-7 flex flex-wrap items-baseline justify-between gap-y-3">
   <h1>Research notebook</h1>
   <a class="text-sm" href="https://github.com/matt-hendrick/cuneiform-explorer/tree/main/research">Methods and code</a>
 </div>
-<nav class="flex flex-wrap gap-x-4 text-sm sm:text-base sm:gap-x-6 border-b border-rule mb-6" aria-label="Research notebook">
+<nav class="flex flex-wrap gap-x-3 text-sm sm:text-base sm:gap-x-6 border-b border-rule mb-6" aria-label="Research notebook">
   {tabs.map(([name, href]) => (
     <a class="py-3 no-underline hover:underline aria-[current]:border-b-2 aria-[current]:border-clay aria-[current]:text-ink aria-[current]:font-semibold"
       href={href} aria-current={Astro.url.pathname === href ? "page" : undefined}>{name}</a>

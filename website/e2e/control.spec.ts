@@ -1,6 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
+test("the expanded phone comparison fits the wrong-tablet column", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/benchmark/");
+  const report = page.frameLocator("#results");
+  await report.getByRole("button", { name: /TRACCERR.*published prompt/ }).click();
+  const table = report.locator("#paired table");
+  await expect(table.getByRole("columnheader", { name: "Wrong-tablet F1" })).toBeVisible();
+  expect(await table.evaluate(t => t.parentElement!.scrollWidth <= t.parentElement!.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 test("wrong-tablet scores survive Progress and Transfer in the embedded benchmark", async ({ page }) => {
   await page.goto("/benchmark/");
   const report = page.frameLocator("#results");

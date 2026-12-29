@@ -15,7 +15,9 @@ We excluded [five photographs missing required views](photo_exclusions.tsv) from
 
 For a [single-photo comparison](primary_only.json), we exclude the same 34 objects with additional envelope photos from every system.
 
-Sign error rate counts edits across the whole object per visible reference sign. Sign F1 aligns lines first. Restored signs can count toward precision. Recall measures visible signs only. Exact lines compare sign IDs on eligible intact lines and ignore predicted `x` marks. A numeral line contains an explicit number such as `3(DISZ)`.
+Sign error rate counts edits across the whole object per visible reference sign, ignoring line breaks. Sign F1 aligns lines first. Restored signs can count toward precision. Recall measures visible signs only.
+
+An eligible reference line has at least four signs, all visible and legible. It may contain gaps or damaged but readable signs. An exact line matches the sequence of sign IDs after ignoring predicted `x` marks. Surface labels and word readings need not match. A numeral line contains an explicit number such as `3(DISZ)`.
 
 Use `line_results.tsv` for analysis. Leave `lines.tsv` unchanged as the scorer uses it to align reference rows.
 
@@ -32,6 +34,21 @@ The main scores include every output. [Matched subsets](nabu_matched.tsv) compar
 [Paired comparisons](paired.tsv) subtract Reader 1.0 from each other system. Gains count lines only the other system reads exactly. Losses count lines only Reader 1.0 reads exactly. Rates are fractions. Lower SER is better.
 
 The 95% intervals resample tablets within each period, using the same 20,000 draws across systems. They measure sampling variation only. To reproduce them, run `python paired.py benchmark-v1-public.zip paired.tsv` with NumPy installed.
+
+## Try three tablets
+
+From this folder with Python 3.12, request three CDLI photographs and their scholarly reference editions.
+The cache and output belong outside this folder. Only `--fetch` makes network requests.
+
+```sh
+python -I -B prepare.py --starter --fetch --cache ../sources --out ../trial
+```
+
+Allow about six minutes. Expect **3/3 ready**. The examples are P020486 (Early Dynastic III),
+P116040 (Ur III) and P382409 (Old Akkadian), chosen for source availability.
+They check the workflow. Use a full period to compare readers.
+
+[Read and score the three tablets](EVALUATE.md#starter-run) or [prepare a period](EVALUATE.md#prepare-a-period).
 
 ## Check training overlap
 
@@ -62,9 +79,7 @@ SHA-256 and identify the systems and subset you compared.
   Credit [The Cuneiform Explorer authors](https://github.com/matt-hendrick)
   and indicate changes.
 
-CDLI, eBL and collection materials retain their source terms. Use
-photo_leads.csv and reference_leads.csv to credit the photographs and
-editions you consulted. The included Oracc Global Sign List uses CC0.
+CDLI, eBL and collection materials retain their source terms. Use [credits.csv](credits.csv) to cite scholarly reference editions and primary photographs separately by `tablet_id`. eBL lists contributors by role. CDLI’s catalogue author and ATF source are separate fields. Collection photography teams are credited at collection level only. Blank fields mean no attribution was established. Follow the provider links for full citations and terms. The included Oracc Global Sign List uses CC0.
 
 ### Wrong-tablet control
 

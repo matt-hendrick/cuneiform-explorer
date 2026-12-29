@@ -1,0 +1,101 @@
+﻿---
+import { readFileSync } from "node:fs";
+import Layout from "../../layouts/Layout.astro";
+import ResearchNav from "../../components/ResearchNav.astro";
+import type { Archive } from "../../lib/archive";
+
+const data: Archive = JSON.parse(readFileSync("../notebook/archive.json", "utf8"));
+if (data.version !== 1 || !data.findings.length) throw new Error("Incomplete research archive");
+const ids = [...data.findings, ...data.studies].map(r => r.id);
+---
+<Layout title="Research archive" description="Search the findings and evidence behind Cuneiform Reader. Follow a study across experiments, corrections and decisions.">
+  <ResearchNav />
+  <section id="archive" aria-label="Research archive">
+    <div class="tools">
+      <label><span class="sr-only">Search the archive</span>
+        <input type="search" autocomplete="off" placeholder="Search by topic or ID" />
+      </label>
+      <button id="reset" type="button">Clear</button>
+    </div>
+    <div id="scope"></div>
+    <div class="summary">
+      <p id="count" role="status"></p>
+      <span id="day"></span>
+    </div>
+    <div class="activity" aria-label="Findings by date" role="group"></div>
+    <div class="spread">
+      <div id="results">
+        <nav aria-label="Findings" id="list"></nav>
+        <nav aria-label="Result pages" id="paging"></nav>
+      </div>
+      <article tabindex="-1" aria-label="Finding"></article>
+    </div>
+    <noscript>Enable JavaScript to search the research archive.</noscript>
+  </section>
+  <!-- Preserve direct links in the static site even before the selected finding renders. -->
+  <div hidden>{ids.map(id => <span id={id}></span>)}</div>
+  <script type="application/json" id="archive-data" is:inline set:html={JSON.stringify(data).replaceAll("<", "\\u003c")}></script>
+</Layout>
+<script>
+  import { startArchive } from "../../lib/archive";
+  startArchive(document.querySelector<HTMLElement>("#archive")!, JSON.parse(document.getElementById("archive-data")!.textContent));
+</script>
+<style is:global>
+  #archive {font-variant-numeric:tabular-nums;--small:.84rem}
+  #archive :is(.tools,.summary,#paging,.eyebrow,#scope) {display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+  #archive .tools label {flex:1;min-width:0}
+  #archive input {width:100%;border:1px solid var(--color-rule);border-radius:.25rem;padding:.7rem .85rem}
+  #archive button {color:var(--color-link)}
+  #archive #reset {font-size:.92rem;min-height:2.7rem;padding:0 .4rem}
+  #archive #scope:not(:empty) {font-size:.94rem;margin-top:.85rem}
+  #archive #scope a {flex:none}
+  #archive .summary {margin-top:1.25rem;gap:.4rem;flex-wrap:wrap}
+  #archive :is(#day,.meta,.date,.eyebrow,time,#paging) {font-size:var(--small);color:var(--color-muted)}
+  #archive #count {font-weight:600}
+  #archive .activity {display:flex;overflow-x:auto;scrollbar-width:thin;padding:0 0 .45rem;position:relative}
+  #archive .activity button {flex:1 0 24px;position:relative;height:5.5rem;display:flex;align-items:end;padding-bottom:1.8rem}
+  #archive .activity button:focus-visible {outline-offset:-3px;box-shadow:none}
+  #archive .activity button::before {content:"";display:block;margin:auto auto 0;background:#477c80;width:79%;height:var(--h);min-height:2px}
+  #archive .activity button:disabled::before {min-height:0;height:1px;background:var(--color-rule)}
+  #archive .activity button:is(:enabled:hover,:focus-visible,[aria-pressed=true])::before {background:var(--color-clay)}
+  #archive .activity time {position:absolute;bottom:.22rem;left:2px;white-space:nowrap;font-size:.76rem}
+  #archive .activity button:last-child time {left:auto;right:2px}
+  #archive .spread {display:grid;grid-template-columns:36% minmax(0,1fr);border-top:1px solid var(--color-ink);margin-top:.8rem}
+  #archive #results {min-width:0;border-right:1px solid var(--color-rule)}
+  #archive #list a {padding:1rem 1.1rem 1rem .75rem;display:block;text-decoration:none;color:var(--color-ink);line-height:1.42;font-size:.92rem;border-bottom:1px solid var(--color-rule)}
+  #archive #list a:first-child {border-top:0}
+  #archive #list a:hover {background:var(--color-shade)}
+  #archive #list [aria-current=true] {box-shadow:inset 3px 0 var(--color-clay);background:#f5ece2}
+  #archive .meta {display:block;margin-bottom:.25rem;font-size:.78rem}
+  #archive .title {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #archive #paging {margin-right:1rem;padding:.8rem 0;flex-wrap:wrap}
+  #archive #paging a {padding:.5rem}
+  #archive article {padding:1.25rem 0 0 clamp(1rem,3vw,2.25rem);min-width:0;scroll-margin:1rem;overflow-wrap:anywhere}
+  #archive article:focus {outline:none;box-shadow:none}
+  #archive article h2 {font:normal clamp(1.52rem,2.6vw,2rem)/1.18 var(--font-serif);letter-spacing:-.018em;margin:.8rem 0 1rem;text-wrap:pretty}
+  #archive .decision {color:var(--color-clay);font-size:1.04rem;line-height:1.55;margin-bottom:1.2rem}
+  #archive h3 {font-size:.84rem;font-weight:650;margin:1.2rem 0 .32rem}
+  #archive article p:not(.decision) {white-space:pre-wrap;font-size:.96rem;line-height:1.63;margin:.6rem 0}
+  #archive .correction {border-left:3px solid var(--color-clay);padding:.3rem .8rem;background:#f5ece2}
+  #archive .crossref {display:grid;grid-template-columns:4.3rem 1fr;align-items:baseline;gap:.6rem;padding:.5rem 0;font-size:.92rem;border-top:1px solid var(--color-rule)}
+  #archive .crossref a {text-decoration:none}
+  #archive .crossref a:hover {text-decoration:underline}
+  #archive .crossref span {font-size:.8rem;color:var(--color-muted)}
+  #archive article details {margin-top:1.25rem;font-size:.86rem}
+  #archive article summary {color:var(--color-link)}
+  #archive article dt {font-weight:600;margin-top:.65rem}
+  #archive .return {display:none}
+  @media(max-width:740px){
+    #archive .spread {display:block}
+    #archive #results {border:0}
+    #archive .spread:not(.opened) article,#archive .spread.opened #results {display:none}
+    #archive .return {display:block;margin:0 0 1rem;font-size:.94rem}
+    #archive article {padding-left:0}
+    #archive input {padding:.7rem;font-size:1rem}
+    #archive #list a {padding-inline:.1rem}
+    #archive #list [aria-current=true] {background:none;box-shadow:none}
+    #archive .title {display:block}
+    #archive #paging {margin-right:0}
+    #archive .tools {gap:.4rem}
+  }
+</style>

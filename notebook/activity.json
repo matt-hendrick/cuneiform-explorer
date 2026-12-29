@@ -1,0 +1,960 @@
+[
+  {
+    "date": "2026-11-21",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 17,
+    "codexStudies": [],
+    "claudeFindings": [
+      "L-0003",
+      "L-0006",
+      "L-0022"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-22",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 62,
+    "codexStudies": [],
+    "claudeFindings": [
+      "L-0037",
+      "L-0046"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-23",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 81,
+    "codexStudies": [],
+    "claudeFindings": [],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-24",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 88,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0001",
+      "F-0002",
+      "F-0003",
+      "F-0004",
+      "F-0005",
+      "F-0006",
+      "F-0007",
+      "F-0008",
+      "F-0009",
+      "F-0010",
+      "F-0011",
+      "F-0012",
+      "F-0013",
+      "F-0014",
+      "F-0015",
+      "F-0016"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-25",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 135,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0017",
+      "F-0018",
+      "F-0019",
+      "F-0020",
+      "F-0021",
+      "F-0022",
+      "F-0023",
+      "F-0024",
+      "F-0025",
+      "F-0026",
+      "F-0027",
+      "F-0028",
+      "F-0029",
+      "F-0030",
+      "F-0031",
+      "F-0032",
+      "F-0033",
+      "F-0034",
+      "F-0035",
+      "F-0036",
+      "F-0037",
+      "F-0038",
+      "F-0039",
+      "F-0040",
+      "F-0041",
+      "F-0042",
+      "F-0043",
+      "F-0044",
+      "F-0045"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-26",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 75,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0046",
+      "F-0047",
+      "F-0048",
+      "F-0049",
+      "F-0050",
+      "F-0051",
+      "F-0052",
+      "F-0053",
+      "F-0054",
+      "F-0055",
+      "F-0056",
+      "F-0057",
+      "F-0058",
+      "F-0059",
+      "F-0060",
+      "F-0061",
+      "F-0062",
+      "F-0063",
+      "F-0064",
+      "F-0065",
+      "F-0066",
+      "F-0067",
+      "F-0068",
+      "F-0069",
+      "F-0070",
+      "F-0071",
+      "F-0072",
+      "F-0073"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-27",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 115,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0074",
+      "F-0075",
+      "F-0076",
+      "F-0077",
+      "F-0078",
+      "F-0080",
+      "F-0081",
+      "F-0082",
+      "F-0083",
+      "F-0084",
+      "F-0085"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-28",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 114,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0086",
+      "F-0087",
+      "F-0088",
+      "F-0090",
+      "F-0091",
+      "F-0093",
+      "F-0094",
+      "F-0095",
+      "F-0097",
+      "F-0098",
+      "F-0099",
+      "F-0100",
+      "F-0101",
+      "F-0102",
+      "F-0103",
+      "F-0104",
+      "F-0105",
+      "F-0107",
+      "F-0108",
+      "F-0109"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-29",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 139,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0110",
+      "F-0111",
+      "F-0112",
+      "F-0114",
+      "F-0115",
+      "F-0116",
+      "F-0117",
+      "F-0118",
+      "F-0119",
+      "F-0120",
+      "F-0121",
+      "F-0123",
+      "F-0126",
+      "F-0127"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-11-30",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 220,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0130",
+      "F-0131",
+      "F-0134",
+      "F-0137",
+      "F-0138",
+      "F-0139",
+      "F-0141",
+      "F-0143"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-01",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 177,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0146",
+      "F-0154",
+      "F-0155",
+      "F-0156",
+      "F-0157",
+      "F-0158",
+      "F-0159",
+      "F-0161",
+      "F-0162",
+      "F-0164",
+      "F-0165",
+      "F-0166"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-02",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 218,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0168",
+      "F-0169",
+      "F-0170",
+      "F-0171",
+      "F-0172",
+      "F-0173",
+      "F-0174",
+      "F-0175"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-03",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 83,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0177",
+      "F-0178",
+      "F-0179",
+      "F-0180"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-04",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 51,
+    "codexStudies": [],
+    "claudeFindings": [],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-05",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 162,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0181",
+      "F-0182",
+      "F-0183",
+      "F-0184",
+      "F-0185"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-06",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 188,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0186",
+      "F-0187",
+      "F-0188",
+      "F-0189",
+      "F-0190",
+      "F-0191",
+      "F-0192",
+      "F-0193",
+      "F-0198"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-07",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 67,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0199",
+      "F-0200",
+      "F-0201",
+      "F-0202"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-08",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 38,
+    "codexStudies": [
+      "I-544"
+    ],
+    "claudeFindings": [
+      "F-0204",
+      "F-0205",
+      "F-0206",
+      "F-0207",
+      "F-0208"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-09",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 20,
+    "codexStudies": [
+      "I-544"
+    ],
+    "claudeFindings": [
+      "F-0209"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-10",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 8,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0210",
+      "F-0211"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-11",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 85,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0212",
+      "F-0213",
+      "F-0214",
+      "F-0215",
+      "F-0216",
+      "F-0217",
+      "F-0218",
+      "F-0219",
+      "F-0220",
+      "F-0221",
+      "F-0222"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-12",
+    "openai": [],
+    "claude": [],
+    "claudeCoauthored": 228,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0223",
+      "F-0228",
+      "F-0229",
+      "F-0230",
+      "F-0232",
+      "F-0234",
+      "F-0235",
+      "F-0237",
+      "F-0239",
+      "F-0242",
+      "F-0245",
+      "F-0246",
+      "F-0247",
+      "F-0248",
+      "F-0249",
+      "F-0250",
+      "F-0251",
+      "F-0252",
+      "F-0253",
+      "F-0254",
+      "F-0255",
+      "F-0256"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-13",
+    "openai": [
+      "I-294",
+      "I-356",
+      "I-385",
+      "I-454",
+      "I-465",
+      "I-471",
+      "I-472",
+      "I-556",
+      "I-583",
+      "I-587",
+      "I-602",
+      "I-608",
+      "I-609",
+      "I-612",
+      "I-613",
+      "I-619",
+      "I-622",
+      "I-630",
+      "I-633",
+      "I-634",
+      "I-635"
+    ],
+    "claude": [
+      "I-451",
+      "I-604",
+      "I-627"
+    ],
+    "claudeCoauthored": 140,
+    "codexStudies": [
+      "I-583",
+      "I-622",
+      "I-629"
+    ],
+    "claudeFindings": [
+      "F-0257",
+      "F-0258",
+      "F-0259",
+      "F-0260",
+      "F-0261",
+      "F-0262",
+      "F-0271",
+      "F-0280",
+      "F-0285",
+      "F-0292",
+      "F-0295"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-14",
+    "openai": [
+      "I-021",
+      "I-061",
+      "I-264",
+      "I-294",
+      "I-328",
+      "I-337",
+      "I-344",
+      "I-356",
+      "I-385",
+      "I-407",
+      "I-427",
+      "I-429",
+      "I-430",
+      "I-451",
+      "I-454",
+      "I-456",
+      "I-465",
+      "I-471",
+      "I-472",
+      "I-494",
+      "I-556",
+      "I-557",
+      "I-564",
+      "I-583",
+      "I-593",
+      "I-594",
+      "I-605",
+      "I-610",
+      "I-611",
+      "I-613",
+      "I-637",
+      "I-641",
+      "I-642",
+      "I-643",
+      "I-644",
+      "I-645",
+      "I-646",
+      "I-648",
+      "I-650",
+      "I-651",
+      "I-652"
+    ],
+    "claude": [
+      "I-328",
+      "I-422",
+      "I-472",
+      "I-541",
+      "I-610"
+    ],
+    "claudeCoauthored": 74,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0305",
+      "F-0308",
+      "F-0317",
+      "F-0329",
+      "F-0330",
+      "F-0331",
+      "F-0332",
+      "F-0335",
+      "F-0337",
+      "F-0345",
+      "F-0355",
+      "F-0362",
+      "F-0378",
+      "F-0383"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-15",
+    "openai": [
+      "I-294",
+      "I-385",
+      "I-454",
+      "I-471",
+      "I-472",
+      "I-541",
+      "I-564",
+      "I-592",
+      "I-644",
+      "I-652",
+      "I-661",
+      "I-664"
+    ],
+    "claude": [
+      "I-541"
+    ],
+    "claudeCoauthored": 42,
+    "codexStudies": [
+      "I-564"
+    ],
+    "claudeFindings": [
+      "F-0414",
+      "F-0430",
+      "F-0464"
+    ],
+    "codexFindings": [
+      "F-0410",
+      "F-0411"
+    ]
+  },
+  {
+    "date": "2026-12-16",
+    "openai": [
+      "I-422",
+      "I-472",
+      "I-544",
+      "I-615",
+      "I-650",
+      "I-651",
+      "I-664",
+      "I-670",
+      "I-672",
+      "I-684",
+      "I-686",
+      "I-688",
+      "I-689",
+      "I-698",
+      "I-699",
+      "I-707"
+    ],
+    "claude": [
+      "I-541",
+      "I-544",
+      "I-564"
+    ],
+    "claudeCoauthored": 54,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0528"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-17",
+    "openai": [
+      "I-422",
+      "I-432",
+      "I-472",
+      "I-541",
+      "I-592",
+      "I-686",
+      "I-688",
+      "I-689",
+      "I-699",
+      "I-709",
+      "I-710",
+      "I-712",
+      "I-713",
+      "I-717"
+    ],
+    "claude": [
+      "I-544",
+      "I-689"
+    ],
+    "claudeCoauthored": 50,
+    "codexStudies": [
+      "I-686"
+    ],
+    "claudeFindings": [
+      "F-0636"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-18",
+    "openai": [
+      "I-422",
+      "I-592",
+      "I-686",
+      "I-688",
+      "I-689",
+      "I-699",
+      "I-713",
+      "I-717",
+      "I-723",
+      "I-724"
+    ],
+    "claude": [
+      "I-544",
+      "I-688"
+    ],
+    "claudeCoauthored": 89,
+    "codexStudies": [
+      "I-713",
+      "I-717"
+    ],
+    "claudeFindings": [
+      "F-0720"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-19",
+    "openai": [
+      "I-435",
+      "I-544",
+      "I-637",
+      "I-644",
+      "I-686",
+      "I-688",
+      "I-699",
+      "I-712",
+      "I-717",
+      "I-720",
+      "I-723",
+      "I-731"
+    ],
+    "claude": [
+      "I-544",
+      "I-689"
+    ],
+    "claudeCoauthored": 95,
+    "codexStudies": [
+      "I-686"
+    ],
+    "claudeFindings": [
+      "F-0742",
+      "F-0743",
+      "F-0757"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-20",
+    "openai": [
+      "I-050",
+      "I-356",
+      "I-364",
+      "I-422",
+      "I-435",
+      "I-437",
+      "I-465",
+      "I-592",
+      "I-607",
+      "I-637",
+      "I-641",
+      "I-644",
+      "I-686",
+      "I-709",
+      "I-712",
+      "I-717",
+      "I-744"
+    ],
+    "claude": [
+      "I-686",
+      "I-689"
+    ],
+    "claudeCoauthored": 132,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-0789"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-21",
+    "openai": [
+      "I-021",
+      "I-048",
+      "I-061",
+      "I-201",
+      "I-344",
+      "I-385",
+      "I-409",
+      "I-429",
+      "I-435",
+      "I-451",
+      "I-465",
+      "I-496",
+      "I-578",
+      "I-579",
+      "I-583",
+      "I-637",
+      "I-641",
+      "I-644",
+      "I-646",
+      "I-648",
+      "I-650",
+      "I-662",
+      "I-686",
+      "I-709",
+      "I-717",
+      "I-745",
+      "I-746",
+      "I-747",
+      "I-748"
+    ],
+    "claude": [
+      "I-689"
+    ],
+    "claudeCoauthored": 60,
+    "codexStudies": [],
+    "claudeFindings": [],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-22",
+    "openai": [
+      "I-422",
+      "I-544",
+      "I-686",
+      "I-688",
+      "I-689",
+      "I-699",
+      "I-710",
+      "I-712",
+      "I-717",
+      "I-723",
+      "I-724",
+      "I-731",
+      "I-745",
+      "I-747",
+      "I-752"
+    ],
+    "claude": [
+      "I-422",
+      "I-710",
+      "I-747"
+    ],
+    "claudeCoauthored": 41,
+    "codexStudies": [
+      "I-686",
+      "I-723"
+    ],
+    "claudeFindings": [
+      "F-1104",
+      "F-1142",
+      "F-1143",
+      "F-1144",
+      "F-1145",
+      "F-1158"
+    ],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-23",
+    "openai": [
+      "I-435",
+      "I-544",
+      "I-688",
+      "I-689",
+      "I-710",
+      "I-712",
+      "I-752"
+    ],
+    "claude": [
+      "I-435",
+      "I-710"
+    ],
+    "claudeCoauthored": 25,
+    "codexStudies": [
+      "I-710"
+    ],
+    "claudeFindings": [],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-24",
+    "openai": [
+      "I-422",
+      "I-569",
+      "I-637",
+      "I-641",
+      "I-688",
+      "I-689",
+      "I-710",
+      "I-712",
+      "I-748",
+      "I-755",
+      "I-756",
+      "I-758"
+    ],
+    "claude": [],
+    "claudeCoauthored": 0,
+    "codexStudies": [],
+    "claudeFindings": [],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-25",
+    "openai": [
+      "I-328",
+      "I-385",
+      "I-422",
+      "I-437",
+      "I-569",
+      "I-637",
+      "I-661",
+      "I-720",
+      "I-755",
+      "I-756",
+      "I-759"
+    ],
+    "claude": [],
+    "claudeCoauthored": 0,
+    "codexStudies": [],
+    "claudeFindings": [],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-26",
+    "openai": [
+      "I-328",
+      "I-437",
+      "I-755",
+      "I-759",
+      "I-762",
+      "I-764",
+      "I-765"
+    ],
+    "claude": [],
+    "claudeCoauthored": 0,
+    "codexStudies": [],
+    "claudeFindings": [],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-27",
+    "openai": [
+      "I-422",
+      "I-437",
+      "I-592",
+      "I-637",
+      "I-720",
+      "I-755",
+      "I-764",
+      "I-766",
+      "I-767",
+      "I-768",
+      "I-769",
+      "I-771"
+    ],
+    "claude": [
+      "I-709"
+    ],
+    "claudeCoauthored": 15,
+    "codexStudies": [],
+    "claudeFindings": [],
+    "codexFindings": []
+  },
+  {
+    "date": "2026-12-28",
+    "openai": [
+      "I-422",
+      "I-637",
+      "I-710",
+      "I-744",
+      "I-766"
+    ],
+    "claude": [
+      "I-664",
+      "I-709",
+      "I-744",
+      "I-771"
+    ],
+    "claudeCoauthored": 59,
+    "codexStudies": [],
+    "claudeFindings": [
+      "F-1374",
+      "F-1380",
+      "F-1385",
+      "F-1389",
+      "F-1392"
+    ],
+    "codexFindings": []
+  }
+]

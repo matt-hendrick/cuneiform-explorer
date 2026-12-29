@@ -55,7 +55,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <ol>
     <li><strong>Check the surface.</strong> Match the museum number and look at the whole photo. The reverse may be at the top. On a prism or cylinder, the reader may have selected a blank side.</li>
     <li><strong>Count rows and columns.</strong> Look for missing text, especially near edges. In a draft edition, <code>$</code> can mark a detected row with no signs read.</li>
-    <li id="tablet-page"><strong>Locate the passage.</strong> Use neighbouring lines. {positions && "Where positions are available, select a word to highlight its signs on the photo. "}Capitals identify signs. The word view suggests how to read and group them.</li>
+    <li id="tablet-page"><strong>Locate the passage.</strong> Use neighbouring lines. {positions && "Where positions are available, select a word to highlight its signs on the photo. "}In the Signs view, capital letters label individual signs. The word view suggests how to read and group them.</li>
     <li><strong>Check the wedges.</strong> Start with doubtful signs and numerals. Compare <strong>Similar edited texts</strong> for parallels, then verify any proposed reading on the photo.</li>
     <li><strong>Save your reading.</strong> If you see a Download ATF link, you can also choose <strong>Edit in browser</strong>. Download your ATF and change record before closing this tab.</li>
   </ol>
@@ -92,7 +92,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     </table>
   </TableScroll>
   <p>
-    The reader adds <code>?</code> when a sign’s confidence falls at or below the period’s threshold.
+    The reader adds <code>?</code> when the model’s raw score falls at or below the period’s threshold. The displayed percentage estimates accuracy after calibration.
     Check the <a href="/release/">Release page</a> for the cutoff.
   </p>
   <p id="word-doubt">If the proposed word does not fit its signs, the reader can also show a sign with <code>?</code> in place of a word. Search by sign in these cases.</p>
