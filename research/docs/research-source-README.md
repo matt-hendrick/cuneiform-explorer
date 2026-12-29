@@ -10,11 +10,11 @@ From this directory, use uv 0.9.13 or later with Python 3.12.
 ```sh
 uv sync --locked --python 3.12 --no-default-groups --group portable --group dev --group test-cpu
 uv run --no-sync python scripts/studies/i717_train.py --help
-uv run --no-sync pytest tests/recog -p no:cacheprovider -k "not forward_lengths and not backbone_matches"
+uv run --no-sync pytest tests/recog -p no:cacheprovider
 ```
 
 The first sync downloads dependencies, including CPU PyTorch. The tests use
-synthetic data and skip two checks that need pretrained weights.
+synthetic data and randomly initialised models, so they need no model weights.
 
 ## Follow the training run
 

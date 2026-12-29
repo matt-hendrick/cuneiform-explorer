@@ -209,7 +209,7 @@ On restart the script resumes only from complete, hash-verified epochs. It refus
 
 ### 6.7 Command lines
 
-The job (`jobs/specs/i717_train.py`) runs:
+These commands document the original job (`jobs/specs/i717_train.py`). They require the training files listed in Section 2, including the split record read by `reserved` in `scripts/studies/i717_inputs.py`.
 
 ```sh
 GOLD_PARSE=v7 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
@@ -219,9 +219,11 @@ GOLD_PARSE=v7 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   uv run python scripts/studies/i717_train.py logs data --live     # train
 ```
 
-`logs` holds the pinned input records and `data` is the data root. Each epoch's plan is recomputed and checked against its recorded digest during training. Checkpoints go to the directory named by `OUTPUT` near the top of `scripts/studies/i717_train.py`. Set it for your machine. It must be an absolute, resolved path with no links (`safe_path` in `scripts/studies/i713_train.py`). Export then runs `scripts/studies/i717_export.py logs data --verdict-sha <sha256> --manifests-sha <sha256>`. It verifies the training verdict, all 24 epoch manifests and the final optimiser state, then writes `face.pt`, `vocab.json`, `arch.json` and `meta.json`, keeping the last epoch.
+`logs` holds the input records and `data` is the data root. Training recomputes each epoch’s plan and checks its digest. Set `OUTPUT` in `scripts/studies/i717_train.py` to an absolute checkpoint path with no links (`safe_path` in `scripts/studies/i713_train.py`).
 
-Without the original records these commands stop at their first pinned digest. For your own corpus, supply your own indices and plans and replace the pins. Keep the sampling, augmentation, network and schedule code unchanged to follow this recipe.
+The training script writes `logs/i717_train_results.json`. Export also requires two records written by the original jobs, `logs/i717_profile.verdict.json` and `logs/i717_train.verdict.json`. The snapshot omits both. The exporter (`scripts/studies/i717_export.py logs data --verdict-sha <sha256> --manifests-sha <sha256>`) checks these records, all 24 epoch manifests and the final optimiser state before writing `face.pt`, `vocab.json`, `arch.json` and `meta.json`.
+
+For a new corpus, supply your own indices, plans, job records and matching checksums. Keep the sampling, augmentation, network and schedule code unchanged to follow this recipe.
 
 ## 7. Validation and model selection
 
