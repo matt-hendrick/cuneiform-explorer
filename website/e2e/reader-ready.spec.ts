@@ -84,6 +84,7 @@ test("a broken surface mistaken for two can still be read as one photograph", as
   await run.click();
   const original = page.getByRole("button", { name: "Original", exact: true });
   await original.click();
+  await page.setViewportSize({ width: 390, height: 750 });
   // Even with cached workers the sign controls must have a frame before words start.
   await page.evaluate(() => {
     const result = document.querySelector<HTMLElement>("#result")!;
@@ -104,6 +105,7 @@ test("a broken surface mistaken for two can still be read as one photograph", as
   await expect(page.locator("#result .sign")).toHaveText("AN");
   await expect(page.getByRole("button", { name: "Cancel words" })).toBeVisible();
   await expect(page.locator("#activity")).toContainText("Reading words");
+  await expect(page.locator("#result .sign")).toBeInViewport();
   await expect(page.locator("#result")).toHaveAttribute("data-sign-frame", "true");
   await page.getByRole("button", { name: "Surface 1" }).click();
   await expect(run).toBeVisible();

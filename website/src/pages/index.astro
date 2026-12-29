@@ -67,7 +67,7 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
         Compare one sign across tablets
       </a>
       {inBrowser && (
-        <a href="/read/" class="read-photo" aria-labelledby="read-action" aria-describedby="read-privacy">
+        <a href="/read/" class="read-photo">
           <svg aria-hidden="true" viewBox="0 0 48 48">
             <path d="M3 13V4h9m24 0h9v9M3 35v9h9m24 0h9v-9"/>
             <path d="M11 11Q24 7 37 11Q40 24 37 37Q24 41 11 37Q8 24 11 11Z"/>

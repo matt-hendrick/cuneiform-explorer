@@ -25,7 +25,7 @@ test("the browser reader opens directly from the homepage when available", async
     await expect(read).toHaveCount(0);
     return;
   }
-  await expect(read).toHaveAccessibleDescription(/photo and reading stay in your browser/);
+  await expect(read).toHaveAccessibleName(/Transcribe a tablet photo.*photo and reading stay in your browser/);
   await read.click();
   await expect(page).toHaveURL(/\/read\/$/);
 });

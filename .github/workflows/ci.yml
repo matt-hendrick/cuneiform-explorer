@@ -30,13 +30,13 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
 
+      - name: Install dependencies
+        run: npm ci
+
       - name: Test the browser Reader
         run: |
           npm --prefix ../browser-reader ci --ignore-scripts
           npm --prefix ../browser-reader test
-
-      - name: Install dependencies
-        run: npm ci
 
       # Here rather than in `npm run check`: the advisory database changes without any change to the code and needs
       # the network, so a local check would stop passing on its own and fail offline.

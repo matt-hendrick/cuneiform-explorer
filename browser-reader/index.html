@@ -41,19 +41,21 @@
         <div class="bar"><h2>Signs</h2>
           <button id="copy" type="button" hidden>Copy signs</button>
         </div>
-        <label class="period">Period <select id="period"><!--periods--></select></label>
-        <button id="run" type="button" disabled>Read photo</button>
-        <div class="word-actions" hidden>
-          <button type="button" id="suggest">Retry words</button>
-          <button type="button" id="copy-words" hidden>Copy words</button>
+        <div class="reading-controls">
+          <label class="period">Period <select id="period"><!--periods--></select></label>
+          <button id="run" type="button" disabled>Read photo</button>
+          <div class="word-actions" hidden>
+            <button type="button" id="suggest">Retry words</button>
+            <button type="button" id="copy-words" hidden>Copy words</button>
+          </div>
         </div>
         <div id="activity" hidden>
           <span role="status" id="phase"></span>
           <span id="amount"></span>
         </div>
         <div id="intro">
-          <p>Read one surface at a time. The Reader can miss lines or add signs, and skips tablet edges.</p>
-          <p class="subtle">The first reading downloads about 390 MB. Use a computer with several GB of free memory.</p>
+          <p>The Reader skips edges and may miss lines or add signs.</p>
+          <p class="subtle">The first reading downloads about 390 MB and needs several GB of free memory.</p>
         </div>
         <ol hidden id="result" aria-label="Signs by line"></ol>
         <div role="status" id="word-status"></div>

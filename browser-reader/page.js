@@ -113,6 +113,16 @@ function select(item){
 }
 // The reading beside its photograph. The view module is the only reader of the worker's result.
 let view;
+function showFirstLine(){
+  if(document.activeElement!==$('copy'))return;
+  if(!caption.hidden)revealBelowPhoto($('copy'),caption);
+  // A large photograph can push the first result off screen, even without overlays.
+  const first=result.querySelector('.sign');
+  if(first&&first.getBoundingClientRect().bottom>innerHeight){
+    first.scrollIntoView({block:'center',inline:'nearest'});
+    if(!caption.hidden)revealBelowPhoto($('copy'),caption);
+  }
+}
 function showReading(reading){
   suggest.parentElement.hidden=!reading;
   suggest.textContent=reading?.words?'Hide words':'Retry words';
@@ -145,7 +155,7 @@ function showReading(reading){
     linkReading(current,{list:result,photo:shown,caption,selected:early.selected()});
     // Mounting the sticky photo can cover the focused control on a phone.
     requestAnimationFrame(()=>{
-      if(view===current&&document.activeElement===$('copy'))revealBelowPhoto($('copy'),caption);
+      if(view===current)showFirstLine();
     });
   },()=>{});
 }
@@ -250,6 +260,7 @@ run.onclick=async()=>{
     select(current);
     $('copy').focus();
     void findWords(reading,true);
+    requestAnimationFrame(showFirstLine);
   }catch(e){if(id===pending)notify(e.message,true)}
   finally{if(id===pending)reset()}
 };
