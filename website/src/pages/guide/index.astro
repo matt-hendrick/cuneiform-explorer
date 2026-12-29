@@ -62,7 +62,9 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
 
   <h2 id="search-coverage">When search misses a passage</h2>
   <p id="search-default">
-    <strong>Try two adjacent signs.</strong> <a href="/search/">Sign search</a> includes photo readings and indexed editions.
+    <strong>Start with four consecutive signs.</strong> If you know the period, select it under <strong>Search filters</strong>.
+    Too many results? Add a sign. If the passage is missing, try three signs, then two.
+    <a href="/search/">Sign search</a> includes photo readings and indexed editions.
     Word search covers only photo readings{withWords.length ? ` in ${listOf(withWords)}` : " and is unavailable in this release"}.
     Set <strong>Minimum confidence</strong> to 0% to include signs without estimates.
   </p>
