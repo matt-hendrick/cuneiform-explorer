@@ -5,8 +5,8 @@
   "type": "module",
   "engines": {"node": ">=24"},
   "scripts": {
-    "build": "node cvbuild.cjs && node build-decoder.mjs && node stage.cjs",
-    "test": "node --test tests/*.test.mjs"
+    "build": "node cvbuild.cjs && node build-decoder.mjs && node build-photo.mjs && node stage.cjs",
+    "test": "node build-photo.mjs && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@techstark/opencv-js": "5.0.0-release.1",

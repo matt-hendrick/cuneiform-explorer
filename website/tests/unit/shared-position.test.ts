@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
-import { groupPositions, markSigns } from "../../src/client/link-reading";
+import { groupPositions, markSigns } from "../../src/client/photo-marks";
 
 test("a shared photo point identifies both signs without merging its neighbour", () => {
   const dots = [255.1, 255.1, 255.2, 255.1].map((x, i) => {

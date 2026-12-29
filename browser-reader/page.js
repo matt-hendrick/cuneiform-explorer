@@ -1,5 +1,6 @@
 import {checkImage} from './image-check.js';
-import {linkReading,readingView,renderReading,revealBelowPhoto} from './result-view.js';
+import {linkReading,mountPhoto,readingView,renderReading,revealBelowPhoto} from './result-view.js';
+import {initLayers,photoToolsHtml} from './photo-panel.js';
 const app=document.getElementById('browser-reader');
 const $=id=>app.querySelector('#'+id);
 for(const link of app.querySelectorAll('[data-resource]'))link.href=new URL(link.dataset.resource,import.meta.url).href;
@@ -8,21 +9,36 @@ const pick=$('pick'), run=$('run'), status=$('status'), result=$('result');
 const photo=new Image();
 photo.id='photo';
 photo.alt='Selected tablet surface';
-const stage=document.createElement('div');
-stage.className='stage';
-stage.hidden=true;
-stage.append(photo);
-$('empty').after(stage);
-// On phones the photograph panel is sticky (reader.css). Its toolbar and view choices scroll away (--reader-head)
-// and lines scroll clear of the part that stays (--reader-sticky).
+// The photograph panel is the Explorer tablet page's (photo-panel.js): its layer switches, zoom and line toolbar.
 const panel=app.querySelector('.input'),frame=app.querySelector('.image');
+$('photo-tools').outerHTML=photoToolsHtml(['dots','paths','confidence'],false);
+const layers=panel.querySelector('[data-layers]'),tools=panel.querySelector('[data-tools]');
+layers.hidden=true;
+initLayers(panel);
+// A reading's panel replaces the stage; the photograph is shown plain until then.
+let stage,shown;
+function plainStage(){
+  shown?.dispose();
+  shown=undefined;
+  const fresh=document.createElement('div');
+  fresh.className='stage';
+  fresh.hidden=stage?.hidden??true;
+  fresh.append(photo);
+  if(stage)stage.replaceWith(fresh);
+  else $('empty').after(fresh);
+  stage=fresh;
+  tools.hidden=layers.hidden=true;
+  layers.disabled=true;
+}
+plainStage();
+// On phones the photograph panel is sticky (reader.css). Its heading, view choices and layer switches scroll away
+// (--reader-head); the zoom and line toolbar, photograph and caption stay, and lines scroll clear of them (--reader-sticky).
 new ResizeObserver(()=>{
-  const head=frame.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+  const head=(tools.hidden?frame:tools).getBoundingClientRect().top-panel.getBoundingClientRect().top;
   app.style.setProperty('--reader-head',head+'px');
   app.style.setProperty('--reader-sticky',(panel.offsetHeight-head)+'px');
 }).observe(panel);
-const caption=$('selection'), legend=$('legend'), where=$('where'), marks=$('marks');
-marks.querySelector('input').onchange=e=>stage.classList.toggle('no-marks',!e.target.checked);
+const caption=$('selection'), legend=$('legend'), where=$('where');
 const views=$('surfaces');
 const suggest=$('suggest'),wordStatus=$('word-status'),copyWords=$('copy-words');
 for(const control of [$('copy'),period,suggest,copyWords]){
@@ -91,31 +107,29 @@ function showReading(reading){
   copyWords.hidden=!reading?.words;
   wordStatus.textContent='';
   wordStatus.hidden=false;
-  stage.querySelector('.overlay')?.remove();
+  plainStage();
   view=reading&&readingView(reading);
   result.replaceChildren();
   legend.replaceChildren();
-  legend.hidden=marks.hidden=caption.hidden=where.hidden=true;
+  legend.hidden=caption.hidden=where.hidden=true;
   if(!view)return;
-  const svg=renderReading(view,{list:result,legend});
+  renderReading(view,{list:result,legend});
   where.hidden=false;
-  where.textContent=svg?'Marks on the photograph show approximate sign and line locations.':'No locations are available for this reading.';
-  if(svg){
-    stage.append(svg);
-    marks.hidden=caption.hidden=false;
-  }
-  linkReading(view,{list:result,svg,caption});
+  where.textContent=view.located?'Marks on the photograph show approximate sign and line locations.':'No locations are available for this reading.';
+  linkReading(view,{list:result,photo:null,caption});
   if(reading.words)displayWords(reading);
-  if(!svg)return;
+  if(!view.located)return;
   // Marks drawn on a photograph of another shape would point at the wrong signs.
-  const shown=view;
+  const current=view;
   photo.decode().then(()=>{
-    if(view!==shown)return;
-    if(Math.abs(photo.naturalWidth/photo.naturalHeight-shown.width/shown.height)>.01*shown.width/shown.height){
-      svg.remove();
-      marks.hidden=caption.hidden=true;
+    if(view!==current)return;
+    if(Math.abs(photo.naturalWidth/photo.naturalHeight-current.width/current.height)>.01*current.width/current.height){
       where.textContent='No locations are available for this view.';
+      return;
     }
+    shown=mountPhoto(current,{fig:panel,photo});
+    caption.hidden=false;
+    linkReading(current,{list:result,photo:shown,caption});
   },()=>{});
 }
 pick.onchange=async()=>{

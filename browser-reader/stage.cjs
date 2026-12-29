@@ -37,7 +37,7 @@ function copy(dir,name,sha){
 for(const [name,r] of Object.entries(shared))copy(assets,name,r.sha256);
 for(const p of Object.values(release.periods))copy(assets,p.file,p.sha256);
 for(const name of ['NOTICE.md','NOTICES.json'])copy(assets,name);
-for(const name of ['reader.css','page.js','result-view.js','image-check.js','cv-static.js','preprocess.js','decoder.js','surfaces.js','layout.js','logo.js'])put(name,text(name));
+for(const name of ['reader.css','photo-panel.css','page.js','result-view.js','photo-panel.js','image-check.js','cv-static.js','preprocess.js','decoder.js','surfaces.js','layout.js','logo.js'])put(name,text(name));
 put('reader.js','const release='+JSON.stringify(release)+';\n'+text('reader.js'));
 const options=chosen.map(k=>{
   if(!/^[a-z0-9]+$/.test(k)||!/^[-A-Za-z ]+$/.test(periods[k].name))throw Error('Invalid period');
