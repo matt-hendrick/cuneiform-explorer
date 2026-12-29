@@ -51,13 +51,13 @@ export function describe(view,target){
   }
   const s=line.signs[target.sign];
   return 'Line '+line.n+' · sign '+(target.sign+1)+' of '+line.signs.length+' · '+s.text+
-    ' · '+(s.cls?'confidence '+s.cls.label:'confidence unavailable')+(s.point?'':' · no location');
+    ' · '+(s.cls?'reading confidence '+s.cls.label:'reading confidence unavailable')+(s.point?'':' · no location');
 }
 
 function signLabel(line,s,j){
   const name=s.token==='<unk>'?'x, unidentified sign':s.text;
   return name+', line '+line.n+' sign '+(j+1)+' of '+line.signs.length+', '+
-    (s.cls?'confidence '+s.cls.label:'confidence unavailable')+(s.point?'':', no location');
+    (s.cls?'reading confidence '+s.cls.label:'reading confidence unavailable')+(s.point?'':', no location');
 }
 
 /** Fills LIST with the lines and LEGEND with the class counts. */
@@ -173,7 +173,9 @@ export function revealBelowPhoto(b,caption){
   if(!b||!panel||win.getComputedStyle(panel).position!=='sticky')return;
   // Pinch zoom can reduce the visible page without changing innerHeight.
   const viewport=win.visualViewport,offset=viewport?.offsetTop??0;
-  const box=b.getBoundingClientRect(),top=Math.max(offset,panel.getBoundingClientRect().bottom)+8;
+  const box=b.getBoundingClientRect(),photo=panel.getBoundingClientRect();
+  // Only a photograph stacked above the reading can cover its first visible lines.
+  const top=(box.left>=photo.right?offset:Math.max(offset,photo.bottom))+8;
   const bottom=offset+(viewport?.height??win.innerHeight)-8;
   const words=b.closest('li')?.querySelector('.words:not([hidden])');
   const start=words?.getBoundingClientRect().top??box.top;
@@ -184,8 +186,8 @@ export function revealBelowPhoto(b,caption){
 }
 
 /** Links the lines in LIST with the PHOTO panel's marks (from mountPhoto; null without one) both ways; CAPTION
- * describes the selection. */
-export function linkReading(view,{list,photo,caption}){
+ * describes the selection. SELECTED carries a choice made before the photo was ready. */
+export function linkReading(view,{list,photo,caption,selected:initial=null}){
   let selected=null;
   const svg=photo?.svg??null;
   const hint=view.located?'Choose a sign or a line on the photograph or in the list. Arrow keys move between signs.':'';
@@ -307,6 +309,8 @@ export function linkReading(view,{list,photo,caption}){
       revealBelowPhoto(b||list.querySelector('li[aria-current] .sign'),caption);
     });
   }
-  light(null);
+  selected=initial;
+  light(selected??focused());
+  if(selected)follow(selected);
   return {selected:()=>selected,light};
 }

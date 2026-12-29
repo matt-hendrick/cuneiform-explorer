@@ -102,6 +102,9 @@
 #browser-reader #legend .count { color: var(--muted); font-variant-numeric: tabular-nums; }
 #browser-reader #where { margin-top: .4rem; font-size: .89rem; color: var(--muted); }
 #browser-reader progress { width: 100%; margin-top: 1rem; accent-color: var(--link); }
+@media (width > 42rem) {
+  #browser-reader .workbench:has(.stage[data-ready]) .input { position: sticky; align-self: start; top: .5rem; }
+}
 @media (max-width: 42rem) {
   #browser-reader .workbench { grid-template-columns: 1fr; gap: 1.4rem; margin-top: 1.3rem; }
   #browser-reader .image { min-height: 12rem; }

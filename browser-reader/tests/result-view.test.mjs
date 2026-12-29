@@ -17,7 +17,7 @@ const face=()=>({
 // The shared photo panel (photo-panel.js) uses the page's globals, as in a browser.
 function page(result,{photo=true}={}){
   const win=new Window(),{document}=win;
-  for(const name of ['window','document','localStorage','PointerEvent','MouseEvent','SVGElement','SVGCircleElement'])globalThis[name]=name==='window'?win:win[name];
+  for(const name of ['window','document','localStorage','Element','PointerEvent','MouseEvent','SVGElement','SVGCircleElement'])globalThis[name]=name==='window'?win:win[name];
   // happy-dom does no layout: the mark under a tap is the tapped element, and the stage never resizes.
   win.ResizeObserver??=class{observe(){}disconnect(){}};
   document.elementsFromPoint=()=>[];
@@ -64,7 +64,7 @@ test('lines, signs and legend counts are rendered with screen-reader labels',()=
   assert.deepEqual([...list.children].map(li=>li.textContent),['A x DU','—','KA']);
   const chips=list.querySelectorAll('.sign');
   assert.equal(chips.length,4);
-  assert.equal(chips[1].getAttribute('aria-label'),'x, unidentified sign, line 1 sign 2 of 3, confidence under 80%');
+  assert.equal(chips[1].getAttribute('aria-label'),'x, unidentified sign, line 1 sign 2 of 3, reading confidence under 80%');
   assert.match(chips[2].getAttribute('aria-label'),/80–90%, no location$/);
   assert.deepEqual([...chips].map(c=>c.tabIndex),[0,-1,-1,-1]);
   assert.equal(legend.querySelector('.legend-title').textContent,'Sign confidence');
@@ -112,7 +112,7 @@ test('focusing or choosing a sign lights its mark and line trace, and the revers
   chip.focus();
   assert.deepEqual(lit(svg).sort(),['circle:1:1','polyline:1:']);
   assert.ok(svg.classList.contains('focused'));
-  assert.equal(caption.textContent,'Line 1 · sign 2 of 3 · x · confidence under 80%');
+  assert.equal(caption.textContent,'Line 1 · sign 2 of 3 · x · reading confidence under 80%');
   // The line toolbar follows the selection.
   assert.equal(fig.querySelector('[data-prev]').disabled,true);
   assert.equal(fig.querySelector('[data-next]').disabled,false);
@@ -143,6 +143,22 @@ test('focusing or choosing a sign lights its mark and line trace, and the revers
   fig.querySelector('[data-next]').click();
   assert.equal(caption.textContent,'Line 3 · 1 sign');
   assert.deepEqual(lit(svg).sort(),['circle:3:0','polyline:3:']);
+});
+
+test('a sign chosen before the photo is ready stays chosen and lit once the panel mounts',()=>{
+  const {win,fig,list,view,caption}=page(face(),{photo:false});
+  const early=linkReading(view,{list,photo:null,caption});
+  list.querySelector('.sign[data-line="3"]').click();
+  const img=win.document.createElement('img');
+  Object.defineProperty(img,'naturalWidth',{value:800});
+  Object.defineProperty(img,'naturalHeight',{value:600});
+  const shown=mountPhoto(view,{fig,photo:img});
+  const link=linkReading(view,{list,photo:shown,caption,selected:early.selected()});
+  assert.deepEqual(link.selected(),{line:3,sign:0});
+  assert.equal(list.querySelector('.sign[data-line="3"]').getAttribute('aria-pressed'),'true');
+  assert.deepEqual(lit(shown.svg).sort(),['circle:3:0','polyline:3:']);
+  assert.equal(fig.querySelector('[data-next]').disabled,true);
+  assert.equal(caption.textContent,'Line 3 · sign 1 of 1 · KA · reading confidence 90–95%');
 });
 
 test('arrow keys move between signs and lines, skipping empty lines',()=>{
@@ -238,7 +254,7 @@ test('without locations the reading is a linked list with no photo marks',()=>{
     assert.equal(caption.textContent,'');
     assert.deepEqual([...list.children].map(li=>li.textContent),['A x DU','—','KA']);
     list.querySelector('.sign').focus();
-    assert.equal(caption.textContent,'Line 1 · sign 1 of 3 · A · confidence 95% or more · no location');
+    assert.equal(caption.textContent,'Line 1 · sign 1 of 3 · A · reading confidence 95% or more · no location');
   }
 });
 
@@ -249,4 +265,20 @@ test('without confidence there are no colours and no legend',()=>{
   assert.equal(legend.hidden,true);
   assert.equal(list.querySelectorAll('.unscored').length,4);
   assert.match(list.querySelector('.sign').getAttribute('aria-label'),/confidence unavailable/);
+});
+
+test('a pinned photo beside the reading leaves the entire column available',()=>{
+  const {win,fig,list,caption}=page(face());
+  fig.style.position='sticky';
+  fig.getBoundingClientRect=()=>({right:500,bottom:600});
+  const moves=[];
+  win.scrollBy=({top})=>moves.push(top);
+  Object.defineProperty(win,'visualViewport',{configurable:true,value:{offsetTop:0,height:720}});
+  const chip=list.querySelector('.sign[data-line="3"]');
+  chip.getBoundingClientRect=()=>({left:530,top:90,bottom:120});
+  revealBelowPhoto(chip,caption);
+  assert.deepEqual(moves,[]);
+  chip.getBoundingClientRect=()=>({left:530,top:730,bottom:760});
+  revealBelowPhoto(chip,caption);
+  assert.deepEqual(moves,[48]);
 });

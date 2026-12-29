@@ -6,7 +6,7 @@ import { photoView } from "../../src/client/photo-view";
 import { lineNavigation } from "../../src/client/line-navigation";
 import { drawOverlay } from "../../src/client/photo-overlay";
 import { applyLayers, initLayers } from "../../src/client/photo-layers";
-import { lightMarks } from "../../src/client/photo-marks";
+import { HIT_RADIUS, hitRadius, lightMarks, nearestMark } from "../../src/client/photo-marks";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -148,4 +148,34 @@ test("lighting marks picks one line's signs and traces; layer switches persist",
   paths.checked = true;
   applyLayers(fig);
   expect(paths.checked).toBe(false);
+});
+
+test("between marks, the nearest sign within reach wins, else the nearest point of a line trace", () => {
+  const svg = drawOverlay(document, [400, 400], [1, 1], [
+    { line: 1, xs: [100, 200], ys: [100, 100], ps: [1, 1] }, { line: 2, xs: [100], ys: [300], ps: [1] },
+  ], [], () => "");
+  const pick = (x: number, y: number, r: number) => {
+    const mark = nearestMark(svg, x, y, r);
+    return mark && [mark.getAttribute("class"), mark.dataset.line, mark.dataset.i ?? null];
+  };
+  expect(pick(110, 115, 22)).toEqual(["dot", "1", "0"]);
+  // Off the trace between two signs: the line.
+  expect(pick(150, 110, 22)).toEqual(["path", "1", null]);
+  // Out of reach: nothing.
+  expect(pick(110, 115, 10)).toBeNull();
+  expect(pick(300, 300, 22)).toBeNull();
+  // Two signs equally near choose neither sign, only their line.
+  expect(pick(150, 100, 60)).toEqual(["path", "1", null]);
+  // Hidden layers are not chosen.
+  svg.classList.add("no-dots");
+  expect(pick(110, 115, 22)).toEqual(["path", "1", null]);
+  svg.classList.add("no-paths");
+  expect(pick(110, 115, 22)).toBeNull();
+});
+
+test("a finger or pen reaches farther than a mouse", () => {
+  expect(HIT_RADIUS.coarse).toBeGreaterThan(HIT_RADIUS.fine);
+  for (const [pointerType, r] of [["touch", HIT_RADIUS.coarse], ["pen", HIT_RADIUS.coarse], ["mouse", HIT_RADIUS.fine]] as const) {
+    expect(hitRadius(new PointerEvent("click", { pointerType }))).toBe(r);
+  }
 });
