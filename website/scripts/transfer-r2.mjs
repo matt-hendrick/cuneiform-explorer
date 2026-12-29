@@ -49,7 +49,7 @@ export async function plan(directory, retained = []) {
     if (index === retained.length) {
       const home = await readFile(join(directory, "site", "index.html"), "utf8");
       const origin = home.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
-      return { id, assets, downloads, origin, objects, reused, patch: Boolean(patch) };
+      return { id, assets, downloads, origin, objects, reused, patch: patch || false };
     }
   }
 }
@@ -118,12 +118,30 @@ export async function transfer(directory, stage, store, upload) {
   return { verified, written };
 }
 
-// Same routing slot. objectOf fixes headers for each key in both validated manifests.
-// Keep the page set identical so swapping the arguments always permits rollback.
+export const guidePage = file => file === "index.html" || file.startsWith("guide/");
+
+function checkScope(before, after, changes, remaining) {
+  if (!before.patch && !after.patch) return;
+  assert.equal(before.assets, after.assets, "Sparse update changed asset ID");
+  assert.equal(before.downloads, after.downloads, "Sparse update changed download ID");
+  const scopes = new Set([before.patch, after.patch]);
+  const pages = changes.filter(c => c.old).map(c => c.row.file);
+  // Either direction may be a rollback. Never reverse a different edit in the same step.
+  const research = scopes.has(true) && pages.every(file => file.startsWith("research/"));
+  const guide = scopes.has("guide") && pages.every(guidePage);
+  assert(research || guide, "Changed pages outside scoped patch or mixed patches");
+  const added = changes.filter(c => !c.old).map(c => c.row);
+  for (const row of [...added, ...remaining.values()]) {
+    assert(row.file.startsWith("_astro/"), "Sparse update changed release data " + row.file);
+  }
+}
+
+// Same routing slot. Keep the page set identical so swapping the arguments permits rollback.
 export async function difference(directory, previous) {
   assert(resolve(directory) !== resolve(previous), "Expected two different stage directories");
   const before = await plan(previous);
-  const { id, origin, objects, patch } = await plan(directory);
+  const after = await plan(directory);
+  const { id, origin, objects } = after;
   assert.equal(id, before.id, "Different page slots");
   assert(origin && origin === before.origin, "Missing or different canonical origins");
   const remaining = new Map(before.objects.map(row => [row.key, row]));
@@ -134,7 +152,6 @@ export async function difference(directory, previous) {
     if (old && same(old, row)) continue;
     if (row.cacheControl === "no-store") {
       assert(old, "Added page requires a fresh slot " + row.key);
-      if (patch || before.patch) assert(row.file.startsWith("research/"), "Page outside research patch " + row.key);
     } else {
       assert(!old, "Immutable key conflict " + row.key);
     }
@@ -143,6 +160,7 @@ export async function difference(directory, previous) {
   for (const row of remaining.values()) {
     assert(row.cacheControl !== "no-store", "Removed page requires a fresh slot " + row.key);
   }
+  checkScope(before, after, changes, remaining);
   return { id, origin, directory, previous, changes, retained: remaining.size };
 }
 

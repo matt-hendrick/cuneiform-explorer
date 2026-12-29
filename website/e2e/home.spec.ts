@@ -17,6 +17,14 @@ test("a two-sign search opens the exact pair by keyboard on a narrow screen", as
   await expect(page.locator("[data-citation]")).toContainText("obverse 1, signs 1-2");
 });
 
+test("compare one sign opens a working example without a query", async ({page}) => {
+  await page.goto("/");
+  await page.getByRole("link", {name:"Compare one sign across tablets"}).click();
+  await expect(page.getByRole("heading", {name:"Compare a sign across tablets"})).toBeVisible();
+  await expect(page.locator("[data-status]")).toContainText("Example · ");
+  await expect(page.locator("[data-witnesses] mark").first()).toBeVisible();
+});
+
 test("home search follows the selected mode and explains its scope", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
@@ -31,4 +39,15 @@ test("home search follows the selected mode and explains its scope", async ({ pa
   await page.getByRole("textbox", { name: "Search terms" }).fill("P100001");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/search\/\?mode=ids&q=P100001/);
+});
+
+test("the sign comparison only carries over a sign query", async ({page}) => {
+  await page.goto("/search/?mode=ids&q=P100001");
+  const compare = page.locator("[data-compare]");
+  await expect(compare).toHaveAttribute("href", "/concordance/");
+  await page.locator('[name="mode"][value="words"]').press("Space");
+  await page.locator("#q").fill("mu");
+  await expect(compare).toHaveAttribute("href", "/concordance/");
+  await page.locator('[name="mode"][value="signs"]').press("Space");
+  await expect(compare).toHaveAttribute("href", "/concordance/?sign=mu");
 });

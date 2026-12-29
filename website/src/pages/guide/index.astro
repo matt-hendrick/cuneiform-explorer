@@ -1,6 +1,7 @@
 ---
 import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
+import { displayPoints } from "../../lib/release/display-points";
 import { getSite } from "../../lib/release/model";
 import { CONFIDENCE_CLASSES, type ConfidenceClass } from "../../lib/confidence";
 import { listOf, periodSummary, photoGuide } from "../../lib/guide";
@@ -12,7 +13,7 @@ const { release } = site;
 const periods = periodSummary(release.info);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const photos = photoGuide(site);
-const positions = release.tables["lines.parquet"].some((l) => l.position_frame === "photo" && l.sign_x !== null);
+const positions = Array.from(site.tablets.values()).some(t => t.lines.some(l => displayPoints(l) !== null));
 const example = "UR AN PA SAG SZU BA TI";
 const reverse = (id: string, label: string) => site.tablets.get(id)?.lines.find(
   (l) => l.surface === "reverse" && l.label === label,

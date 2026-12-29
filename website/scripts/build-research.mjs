@@ -17,32 +17,44 @@ export function researchFooter(html, origin) {
   return footers[0];
 }
 
-/** Run from website/. Build just the research routes and their hashed CSS and JS. */
-export async function buildResearch({ outDir, previous, origin, assetPrefix }) {
+async function prepare(root, previous, origin, guide) {
+  // Vite resolves routes under pages/ only. For Guide keep all the class names visible to Tailwind.
+  await cp("src", join(root, "src"), { recursive: true,
+    filter: name => resolve(name) !== resolve("src/pages") });
+  for (const page of guide ? ["index.astro", "guide"] : ["research", "research.astro"]) {
+    await cp(join("src/pages", page), join(root, "src/pages", page), { recursive: true });
+  }
+  if (guide) {
+    process.env.EXPLORER_RELEASE_DIR = resolve(guide.release);
+    if (guide.reader) process.env.EXPLORER_READER_DIR = resolve(guide.reader);
+    else delete process.env.EXPLORER_READER_DIR;
+    await cp("contracts", join(root, "contracts"), { recursive: true });
+    await cp("src/pages", join(root, "src/classes"), { recursive: true });
+  } else {
+    await cp("../notebook/experiments", join(root, "../notebook/experiments"), { recursive: true });
+    const html = await readFile(join(previous, "site/research/index.html"), "utf8");
+    const footer = researchFooter(html, origin);
+    await writeFile(join(root, "src/components/SiteFooter.astro"),
+      `---\nconst footer = ${JSON.stringify(footer)};\n---\n<Fragment set:html={footer} />\n`);
+  }
+}
+
+/** Run from website/. Only the home and guide build needs the full release. */
+export async function buildResearch({ outDir, previous, origin, assetPrefix, guide = null }) {
   if (!isAbsolute(outDir) || !/^\/assets\/[a-z0-9][a-z0-9_-]{0,63}$/.test(assetPrefix)) {
     throw new Error("Expected an absolute output directory and staged asset prefix");
   }
-  const html = await readFile(join(previous, "site/research/index.html"), "utf8");
-  const footer = researchFooter(html, origin);
   await mkdir(outDir, { recursive: true });
-  if ((await readdir(outDir)).length) throw new Error("Research output must be empty");
+  if ((await readdir(outDir)).length) throw new Error("Scoped output must be empty");
 
   const cache = resolve(".astro");
   await mkdir(cache, { recursive: true });
-  const work = await mkdtemp(join(cache, "research-"));
+  const work = await mkdtemp(join(cache, "scope-"));
   const root = join(work, "website");
-  const saved = process.env.EXPLORER_ASSET_PREFIX;
+  const keys = ["EXPLORER_ASSET_PREFIX", "EXPLORER_RELEASE_DIR", "EXPLORER_READER_DIR"];
+  const saved = keys.map(key => [key, process.env[key]]);
   try {
-    // Mirror relative imports and Markdown globs. Other Astro pages must never run.
-    await cp("src", join(root, "src"), { recursive: true,
-      filter: name => resolve(name) !== resolve("src/pages") });
-    for (const page of ["research", "research.astro"]) {
-      await cp(join("src/pages", page), join(root, "src/pages", page), { recursive: true });
-    }
-    await cp("../notebook/experiments", join(work, "notebook/experiments"), { recursive: true });
-    await writeFile(join(root, "src/components/SiteFooter.astro"),
-      `---\nconst footer = ${JSON.stringify(footer)};\n---\n<Fragment set:html={footer} />\n`);
-
+    await prepare(root, previous, origin, guide);
     const { build } = await import("astro");
     const { default: tailwind } = await import("@tailwindcss/vite");
     process.env.EXPLORER_ASSET_PREFIX = assetPrefix;
@@ -53,13 +65,16 @@ export async function buildResearch({ outDir, previous, origin, assetPrefix }) {
     });
     const dist = join(root, "dist");
     const files = await readdir(dist);
-    if (!files.includes("research") || files.some(file => !["research", "_astro"].includes(file))) {
-      throw new Error("Unexpected research build output: " + files.join(", "));
+    const routes = guide ? ["guide", "index.html"] : ["research"];
+    if (routes.some(r => !files.includes(r)) || files.some(f => f !== "_astro" && !routes.includes(f))) {
+      throw new Error("Unexpected scoped build output: " + files.join(", "));
     }
     await cp(dist, outDir, { recursive: true });
   } finally {
-    if (saved === undefined) delete process.env.EXPLORER_ASSET_PREFIX;
-    else process.env.EXPLORER_ASSET_PREFIX = saved;
+    for (const [key,value] of saved) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     await rm(work, { recursive: true, force: true, maxRetries: 3 });
   }
 }

@@ -307,8 +307,8 @@ export function photoLookup(req: Request, keys: SignKeys) {
   const sign = keys.resolve(req.text);
   if (sign) return {
     href: "/concordance/?sign=" + encodeURIComponent(sign),
-    label: `Find ${signName(sign)} in the sign concordance`,
-    scope: "The concordance searches all photo readings. It excludes edited texts and ignores search filters.",
+    label: `Compare ${signName(sign)} across tablets`,
+    scope: "This comparison uses all photo readings and ignores search filters.",
   };
   const link = catalogueLink(req.text);
   const number = link?.id ?? cdliNumber(req.text);

@@ -128,9 +128,13 @@ export async function initConcordance() {
     if (!requested) {
       const suggestions = document.querySelector<HTMLElement>("[data-suggestions]")!;
       suggestions.classList.add("mb-3");
-      suggestions.append("Frequent signs");
+      const example = signs.find(s => s.name === "AN") ?? signs[0];
+      if (!example) throw new Error("No sign readings available");
+      input.value = example.name;
+      suggestions.append("Example signs");
       for (const name of names.slice(0, 8)) suggestions.append(" · ", link(signName(name), url(name)));
-      status.textContent = `${count(names.length)} sign names`;
+      await showResults(example, params, status, { release: form.dataset.release!, source: form.dataset.source! });
+      status.prepend("Example · ");
       return;
     }
     const name = names.includes(requested) ? requested : new SignKeys(names).resolve(requested);
@@ -141,6 +145,6 @@ export async function initConcordance() {
     }
     await showResults(entry, params, status, { release: form.dataset.release!, source: form.dataset.source! });
   } catch (error) {
-    status.textContent = `Concordance failed: ${(error as Error).message}`;
+    status.textContent = `Could not compare signs: ${(error as Error).message}`;
   }
 }

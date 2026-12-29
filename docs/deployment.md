@@ -72,9 +72,10 @@ $downloads = if ($stage.downloads) { $stage.downloads } else { $stage.id }
 
 Choose one of these local builds.
 
-- **Existing Research pages only** — `npm run patch:research -- $previous $next`. This reuses the release footer and leaves the corpus, tablet pages and downloads intact. The new stage has a complete manifest but stores only the files needed for Research updates. Keep the original full stage for recovery.
+- **Existing Research pages** — `npm run patch:research -- $previous $next` reuses the release footer and skips loading the corpus.
+- **Homepage and Guide** — `npm run patch:guide -- $previous $next` uses the same `CUNEIFORM_RELEASE` and `CUNEIFORM_READER_DIR` as the previous stage. It reads the corpus but builds only those five pages. Keep shared layouts, styles and data unchanged. For either patch, start from the last verified stage, retain the full baseline and use the resulting stage as the next baseline.
 - **Other existing pages, starting from a full stage** — `npm run stage:r2 -- $stage.id $next $assets $downloads`. Use the same release inputs. This rebuilds the full site locally under the current page ID.
-- **Other pages after a Research patch** (`$stage.patch` is true), **added or removed routes, or a single coordinated switch** — choose a fresh page ID, for example `npm run stage:r2 -- pages-b $next $assets $downloads`. A Research patch lacks the other pages needed for in-place rollback. Follow [Transfer and verify](#transfer-and-verify) with `$next $previous`, then [switch routing](#route-requests) to the fresh ID. Skip the in-place commands below.
+- **Other pages after a partial build** (when `$stage.patch` is set), **added or removed routes, or a single coordinated switch** — choose a fresh page ID, for example `npm run stage:r2 -- pages-b $next $assets $downloads`. A partial build lacks the other pages needed for in-place rollback. Follow [Transfer and verify](#transfer-and-verify) with `$next $previous`, then [switch routing](#route-requests) to the fresh ID. Skip the in-place commands below.
 
 Keep asset and download IDs only while their files are unchanged. If immutable keys conflict, use a fresh full deployment with new IDs for the changed files.
 
