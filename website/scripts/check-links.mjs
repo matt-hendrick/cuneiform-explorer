@@ -27,24 +27,27 @@ function targetExists(root, pathname) {
 const idsOf = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 
 /** Whether URL, a link on PAGE (whose ids are IDS), resolves; OTHER(file) gives another page's ids. */
-function resolves(root, page, ids, url, other) {
+function resolves(root, page, ids, url, other, retained) {
   if (url.startsWith("#")) return url.length === 1 || ids.has(decodeURIComponent(url.slice(1)));
   const resolved = new URL(url, ORIGIN + page);
   if (resolved.origin !== ORIGIN) return true;
-  if (!targetExists(root, resolved.pathname)) return false;
+  if (!targetExists(root, resolved.pathname)) {
+    const file = decodeURIComponent(resolved.pathname).slice(1);
+    return retained?.has(file.endsWith("/") || !file ? file + "index.html" : file) ?? false;
+  }
   if (resolved.hash.length <= 1 || !resolved.pathname.endsWith("/")) return true;
   return other(join(root, decodeURIComponent(resolved.pathname), "index.html")).has(decodeURIComponent(resolved.hash.slice(1)));
 }
 
 /** "page: link" for every link of the built site in ROOT that does not resolve. */
-export function findBrokenLinks(root) {
+export function findBrokenLinks(root, retained, scope = "") {
   const broken = [];
   const pageIds = new Map(); // other pages' ids, read when a link names a fragment on them
   const other = (file) => {
     if (!pageIds.has(file)) pageIds.set(file, idsOf(readFileSync(file, "utf8")));
     return pageIds.get(file);
   };
-  for (const file of htmlFiles(root)) {
+  for (const file of htmlFiles(join(root, scope))) {
     const html = readFileSync(file, "utf8");
     const page = "/" + relative(root, file).replaceAll("\\", "/").replace(/index\.html$/, "");
     const ids = idsOf(html);
@@ -53,7 +56,7 @@ export function findBrokenLinks(root) {
       for (const raw of urls) {
         const url = raw.replaceAll("&amp;", "&");
         if (!url || /^(?:mailto:|tel:|data:|javascript:)/i.test(url)) continue;
-        if (!resolves(root, page, ids, url, other)) broken.push(`${page}: ${url}`);
+        if (!resolves(root, page, ids, url, other, retained)) broken.push(`${page}: ${url}`);
       }
     }
   }

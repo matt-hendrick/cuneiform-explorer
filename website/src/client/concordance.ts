@@ -23,7 +23,7 @@ function card({ id, period, provenience, photo, envelope, lines }: Witness, name
     const label = lineReference(line);
     const hit = occurrenceKey(identity, id, lineKey(line.signs), { line: line.line, start: i, length: 1 });
     const caption = element("figcaption");
-    caption.append(link(label, tabletPath(id, line.line, hit)), ` · sign ${i + 1} · ${line.signP ? pct(line.signP[i]!, 0) + " chance right" : "confidence unavailable"}`);
+    caption.append(link(label, tabletPath(id, line.line, hit)), ` · sign ${i + 1} · ${line.signP ? pct(line.signP[i]!, 0) + " estimated accuracy" : "confidence unavailable"}`);
     if (!line.included) caption.append(element("strong", " · Below line threshold"));
     const context = element("p", "", "mono my-1");
     line.signs.forEach((value, j) => {

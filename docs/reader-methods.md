@@ -34,8 +34,8 @@ Main entry points:
 
 ### What you can check
 
-- **Reading with the released weights.** The reader source ZIP and the ONNX model ZIP run Reader 1.0 on a CPU. A read also depends on the photo bytes and on the CDLI object type fetched at read time (the manifests' `deviations`). Neither is pinned, so compare drafts made from the same photo file. Every installed file is checked against its SHA-256 (`scripts/release/READER.md`).
-- **Scoring.** `scripts/release/SCORING.md` scores one draft against your own transcription. The benchmark kit re-scores Reader 1.0's predictions on 2,629 objects. It is documented separately.
+- **Reading with the released weights.** The reader source ZIP and the ONNX model ZIP run Reader 1.0 on a CPU. A CDLI catalogue lookup can supply an object type that affects the reading. For a repeatable comparison, use the same photo files and `--local-only` to skip catalogue requests. Every installed file is checked against its SHA-256 (`scripts/release/READER.md`).
+- **Scoring.** `scripts/release/SCORING.md` explains how to score one reading against your own transcription. The [benchmark kit](../benchmark/EVALUATE.md) scores your predictions and compares them with Reader 1.0’s recorded counts on the same objects. The full set covers 2,629 objects.
 - **The per-epoch period quotas.** `joint_draw.quotas` takes only the period counts written into `src/cuneiform/reader/joint_draw.py`. It needs no data and gives the exact number of training faces drawn from each period in each epoch (Section 6.2).
 - **The architecture and the starting trunk.** The ConvNeXt-S ImageNet-22k checkpoint is public. Its URL and SHA-256 are pinned in `src/cuneiform/reader/convnext_trunk.py`. The model's `arch.json` (`{"encoder": "cnxt", "encoder_size": "s"}`) and `vocab.json` are in the ONNX model ZIP.
 - **ONNX parity.** The model ZIP's `gate.json` records the tolerances and the measured maximum differences between the ONNX exports and PyTorch.
@@ -256,7 +256,7 @@ Settings per period from each `manifest-<code>.json` in the ONNX model ZIP (`rea
   - view filter `v0`, edges `v3`, envelope `v0`, sparse re-detection `v0`
   - live crops through a quality-95 JPEG round trip
   - no column split: a multi-column face is read as one column
-  - CDLI object type taken from the CDLI API at read time
+  - CDLI object type from the catalogue for CDLI lookups, absent for local files and eBL inputs
 - **Sign confidence.** Each sign's confidence comes from one legal CTC path (`src/cuneiform/reader/ctc_witness.py`).
 
 **Calibration and the `?` mark.** For each period except Early Dynastic III, an isotonic map from sign confidence to P(correct) was fitted on a validation read of Reader 1.0. It uses 20 equal-count bins, and tied confidences share a bin (`isotonic-20bins-v2`, `src/cuneiform/calibration.py`). A sign gets `?` when its confidence is at or below the 20% quantile of the scored signs' confidences (`DOUBT_BUDGET = 0.2`, `fit_doubt` in `src/cuneiform/edition.py`). Thresholds and fit sizes from the manifests:

@@ -109,3 +109,15 @@ test("only the reader bundle gets fresh immutable URLs for each staged build", a
     vi.unstubAllEnvs();
   }
 });
+
+test("reader bundles have their own version across page updates", () => {
+  vi.stubEnv("EXPLORER_R2_BUILD", "catalogue");
+  try {
+    vi.stubEnv("EXPLORER_DOWNLOAD_ID", "bundle-b");
+    expect(readerDownloadRoot("v1")).toBe("/downloads/v1.bundle-b/");
+    vi.stubEnv("EXPLORER_DOWNLOAD_ID", "../unsafe");
+    expect(() => readerDownloadRoot("v1")).toThrow("Invalid download ID");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

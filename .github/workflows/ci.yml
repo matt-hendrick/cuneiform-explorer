@@ -123,6 +123,7 @@ jobs:
           python-version: "3.12"
       - run: sha256sum -c --strict SHA256SUMS
       - run: python -I -S score.pyz --help
+      - run: python -I -B -S test_prepare.py
       - run: python -m pip install numpy==2.5.5
       - name: Reproduce the published paired comparisons
         run: |

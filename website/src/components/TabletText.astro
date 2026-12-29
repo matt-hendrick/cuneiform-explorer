@@ -45,7 +45,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
         <ol class="lines">
           {s.lines.map((l) => (
             <li id={`line-${l.line}`} class="line" data-line={l.line} data-surface={l.surface} data-frame={l.estimate ? "estimate" : l.frame} data-count={l.signs.length} data-line-key={lineKey(l.signs)}>
-              <button type="button" disabled class="label mono" data-line-label title={l.p === null ? "Confidence unavailable" : `${l.included ? "" : "Below line threshold. "}Mean calibrated chance right per sign ${pct(l.p, 0)}`}>
+              <button type="button" disabled class="label mono" data-line-label title={l.p === null ? "Confidence unavailable" : `${l.included ? "" : "Below line threshold. "}Mean estimated sign accuracy ${pct(l.p, 0)}`}>
                 {SHORT[l.surface] ?? l.surface} {l.label}
               </button>
               <span class="toks">
@@ -66,7 +66,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                       )}
                       <span class="signs" aria-hidden="true">
                         {t.signs.map((i) => (
-                          <span class:list={["sign", l.signP && confidenceClass(l.signP[i]!).key]} data-i={i} title={!l.signP ? signName(l.signs[i]!) : `${signName(l.signs[i]!)}: ${pct(l.signP[i]!, 0)} chance right${l.signDoubt?.[i] ? ", marked ? in the draft edition" : ""}`}>
+                          <span class:list={["sign", l.signP && confidenceClass(l.signP[i]!).key]} data-i={i} title={!l.signP ? signName(l.signs[i]!) : `${signName(l.signs[i]!)}: ${pct(l.signP[i]!, 0)} estimated accuracy${l.signDoubt?.[i] ? ", marked ? in the draft edition" : ""}`}>
                             {signName(l.signs[i]!)}{l.signDoubt?.[i] && <span class="doubt">?</span>}
                           </span>
                         ))}

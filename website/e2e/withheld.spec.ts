@@ -1,4 +1,4 @@
-import type { WithheldIndex } from "../src/lib/search/withheld";
+﻿import type { WithheldIndex } from "../src/lib/search/withheld";
 import { expect, test } from "@playwright/test";
 
 test("inspect a zero-line photograph without fetching other photos or text overlays", async ({ page }) => {
@@ -13,7 +13,7 @@ test("inspect a zero-line photograph without fetching other photos or text overl
     photos++;
     return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="23" height="27"/>' });
   });
-  await page.goto("/release/");
+  await page.goto("/release/#h-withheld");
   const link = page.locator('a[href^="/withheld/no-lines/"]');
   test.skip(!(await link.count()), "No zero-line records in this release");
   await link.first().click();

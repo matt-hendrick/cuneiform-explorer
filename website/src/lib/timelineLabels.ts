@@ -6,9 +6,9 @@ const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y <
 function place(target: Mark, label: HTMLElement, graph: HTMLElement, avoid: Box[]) {
   const w = label.offsetWidth, h = label.offsetHeight;
   const width = graph.offsetWidth, height = graph.offsetHeight;
-  const cx = target.offsetLeft, cy = target.offsetTop;
+  const cx = target.offsetLeft+target.offsetWidth/2, cy = target.offsetTop+target.offsetHeight/2;
   const options: {box: Box; length: number; dx: number; dy: number}[] = [];
-  for (let y = Math.max(2, cy - h - 84); y < Math.min(height - h, cy + 84); y += 5) {
+  for (let y = Math.max(44, cy - h - 84); y < Math.min(height - h, cy + 84); y += 5) {
     for (let x = Math.max(2, cx - w - 84); x < Math.min(width - w, cx + 84); x += 5) {
       const dx = Math.max(x, Math.min(cx,x + w)) - cx;
       const dy = Math.max(y, Math.min(cy,y + h)) - cy;
@@ -42,11 +42,16 @@ export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, p
   graph.querySelectorAll(".annotation").forEach(el => {el.remove();});
   if (!graph.offsetWidth || !graph.closest("section")!.querySelector<HTMLInputElement>(".labels-toggle input")!.checked) return;
   if (graph.closest("section")!.querySelector<HTMLElement>(".labels-toggle")!.offsetWidth === 0) return;
-  const avoid = points.map(p => ({x:p.offsetLeft-11,y:p.offsetTop-11,w:22,h:22}));
+  const avoid = points.map(p => {
+    const half=Math.max(11,p.firstElementChild!.clientHeight/2+3);
+    return {x:p.offsetLeft+p.offsetWidth/2-10,y:p.offsetTop+p.offsetHeight/2-half,w:20,h:2*half};
+  });
   const visible = peers.filter(p => !p.classList.contains("dim"));
   const milestones: Record<string, string> = {
     "L-0003": "Claude’s first guesses",
-    "L-0006": "Quantities in drawings",
+    "L-0037": "Whole faces",
+    "L-0046": "Sign height",
+    "F-0634": "Ten periods",
     "L-0022": "A trained line reader",
     "F-0194": "Unfamiliar phrases",
     "F-0206": "One reader, five periods",
@@ -55,7 +60,7 @@ export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, p
     "F-1330": "Reader 1.0",
     "F-1372": "Photo swap",
   };
-  const highlights = selected.dataset.ref === "L-0003"
+  const highlights = selected.dataset.ref === "L-0022"
     ? points.filter(p => Object.hasOwn(milestones, p.dataset.ref ?? "") && p !== selected && !peers.includes(p) && !p.classList.contains("dim"))
     : [];
   for (const p of [selected, ...visible, ...highlights]) {
@@ -65,7 +70,7 @@ export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, p
     label.tabIndex = -1;
     label.className = "annotation" + (p === selected ? " focus" : "");
     label.onclick = () => {
-      if (p === selected) graph.closest("section")!.querySelector<HTMLAnchorElement>(".open")!.click();
+      if (p === selected) graph.closest("section")!.querySelector<HTMLAnchorElement>(".results a")!.click();
       else p.click();
     };
     label.textContent = milestones[p.dataset.ref!] ?? p.dataset.title!;

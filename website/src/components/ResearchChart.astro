@@ -1,25 +1,24 @@
 ---
-import RunHistory from "./RunHistory.astro";
 import type { Series } from "../lib/notebook";
 const { series } = Astro.props as {series: Series[]};
 const metrics = [
-  ["exact","Exact lines","Lines recovered in full, out of 18,250 eligible lines. Higher is better."],
+  ["exact","Exact lines","Exact sign sequences out of 18,250 eligible lines. Higher is better."],
   ["sign-f1","Sign F1","Balances how many predicted signs are correct with how many visible signs were found. Higher is better."],
   ["ser","Sign error rate","Edits needed to match the reference per 100 visible signs. Lower is better."],
 ] as const;
 const models = [
- ["ob-face-05", "OB", "Old Babylonian specialist"],
- ["nb-face-02", "NB", "Neo-Babylonian specialist"],
+ ["ob-face-05", "Old Babylonian", "Old Babylonian specialist"],
+ ["nb-face-02", "Neo-Babylonian", "Neo-Babylonian specialist"],
  ["ur3-face-12d", "Ur III", "Ur III specialist"],
- ["mb-face-09", "MB", "Middle Babylonian specialist"],
- ["na-face-01", "NA", "Neo-Assyrian specialist"],
- ["mp-face-01o", "OB", "Old Babylonian fine-tune"],
- ["mp-face-01m", "MB", "Middle Babylonian fine-tune"],
- ["mp-face-01n", "NB", "Neo-Babylonian fine-tune"],
- ["mp-face-30", "W", "Five-period reader (W)"],
- ["mp-face-472b79", "2 epochs", "Ten-period continuation · 2 epochs"],
- ["mp-face-713b79e4", "4 epochs", "Ten-period continuation · 4 epochs"],
- ["E24", "1.0", "Reader 1.0"],
+ ["mb-face-09", "Middle Babylonian", "Middle Babylonian specialist"],
+ ["na-face-01", "Neo-Assyrian", "Neo-Assyrian specialist"],
+ ["mp-face-01o", "Old Babylonian", "Four-period reader adapted to Old Babylonian"],
+ ["mp-face-01m", "Middle Babylonian", "Four-period reader adapted to Middle Babylonian"],
+ ["mp-face-01n", "Neo-Babylonian", "Four-period reader adapted to Neo-Babylonian"],
+ ["mp-face-30", "Five periods", "Five-period reader"],
+ ["mp-face-472b79", "2 epochs", "Ten-period adaptation · 2 epochs"],
+ ["mp-face-713b79e4", "4 epochs", "Ten-period adaptation · 4 epochs"],
+ ["E24", "Reader 1.0", "Reader 1.0"],
 ] as const;
 const count = (v:number) => v.toLocaleString("en-US");
 const when = new Intl.DateTimeFormat("en-US", {month:"short", day:"numeric", timeZone:"UTC"});
@@ -40,7 +39,7 @@ const charts = metrics.map(([id, title, caption]) => {
 <section class="scores" aria-labelledby="progress">
   <header>
     <h2 id="progress">How the readers compare</h2>
-    <p>We tested 12 readers on the same 2,480 tablets across the nine Explorer periods. Even the specialists read every period.</p>
+    <p>All 12 readers, including the specialists, read the same 2,480 tablets across nine periods.</p>
   </header>
   <div class="measures" role="group" aria-label="Score">
     {charts.map((s,i)=><button type="button" data-metric={s.id} aria-pressed={i===0?"true":"false"}>{s.title}</button>)}
@@ -58,30 +57,30 @@ const charts = metrics.map(([id, title, caption]) => {
             <time datetime={p.date}>{p.when}</time>
           </button>
         ))}
-        <div class="group">Single-period specialists</div><div class="group">Fine-tuned readers</div>
-        <div class="group">Five<br/>periods</div><div class="group">Ten periods</div>
+        <div class="group">Period specialists</div><div class="group">Four-period reader adapted to</div>
+        <div class="group">Joint training</div><div class="group">Ten periods</div>
       </div>
       <div aria-live="polite">
         {s.points.map((p,k)=>(
           <div data-value hidden={k!==11}>
             <div class="selected">
               <div><h3>{p.name}</h3>
+                {p.system === "E24" && <p>Trained on ten periods from the start, for 24 epochs.</p>}
+                {(k===9 || k===10) && <p>Both short trials adapted the same early five-period model to ten periods.</p>}
                 <p>{s.id==="exact" ? p.show+" of 18,250 lines matched exactly ("+p.value.toFixed(2)+"%)" : s.title+" · "+p.show}</p>
               </div>
               <div><p>{p.links ? "Possible training overlap on "+count(p.links)+" of 2,480 tablets." : "No training overlap detected for these tablets."}</p>
-              {p.links>0 && <p>Matching IDs, aliases or related records suggest possible exposure. Scores may be higher as a result.</p>}</div>
+              {p.links>0 && <p>Overlap may raise scores.</p>}</div>
             </div>
           </div>
         ))}
       </div>
     </div>
   ))}
-  <div class="links"><a href="/benchmark/">Compare by period</a><a href="#F-1330">Where Reader 1.0 gained lines over W</a></div>
+  <div class="links"><a href="/benchmark/">Compare by period</a><a href="#F-1330">Where Reader 1.0 improved on the five-period reader</a></div>
   <div class="early">
     <h3>Before the first trained reader</h3>
-    <p>On 20 Ur III photographs, <a href="#L-0003">Claude</a> scored <strong>4.72%</strong> sign F1. Asking for best guesses raised that to <strong>20.07%</strong>. A <a href="#L-0022">trained line reader</a> soon did better on those same photographs.</p>
-    <button type="button" id="claude-runs">Inspect the 17 Claude trials</button>
-    <RunHistory />
+    <p>Asking <a href="#L-0003">Claude</a> to guess raised sign F1 from <strong>4.72%</strong> to <strong>20.07%</strong> on 20 Ur III photographs. A <a href="#L-0022">trained line reader</a> scored higher on the same photos.</p>
   </div>
 </section>
 <style>
@@ -101,7 +100,7 @@ const charts = metrics.map(([id, title, caption]) => {
   [aria-pressed=true] .bar {background:var(--color-clay)}
   .plot [aria-pressed=true] {font-weight:bold;color:var(--color-clay)}
   .plot [aria-pressed=true] b {font-weight:700}
-  .short {border-top:1px solid var(--color-rule);width:100%;padding-top:.45rem;white-space:nowrap}
+  .short {border-top:1px solid var(--color-rule);width:100%;padding-top:.45rem;height:2.8rem;line-height:1.2;font-size:.76rem;text-wrap:balance}
   time {font-size:.73rem}
   .group {padding-top:.4rem;margin:.6rem .35rem 0;border-top:2px solid var(--color-rule);text-align:center;font-size:.8rem;line-height:1.25}
   .group:first-of-type {grid-column:span 5}
@@ -111,15 +110,15 @@ const charts = metrics.map(([id, title, caption]) => {
   .selected div+div p {font-size:.86rem;color:var(--color-muted)}
   .scores h3 {font:normal 1.35rem/1.2 var(--font-serif)}
   .early {border-top:1px solid var(--color-rule);margin-top:1.25rem;padding-top:1.15rem}
-  #claude-runs {color:var(--color-link);text-decoration:underline;text-underline-offset:.15em;margin-top:.6rem;font-size:.9rem}
   .long {display:none}
-  @media(max-width:880px){
+  @media(max-width:970px){
     .plot {grid-template-columns:1fr;gap:.35rem;margin:1rem 0}
     .plot button {display:grid;grid-template-columns:auto 1fr 4.4rem;min-height:2.6rem;text-align:left;padding:.3rem 0 .4rem;font-size:.8rem}
     .short,.group {display:none}
     .long {display:block;grid-column:2;grid-row:1}
     time {grid-column:1;grid-row:1;width:3.2rem}
-    .bar {position:absolute;left:0;bottom:0;width:var(--level);height:3px}
+    .bar {position:absolute;left:0;bottom:0;width:100%;height:3px;background:linear-gradient(to right,#54828a var(--level),transparent var(--level))}
+    [aria-pressed=true] .bar {background:linear-gradient(to right,var(--color-clay) var(--level),transparent var(--level))}
     .bar b {left:auto;right:0;transform:none;bottom:1.3rem;translate:0 50%}
     .selected {grid-template-columns:1fr;gap:.25rem}
     .links,.measures {gap:.55rem .9rem;font-size:.84rem}

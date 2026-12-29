@@ -1193,8 +1193,8 @@ const outside = ["eBL DETR + DBSCAN", "NabuOCR", "TRACCERR v4 Q6_K (T2)", "TRACC
       if (D.unified)
         return (
           '<details class="space"><summary>How to read the scores</summary>' +
-          "<p>Sign error rate counts insertions, deletions and substitutions per visible reference sign. Sign F1 balances precision and recall. Totals pool counts across objects.</p>" +
-          "<p>Exact lines match the complete sign sequence of an intact reference line with at least four signs. A match does not verify its location on the photograph.</p>" +
+          "<p>Sign error rate counts edits across the whole object per visible reference sign, ignoring line breaks. Extra signs can push it above 100%. Sign F1 pairs lines first and balances precision and recall. Totals pool counts across objects.</p>" +
+          "<p>Eligible lines have at least four signs, all visible and legible. An exact line matches their sign sequence. The comparison ignores predicted <code>x</code> marks and does not require the correct surface or word readings.</p>" +
           "<p>Results include blank readings. The Middle Babylonian sample includes 200 previously drafted tablets matched to new CDLI editions. Of these, 198 come from Nippur.</p>" +
           "<p>Systems start from the same primary photos. Specialist names indicate the final training focus. See systems.tsv for prior training. Our readers share a decoder for each period and can read edge strips. We grouped eBL detections into lines on the two main faces using DBSCAN.</p>" +
           (D.systems.all10.NabuOCR

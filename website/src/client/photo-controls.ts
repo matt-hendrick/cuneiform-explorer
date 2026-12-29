@@ -21,7 +21,7 @@ export function envelopeLink(photo: Witness["envelope"]) {
   return p;
 }
 
-export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImageElement) => void)[], note: string) {
+function photoCredit(photo: Witness["photo"]) {
   const source = element("p", "", "text-muted");
   const at = photoLink(photo.page, photo.url);
   const inline = photo.display === "inline";
@@ -33,12 +33,17 @@ export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImage
   if (photo.credit) source.append(" · ", photo.credit);
   if (photo.positionsWithheld) source.append(" · ", photo.positionsWithheld);
   if (inline) source.append(" · ", link(at.text, at.href));
+  if (photo.licence && photo.licence_url) source.append(" · ", link(photo.licence, photo.licence_url));
+  return source;
+}
+
+export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImageElement) => void)[], note: string, mode: "default" | "compare" = "default") {
+  const source = photoCredit(photo);
   const control = element("div", "", "mt-2");
   const status = element("p", "", "text-muted");
   status.ariaLive = "polite";
-  if (photo.licence && photo.licence_url) source.append(" · ", link(photo.licence, photo.licence_url));
-  if (draws.length && inline) {
-    if (photo.overlayCredit && !photo.positionsWithheld) source.append(" · ", photo.overlayCredit);
+  if (draws.length && photo.display === "inline") {
+    if (mode !== "compare" && photo.overlayCredit && !photo.positionsWithheld) source.append(" · ", photo.overlayCredit);
     const button = element("button", "Load photo", "border border-muted px-3 py-1");
     button.type = "button";
     button.dataset.loadPhoto = "";
@@ -47,10 +52,10 @@ export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImage
       status.textContent = "Loading photo…";
       try {
         const { img, check } = await loadPhoto(photo.url, photo);
-        status.textContent = checkMessage(check, photo);
+        status.textContent = mode === "compare" && check.ok ? "" : checkMessage(check, photo);
         if (check.ok) {
           for (const draw of draws) draw(img);
-          status.append(" ", note);
+          if (note) status.append(" ", note);
         }
         button.remove();
       } catch {

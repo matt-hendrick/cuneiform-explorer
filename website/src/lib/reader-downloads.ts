@@ -15,10 +15,13 @@ const packages = [
 ] as const;
 
 // Staged bundles can change without changing the corpus cited by scholars.
-// Astro config validates EXPLORER_R2_BUILD before generating routes.
+// The stage command validates both IDs before generating routes.
 export function readerDownloadId(release: string): string {
   const build = process.env.EXPLORER_R2_BUILD;
-  return build === undefined ? release : release + "." + build;
+  if (build === undefined) return release;
+  const version = process.env.EXPLORER_DOWNLOAD_ID ?? build;
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(version)) throw new ReleaseError("Invalid download ID");
+  return release + "." + version;
 }
 
 export const readerDownloadRoot = (release: string): string => "/downloads/" + readerDownloadId(release) + "/";

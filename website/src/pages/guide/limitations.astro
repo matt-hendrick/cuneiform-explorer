@@ -79,13 +79,12 @@ const NUMERALS = evidenceRows(info, [
   <p>The tests cover tablets with published transliterations. Preservation, genre and photo quality vary across collections. Repeated formulae can inflate scores and <a href="/guide/#example">hide unusual readings</a>.</p>
   <h2 id="coverage">Coverage of this release</h2>
   <p>
-    Photographed tablets considered for reading, by period. <em>Read</em> counts photos the reader returned lines from;
-    it does not say how much of each inscription those lines cover (see <a href="#omitted">Omitted text</a>).{" "}
+    <em>With OCR</em> counts tablets with at least one line of text. A reading can <a href="#omitted">miss part of the inscription</a>.{" "}
     <em>Withheld</em> counts tablets listed without a reading. <em>With text record</em> counts tablets linked to a text record in this release, even if it lacks an indexed sign pair.
   </p>
   <TableScroll label="Coverage by period">
     <table class="data">
-      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Considered</th><th scope="col" class="r">Read</th><th scope="col" class="r">Withheld</th><th scope="col" class="r">With text record</th></tr></thead>
+      <thead><tr><th scope="col">Period</th><th scope="col" class="r">Tablets</th><th scope="col" class="r">With OCR</th><th scope="col" class="r">Withheld</th><th scope="col" class="r">With text record</th></tr></thead>
       <tbody>
         {coverage.rows.map((r) => (
           <tr><th scope="row"><a href={`/release/#coverage-${r.key}`}>{r.period}</a>{r.sample && " (sample)"}</th><td class="r num">{count(r.considered)}</td><td class="r num">{count(r.read)}</td><td class="r num">{count(r.withheld)}</td><td class="r num">{count(r.edited)}</td></tr>

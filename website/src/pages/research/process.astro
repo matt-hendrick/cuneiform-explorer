@@ -1,0 +1,123 @@
+---
+import { readFileSync } from "node:fs";
+import Layout from "../../layouts/Layout.astro";
+import ResearchNav from "../../components/ResearchNav.astro";
+
+interface Day {
+  date:string;
+  openai:string[];
+  claude:string[];
+  claudeCoauthored:number;
+  codexStudies:string[];
+  claudeFindings:string[];
+  codexFindings:string[];
+}
+interface Entry {id:string;title:string}
+const days:Day[] = JSON.parse(readFileSync("../notebook/activity.json","utf8"));
+const {studies,findings}:{studies:Entry[];findings:Entry[]} = JSON.parse(readFileSync("../notebook/archive.json","utf8"));
+const guide:{findings:Entry[]} = JSON.parse(readFileSync("../notebook/index.json","utf8"));
+const names = new Map([...studies,...findings,...guide.findings].map(s=>[s.id,s.title]));
+const guided = new Set(guide.findings.map(f=>f.id));
+const lanes = ["claude","openai"] as const;
+const stamp = new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+const label=(d:Day)=>stamp.format(Date.parse(d.date));
+function rows(d:Day,lane:typeof lanes[number]){
+  const findings = lane==="claude" ? d.claudeFindings : d.codexFindings;
+  const work = lane==="claude" ? [] : d.codexStudies;
+  return [...new Set([...d[lane],...work,...findings])].map(id=>({
+    id,title:names.get(id) ?? id,href:names.has(id)?(guided.has(id)?"/research/#":"/research/archive/#")+id:undefined,
+    kind:findings.includes(id)?"Finding":work.includes(id)?"Contribution":"Assignment",
+  }));
+}
+const first=days.length-1;
+const peak=Math.max(1,...days.flatMap(d=>lanes.map(l=>rows(d,l).length)));
+const summary=(d:Day)=>[label(d), "Claude "+String(rows(d,"claude").length), "OpenAI "+String(rows(d,"openai").length)].join(" · ");
+---
+<Layout title="How the research worked" description="Explore research assignments by date and follow each study to its findings.">
+  <ResearchNav />
+  <article>
+    <section aria-labelledby="work">
+      <h2 id="work">Research by day</h2>
+      <p>Bars count documented findings, contributions and assignments. Select a day to see the records.</p>
+      <div class="key"><span class="claude">Claude above</span><span class="openai">OpenAI below</span></div>
+      <div class="calendar" aria-label="Studies by day" role="group">
+        {days.map((d,i)=>(
+          <>
+          {i===0 && <strong class="nov">November</strong>}
+          {d.date.endsWith("-01") && <strong class="dec">December</strong>}
+          <button type="button" aria-label={summary(d)} title={summary(d)} aria-controls={"work-"+d.date} aria-pressed={i===first?"true":"false"} data-day={d.date}>
+            <span class="above"><i style={{"--n":String(rows(d,"claude").length/peak)}}></i></span>
+            <b>{d.date.slice(-2)}</b>
+            <span class="below"><i style={{"--n":String(rows(d,"openai").length/peak)}}></i></span>
+          </button>
+          </>
+        ))}
+      </div>
+      {days.map((d,i)=>(
+        <div id={"work-"+d.date} data-work={d.date} hidden={i!==first}>
+          <h4>{label(d)}</h4>
+          <div class="desk">
+            {lanes.map(lane=>{
+              const links=rows(d,lane);
+              return <section>
+                <h5 class={lane}>{lane==="openai"?"OpenAI":"Claude"} <span>{links.length}</span></h5>
+                {lane==="claude" && d.claudeCoauthored>0 && <p>{d.claudeCoauthored} commits credit Claude as co-author.</p>}
+                {!links.length && !(lane==="claude" && d.claudeCoauthored>0) && <p>No activity attributed in the records.</p>}
+                <ul>{links.map(item=><li><small>{item.kind}</small>{item.href?<a href={item.href}>{item.title}</a>:item.title}</li>)}</ul>
+              </section>;
+            })}
+          </div>
+        </div>
+      ))}
+    </section>
+  </article>
+</Layout>
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-day]");
+  for (const button of buttons) button.onclick = () => {
+    for (const other of buttons) other.setAttribute("aria-pressed",String(other===button));
+    for (const panel of document.querySelectorAll<HTMLElement>("[data-work]")) panel.hidden = panel.dataset.work!==button.dataset.day;
+  };
+</script>
+<style>
+  article {max-width:58rem;margin:0 auto 5rem;--sea:#156967}
+  h2,h4 {font-family:var(--font-serif);line-height:1.1}
+  h2 {font-size:clamp(2rem,5vw,3.4rem)}
+  article>section {border-top:1px solid var(--color-rule);margin-top:2rem;padding-top:1.6rem}
+  p {max-width:65ch;margin-top:.7rem}
+  .key {display:flex;gap:1.25rem;margin:1.4rem 0 .65rem;font-size:.85rem}
+  .calendar {display:grid;grid-template-columns:repeat(38,minmax(0,1fr));--size:6rem}
+  .calendar strong {grid-row:1;text-align:left;font-size:.82rem;font-weight:500;padding:.25rem 0;border-bottom:1px solid var(--color-rule);margin-bottom:.45rem}
+  .nov {grid-column:1/11;margin-right:5px}
+  .dec {grid-column:11/-1}
+  .calendar button {min-width:0;display:grid;grid-template-rows:var(--size) 1.7rem var(--size);font-variant-numeric:tabular-nums}
+  .calendar button:hover,.calendar button[aria-pressed=true] {background:var(--color-shade)}
+  .calendar b {font-weight:500;font-size:.75rem;line-height:1.7rem;border-block:1px solid var(--color-rule)}
+  .calendar button[aria-pressed=true] b {background:var(--color-ink);color:var(--color-paper)}
+  .calendar span {display:flex;justify-content:center}
+  .calendar .above {align-items:end}
+  .calendar i {width:62%;height:calc(var(--size) * var(--n))}
+  .above i,.claude::before {background:var(--color-clay)}
+  .below i,.openai::before {background:var(--sea)}
+  .key span::before,h5::before {display:inline-block;content:"";width:.7rem;height:.7rem;margin-right:.45rem}
+  @media(max-width:925px) {
+    .calendar {grid-template-columns:repeat(14,minmax(0,1fr));--size:4rem;row-gap:.45rem}
+    .calendar strong {grid-row:auto;grid-column:1/-1;margin:0}
+  }
+  @media(max-width:450px) {
+    .calendar {grid-template-columns:repeat(10,minmax(0,1fr));--size:3rem}
+  }
+  li small {display:block;color:var(--color-muted)}
+  .desk p {font-size:.85rem;color:var(--color-muted)}
+  h4 {font-size:1.45rem;margin:1.4rem 0 .8rem}
+  .desk {display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+  h5 {font-weight:650;border-bottom:1px solid var(--color-rule);padding-bottom:.4rem}
+  h5 span {float:right}
+  li {font-size:.93rem;padding:.48rem 0}
+  ul {list-style:none;padding:0;max-height:17rem;overflow:auto}
+  li a {color:inherit;text-decoration:none}
+  li a:hover {text-decoration:underline}
+  @media(max-width:660px){
+    .desk {grid-template-columns:1fr}
+  }
+</style>

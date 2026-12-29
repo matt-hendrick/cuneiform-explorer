@@ -35,21 +35,21 @@ import TableScroll from "../../components/TableScroll.astro";
   <p>Current training rules exclude validation and test tablets, known duplicates and near-verbatim copies. Earlier models have exceptions. Other manuscripts of the same composition and recurring formulae can occur in training.</p>
 
   <h2 id="selection">Which tablets were tested?</h2>
-  <p>We use <strong>validation</strong> tablets to choose settings, so scores there can be optimistic. <strong>Final test</strong> marks the reported result. Earlier experiments also scored some test sets, including Ur III administrative texts and Old Babylonian letters.</p>
+  <p>We use <strong>validation</strong> tablets to choose settings, so scores there can be optimistic. <strong>Final test</strong> refers to the release test sets. The <a href="/benchmark/">public benchmark</a> includes additional tablets. Earlier experiments also scored some test sets, including Ur III administrative texts and Old Babylonian letters.</p>
   <h2 id="metrics">How readings are scored</h2>
   <p>
     The scorer compares the reading with a published transliteration (the <em>reference</em>).
-    It pairs lines in order, then aligns signs within each pair. Each line can pair with at most
+    For sign F1 and exact lines, it pairs lines in order, then aligns signs within each pair. Each line can pair with at most
     one other line, so splitting or merging lines can leave signs unmatched.
   </p>
   <dl class="mt-3 space-y-2">
     <div><dt class="inline font-semibold">Sign precision.</dt> <dd class="inline">The share of predicted signs matching the reference. The scorer excludes gaps and <code>x</code>. It credits matches to editorial restorations, even when the photo cannot confirm them.</dd></div>
     <div><dt class="inline font-semibold">Sign recall.</dt> <dd class="inline">The share of visible reference signs the model found. Restorations and unreadable signs (<code>x</code>) do not enter this count.</dd></div>
     <div><dt class="inline font-semibold">Sign F1.</dt> <dd class="inline">One number combining precision and recall (their harmonic mean), pooled over all tablets of a set. 1.0 (or 100%) is perfect. It rewards a reading that is both accurate and complete.</dd></div>
-    <div><dt class="inline font-semibold">Sign error rate.</dt> <dd class="inline">The signs that would have to be changed, removed or added, per 100 visible reference signs. Lower is better. It can exceed 100% when a reading has many extra signs.</dd></div>
+    <div><dt class="inline font-semibold">Sign error rate.</dt> <dd class="inline">The number of sign substitutions, deletions and insertions per 100 visible reference signs, ignoring line breaks. Lower is better. It can exceed 100% when a reading has many extra signs.</dd></div>
     <div><dt class="inline font-semibold">Character error rate.</dt> <dd class="inline">The same idea counted in characters of the transliteration.</dd></div>
     <div><dt class="inline font-semibold">Eligible line.</dt> <dd class="inline">A reference line with at least four signs, all visible, with no <code>x</code> or omitted signs. Damaged but legible signs and gaps can occur on eligible lines.</dd></div>
-    <div><dt class="inline font-semibold">Exact line.</dt> <dd class="inline">The paired reading has the same sequence of normalized sign names as the eligible reference line. Check the surface, gaps, quantities and word readings separately.</dd></div>
+    <div><dt class="inline font-semibold">Exact line.</dt> <dd class="inline">The paired reading has the same sequence of normalized sign names as the eligible reference line. Predicted <code>x</code> marks are ignored. Check the surface, gaps, quantities and word readings separately.</dd></div>
     <div><dt class="inline font-semibold">Omitted line.</dt> <dd class="inline">A reference line with no paired line in the reading. The omission rate includes all reference lines, even those too short or damaged for exact matching.</dd></div>
     <div><dt class="inline font-semibold">Unmatched output line.</dt> <dd class="inline">A line in the reading paired with no reference line. It may be invented text, a repeated formula, an edge the reference does not transliterate or text the reference omits. On its own it does not prove an invention.</dd></div>
     <div><dt class="inline font-semibold">Numeral sign matches.</dt> <dd class="inline">Visible numeral signs of the reference (<code>5(DISZ)</code>, <code>1(U)</code>) matched by the same numeral sign. Where the scorecard reports glyph recovery, only the sign shape at a numeric position has to match. Neither measure establishes that a quantity and its unit are correct.</dd></div>
