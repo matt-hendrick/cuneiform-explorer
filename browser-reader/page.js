@@ -13,6 +13,14 @@ stage.className='stage';
 stage.hidden=true;
 stage.append(photo);
 $('empty').after(stage);
+// On phones the photograph panel is sticky (reader.css). Its toolbar and view choices scroll away (--reader-head)
+// and lines scroll clear of the part that stays (--reader-sticky).
+const panel=app.querySelector('.input'),frame=app.querySelector('.image');
+new ResizeObserver(()=>{
+  const head=frame.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+  app.style.setProperty('--reader-head',head+'px');
+  app.style.setProperty('--reader-sticky',(panel.offsetHeight-head)+'px');
+}).observe(panel);
 const caption=$('selection'), legend=$('legend'), where=$('where'), marks=$('marks');
 marks.querySelector('input').onchange=e=>stage.classList.toggle('no-marks',!e.target.checked);
 const views=$('surfaces');
