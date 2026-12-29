@@ -62,7 +62,7 @@ function reset(){
   pending=undefined;
   worker?.terminate();
   worker=undefined;
-  run.textContent='Read signs';
+  run.textContent='Read photo';
   updateReadButton();
   for(const b of views.children)b.disabled=false;
   period.disabled=false;
@@ -90,13 +90,17 @@ function clear(){
 }
 $('clear').onclick=clear;
 period.onchange=()=>{
+  if(pending)reset();
   updateReadButton();
   if(!current)return;
   for(const item of choices)item.reading=undefined;
   select(current);
 };
 function select(item){
-  if(pending)return;
+  if(pending){
+    if(item===current||!current?.reading)return;
+    reset(); // Switching surfaces cancels only the unfinished word suggestions.
+  }
   current=item;
   updateReadButton();
   for(const b of views.children)b.setAttribute('aria-pressed',String(b.textContent===item.name));
@@ -113,7 +117,7 @@ function select(item){
 let view;
 function showReading(reading){
   suggest.parentElement.hidden=!reading;
-  suggest.textContent=reading?.words?'Hide words':'Suggest words';
+  suggest.textContent=reading?.words?'Hide words':'Retry words';
   copyWords.hidden=!reading?.words;
   wordStatus.textContent='';
   wordStatus.hidden=false;
@@ -248,6 +252,7 @@ run.onclick=async()=>{
     reset();
     select(current);
     $('copy').focus();
+    void findWords(reading);
   }catch(e){if(id===pending)notify(e.message,true)}
   finally{if(id===pending)reset()}
 };
@@ -267,6 +272,7 @@ function displayWords(reading){
     if(!signs.length)continue;
     const text=document.createElement('div');
     text.className='words';
+    const active=row.querySelector('.sign.lit')?.dataset.i;
     if(!words?.length){text.textContent='…';gaps=true}
     for(const word of words??[]){
       const token=document.createElement('span');
@@ -274,6 +280,7 @@ function displayWords(reading){
       if(uncertain)gaps=true;
       token.textContent=uncertain?'…':word.text;
       token.dataset.slots=word.indices.join(' ');
+      if(active!==undefined&&word.indices.includes(Number(active)))token.classList.add('lit');
       if(text.childElementCount)text.append(' ');
       text.append(token);
     }
@@ -283,12 +290,12 @@ function displayWords(reading){
   suggest.textContent='Hide words';
   copyWords.hidden=false;
 }
-suggest.onclick=async()=>{
+suggest.onclick=()=>{
   const reading=current?.reading;
   if(!reading)return;
   if(pending){
     reset();
-    suggest.textContent='Suggest words';
+    suggest.textContent='Retry words';
     wordStatus.textContent='';
     return;
   }
@@ -299,22 +306,24 @@ suggest.onclick=async()=>{
     wordStatus.hidden=copyWords.hidden=hidden;
     return;
   }
+  void findWords(reading);
+};
+async function findWords(reading){
   const id=pending=Symbol();
-  period.disabled=true;
-  for(const b of views.children)b.disabled=true;
-  suggest.textContent='Cancel';
+  suggest.textContent='Cancel words';
   try{
     const {words}=await step('words');
     if(id!==pending)return;
-    if(!words.some(line=>line?.length))throw Error();
+    if(!Array.isArray(words)||words.length!==reading.lines.length)throw Error();
     reading.words=words;
     displayWords(reading);
+    if(result.contains(document.activeElement))revealBelowPhoto(document.activeElement,caption);
   }catch{
     if(id!==pending)return;
-    suggest.textContent='Suggest words';
+    suggest.textContent='Retry words';
     wordStatus.textContent='Could not suggest words. Check your connection or try another surface.';
   }finally{if(id===pending)reset()}
-};
+}
 copyWords.onclick=async()=>{
   const text=[...result.children].map(li=>li.querySelector('.words')?.textContent??'').join('\n');
   try{

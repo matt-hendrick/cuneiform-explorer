@@ -1,8 +1,8 @@
 # Browser Reader
 
-Read signs on one tablet surface at a time. A photograph with two main faces can be split into selectable views. The photograph stays in the browser. Select a sign to see its estimated location on the photograph. The confidence colours describe the reading of the sign. Its position can be off by a line or more.
+Read signs on one tablet surface at a time. A photograph with two main faces can be split into selectable views. The photograph and reading stay in your browser. Select a sign to see its estimated location on the photograph. The confidence colours describe the reading of the sign. Its position can be off by a line or more.
 
-Choose **Suggest words** to download the word model for the selected period. Check names and quantities against the photograph. An ellipsis marks a gap in the word reading. You can copy the signs and suggested words separately. Use the [desktop Reader](../reader/) for ATF export, edge strips, alternate column layouts and high-resolution retries.
+Choose **Read photo**. Signs appear first, followed by suggested words for the selected period. Check names and quantities against the photograph. An ellipsis marks a gap in the word reading. You can copy the signs and suggested words separately. Use the [desktop Reader](../reader/) for ATF export, edge strips, alternate column layouts and high-resolution retries.
 
 ## Build
 
@@ -22,7 +22,7 @@ The photograph panel (zoom, line navigation, marks and layer switches) is the Ex
 
 Open http://127.0.0.1:8080/ in a recent desktop browser. For an Ur III-only trial omit the periods argument. Use a fresh output directory if changing the set of periods. Keep the model archive and generated assets out of source control.
 
-The first sign reading needs roughly 350–370 MB of downloads and several GB of free memory. Word suggestions add up to 19 MB per period. A photograph must be a still JPEG, PNG or WebP, up to 16 megapixels and 32 MB. Use a close crop if the layout is ambiguous.
+The first reading downloads up to about 390 MB including the word model and needs several GB of free memory. A photograph must be a still JPEG, PNG or WebP, up to 16 megapixels and 32 MB. Use a close crop if the layout is ambiguous.
 
 ## Integration
 

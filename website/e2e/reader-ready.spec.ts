@@ -46,7 +46,7 @@ test("a period selected during image decoding cannot start an empty reading", as
   const bar = page.getByRole("progressbar");
   await expect(bar).toHaveAttribute("aria-valuetext", "12 of 300 MB");
   await run.click();
-  await expect(run).toHaveText("Read signs");
+  await expect(run).toHaveText("Read photo");
   await expect(bar).toBeHidden();
   await run.click();
   await expect(page.locator("#status")).toContainText("Measuring signs");
@@ -75,12 +75,16 @@ test("a broken surface mistaken for two can still be read as one photograph", as
   await page.locator("#pick").setInputFiles({
     name: "fragment.png", mimeType: "image/png", buffer: Buffer.from(png, "base64"),
   });
-  const run = page.getByRole("button", { name: "Read signs", exact: true });
+  await page.route("**/words.js", route => route.fulfill({
+    contentType: "text/javascript", body: "onmessage = () => {};",
+  }));
+  const run = page.getByRole("button", { name: "Read photo", exact: true });
   await run.click();
   const original = page.getByRole("button", { name: "Original", exact: true });
   await original.click();
   await run.click();
   await expect(page.locator("#result .sign")).toHaveText("AN");
+  await expect(page.getByRole("button", { name: "Cancel words" })).toBeVisible();
   await page.getByRole("button", { name: "Surface 1" }).click();
   await expect(run).toBeVisible();
   await original.click();

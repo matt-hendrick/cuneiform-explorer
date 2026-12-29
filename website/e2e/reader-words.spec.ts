@@ -44,7 +44,7 @@ test("word suggestions preserve gaps, sign links and separate copies after a ret
   await page.locator("#run").click();
   const suggest = page.locator("#suggest");
   const split = page.locator("#result").getByText("PA-DU", { exact: true });
-  await suggest.click();
+  await expect(suggest).toHaveText("Retry words");
   await expect(period).toBeEnabled();
   await expect(page.locator("#copy-words")).toBeHidden();
   await expect(split).toBeVisible();
@@ -65,4 +65,5 @@ test("word suggestions preserve gaps, sign links and separate copies after a ret
   await expect(page.locator("#result .words")).toHaveCount(0);
   await expect(page.locator("#run")).toBeEnabled();
   await expect(suggest).toBeHidden();
+  expect(attempts).toBe(2);
 });
