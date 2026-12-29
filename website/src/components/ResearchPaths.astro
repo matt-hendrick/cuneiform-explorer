@@ -12,10 +12,9 @@ const lanes = ["Sources","Photographs","Layout","Training","Sign recognition","W
 const {calendar,groups,size}=timeline(archive,findings,topics);
 const stamp=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
 const date=(d:string)=>stamp.format(Date.parse(d));
-const numbered = new Map<string,number>(milestones.map(([id],i)=>[id,i+1]));
-const outcomes = {positive:"Improved",negative:"Setback",mixed:"Tradeoff",inconclusive:"Inconclusive",archive:"Other findings"};
-const figures=["20.2 → 30.9%","40.7 → 62.1%","35.6 → 51.3%","+6.4 points","+501, +522","61.8 → 79.8%"];
-const captions=["Sign F1 · Ur III","Sign F1 · Ur III","Sign F1 · Old Babylonian","Sign F1 · Old Babylonian","Exact lines · new periods","Word F1 · Ur III"];
+const numbered = new Map<string,number>(milestones.map(({id},i)=>[id,i+1]));
+const outcomes = {positive:"Improved",negative:"Setback",mixed:"Tradeoff",inconclusive:"Inconclusive",archive:"Unclassified"};
+const dates=new Map(groups.flatMap(g=>g.items.map(item=>[item.id,date(item.date)] as const)));
 const marks=groups.map(g=>{
   const lane=lanes.indexOf(g.topic);
   if(lane<0)throw new Error("Unexpected research topic "+g.topic);
@@ -33,17 +32,20 @@ const marks=groups.map(g=>{
   <h2 id="paths">How the reader evolved</h2>
   <div class="atlas">
     <ol class="turns" aria-label="Turning points">
-      {milestones.map(([id,name,change],i)=>(
-        <li><button type="button" data-jump={id}>
-          <i>{i+1}</i><span>{name}</span><strong>{figures[i]}</strong><small>{change}</small><small>{captions[i]}</small>
+      {milestones.map(({id,name,score,metric},i)=>(
+        <li><button type="button" data-jump={id} aria-pressed={i===0}>
+          <i>{i+1}</i><span>{name}</span><strong>{score}</strong><small>{metric}</small>
         </button></li>
       ))}
     </ol>
     <div class="reading" aria-live="polite">
-
-      <p data-selected-story hidden></p>
-      {milestones.map(([id,,,description],i)=>(
-        <p data-story={id} hidden={i!==0}>{description} <a href={"#"+id}>Read {id}</a></p>
+      <div data-selected-story hidden></div>
+      {milestones.map(({id,title,evidence},i)=>(
+        <div data-story={id} hidden={i!==0}>
+          <h3>{title}</h3>
+          <p>{evidence}</p>
+          <a href={"/research/archive/#"+id}>{dates.get(id)} · {id} →</a>
+        </div>
       ))}
     </div>
     <div class="map-key"><strong>{size.toLocaleString("en-US")} findings and experiments</strong>
@@ -91,10 +93,19 @@ const marks=groups.map(g=>{
   .turns small {grid-column:1/-1;font-size:.78rem;line-height:1.3}
   .turns small:last-child {color:var(--color-muted)}
   .turns button:is(:hover,[aria-pressed=true]) {border-color:var(--color-clay);background:var(--color-shade)}
-  .reading {display:grid;padding:1rem 0 1.25rem;max-width:84ch;line-height:1.55}
-  .reading p {grid-area:1/1}
-  .reading p[hidden] {display:block;visibility:hidden}
-  .reading a {white-space:nowrap}
+  .reading {display:grid;margin-block:1.3rem 1.7rem}
+  .reading>div {grid-area:1/1;display:grid;grid-template-columns: minmax(0, 2fr) 3fr;grid-template-rows:auto auto;gap:.6rem 2.2rem;align-content:center;padding-left:1.15rem;border-left:3px solid var(--color-clay)}
+  .reading>div[hidden] {visibility:hidden}
+  .reading h3 {font:normal clamp(1.42rem,2.4vw,2rem)/1.1 var(--font-serif);text-wrap:balance;align-self:end}
+  .reading p {grid-area:1/2/3/3;align-self:center;line-height:1.55;text-wrap:pretty}
+  .reading :global(a) {justify-self:start;align-self:start;font-size:.85rem;font-weight:550}
+  .reading [data-selected-story] {grid-template-columns:1fr}
+  .reading [data-selected-story] :global(h3) {font-family:var(--font-serif);line-height:1.15;font-size:1.4rem;overflow-wrap:anywhere}
+  .turns button[aria-pressed=true] i {background:var(--color-clay)}
+  @media(max-width:760px){
+    .reading>div {grid-template-columns:1fr;padding-left:.8rem}
+    .reading p {grid-area:auto;font-size:.94rem}
+  }
   .map-key {display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:.88rem;border-block:1px solid var(--rule);padding:.8rem 0}
   .map-key strong {margin-right:auto}
   .map-key span,.labels-toggle {display:flex;gap:.45rem;align-items:center;font-size:.79rem}

@@ -1,3 +1,4 @@
+import { displayPoints } from "./release/display-points";
 import type { EnvelopePhoto } from "./release/types";
 import type { Line, Tablet } from "./release/model";
 import type { PhotoRecord } from "./photo-check";
@@ -57,16 +58,21 @@ export function occurrences(lines: Line[], name: string) {
 // A window around a point, never a claim about sign boundaries. Keep neighbouring
 // clay visible. Check for coincident positions within the same line.
 export function detail(line: Line, i: number, [w, h]: PhotoRecord["read"]) {
-  if (!line.points || line.frame !== "photo") return null;
-  const [xs, ys] = line.points;
+  const points = displayPoints(line);
+  if (!points) return null;
+  const {x: xs, y: ys} = points;
   const x = xs[i]!, y = ys[i]!;
   if (!(x >= 0 && x < w && y >= 0 && y < h)) return null;
+  if (xs.length === 1 && line.estimate && line.area) {
+    const width = Math.min(2 * line.area.height, line.area.width, w, h * 2);
+    return width > 0 ? {x, y, width} : null;
+  }
   const distances = xs.flatMap((u, j) => {
     const v = ys[j]!;
     return j !== i && u >= 0 && u < w && v >= 0 && v < h ? [Math.hypot(u - x, v - y)] : [];
   });
   const step = Math.min(...distances);
   if (!Number.isFinite(step) || step < 1) return null;
-  const width = Math.min(Math.max(3 * step, Math.min(w, h) / 8), w, h * 2);
+  const width = Math.min(Math.max(5 * step, Math.min(w, h) / 5), w, h * 2);
   return { x, y, width };
 }

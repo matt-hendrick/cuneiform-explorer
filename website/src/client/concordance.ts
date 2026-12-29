@@ -10,6 +10,21 @@ import { asset } from "./concordance-asset";
 
 const PAGE = 12;
 
+// Request a source photo only when its tablet comes into view.
+const visible = new IntersectionObserver((entries, observer) => {
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    observer.unobserve(target);
+    target.querySelector<HTMLButtonElement>("[data-load-photo]")?.click();
+  }
+});
+
+function extraMatches(n:number) {
+  const more = element("details");
+  more.append(element("summary", n === 2 ? "1 more occurrence" : count(n - 1)+" more occurrences"));
+  return more;
+}
+
 function card({ id, period, provenience, photo, envelope, lines }: Witness, name: string, identity: PassageIdentity) {
   const article = element("article", "", "text-sm");
   const title = element("h3", "", "font-semibold");
@@ -18,12 +33,17 @@ function card({ id, period, provenience, photo, envelope, lines }: Witness, name
 
   const draws: ((image: HTMLImageElement) => void)[] = [];
   const hits = occurrences(lines, name);
-  for (const { line, i, words } of hits) {
+  const regions = hits.map(({line,i}) => isEnvelope(line.surface) || photo.positionsWithheld ||
+    photo.display !== "inline" ? null : detail(line, i, photo.read));
+  const first = Math.max(0,regions.findIndex(Boolean));
+  const more = extraMatches(hits.length);
+  for (const [index, { line, i, words }] of hits.entries()) {
     const figure = element("figure");
     const label = lineReference(line);
     const hit = occurrenceKey(identity, id, lineKey(line.signs), { line: line.line, start: i, length: 1 });
     const caption = element("figcaption");
-    caption.append(link(label, tabletPath(id, line.line, hit)), ` · sign ${i + 1} · ${line.signP ? pct(line.signP[i]!, 0) + " estimated accuracy" : "confidence unavailable"}`);
+    const confidence = line.estimate?.confidence ?? line.signP;
+    caption.append(link(label, tabletPath(id, line.line, hit)), ` · sign ${i + 1} · ${confidence ? pct(confidence[i]!, 0) + " estimated accuracy" : "confidence unavailable"}`);
     if (!line.included) caption.append(element("strong", " · Below line threshold"));
     const context = element("p", "", "mono my-1");
     line.signs.forEach((value, j) => {
@@ -32,30 +52,43 @@ function card({ id, period, provenience, photo, envelope, lines }: Witness, name
     });
     const word = words.length ? "Word · " + words.map(reading).join(", ") : "No word reading";
     figure.append(caption, context, element("p", word, "text-muted"));
-    article.append(figure);
+    (index === first ? article : more).append(figure);
     if (isEnvelope(line.surface)) {
       figure.append(envelopeLink(envelope));
       continue;
     }
-    const region = detail(line, i, photo.read);
+    const region = regions[index];
     if (!region) {
-      figure.append(element("p", "No distinct calibrated position.", "text-muted"));
+      if (photo.display === "inline") figure.append(element("p", "Sign position unavailable", "text-muted"));
       continue;
     }
+    const crop = element("div", "", "crop");
     draws.push((img) => {
-      const canvas = element("canvas");
-      canvas.width = 800;
-      canvas.height = 400;
-      canvas.role = "img";
-      canvas.ariaLabel = `${id}, ${label}, sign ${i + 1}. Estimated position of ${signName(name)} at centre.`;
-      const ctx = canvas.getContext("2d")!;
-      const scale = canvas.width / region.width;
-      ctx.drawImage(img, canvas.width / 2 - region.x * scale, canvas.height / 2 - region.y * scale,
-        photo.read[0] * scale, photo.read[1] * scale);
-      figure.append(canvas);
+      figure.prepend(crop);
+      // A single tablet can have hundreds of matches. Keep only visible crops in memory.
+      const observer = new IntersectionObserver(([entry]) => {
+        crop.replaceChildren();
+        if (!entry?.isIntersecting) return;
+        const canvas = element("canvas");
+        canvas.width = 640;
+        canvas.height = 320;
+        canvas.role = "img";
+        canvas.ariaLabel = `${id}, ${label}, sign ${i + 1}. Estimated position of ${signName(name)} at centre.`;
+        const ctx = canvas.getContext("2d")!;
+        const scale = canvas.width / region.width;
+        ctx.drawImage(img, canvas.width / 2 - region.x * scale, canvas.height / 2 - region.y * scale,
+          photo.read[0] * scale, photo.read[1] * scale);
+        crop.replaceChildren(canvas);
+      });
+      observer.observe(crop);
     });
   }
-  if (hits.some(({ line }) => !isEnvelope(line.surface))) title.after(...photoControls(photo, draws, "Explorer crops and resizes the photo around each estimated sign position."));
+  if (hits.length > 1) article.append(more);
+  if (hits.some(({ line }) => !isEnvelope(line.surface))) {
+    const controls = photoControls(photo, draws, "", "compare");
+    article.append(...controls);
+    if (draws.length) visible.observe(article);
+  }
   return article;
 }
 

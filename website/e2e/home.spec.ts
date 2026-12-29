@@ -5,6 +5,7 @@ test("a two-sign search opens the exact pair by keyboard on a narrow screen", as
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await expect(page.getByText(/Try four consecutive sign names/)).toBeVisible();
+  await expect(page.getByRole("link", {name:"Compare one sign across tablets"})).toHaveAttribute("href","/concordance/");
   const query = page.getByRole("textbox", { name: "Search terms" });
   await query.fill("MU USZ");
   await query.press("Enter");
@@ -24,7 +25,7 @@ test("home search follows the selected mode and explains its scope", async ({ pa
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Words" })).toBeChecked();
   await expect(page.getByText(/Word search covers/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Try / })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^(Example search|Compare one sign)/ })).toHaveCount(0);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText(/Enter a P-number/)).toBeVisible();
   await page.getByRole("textbox", { name: "Search terms" }).fill("P100001");

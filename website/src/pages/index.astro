@@ -50,8 +50,8 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
         <div class="signs">
           <p class="mt-1">Search {readings} and {records}.</p>
           <div class="flex flex-wrap items-center gap-x-5">
-            {examples.map(query => <a class="mono py-3" href={search(query)}>Try {query}</a>)}
-            <a class="py-3" href="/concordance/">Single sign concordance</a>
+            {examples.map(query => <a class="py-3" href={search(query)}>Example search · <span class="mono">{query}</span></a>)}
+            <a class="py-3" href="/concordance/">Compare one sign across tablets</a>
           </div>
         </div>
         <p class="words">{wordScope}</p>

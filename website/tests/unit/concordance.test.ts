@@ -48,3 +48,15 @@ test("overlapping hits share one strip, with exact line identity required", () =
   witness.id = "B";
   expect(match).toThrow("Tablet mismatch");
 });
+
+test("a lone estimated sign uses the line height for scale", () => {
+  const estimate = { x: [300], y: [200], confidence: [.9] };
+  const area = { x: 300, y: 200, width: 450, height: 75 };
+  expect(detail({ ...line, signs:["MU"], points:null, estimate, area }, 0, [600,400]))
+    .toEqual({x:300,y:200,width:150});
+});
+
+test("uses the tablet overlay estimate without exposing raw coordinates", () => {
+  const estimate = { x: [145, 240, 360], y: [95, 95, 95], confidence: [.7, .8, .9] };
+  expect(detail({ ...line, frame: "raw", points: null, estimate }, 1, [600,400])).toMatchObject({x:240,y:95});
+});

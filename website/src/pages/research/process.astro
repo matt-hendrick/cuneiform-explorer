@@ -17,7 +17,6 @@ const days:Day[] = JSON.parse(readFileSync("../notebook/activity.json","utf8"));
 const {studies,findings}:{studies:Entry[];findings:Entry[]} = JSON.parse(readFileSync("../notebook/archive.json","utf8"));
 const guide:{findings:Entry[]} = JSON.parse(readFileSync("../notebook/index.json","utf8"));
 const names = new Map([...studies,...findings,...guide.findings].map(s=>[s.id,s.title]));
-const guided = new Set(guide.findings.map(f=>f.id));
 const lanes = ["claude","openai"] as const;
 const stamp = new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
 const label=(d:Day)=>stamp.format(Date.parse(d.date));
@@ -25,7 +24,7 @@ function rows(d:Day,lane:typeof lanes[number]){
   const findings = lane==="claude" ? d.claudeFindings : d.codexFindings;
   const work = lane==="claude" ? [] : d.codexStudies;
   return [...new Set([...d[lane],...work,...findings])].map(id=>({
-    id,title:names.get(id) ?? id,href:names.has(id)?(guided.has(id)?"/research/#":"/research/archive/#")+id:undefined,
+    id,title:names.get(id) ?? id,href:names.has(id)?"/research/archive/#"+id:undefined,
     kind:findings.includes(id)?"Finding":work.includes(id)?"Contribution":"Assignment",
   }));
 }
@@ -38,7 +37,6 @@ const summary=(d:Day)=>[label(d), "Claude "+String(rows(d,"claude").length), "Op
   <article>
     <section aria-labelledby="work">
       <h2 id="work">Research by day</h2>
-      <p>Bars count documented findings, contributions and assignments. Select a day to see the records.</p>
       <div class="key"><span class="claude">Claude above</span><span class="openai">OpenAI below</span></div>
       <div class="calendar" aria-label="Studies by day" role="group">
         {days.map((d,i)=>(

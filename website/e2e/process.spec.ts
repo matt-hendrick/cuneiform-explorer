@@ -12,7 +12,7 @@ test("all dates are visible on a phone and switch both teams' study lists", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await calendar.locator('[data-day="2026-11-21"]').click();
   await expect(panel).toContainText("17 commits credit Claude");
-  await expect(panel.locator('a[href="/research/#L-0003"]')).toHaveCount(1);
+  await expect(panel.locator('a[href="/research/archive/#L-0003"]')).toHaveCount(1);
   await calendar.locator('[data-day="2026-12-13"]').click();
   await expect(panel.getByRole("heading", {level:4})).toHaveText("13 December 2026");
   for (const team of await panel.locator(".desk section").all()) {

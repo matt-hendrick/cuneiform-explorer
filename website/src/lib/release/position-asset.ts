@@ -1,3 +1,4 @@
+import { displayPoints } from "./display-points";
 import { createHash } from "node:crypto";
 import type { Line } from "./model";
 import type { ReleaseInfo, TabletRow } from "./types";
@@ -10,9 +11,10 @@ export function positionAsset(info: ReleaseInfo, row: TabletRow, lines: Line[]) 
     release: info.release,
     source: info.files["lines.parquet"]!.sha256,
     frame: "photo",
-    lines: lines.filter(l => l.points ?? l.estimate).map(l => l.estimate
-      ? [l.line, l.estimate.x, l.estimate.y, l.estimate.confidence]
-      : [l.line, ...l.points!, l.signP]),
+    lines: lines.flatMap(l => {
+      const points = displayPoints(l);
+      return points ? [[l.line, points.x, points.y, points.confidence]] : [];
+    }),
     faces: row.faces,
     areas: lines.filter(l => l.area).map(l => [l.line, l.area]),
   });
