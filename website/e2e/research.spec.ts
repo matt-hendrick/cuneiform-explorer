@@ -7,7 +7,9 @@ test("follow a data point to its experiment and reopen a filtered result by URL"
   await expect(chart).toContainText("5,449 of 18,250 lines matched exactly");
   await chart.getByRole("button").first().click();
   await expect(chart).toHaveAttribute("data-series", "exact");
-  await chart.getByRole("link", { name: "Ten-period comparison" }).click();
+  await page.getByRole("button", {name:"Sign error rate",exact:true}).click();
+  await expect(page.locator("[data-series]:visible [data-value]:visible")).toContainText("Old Babylonian specialist");
+  await page.getByRole("link", { name: "Where Reader 1.0 gained lines over W" }).click();
   const open = page.locator("details[data-topic][open]");
   await expect(open).toHaveCount(1);
   const url = page.url();
@@ -16,7 +18,7 @@ test("follow a data point to its experiment and reopen a filtered result by URL"
   await page.goto(url.split("#")[0]!);
   await page.goto(url);
   await expect(open).toBeVisible();
-  await page.getByLabel("Measure and evaluation set").selectOption({ index: 1 });
+  await page.getByRole("button", {name:"Sign F1",exact:true}).click();
   await expect(page.locator("[data-series]").nth(1)).toBeVisible();
 });
 

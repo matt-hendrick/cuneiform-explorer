@@ -5,19 +5,27 @@ const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y <
 
 function place(target: Mark, label: HTMLElement, graph: HTMLElement, avoid: Box[]) {
   const w = label.offsetWidth, h = label.offsetHeight;
+  const width = graph.offsetWidth, height = graph.offsetHeight;
   const cx = target.offsetLeft, cy = target.offsetTop;
   const options: {box: Box; length: number; dx: number; dy: number}[] = [];
-  for (let y = 2; y < graph.offsetHeight - h; y += 5) {
-    for (let x = 2; x < graph.offsetWidth - w; x += 5) {
+  for (let y = Math.max(2, cy - h - 84); y < Math.min(height - h, cy + 84); y += 5) {
+    for (let x = Math.max(2, cx - w - 84); x < Math.min(width - w, cx + 84); x += 5) {
       const dx = Math.max(x, Math.min(cx,x + w)) - cx;
       const dy = Math.max(y, Math.min(cy,y + h)) - cy;
       const length = Math.sqrt(dx * dx + dy * dy);
-      if (length > 95 || length < 16) continue;
+      if (length > 84 || length < 21) continue;
       const box = {x, y, w, h};
       if (!avoid.some(r => overlaps(r,box))) options.push({box, length, dx, dy});
     }
   }
-  const chosen = options.sort((a,b) => a.length - b.length)[0];
+  // Keep a leader from pointing through a different mark or an earlier label.
+  const chosen = options.sort((a,b) => a.length - b.length).find(({ length, dx, dy }) => {
+    for (let t = 16; t < length; t += 5) {
+      const x = cx + dx * t / length, y = cy + dy * t / length;
+      if (avoid.some(r => r.x < x && x < r.x + r.w && r.y < y && y < r.y + r.h)) return false;
+    }
+    return true;
+  });
   if (!chosen) return false;
   const {box, dx, dy, length} = chosen;
   avoid.push({x:box.x-5, y:box.y-5, w:w+10, h:h+10});
@@ -33,9 +41,25 @@ function place(target: Mark, label: HTMLElement, graph: HTMLElement, avoid: Box[
 export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, peers: Mark[]) {
   graph.querySelectorAll(".annotation").forEach(el => {el.remove();});
   if (!graph.offsetWidth || !graph.closest("section")!.querySelector<HTMLInputElement>(".labels-toggle input")!.checked) return;
+  if (graph.closest("section")!.querySelector<HTMLElement>(".labels-toggle")!.offsetWidth === 0) return;
   const avoid = points.map(p => ({x:p.offsetLeft-11,y:p.offsetTop-11,w:22,h:22}));
   const visible = peers.filter(p => !p.classList.contains("dim"));
-  for (const p of [selected, ...visible]) {
+  const milestones: Record<string, string> = {
+    "L-0003": "Claude’s first guesses",
+    "L-0006": "Quantities in drawings",
+    "L-0022": "A trained line reader",
+    "F-0194": "Unfamiliar phrases",
+    "F-0206": "One reader, five periods",
+    "F-0294": "Locating signs",
+    "F-1179": "Ur III word readings",
+    "F-1330": "Reader 1.0",
+    "F-1372": "Photo swap",
+  };
+  const highlights = selected.dataset.ref === "L-0003"
+    ? points.filter(p => Object.hasOwn(milestones, p.dataset.ref ?? "") && p !== selected && !peers.includes(p) && !p.classList.contains("dim"))
+    : [];
+  for (const p of [selected, ...visible, ...highlights]) {
+    if (graph.querySelectorAll(".annotation").length >= 5) break;
     const label = document.createElement("button");
     label.type = "button";
     label.tabIndex = -1;
@@ -44,7 +68,8 @@ export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, p
       if (p === selected) graph.closest("section")!.querySelector<HTMLAnchorElement>(".open")!.click();
       else p.click();
     };
-    label.textContent = p.dataset.title!;
+    label.textContent = milestones[p.dataset.ref!] ?? p.dataset.title!;
+    label.setAttribute("aria-label", p.dataset.title!);
     graph.append(label);
     if (!place(p,label,graph,avoid)) label.remove();
   }

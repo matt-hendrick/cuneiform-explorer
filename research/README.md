@@ -1,18 +1,12 @@
-# Cuneiform Reader research source
+# Study Cuneiform Reader 1.0
 
-This folder holds the research side of Cuneiform Reader 1.0: the training, export and job modules, scripts, job
-settings, viewer tools and tests that the Reader itself does not need. It builds on the shared package in
-[`../reader`](../reader), which holds the Reader's source and every module both sides use. The benchmark kit, with
-its scorer, is in [`../benchmark`](../benchmark). No module is stored twice.
+The [methods guide](../docs/reader-methods.md) describes how we prepared photographs, trained the reader and evaluated it. You can inspect the architecture and run the recognition tests without training data. Repeating the original training run would require photographs, data splits and crop records outside this repository.
 
-See [Reproducing Cuneiform Reader 1.0](../docs/reader-methods.md) for training settings, data, controls and export instructions. Use the setup commands below. The [original snapshot notes](docs/research-source-README.md) assume an already assembled source tree.
+To read your own photographs, use the [Reader downloads](https://cuneiformexplorer.org/reader/). To compare systems, use the [benchmark](../benchmark/README.md).
 
 ## Assemble and test
 
-`tools/combine_sources.py` writes the installable research source from this folder and `../reader`, and checks every
-file against `SHA256SUMS`. The result is the research source snapshot of Reader 1.0 byte for byte, except that two
-training scripts (`scripts/studies/i713_train.py` and `i717_train.py`) write under a relative `outputs/` folder. Run these commands from this folder with uv 0.9.13 or later. The first sync downloads public packages from PyPI
-and the CPU build of PyTorch from download.pytorch.org. `build/` is generated and ignored by Git.
+From `research/`, use uv 0.9.13 or later. The first command combines the training code here with the shared modules in [reader/](../reader/) and checks the files against `SHA256SUMS`. It replaces the generated `build/combined/` directory. Make source changes in the original directories.
 
 ```sh
 uv run --no-project --python 3.12 python tools/combine_sources.py --out build/combined --replace
@@ -21,10 +15,6 @@ uv --directory build/combined sync --locked --python 3.12 --no-default-groups --
 uv --directory build/combined run --no-sync pytest tests/recog -p no:cacheprovider -k "not forward_lengths and not backbone_matches"
 ```
 
-The tests use synthetic inputs and need no models, photos or other data. The two deselected tests build pretrained
-backbones, which needs downloaded weights.
+The first sync downloads dependencies, including the CPU build of PyTorch. The tests use synthetic inputs. The command skips two tests that require pretrained weights.
 
-`cuneiform viewer` runs the lite viewer (Explorer and Review), as in `../reader`. The full viewer's dashboard pages
-for project planning are not part of this release.
-
-Some files have CRLF line endings. `.gitattributes` keeps Git from converting them, so the checksums hold.
+Paths in the [methods guide](../docs/reader-methods.md) refer to the assembled directory. The assembled README gives standalone setup instructions.

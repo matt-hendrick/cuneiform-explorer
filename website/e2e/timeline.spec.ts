@@ -17,7 +17,7 @@ test("the research timeline connects actual findings and supports chronological 
   await expect(timeline.locator(".annotation")).toHaveCount(0);
   await labels.check();
   await expect(timeline.locator(".annotation").first()).toBeVisible();
-  const failed = timeline.getByRole("button", { name: "No improvement", exact: true });
+  const failed = timeline.getByRole("button", { name: "Setbacks", exact: true });
   await failed.click();
   await expect(selected).toHaveAttribute("data-kind", "negative");
   await timeline.getByRole("button", { name: "Next finding" }).click();
@@ -44,10 +44,10 @@ test("a narrow screen follows a related experiment to the evidence", async ({ pa
 
 test("early Claude trials are visible with their original comparison sets", async ({ page }) => {
   await page.goto("/research/");
-  await page.locator("#cloud-view").click();
-  await expect(page.locator(".cloud")).toBeVisible();
-  await page.getByLabel("Benchmark reader").filter({visible:true}).selectOption({label:"MB fine-tune"});
-  await expect(page.locator("[data-series]:visible [data-point][aria-pressed=true]")).toHaveAttribute("aria-label", /MB fine-tune/);
+  await page.setViewportSize({width:360, height:800});
+  await page.getByRole("button",{name:"Sign F1", exact:true}).click();
+  await page.getByRole("button",{name:/Middle Babylonian fine-tune/}).click();
+  await expect(page.locator("[data-series]:visible [data-point][aria-pressed=true]")).toHaveAttribute("aria-label", /Middle Babylonian fine-tune/);
   await page.locator("#claude-runs").click();
   await expect(page.locator("#scores tr")).toHaveCount(17);
   await expect(page.locator("#scores tr").first()).toContainText("4.72%");

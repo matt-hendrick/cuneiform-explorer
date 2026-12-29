@@ -13,7 +13,8 @@ for (const line of lines) {
 }
 ---
 <details id="run-log" class="mt-2">
-  <summary class="cursor-pointer py-2 text-sm font-semibold">Inspect {lines.length.toLocaleString("en-US")} experimental runs</summary>
+  <summary class="cursor-pointer py-2 text-sm font-semibold">Browse {lines.length.toLocaleString("en-US")} experiments by set and reader</summary>
+  <p class="my-3 max-w-2xl text-sm">These trials used different photographs. Choose a set to compare runs on similar material. The Claude trials include checks of trained readers’ predictions.</p>
   <form class="flex flex-wrap items-end gap-4" id="runs">
     <label>Evaluation set
       <select name="set"><option value="">All sets</option>{[...groups].map(([code,label]) => <option value={code}>{label}</option>)}</select>
@@ -30,7 +31,7 @@ for (const line of lines) {
   <p class="mt-5 text-sm text-muted" id="total" role="status"></p>
   <div class="overflow-auto max-h-96">
     <table class="w-full text-sm tabular-nums">
-      <thead class="sticky top-0 bg-paper"><tr><th>Date</th><th>Set</th><th>Run</th><th>Tablets</th><th>Sign F1</th><th>Precision</th><th>Recall</th><th>SER</th></tr></thead>
+      <thead class="sticky top-0 bg-paper"><tr><th>Experiment</th><th>Sign F1</th><th>Tablets</th><th>Set</th><th>Date</th><th>Precision</th><th>Recall</th><th>SER</th></tr></thead>
       <tbody id="scores"></tbody>
     </table>
   </div>
@@ -55,15 +56,11 @@ for (const line of lines) {
       const name = row[6]!.replace(row[2]!+".","");
       const run = row[4]==="claude" ? "Claude · "+name : row[4]==="gold" ? "Reference-assisted · "+name : name;
       const stamp = (row[11]==="by" ? "By " : "") + row[0]!;
-      for (const text of [stamp,row[2]!,run,row[5]!,pct(row[9]!),pct(row[7]!),pct(row[8]!),pct(row[10]!)]) {
+      for (const text of [run,pct(row[9]!),row[5]!,row[2]!,stamp,pct(row[7]!),pct(row[8]!),pct(row[10]!)]) {
         const cell = document.createElement("td");
         cell.textContent = text;
         tr.append(cell);
       }
-      const meter = document.createElement("meter");
-      meter.value = Number(row[9]);
-      meter.setAttribute("aria-label","Sign F1");
-      tr.children[4]!.prepend(meter);
       body.append(tr);
     }
   }
@@ -83,7 +80,7 @@ for (const line of lines) {
   label {min-width:0;max-width:100%;font-size:.875rem}
   select {display:block;max-width:100%;margin-top:.25rem;padding:.55rem;border:1px solid var(--color-rule);border-radius:.3rem;background:white}
   table :global(:is(td,th)) {padding:.65rem .5rem;border-bottom:1px solid var(--color-rule);white-space:nowrap;text-align:right}
-  table :global(:is(td,th):nth-child(-n+2)) {text-align:left}
-  table :global(td:nth-child(3)) {white-space:normal;overflow-wrap:anywhere;min-width:10rem}
-  table :global(meter) {width:clamp(3rem,10vw,10rem);margin-right:.6rem;vertical-align:middle}
+  table :global(:is(td,th):first-child) {text-align:left}
+  table :global(td:first-child) {white-space:normal;overflow-wrap:anywhere;min-width:8rem;max-width:18rem}
+  @media(max-width:540px){table :global(:is(th,td)){font-size:.78rem;padding:.45rem .25rem} table :global(:is(th,td):first-child){max-width:8rem}}
 </style>

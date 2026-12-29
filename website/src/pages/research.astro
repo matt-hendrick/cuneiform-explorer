@@ -17,7 +17,7 @@ const supplements = new Map([["F-1372", "F-1367"], ["F-1383", "F-1367"], ["F-133
 const report = (id: string) => studies.has(id) ? id : supplements.get(id);
 const topics = [...new Set(data.findings.map(f => f.topic))].sort();
 const titles = new Map([...data.findings, ...data.literature].map(f => [f.id, f.title]));
-const outcomes = { positive: "Improved", negative: "No improvement", mixed: "Tradeoff", inconclusive: "Inconclusive" };
+const outcomes = { positive: "Improved", negative: "Setbacks", mixed: "Tradeoff", inconclusive: "Inconclusive" };
 ---
 <Layout title="Research" description="Track reading accuracy across models and search the experiments behind Cuneiform Reader, including unsuccessful approaches and open questions.">
   <ResearchNav />

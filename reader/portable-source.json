@@ -1,7 +1,7 @@
 {
   "commit": "338fdab889c3238430542a0af93814bb5d2884fe",
   "files": {
-    "README.md": "3dd188ff46f389f926678f0ea6750d0c1402144e9edf9a65f91759ee7ccc3df9",
+    "README.md": "8e45e3d2aac2c416e73435302308e966c8911d34349a2bf30c271142048cbad1",
     "SCORING.md": "4037e5d2dd016ead76268b81de58559af1d33cd18b4ad517b9904af46c05af73",
     "benchmark/cdli_envelope_assets_2026.json": "896ff9f1e9f6ea0000d74e2ee9249085f1772087e5d12a500eae3e73fd93b4f1",
     "benchmark/set_catalogue_v0.json": "a6b56005b58f62e3170949b2a2f18be83eb188b602bf313de4540ba62707d0ec",
