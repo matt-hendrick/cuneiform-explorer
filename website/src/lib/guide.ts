@@ -6,6 +6,17 @@ import { INSPECT_REASONS, inspectable } from "./photo-coverage";
 import { count, pct } from "./format";
 import { slugify } from "./slug";
 
+/** Only show the worked comparison when both readings support it. */
+export function passageExample(site: Site) {
+  const passage = "UR AN PA SAG SZU BA TI";
+  const reverse = (id: string, label: string) => site.tablets.get(id)?.lines.find(
+    (l) => l.surface === "reverse" && l.label === label,
+  )?.signs.join(" ");
+  const continuation = reverse("P423358", "15");
+  return reverse("P388913", "4") === passage && continuation?.startsWith(passage + " ")
+    && continuation.split(" ").length === 13 ? passage : null;
+}
+
 /** Count records once per search capability. A query needs a pair even if single signs are indexed. */
 export function searchCoverage(release: Release) {
   const records = release.tables["edited.parquet"];

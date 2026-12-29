@@ -45,7 +45,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
         <ol class="lines">
           {s.lines.map((l) => (
             <li id={`line-${l.line}`} class="line" data-line={l.line} data-surface={l.surface} data-frame={l.estimate ? "estimate" : l.frame} data-count={l.signs.length} data-line-key={lineKey(l.signs)}>
-              <button type="button" disabled class="label mono" data-line-label title={l.p === null ? "Confidence unavailable" : `${l.included ? "" : "Below line threshold. "}Mean estimated sign accuracy ${pct(l.p, 0)}`}>
+              <button type="button" disabled class="label mono" data-line-label title={l.p === null ? "Confidence unavailable" : `${l.included ? "" : "Low line confidence. "}Mean estimated sign accuracy ${pct(l.p, 0)}`}>
                 {SHORT[l.surface] ?? l.surface} {l.label}
               </button>
               <span class="toks">
@@ -57,7 +57,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                       role="group"
                       data-signs={t.signs.join(",")}
                       tabindex={`${l.line}:${k}` === firstKey ? 0 : -1}
-                      aria-label={!l.signP ? names + ", confidence unavailable" : `${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest sign confidence ${pct(lowest(l, t.signs), 0)}${l.included ? "" : ", below line threshold"}`}
+                      aria-label={!l.signP ? names + ", confidence unavailable" : `${t.reading === null ? names : `${reading(t.reading)}: ${names}`}, lowest sign confidence ${pct(lowest(l, t.signs), 0)}${l.included ? "" : ", low line confidence"}`}
                     >
                       {t.reading !== null && (
                         <span class="reading">
@@ -76,7 +76,7 @@ const firstKey = lines[0] ? `${lines[0].line}:0` : "";
                 })}
               </span>
               {hasPhotoLines && l.frame !== "photo" && <span class="unlocated text-xs text-muted select-none">Photo position unavailable</span>}
-              {!l.included && <span class="below text-xs font-semibold select-none">Below line threshold</span>}
+              {!l.included && <span class="below text-xs font-semibold select-none">Low line confidence</span>}
             </li>
           ))}
         </ol>

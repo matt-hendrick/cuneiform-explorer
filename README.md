@@ -14,13 +14,15 @@ Explorer brings together **44,695 OCR readings** from nine periods and **160,739
 
 | Task | Where to start |
 | --- | --- |
-| Transcribe a photograph | [Download Reader 1.0 and its models](https://cuneiformexplorer.org/reader/). A JPEG, the period and a CPU are enough. See [setup and period codes](reader/README.md). |
+| Transcribe a photograph | [Download Reader 1.0 and its models](https://cuneiformexplorer.org/reader/). Choose the tablet’s period and run the reader on your CPU. See [setup and period codes](reader/README.md). |
 | Compare readers | [Explore benchmark results](https://cuneiformexplorer.org/benchmark/) across 2,629 tablets or [score your own reader](benchmark/EVALUATE.md). The benchmark includes experimental Early Dynastic III as a tenth period. |
 | Trace an experiment | [Browse the timeline](https://cuneiformexplorer.org/research/), [search the literature](https://cuneiformexplorer.org/research/literature/) or inspect the [findings and measurements](notebook/README.md). |
 | Study the model | Read the [training methods](docs/reader-methods.md) or [assemble and test the research code](research/README.md). |
 | Develop the site | [Run the website](website/README.md) or [test a change](docs/contributing.md). |
 
 ## Cite and reuse
+
+Hendrick, Matt. 2026. *Cuneiform Explorer: Automated Cuneiform Transcription, Search and Evaluation*. Version 1.0. https://cuneiformexplorer.org/
 
 For a passage, use **Cite** on the tablet and credit the photograph and any edition you consult. Identify OCR readings as automated. For software, see [CITATION.cff](CITATION.cff) and [LICENSE](LICENSE). [Source credits and reuse terms](https://cuneiformexplorer.org/release/#h-sources) cover the data and downloads.
 

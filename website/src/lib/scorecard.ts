@@ -1,3 +1,4 @@
+import { readerName } from "./public-version";
 // The scorecard on the Release page: for each period of release.json, every figure behind its readings, what it was
 // measured on, its status and the number of tablets, and the measures the release does not have. Figures come from
 // release.json (`measured`) and from the guide's fixed decoder study, keyed by period code; nothing else. A format 9
@@ -198,7 +199,7 @@ function numeralDetails(m: Measure | Measure9): Detail[] {
 }
 
 function details(m: Measure | Measure9): Detail[] {
-  const out: Detail[] = [{ term: "Reader", value: m.same_model_as_drafts ? m.model : `${m.model} (${NOT_RELEASED_READER})` }];
+  const out: Detail[] = [{ term: "Reader", value: m.same_model_as_drafts ? readerName(m.model) : `${readerName(m.model)} (${NOT_RELEASED_READER})` }];
   const decoder = m.decoder ?? m.missing.decoder ?? NOT_STATED;
   out.push({ term: "Decoder", value: m.same_decoder_as_drafts === false ? `${decoder} (not the released readings' decoder)` : decoder });
   if (isMeasure(m)) out.push(...tabletDetails(m));

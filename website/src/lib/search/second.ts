@@ -56,12 +56,11 @@ function addSecond(hits: Map<number, Hit[]>, second: Map<number, Hit[]>, joint: 
 }
 
 const secondNote = (n: number) =>
-  `${n === 1 ? "One match in a text record was" : `${n} matches in text records were`} found only under a second ` +
-  "spelling of sign names, the one the photo readings of that period use.";
+  `${n === 1 ? "One match in a text record" : `${n} matches in text records`} required the alternate sign names used for photo readings.`;
 
 const jointNote = (n: number, unit: "line" | "text") =>
   `${n === 1 ? "One text record matches" : `${n} text records match`} all the sequences ` +
-  `${unit === "line" ? "on one line" : "together"} only under the second spelling of sign names.`;
+  `${unit === "line" ? "on one line" : "together"} only with alternate sign names.`;
 
 /** When WANTED (the release has the family and text records are searched), adds the second spelling's hits (SEARCH)
  * to HITS and notes how many only it holds, and, for several sequences matched per UNIT, in how many texts only it

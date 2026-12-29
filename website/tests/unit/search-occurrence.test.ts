@@ -28,7 +28,7 @@ test("the summary distinguishes repeated matches from line count and requires kn
   const hits = [hit(1, 0), hit(1, 1)];
   const low = { ...row, signs: ["U", "U", "U"], p: [0.1, 0.2, 0.3], included: false };
   const lines = new Map([["0:1", low]]);
-  expect(draftSummary(0, hits, lines)).toBe("All 2 matches on 1 line · all below line threshold");
+  expect(draftSummary(0, hits, lines)).toBe("All 2 matches on 1 line · all on low-confidence lines");
   expect(draftSummary(0, hits, new Map([["0:1", { ...low, p: null }]]))).toBe("All 2 matches on 1 line");
   expect(draftSummary(0, [...hits, hit(2, 0)], lines)).toBe("All 3 matches on 2 lines");
   lines.set("0:2", { ...low, line: 2, included: true });

@@ -31,6 +31,8 @@ async function startComparing(page: Page) {
   await press(toggle);
   await expect(toggle).toHaveText("Cancel comparison");
   await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("[data-pair-note]")).toContainText("Select “Choose as A”");
   await expect(page.locator("[data-pair-note]")).toContainText("Edition text is unavailable in this release.");
   return toggle;
 }
@@ -41,7 +43,7 @@ async function expectComparison(page: Page, a: string, b: string) {
   const release = await page.locator("footer a[href='/release/']").first().textContent();
   for (const [side, where] of [["a", a], ["b", b]] as const) {
     const passage = new URLSearchParams(params.get(`passage-${side}`)!);
-    expect(`Release ${String(passage.get("release"))}`).toBe(release);
+    expect(`Explorer ${String(passage.get("release"))}`).toBe(release);
     expect(passage.get("hit")).toMatch(/^\d+-\d+\./);
     expect(params.get(side)).toBe(where.split(" ")[0]);
     const pane = page.locator(`[data-side="${side}"]`);
@@ -50,6 +52,20 @@ async function expectComparison(page: Page, a: string, b: string) {
   }
 }
 
+test("exactly two photo matches open directly with their original positions", async ({ page }) => {
+  const search = "/search/?mode=signs&q=mu+usz+sa";
+  await page.goto(search);
+  const keys = page.locator("[data-pair-key]");
+  await expect(keys).toHaveCount(2);
+  const hits = await keys.evaluateAll((slots) => slots.map((slot) => slot.getAttribute("data-pair-key")));
+  await page.getByRole("button", { name: "Compare two occurrences" }).click();
+  await expectComparison(page, "P100001", "P100002");
+  const params = new URL(page.url()).searchParams;
+  expect(["a", "b"].map((side) => new URLSearchParams(params.get(`passage-${side}`)!).get("hit"))).toEqual(hits);
+  await page.goBack();
+  await expect(page).toHaveURL(search);
+});
+
 async function chooseFirst(page: Page) {
   const toggle = await startComparing(page);
   await tabTo(page, page.locator(".pair-action").first());
@@ -57,7 +73,7 @@ async function chooseFirst(page: Page) {
   const clear = page.getByRole("button", { name: /^Clear A · / });
   await expect(clear).toBeFocused();
   const a = await label(clear, "Clear A");
-  await expect(page.locator("[data-pair-note]")).toHaveText(`A · ${a}. Choose B to open the comparison, or choose another A.`);
+  await expect(page.locator("[data-pair-note]")).toHaveText(`A · ${a}. Choose “Compare with A” on a second match.`);
   return { toggle, a };
 }
 
@@ -95,7 +111,7 @@ test("A stays chosen on the next result page and after browser Back to the first
   await press(next);
   await expect(page).toHaveURL(/[?&]page=2(&|$)/);
   expect(new URL(page.url()).searchParams.get("compare")).toBe(choice);
-  await expect(note).toContainText(`A · ${a}. Choose B`);
+  await expect(note).toContainText(`A · ${a}. Choose “Compare with A”`);
   // A new A on page 2 is the choice on page 1 after Back, and again after Forward.
   const replace = page.getByRole("button", { name: /^Use as A · / }).first();
   const a2 = await label(replace, "Use as A");
@@ -104,10 +120,10 @@ test("A stays chosen on the next result page and after browser Back to the first
   await page.goBack();
   await expect(page).not.toHaveURL(/[?&]page=2(&|$)/);
   expect(new URL(page.url()).searchParams.get("compare")).toBe(latest);
-  await expect(note).toContainText(`A · ${a2}. Choose B`);
+  await expect(note).toContainText(`A · ${a2}. Choose “Compare with A”`);
   await page.goForward();
   await expect(page).toHaveURL(/[?&]page=2(&|$)/);
-  await expect(note).toContainText(`A · ${a2}. Choose B`);
+  await expect(note).toContainText(`A · ${a2}. Choose “Compare with A”`);
   await page.goBack();
   await compareAndReturn(page, a2);
 });
@@ -116,6 +132,7 @@ test("mobile: replace and clear A, then compare and return, without overflowing 
   const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   await startComparing(page);
   const actions = page.locator(".pair-action");
+  await expect(actions.first()).toBeInViewport();
   await press(actions.nth(0));
   const first = new URL(page.url()).searchParams.get("compare");
   const replace = page.getByRole("button", { name: /^Use as A · / }).first();

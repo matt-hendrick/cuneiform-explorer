@@ -1,4 +1,5 @@
 ---
+import { readerName } from "../../lib/public-version";
 import type { GetStaticPaths } from "astro";
 import Layout from "../../layouts/Layout.astro";
 import { editionStatus, projectName } from "../../lib/release/edition";
@@ -59,15 +60,11 @@ const place = row.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? null;
 const title = `${row.id} · ${name}`;
 const url = new URL(Astro.url.pathname, Astro.site).href;
 const sourceUrl = row.cdli_url ?? row.ebl_url ?? row.photo_page_url;
-const identity = passageIdentity(info);
-const cited = new URL(url);
-cited.searchParams.set("release", identity.release);
-cited.searchParams.set("source", identity.source);
 const designation = name === row.id ? row.id : `${row.id} (${name})`;
 const citation: Citation = {
   title: `${designation}: automated reading of the signs`,
   date: info.built,
-  url: cited.href,
+  url,
   release: info.release,
   identifiers: [row.id, ...(museumNo ? [museumNo] : [])],
   sourceUrl,
@@ -93,13 +90,10 @@ const facts = period.facts;
     <header class="head">
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 class="wrap-anywhere">{name}</h1>
-        <p hidden data-version-warning role="alert" class="mt-2 border-l-2 border-clay pl-3">
-          This link cites a different version. The reading shown here is from {identity.release}.
-        </p>
         {row.id !== name && <span class="mono text-muted">{row.id}</span>}
       </div>
       <p class="mt-1 text-sm text-muted">
-        {row.catalogue_period ?? `Reader setting: ${period.period}`}
+        {row.catalogue_period ?? `OCR period: ${period.period}`}
         {place && <> · <a href={`/proveniences/${slugify(row.provenience!)}/`}>{place}</a></>}
         {row.genre && <> · {row.genre}</>}
       </p>
@@ -125,13 +119,13 @@ const facts = period.facts;
           <div><dt>Number</dt><dd class="mono">{row.id}</dd></div>
           {museumNo && <div><dt>Museum no.</dt><dd>{museumNo}</dd></div>}
           {row.catalogue_period && <div><dt>Catalogue period</dt><dd>{row.catalogue_period}</dd></div>}
-          {row.catalogue_period !== period.period && <div><dt>Reader setting</dt><dd>{period.period}</dd></div>}
+          {row.catalogue_period !== period.period && <div><dt>OCR period</dt><dd>{period.period}</dd></div>}
           {date && <div><dt>Dates referenced in catalogue</dt><dd>{date}</dd></div>}
           {row.provenience && <div><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></div>}
           {row.genre && <div><dt>Genre</dt><dd>{row.genre}{row.object_type && `, ${row.object_type}`}</dd></div>}
           {row.collection && <div class="wide"><dt>Collection</dt><dd><a href={`/collections/${slugify(row.collection)}/`}>{row.collection}</a></dd></div>}
         </dl>
-        <p class="mt-3 text-sm text-muted">{row.positions_withheld ? "Read by" : "Read from the photo by"} {row.model}, <a href={`/release/#h-${row.period}`}>release {row.release}</a>. {period.sign_only_reason && <><a href="/guide/#sign-only">Sign readings only</a>. {period.sign_only_reason} </>}{test && <>Sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(scoredOf(test))} held-out {period.period} tablets.</>}</p>
+        <p class="mt-3 text-sm text-muted">{row.positions_withheld ? "Read by" : "Read from the photo by"} {readerName(row.model)}, <a href={`/release/#h-${row.period}`}>Explorer {row.release}</a>. {period.sign_only_reason && <><a href="/guide/#sign-only">Sign readings only</a>. {period.sign_only_reason} </>}{test && <>Sign error rate {pct(test.ser)} ({ciPct(test.ser_ci)}, 95% CI) on {count(scoredOf(test))} held-out {period.period} tablets.</>}</p>
       </details>
     </header>
 
@@ -188,7 +182,7 @@ const facts = period.facts;
         {period.line_threshold && row.n_lines_included < row.n_lines && (
           <p class="mt-2 text-sm text-muted">
             <strong>{row.n_lines_included ? `${row.n_lines_included} of ${row.n_lines} lines` : "No lines"} meet the threshold.</strong>{" "}
-            To find similar texts, Explorer uses only lines with a mean sign confidence of at least {period.line_threshold.value} before calibration.
+            For similar texts, Explorer skips lines with an average raw sign score below {period.line_threshold.value}. The percentages shown here are calibrated separately.
             {facts && " The same threshold applies to fact extraction."}
           </p>
         )}
@@ -231,7 +225,7 @@ const facts = period.facts;
 
       {row.n_lines_included > 0 && tablet.similar.length > 0 && (
         <details>
-          <summary class="cursor-pointer border-b border-rule pb-2 font-semibold text-link">Similar edited texts ({tablet.similar.length})</summary>
+          <summary class="cursor-pointer border-b border-rule pb-2 font-semibold text-link">Similar texts ({tablet.similar.length})</summary>
           <SimilarTexts oracc={site.release.oracc} similar={tablet.similar} ownEdition={row.edition} tablet={row.id} identity={passageIdentity(info)} />
         </details>
       )}
@@ -321,13 +315,6 @@ const facts = period.facts;
   import { initTabletView } from "../../client/tablet-view";
   import { initPhoto } from "../../client/photo";
   import { initCopy } from "../../client/copy";
-  const params = new URLSearchParams(location.search);
-  if (params.has("release") || params.has("source")) {
-    const current = new URL(document.querySelector<HTMLMetaElement>('meta[name="citation_public_url"]')!.content);
-    const warning = document.querySelector<HTMLElement>("[data-version-warning]")!;
-    warning.hidden = ["release","source"].every(key =>
-      params.getAll(key).length === 1 && params.get(key) === current.searchParams.get(key));
-  }
   initTabletView();
   initPhoto();
   initCopy();

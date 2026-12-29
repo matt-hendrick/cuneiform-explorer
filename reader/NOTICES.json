@@ -204,7 +204,7 @@
    "status": "chosen",
    "condition": null,
    "not_covered": "Data from the sources listed above held in this archive's tables (the detector's sign class table, the OGSL sign name table and the CDLI envelope list); each keeps the terms recorded in its own entry above.",
-   "holder": "The Cuneiform Explorer authors",
+   "holder": "Matt Hendrick",
    "holder_unset": null,
    "licence_text": "MIT.txt",
    "text_unset": null
@@ -221,7 +221,7 @@
    "status": "chosen",
    "condition": null,
    "not_covered": "Any material from the sources listed above; each keeps the terms recorded in its own entry above.",
-   "holder": "The Cuneiform Explorer authors",
+   "holder": "Matt Hendrick",
    "holder_unset": null,
    "licence_text": "CC-BY-4.0.txt",
    "text_unset": null
@@ -238,18 +238,18 @@
    "status": "chosen",
    "condition": "Where applicable, as far as these files are the project's original factual data.",
    "not_covered": "Imported OGSL and CDLI data retain their respective terms. Material from the sources listed above named in these files; each keeps the terms recorded in its own entry above.",
-   "holder": "The Cuneiform Explorer authors",
+   "holder": "Matt Hendrick",
    "holder_unset": null,
    "licence_text": "CC0-1.0.txt",
    "text_unset": null
   }
  ],
  "open": [],
- "contact": "The project's author on GitHub: matt-hendrick, https://github.com/matt-hendrick",
+ "contact": "Matt Hendrick, https://github.com/matt-hendrick",
  "contact_unset": null,
  "licence_texts": {
   "CC-BY-4.0.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
   "CC0-1.0.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
-  "MIT.txt": "269c8bec614c763ff63a249faae044c1079d61948c58c2c63d14356ad03d149b"
+  "MIT.txt": "74d14677e5f9447931253e131aa5047129ee9fb3b6b4eb175f894211dda138f4"
  }
 }

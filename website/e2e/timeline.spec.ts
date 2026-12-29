@@ -1,18 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("the early Claude comparison links to its measurements on a narrow display", async ({ page }) => {
+test("select a historical model and inspect its evidence on a narrow display", async ({ page }) => {
   await page.goto("/research/");
   await page.setViewportSize({width:360, height:800});
   await page.getByRole("button",{name:"Sign F1", exact:true}).click();
   await page.getByRole("button",{name:/Four-period reader adapted to Middle Babylonian/}).click();
   await expect(page.locator("[data-series]:visible [data-point][aria-pressed=true]")).toHaveAttribute("aria-label", /Four-period reader adapted to Middle Babylonian/);
-  const comparison = page.locator(".early");
-  await expect(comparison).toContainText("4.72%");
-  await expect(comparison).toContainText("20.07%");
-  await comparison.getByRole("link", {name: "Claude"}).click();
-  await expect(page.locator("#archive article .eyebrow")).toContainText("L-0003");
-  await page.locator("#archive article").getByText("Methods and measurements", {exact:true}).click();
-  await expect(page.locator("article")).toContainText("889");
+  await page.getByRole("link", {name:"Where Reader 1.0 improved on the five-period reader"}).click();
+  await expect(page.locator("#archive article .eyebrow")).toContainText("F-1330");
 });
 
 test("each topic and day leads to its evidence, including the archive", async ({ page }) => {

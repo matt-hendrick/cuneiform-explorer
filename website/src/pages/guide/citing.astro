@@ -12,7 +12,7 @@ const tablet = citationText({
   title: "P123456 (Designation). Automated reading by [model and version]. Photograph via [source, credit, photo page]",
   release: info.release,
   date: info.built,
-  url: "[versioned tablet URL]",
+  url: "[tablet URL]",
   identifiers: ["P123456"],
   sourceUrl: null,
 });
@@ -56,7 +56,7 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
 <GuidePage title="Citing a reading" description="What to cite for a machine reading on Cuneiform Explorer, and where the provenance of each reading is recorded.">
   <h1>Citing a reading</h1>
   <p>
-    Keep the release ID with every citation. A copied tablet citation warns you if the site now serves a different version.
+    Include the release and date. Tablet links open the latest reading.
   </p>
 
   <h2 id="what">What to cite</h2>
@@ -72,6 +72,11 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
     <li>Say whether you checked the photo or the object, and give your reading where it differs.</li>
     <li>Use the passage link to preserve the release ID. If the data have changed, the link warns you and offers the tablet page.</li>
   </ul>
+  <h2 id="software">Software and benchmark</h2>
+  <blockquote><p>Hendrick, Matt. 2026. <cite>Cuneiform Explorer: Automated Cuneiform Transcription, Search and Evaluation</cite>.
+    Version 1.0. <a href="https://cuneiformexplorer.org/">https://cuneiformexplorer.org/</a></p></blockquote>
+  <p>For benchmark results, specify the systems, tablet subset and archive SHA-256.</p>
+
   <h2 id="photographs">Photographs</h2>
   <p>
     Each tablet links to its photo source. Only photographs marked for inline display in the release load here. The credit and licence apply to the photograph. Sign positions, line traces and boxes are estimates from the reading models. See the <a href="/release/#h-sources">source snapshots</a> for dates and coverage.
@@ -79,7 +84,7 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
 
   <h2 id="exports">Save the evidence</h2>
   <ul>
-    <li><strong>Download results</strong> saves every match. Check <code>position_unit</code> before comparing sign positions with edition index slots. Positions start at one.</li>
+    <li><strong>Download results</strong> saves every match. Positions start at one in each line. In editions they count gaps as well as signs. The <code>position_unit</code> field identifies which count applies.</li>
     <li>After you <strong>Edit in browser</strong>, save the ATF and choose <strong>Download change record</strong> to keep each original line and your revision.</li>
     <li>In <strong>My collection</strong>, download your collection before closing the tab unless you enabled autosave. Notes require a separate choice.</li>
   </ul>

@@ -16,6 +16,26 @@ for key in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
 
 import numpy as np  # noqa: E402
 
+NAMES = {
+    "ob-face-05": "Old Babylonian specialist",
+    "nb-face-02": "Neo-Babylonian specialist",
+    "ur3-face-12d": "Ur III specialist",
+    "mb-face-09": "Middle Babylonian specialist",
+    "na-face-01": "Neo-Assyrian specialist",
+    "mp-face-01o": "Four-period reader adapted to Old Babylonian",
+    "mp-face-01m": "Four-period reader adapted to Middle Babylonian",
+    "mp-face-01n": "Four-period reader adapted to Neo-Babylonian",
+    "mp-face-30": "Five-period reader",
+    "mp-face-472b79": "Ten-period adaptation · 2 training passes",
+    "mp-face-713b79e4": "Ten-period adaptation · 4 training passes",
+    "E24": "Reader 1.0",
+    "eBL DETR + DBSCAN": "eBL detector + DBSCAN",
+    "NabuOCR": "NabuOCR",
+    "TRACCERR v4 Q6_K (T2)": "TRACCERR · published prompt",
+    "TRACCERR v4 Q6_K (custom)": "TRACCERR · custom prompt",
+    "W": "Five-period reader",
+    "mp-face-717s79e24": "Reader 1.0"
+}
 CONTROL = "E24"
 DRAWS = 20000
 SEED = 437
@@ -143,6 +163,8 @@ def emit(scope, systems, summary, n, total, common, sample):
         y = total[0, 5]
         b = common[i]
         line = dict(
+            model_name=NAMES[s],
+            baseline_name=NAMES[CONTROL],
             period=scope,
             model=s,
             baseline=CONTROL,

@@ -78,15 +78,11 @@ const charts = metrics.map(([id, title, caption]) => {
     </div>
   ))}
   <div class="links"><a href="/benchmark/">Compare by period</a><a href="/research/archive/#F-1330">Where Reader 1.0 improved on the five-period reader</a></div>
-  <div class="early">
-    <h3>Before the first trained reader</h3>
-    <p>Asking <a href="/research/archive/#L-0003">Claude</a> to guess raised sign F1 from <strong>4.72%</strong> to <strong>20.07%</strong> on 20 Ur III photographs. A <a href="/research/archive/#L-0022">trained line reader</a> scored higher on the same photos.</p>
-  </div>
 </section>
 <style>
   .scores {margin:2rem 0 3rem; font-variant-numeric:tabular-nums}
   .scores h2 {font:normal clamp(1.8rem,4vw,2.4rem)/1.15 var(--font-serif);letter-spacing:-.025em}
-  header p,.early p {max-width:72ch;margin:.65rem 0 0;line-height:1.55}
+  header p {max-width:72ch;margin:.65rem 0 0;line-height:1.55}
   .measures,.links {display:flex;gap:1.3rem;flex-wrap:wrap;font-size:.92rem}
   .measures {margin:1rem 0 .65rem;border-bottom:1px solid var(--color-rule)}
   .measures button {padding:.6rem 0;color:var(--color-link);border-bottom:3px solid transparent}
@@ -108,8 +104,6 @@ const charts = metrics.map(([id, title, caption]) => {
   .selected {display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:baseline;padding:1rem 0;border-top:1px solid var(--color-rule)}
   .selected p {font-size:.92rem;margin-top:.2rem}
   .selected div+div p {font-size:.86rem;color:var(--color-muted)}
-  .scores h3 {font:normal 1.35rem/1.2 var(--font-serif)}
-  .early {border-top:1px solid var(--color-rule);margin-top:1.25rem;padding-top:1.15rem}
   .long {display:none}
   @media(max-width:970px){
     .plot {grid-template-columns:1fr;gap:.35rem;margin:1rem 0}

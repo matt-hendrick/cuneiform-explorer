@@ -1,6 +1,7 @@
 {
   "ur3": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 8483,
       "exact": 1806,
       "eligible": 3732,
@@ -18,6 +19,7 @@
       "f1": 0.7839294479625332
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 22902,
       "exact": 41,
       "eligible": 3732,
@@ -35,6 +37,7 @@
       "f1": 0.28628672245412534
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 25836,
       "exact": 13,
       "eligible": 3732,
@@ -52,6 +55,7 @@
       "f1": 0.1786086177245318
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 20263,
       "exact": 190,
       "eligible": 3732,
@@ -69,6 +73,7 @@
       "f1": 0.37837186245672294
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 12271,
       "exact": 857,
       "eligible": 3732,
@@ -86,6 +91,7 @@
       "f1": 0.6666257356350072
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 12683,
       "exact": 818,
       "eligible": 3732,
@@ -103,6 +109,7 @@
       "f1": 0.657793410037378
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 12060,
       "exact": 874,
       "eligible": 3732,
@@ -120,6 +127,7 @@
       "f1": 0.6673839170349332
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 9334,
       "exact": 1379,
       "eligible": 3732,
@@ -137,6 +145,7 @@
       "f1": 0.7584289965166683
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 9276,
       "exact": 1598,
       "eligible": 3732,
@@ -154,6 +163,7 @@
       "f1": 0.7543421438582761
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 8995,
       "exact": 1696,
       "eligible": 3732,
@@ -171,6 +181,7 @@
       "f1": 0.7633819846948624
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 24353,
       "exact": 24,
       "eligible": 3732,
@@ -188,6 +199,7 @@
       "f1": 0.22667542309792876
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 22950,
       "exact": 55,
       "eligible": 3732,
@@ -205,6 +217,7 @@
       "f1": 0.2826270217815205
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 16086,
       "exact": 442,
       "eligible": 3732,
@@ -222,6 +235,7 @@
       "f1": 0.5347009592617485
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 10983,
       "exact": 1081,
       "eligible": 3732,
@@ -239,6 +253,7 @@
       "f1": 0.7090933631513094
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 26918,
       "exact": 328,
       "eligible": 3732,
@@ -256,6 +271,7 @@
       "f1": 0.31313567721086366
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 31392,
       "exact": 265,
       "eligible": 3732,
@@ -275,6 +291,7 @@
   },
   "ob": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 19363,
       "exact": 615,
       "eligible": 3506,
@@ -292,6 +309,7 @@
       "f1": 0.617967785636413
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 32211,
       "exact": 26,
       "eligible": 3506,
@@ -309,6 +327,7 @@
       "f1": 0.28120152815223554
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 40901,
       "exact": 0,
       "eligible": 3506,
@@ -326,6 +345,7 @@
       "f1": 0.062003180627867444
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 27875,
       "exact": 139,
       "eligible": 3506,
@@ -343,6 +363,7 @@
       "f1": 0.3893076918127974
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 22533,
       "exact": 361,
       "eligible": 3506,
@@ -360,6 +381,7 @@
       "f1": 0.5400777959599031
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 23053,
       "exact": 326,
       "eligible": 3506,
@@ -377,6 +399,7 @@
       "f1": 0.5299709631417426
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 21297,
       "exact": 461,
       "eligible": 3506,
@@ -394,6 +417,7 @@
       "f1": 0.5734105373406326
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 18393,
       "exact": 686,
       "eligible": 3506,
@@ -411,6 +435,7 @@
       "f1": 0.6391274218408888
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 20587,
       "exact": 487,
       "eligible": 3506,
@@ -428,6 +453,7 @@
       "f1": 0.580807403682455
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 20031,
       "exact": 518,
       "eligible": 3506,
@@ -445,6 +471,7 @@
       "f1": 0.5952937536876668
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 31071,
       "exact": 46,
       "eligible": 3506,
@@ -462,6 +489,7 @@
       "f1": 0.3022200022521057
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 29810,
       "exact": 82,
       "eligible": 3506,
@@ -479,6 +507,7 @@
       "f1": 0.34124693160261454
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 23646,
       "exact": 334,
       "eligible": 3506,
@@ -496,6 +525,7 @@
       "f1": 0.5097973204471279
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 32942,
       "exact": 42,
       "eligible": 3506,
@@ -513,6 +543,7 @@
       "f1": 0.230667530258526
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 62191,
       "exact": 2,
       "eligible": 3506,
@@ -530,6 +561,7 @@
       "f1": 0.0634867084687686
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 66159,
       "exact": 0,
       "eligible": 3506,
@@ -549,6 +581,7 @@
   },
   "mb": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 17101,
       "exact": 376,
       "eligible": 2608,
@@ -566,6 +599,7 @@
       "f1": 0.626555410550961
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 29529,
       "exact": 5,
       "eligible": 2608,
@@ -583,6 +617,7 @@
       "f1": 0.2467415017219352
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 37073,
       "exact": 0,
       "eligible": 2608,
@@ -600,6 +635,7 @@
       "f1": 0.07223797475460492
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 24443,
       "exact": 64,
       "eligible": 2608,
@@ -617,6 +653,7 @@
       "f1": 0.4145598508629811
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 20735,
       "exact": 172,
       "eligible": 2608,
@@ -634,6 +671,7 @@
       "f1": 0.5276950085740992
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 21488,
       "exact": 154,
       "eligible": 2608,
@@ -651,6 +689,7 @@
       "f1": 0.5089756765126611
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 21229,
       "exact": 148,
       "eligible": 2608,
@@ -668,6 +707,7 @@
       "f1": 0.5142712376739002
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 17488,
       "exact": 307,
       "eligible": 2608,
@@ -685,6 +725,7 @@
       "f1": 0.6125496851186608
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 18538,
       "exact": 268,
       "eligible": 2608,
@@ -702,6 +743,7 @@
       "f1": 0.5873631092485213
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 17894,
       "exact": 288,
       "eligible": 2608,
@@ -719,6 +761,7 @@
       "f1": 0.603124836459094
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 25677,
       "exact": 41,
       "eligible": 2608,
@@ -736,6 +779,7 @@
       "f1": 0.3808678531905132
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 25528,
       "exact": 42,
       "eligible": 2608,
@@ -753,6 +797,7 @@
       "f1": 0.38837171204661447
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 25293,
       "exact": 58,
       "eligible": 2608,
@@ -770,6 +815,7 @@
       "f1": 0.38434641619288745
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 31200,
       "exact": 0,
       "eligible": 2608,
@@ -787,6 +833,7 @@
       "f1": 0.17897638261313417
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 51755,
       "exact": 2,
       "eligible": 2608,
@@ -804,6 +851,7 @@
       "f1": 0.05929711468710414
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 51883,
       "exact": 2,
       "eligible": 2608,
@@ -823,6 +871,7 @@
   },
   "na": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 11128,
       "exact": 199,
       "eligible": 884,
@@ -840,6 +889,7 @@
       "f1": 0.7269030756026312
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 21248,
       "exact": 9,
       "eligible": 884,
@@ -857,6 +907,7 @@
       "f1": 0.38059168586374015
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 32161,
       "exact": 0,
       "eligible": 884,
@@ -874,6 +925,7 @@
       "f1": 0.057726015886334255
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 23417,
       "exact": 4,
       "eligible": 884,
@@ -891,6 +943,7 @@
       "f1": 0.28385583175283985
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 18897,
       "exact": 25,
       "eligible": 884,
@@ -908,6 +961,7 @@
       "f1": 0.45940290815387447
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 18961,
       "exact": 28,
       "eligible": 884,
@@ -925,6 +979,7 @@
       "f1": 0.46053728029165053
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 19468,
       "exact": 23,
       "eligible": 884,
@@ -942,6 +997,7 @@
       "f1": 0.4428027022480872
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 10488,
       "exact": 242,
       "eligible": 884,
@@ -959,6 +1015,7 @@
       "f1": 0.745597723687442
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 12102,
       "exact": 152,
       "eligible": 884,
@@ -976,6 +1033,7 @@
       "f1": 0.7006106816645539
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 11795,
       "exact": 174,
       "eligible": 884,
@@ -993,6 +1051,7 @@
       "f1": 0.7103460027723065
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 14273,
       "exact": 104,
       "eligible": 884,
@@ -1010,6 +1069,7 @@
       "f1": 0.6403768535738715
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 20824,
       "exact": 15,
       "eligible": 884,
@@ -1027,6 +1087,7 @@
       "f1": 0.39582014339860977
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 24775,
       "exact": 3,
       "eligible": 884,
@@ -1044,6 +1105,7 @@
       "f1": 0.22176649159127326
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 27133,
       "exact": 0,
       "eligible": 884,
@@ -1061,6 +1123,7 @@
       "f1": 0.10000905835740216
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 56144,
       "exact": 0,
       "eligible": 884,
@@ -1078,6 +1141,7 @@
       "f1": 0.0440484468401311
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 42961,
       "exact": 0,
       "eligible": 884,
@@ -1097,6 +1161,7 @@
   },
   "nb": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 17537,
       "exact": 666,
       "eligible": 2331,
@@ -1114,6 +1179,7 @@
       "f1": 0.6975547125471121
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 28662,
       "exact": 43,
       "eligible": 2331,
@@ -1131,6 +1197,7 @@
       "f1": 0.4460013381123225
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 43884,
       "exact": 0,
       "eligible": 2331,
@@ -1148,6 +1215,7 @@
       "f1": 0.07222886745570369
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 31416,
       "exact": 35,
       "eligible": 2331,
@@ -1165,6 +1233,7 @@
       "f1": 0.34334976079282564
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 20968,
       "exact": 318,
       "eligible": 2331,
@@ -1182,6 +1251,7 @@
       "f1": 0.6161558162313472
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 19737,
       "exact": 373,
       "eligible": 2331,
@@ -1199,6 +1269,7 @@
       "f1": 0.6464530935240692
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 21029,
       "exact": 326,
       "eligible": 2331,
@@ -1216,6 +1287,7 @@
       "f1": 0.6159745497354989
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 16677,
       "exact": 675,
       "eligible": 2331,
@@ -1233,6 +1305,7 @@
       "f1": 0.7118106587548421
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 18542,
       "exact": 525,
       "eligible": 2331,
@@ -1250,6 +1323,7 @@
       "f1": 0.673214027888837
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 18045,
       "exact": 554,
       "eligible": 2331,
@@ -1267,6 +1341,7 @@
       "f1": 0.6839785359695096
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 21228,
       "exact": 300,
       "eligible": 2331,
@@ -1284,6 +1359,7 @@
       "f1": 0.6124517522791901
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 21671,
       "exact": 271,
       "eligible": 2331,
@@ -1301,6 +1377,7 @@
       "f1": 0.6010200387186393
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 32498,
       "exact": 26,
       "eligible": 2331,
@@ -1318,6 +1395,7 @@
       "f1": 0.31959790569760155
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 38726,
       "exact": 1,
       "eligible": 2331,
@@ -1335,6 +1413,7 @@
       "f1": 0.137652828615722
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 70059,
       "exact": 0,
       "eligible": 2331,
@@ -1352,6 +1431,7 @@
       "f1": 0.05566224968911487
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 72606,
       "exact": 0,
       "eligible": 2331,
@@ -1371,6 +1451,7 @@
   },
   "ach": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 4166,
       "exact": 370,
       "eligible": 1061,
@@ -1388,6 +1469,7 @@
       "f1": 0.8308527713983274
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 10282,
       "exact": 21,
       "eligible": 1061,
@@ -1405,6 +1487,7 @@
       "f1": 0.5252708580798491
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 18841,
       "exact": 0,
       "eligible": 1061,
@@ -1422,6 +1505,7 @@
       "f1": 0.0674405683096143
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 12253,
       "exact": 13,
       "eligible": 1061,
@@ -1439,6 +1523,7 @@
       "f1": 0.37652122798342835
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 6947,
       "exact": 127,
       "eligible": 1061,
@@ -1456,6 +1541,7 @@
       "f1": 0.6919163863877527
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 6290,
       "exact": 170,
       "eligible": 1061,
@@ -1473,6 +1559,7 @@
       "f1": 0.7267222611865402
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 6783,
       "exact": 136,
       "eligible": 1061,
@@ -1490,6 +1577,7 @@
       "f1": 0.7001551057480194
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 5063,
       "exact": 244,
       "eligible": 1061,
@@ -1507,6 +1595,7 @@
       "f1": 0.7833656965116973
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 4866,
       "exact": 262,
       "eligible": 1061,
@@ -1524,6 +1613,7 @@
       "f1": 0.7938118837129637
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 4576,
       "exact": 300,
       "eligible": 1061,
@@ -1541,6 +1631,7 @@
       "f1": 0.8079292843726207
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 7134,
       "exact": 125,
       "eligible": 1061,
@@ -1558,6 +1649,7 @@
       "f1": 0.6890472654179534
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 7167,
       "exact": 121,
       "eligible": 1061,
@@ -1575,6 +1667,7 @@
       "f1": 0.68769796571837
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 12618,
       "exact": 9,
       "eligible": 1061,
@@ -1592,6 +1685,7 @@
       "f1": 0.3532832745412295
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 15473,
       "exact": 0,
       "eligible": 1061,
@@ -1609,6 +1703,7 @@
       "f1": 0.14746273181526617
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 24081,
       "exact": 0,
       "eligible": 1061,
@@ -1626,6 +1721,7 @@
       "f1": 0.05892859674992993
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 26881,
       "exact": 0,
       "eligible": 1061,
@@ -1645,6 +1741,7 @@
   },
   "oa": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 7025,
       "exact": 979,
       "eligible": 2424,
@@ -1662,6 +1759,7 @@
       "f1": 0.7716413636536176
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 15299,
       "exact": 56,
       "eligible": 2424,
@@ -1679,6 +1777,7 @@
       "f1": 0.4075260086877444
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 20050,
       "exact": 0,
       "eligible": 2424,
@@ -1696,6 +1795,7 @@
       "f1": 0.08311656141245839
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 15164,
       "exact": 46,
       "eligible": 2424,
@@ -1713,6 +1813,7 @@
       "f1": 0.3735192813443094
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 13124,
       "exact": 134,
       "eligible": 2424,
@@ -1730,6 +1831,7 @@
       "f1": 0.49026232607072645
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 14000,
       "exact": 108,
       "eligible": 2424,
@@ -1747,6 +1849,7 @@
       "f1": 0.45699414691390894
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 12984,
       "exact": 143,
       "eligible": 2424,
@@ -1764,6 +1867,7 @@
       "f1": 0.49897717658723334
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 10838,
       "exact": 289,
       "eligible": 2424,
@@ -1781,6 +1885,7 @@
       "f1": 0.5940657567754026
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 7844,
       "exact": 724,
       "eligible": 2424,
@@ -1798,6 +1903,7 @@
       "f1": 0.7303336250378714
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 7282,
       "exact": 807,
       "eligible": 2424,
@@ -1815,6 +1921,7 @@
       "f1": 0.7542209090509289
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 17325,
       "exact": 8,
       "eligible": 2424,
@@ -1832,6 +1939,7 @@
       "f1": 0.2657034274203056
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 17157,
       "exact": 10,
       "eligible": 2424,
@@ -1849,6 +1957,7 @@
       "f1": 0.27790106224694844
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 14451,
       "exact": 97,
       "eligible": 2424,
@@ -1866,6 +1975,7 @@
       "f1": 0.42467074709633407
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 14556,
       "exact": 55,
       "eligible": 2424,
@@ -1883,6 +1993,7 @@
       "f1": 0.42121672540689814
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 26540,
       "exact": 3,
       "eligible": 2424,
@@ -1900,6 +2011,7 @@
       "f1": 0.07576043549282847
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 36021,
       "exact": 2,
       "eligible": 2424,
@@ -1919,6 +2031,7 @@
   },
   "oakk": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 3046,
       "exact": 222,
       "eligible": 836,
@@ -1936,6 +2049,7 @@
       "f1": 0.6682839715140904
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 6284,
       "exact": 0,
       "eligible": 836,
@@ -1953,6 +2067,7 @@
       "f1": 0.2035041897921428
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 7396,
       "exact": 0,
       "eligible": 836,
@@ -1970,6 +2085,7 @@
       "f1": 0.07115138209440255
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 6312,
       "exact": 3,
       "eligible": 836,
@@ -1987,6 +2103,7 @@
       "f1": 0.17561439742045587
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 4965,
       "exact": 28,
       "eligible": 836,
@@ -2004,6 +2121,7 @@
       "f1": 0.3982183742519586
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 5132,
       "exact": 28,
       "eligible": 836,
@@ -2021,6 +2139,7 @@
       "f1": 0.38531426695357296
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 4904,
       "exact": 29,
       "eligible": 836,
@@ -2038,6 +2157,7 @@
       "f1": 0.4100653944653418
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 4193,
       "exact": 71,
       "eligible": 836,
@@ -2055,6 +2175,7 @@
       "f1": 0.5111355661735479
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 3767,
       "exact": 132,
       "eligible": 836,
@@ -2072,6 +2193,7 @@
       "f1": 0.5688636050717836
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 3481,
       "exact": 157,
       "eligible": 836,
@@ -2089,6 +2211,7 @@
       "f1": 0.6093586285052758
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 6662,
       "exact": 0,
       "eligible": 836,
@@ -2106,6 +2229,7 @@
       "f1": 0.11408893900810506
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 6552,
       "exact": 0,
       "eligible": 836,
@@ -2123,6 +2247,7 @@
       "f1": 0.1295544296252142
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 5643,
       "exact": 9,
       "eligible": 836,
@@ -2140,6 +2265,7 @@
       "f1": 0.28909130716877557
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 4717,
       "exact": 45,
       "eligible": 836,
@@ -2157,6 +2283,7 @@
       "f1": 0.4378952979222712
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 7906,
       "exact": 5,
       "eligible": 836,
@@ -2174,6 +2301,7 @@
       "f1": 0.17774801633706144
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 12291,
       "exact": 4,
       "eligible": 836,
@@ -2193,6 +2321,7 @@
   },
   "lb": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 10004,
       "exact": 216,
       "eligible": 868,
@@ -2210,6 +2339,7 @@
       "f1": 0.6883723740424756
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 17379,
       "exact": 19,
       "eligible": 868,
@@ -2227,6 +2357,7 @@
       "f1": 0.34355665103949845
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 25168,
       "exact": 0,
       "eligible": 868,
@@ -2244,6 +2375,7 @@
       "f1": 0.03977104494060963
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 18903,
       "exact": 8,
       "eligible": 868,
@@ -2261,6 +2393,7 @@
       "f1": 0.25424594294196523
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 14928,
       "exact": 70,
       "eligible": 868,
@@ -2278,6 +2411,7 @@
       "f1": 0.473898191418668
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 14218,
       "exact": 80,
       "eligible": 868,
@@ -2295,6 +2429,7 @@
       "f1": 0.5138760496889808
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 14904,
       "exact": 71,
       "eligible": 868,
@@ -2312,6 +2447,7 @@
       "f1": 0.47878947785928433
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 13055,
       "exact": 129,
       "eligible": 868,
@@ -2329,6 +2465,7 @@
       "f1": 0.5686261483985381
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 11045,
       "exact": 166,
       "eligible": 868,
@@ -2346,6 +2483,7 @@
       "f1": 0.6480859094646881
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 10586,
       "exact": 172,
       "eligible": 868,
@@ -2363,6 +2501,7 @@
       "f1": 0.664719273433802
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 14934,
       "exact": 71,
       "eligible": 868,
@@ -2380,6 +2519,7 @@
       "f1": 0.4778765943729025
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 14932,
       "exact": 65,
       "eligible": 868,
@@ -2397,6 +2537,7 @@
       "f1": 0.47416280709590336
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 19405,
       "exact": 7,
       "eligible": 868,
@@ -2414,6 +2555,7 @@
       "f1": 0.23618502423858018
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 21807,
       "exact": 0,
       "eligible": 868,
@@ -2431,6 +2573,7 @@
       "f1": 0.09631769899772485
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 30728,
       "exact": 0,
       "eligible": 868,
@@ -2448,6 +2591,7 @@
       "f1": 0.04530342655397993
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 30934,
       "exact": 0,
       "eligible": 868,
@@ -2467,6 +2611,7 @@
   },
   "ed3": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 12893,
       "exact": 71,
       "eligible": 1902,
@@ -2484,6 +2629,7 @@
       "f1": 0.24335756384704818
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 14240,
       "exact": 0,
       "eligible": 1902,
@@ -2501,6 +2647,7 @@
       "f1": 0.08317280683289047
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 18019,
       "exact": 0,
       "eligible": 1902,
@@ -2518,6 +2665,7 @@
       "f1": 0.043446737240949336
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 14095,
       "exact": 0,
       "eligible": 1902,
@@ -2535,6 +2683,7 @@
       "f1": 0.09328350799200945
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 13581,
       "exact": 2,
       "eligible": 1902,
@@ -2552,6 +2701,7 @@
       "f1": 0.14122120041544314
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 13730,
       "exact": 0,
       "eligible": 1902,
@@ -2569,6 +2719,7 @@
       "f1": 0.13010519249133654
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 13541,
       "exact": 1,
       "eligible": 1902,
@@ -2586,6 +2737,7 @@
       "f1": 0.14810758131829174
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 14073,
       "exact": 10,
       "eligible": 1902,
@@ -2603,6 +2755,7 @@
       "f1": 0.12292180062242329
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 12686,
       "exact": 23,
       "eligible": 1902,
@@ -2620,6 +2773,7 @@
       "f1": 0.2226834004833727
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 12683,
       "exact": 41,
       "eligible": 1902,
@@ -2637,6 +2791,7 @@
       "f1": 0.23581070317964914
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 14386,
       "exact": 0,
       "eligible": 1902,
@@ -2654,6 +2809,7 @@
       "f1": 0.07422950029679251
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 14300,
       "exact": 0,
       "eligible": 1902,
@@ -2671,6 +2827,7 @@
       "f1": 0.08037105420667481
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 13815,
       "exact": 1,
       "eligible": 1902,
@@ -2688,6 +2845,7 @@
       "f1": 0.1214709193542372
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 13487,
       "exact": 2,
       "eligible": 1902,
@@ -2705,6 +2863,7 @@
       "f1": 0.15158082833587092
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 18196,
       "exact": 14,
       "eligible": 1902,
@@ -2722,6 +2881,7 @@
       "f1": 0.11878696179056904
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 26555,
       "exact": 2,
       "eligible": 1902,
@@ -2741,6 +2901,7 @@
   },
   "explorer9": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 97853,
       "exact": 5449,
       "eligible": 18250,
@@ -2758,6 +2919,7 @@
       "f1": 0.7034709961750375
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 183796,
       "exact": 220,
       "eligible": 18250,
@@ -2775,6 +2937,7 @@
       "f1": 0.3545199912557896
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 251310,
       "exact": 13,
       "eligible": 18250,
@@ -2792,6 +2955,7 @@
       "f1": 0.07883925205861347
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 180046,
       "exact": 502,
       "eligible": 18250,
@@ -2809,6 +2973,7 @@
       "f1": 0.35017798456188354
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 135368,
       "exact": 2092,
       "eligible": 18250,
@@ -2826,6 +2991,7 @@
       "f1": 0.5546889951627128
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 135562,
       "exact": 2085,
       "eligible": 18250,
@@ -2843,6 +3009,7 @@
       "f1": 0.5592222863512981
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 134658,
       "exact": 2211,
       "eligible": 18250,
@@ -2860,6 +3027,7 @@
       "f1": 0.5583140504141831
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 105529,
       "exact": 4022,
       "eligible": 18250,
@@ -2877,6 +3045,7 @@
       "f1": 0.6728133008498494
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 106567,
       "exact": 4314,
       "eligible": 18250,
@@ -2894,6 +3063,7 @@
       "f1": 0.6684174297714797
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 102685,
       "exact": 4666,
       "eligible": 18250,
@@ -2911,6 +3081,7 @@
       "f1": 0.682877393168885
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 162657,
       "exact": 719,
       "eligible": 18250,
@@ -2928,6 +3099,7 @@
       "f1": 0.4513073252982764
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 166591,
       "exact": 661,
       "eligible": 18250,
@@ -2945,6 +3117,7 @@
       "f1": 0.4289941672928982
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 174415,
       "exact": 985,
       "eligible": 18250,
@@ -2962,6 +3135,7 @@
       "f1": 0.37948564107516836
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 197537,
       "exact": 1224,
       "eligible": 18250,
@@ -2979,6 +3153,7 @@
       "f1": 0.27607835239453465
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 356322,
       "exact": 340,
       "eligible": 18250,
@@ -2996,6 +3171,7 @@
       "f1": 0.08795930399102873
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 371128,
       "exact": 273,
       "eligible": 18250,
@@ -3015,6 +3191,7 @@
   },
   "all10": {
     "E24": {
+      "model_name": "Reader 1.0",
       "edits": 110746,
       "exact": 5520,
       "eligible": 20152,
@@ -3032,6 +3209,7 @@
       "f1": 0.6855239758418805
     },
     "eBL DETR + DBSCAN": {
+      "model_name": "eBL detector + DBSCAN",
       "edits": 198036,
       "exact": 220,
       "eligible": 20152,
@@ -3049,6 +3227,7 @@
       "f1": 0.34164307144343714
     },
     "NabuOCR": {
+      "model_name": "NabuOCR",
       "edits": 269329,
       "exact": 13,
       "eligible": 20152,
@@ -3066,6 +3245,7 @@
       "f1": 0.07664657850159919
     },
     "mb-face-09": {
+      "model_name": "Middle Babylonian specialist",
       "edits": 194141,
       "exact": 502,
       "eligible": 20152,
@@ -3083,6 +3263,7 @@
       "f1": 0.3380797094514854
     },
     "mp-face-01m": {
+      "model_name": "Four-period reader adapted to Middle Babylonian",
       "edits": 148949,
       "exact": 2094,
       "eligible": 20152,
@@ -3100,6 +3281,7 @@
       "f1": 0.5362862577877159
     },
     "mp-face-01n": {
+      "model_name": "Four-period reader adapted to Neo-Babylonian",
       "edits": 149292,
       "exact": 2085,
       "eligible": 20152,
@@ -3117,6 +3299,7 @@
       "f1": 0.540533356300246
     },
     "mp-face-01o": {
+      "model_name": "Four-period reader adapted to Old Babylonian",
       "edits": 148199,
       "exact": 2212,
       "eligible": 20152,
@@ -3134,6 +3317,7 @@
       "f1": 0.5396546894142525
     },
     "mp-face-30": {
+      "model_name": "Five-period reader",
       "edits": 119602,
       "exact": 4032,
       "eligible": 20152,
@@ -3151,6 +3335,7 @@
       "f1": 0.6522948535588269
     },
     "mp-face-472b79": {
+      "model_name": "Ten-period adaptation · 2 training passes",
       "edits": 119253,
       "exact": 4337,
       "eligible": 20152,
@@ -3168,6 +3353,7 @@
       "f1": 0.6481084741386426
     },
     "mp-face-713b79e4": {
+      "model_name": "Ten-period adaptation · 4 training passes",
       "edits": 115368,
       "exact": 4707,
       "eligible": 20152,
@@ -3185,6 +3371,7 @@
       "f1": 0.6636130790370981
     },
     "na-face-01": {
+      "model_name": "Neo-Assyrian specialist",
       "edits": 177043,
       "exact": 719,
       "eligible": 20152,
@@ -3202,6 +3389,7 @@
       "f1": 0.4344456430233659
     },
     "nb-face-02": {
+      "model_name": "Neo-Babylonian specialist",
       "edits": 180891,
       "exact": 661,
       "eligible": 20152,
@@ -3219,6 +3407,7 @@
       "f1": 0.4132104983536917
     },
     "ob-face-05": {
+      "model_name": "Old Babylonian specialist",
       "edits": 188230,
       "exact": 986,
       "eligible": 20152,
@@ -3236,6 +3425,7 @@
       "f1": 0.3670266317882974
     },
     "ur3-face-12d": {
+      "model_name": "Ur III specialist",
       "edits": 211024,
       "exact": 1226,
       "eligible": 20152,
@@ -3253,6 +3443,7 @@
       "f1": 0.26923979666517794
     },
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "edits": 374518,
       "exact": 354,
       "eligible": 20152,
@@ -3270,6 +3461,7 @@
       "f1": 0.08966262486333121
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "edits": 397683,
       "exact": 275,
       "eligible": 20152,

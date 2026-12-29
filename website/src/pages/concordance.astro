@@ -3,25 +3,33 @@ import Layout from "../layouts/Layout.astro";
 import { getConcordance } from "../lib/release/concordance";
 import { getSite } from "../lib/release/model";
 import { passageIdentity } from "../lib/release/passage";
-const { release, source } = passageIdentity((await getSite()).release.info);
-const { directory } = await getConcordance();
+const { info } = (await getSite()).release;
+const { release, source } = passageIdentity(info);
+const periods = Object.entries(info.periods).sort(([, a], [, b]) => a.period.localeCompare(b.period));
+const { directory, lookup } = await getConcordance();
 ---
 
 <Layout title="Compare a sign across tablets" description="Compare occurrences of one sign in automated readings across tablets." wide>
   <p class="mt-8 text-sm"><a href="/search/">Search</a> / Signs</p>
   <h1 class="mt-1">Compare a sign across tablets</h1>
-  <form class="my-5 flex flex-wrap items-end gap-2 text-sm" role="search" data-directory={directory} data-release={release} data-source={source}>
+  <form class="my-5 flex flex-wrap items-end gap-2 text-sm" role="search" data-directory={directory} data-lookup={lookup} data-release={release} data-source={source}>
     <label class="font-semibold">Sign name
       <input type="text" class="mono mt-1 block w-48 border border-muted px-2 py-1.5 font-normal" name="sign" required list="sign-options" spellcheck="false" autocomplete="off" />
     </label>
     <datalist id="sign-options"></datalist>
+    <label class="font-semibold">Period
+      <select class="mt-1 block border border-muted px-2 py-1.5 font-normal" name="period">
+        <option value="">All periods</option>
+        {periods.map(([key, p]) => <option value={key}>{p.period}</option>)}
+      </select>
+    </label>
     <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
   </form>
   <p class="text-sm text-muted" data-suggestions></p>
-  <p hidden class="max-w-3xl text-sm text-muted" data-detail-help>The arrows mark the estimated position. Select a line to see the full tablet.</p>
+  <p hidden class="max-w-3xl text-sm text-muted" data-detail-help>The most confident sign readings appear first within each period. Arrows mark the estimated position.</p>
   <div class="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
     <h2 aria-live="polite" data-status>Loading sign names…</h2>
-    <nav aria-label="Concordance pages" class="flex gap-4 text-sm" data-pages></nav>
+    <nav aria-label="Sign comparison pages" class="flex gap-4 text-sm" data-pages></nav>
   </div>
   <div class="grid gap-x-6 md:grid-cols-2 lg:grid-cols-3" data-witnesses></div>
 </Layout>

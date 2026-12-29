@@ -53,7 +53,7 @@ export async function findRecords(signs: string[], manifest: string, signal: Abo
     for (const place of places) {
       const p = element("p");
       if (place.project) p.append(link(projectName(place.project.project), place.project.url), " · ");
-      p.append(`${place.line}, index slot ${place.slot}${place.second ? SECOND_HIT : ""}`);
+      p.append(`${place.line}, position ${place.slot}${place.second ? SECOND_HIT : ""}`);
       where.append(p);
     }
     item.append(sourceLabel, where);

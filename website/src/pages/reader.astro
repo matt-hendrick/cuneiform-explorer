@@ -21,7 +21,7 @@ const run = [
 <Layout title="Cuneiform Reader" description="Transcribe a tablet photograph on your computer with Cuneiform Reader 1.0. Download the software and models and run a first reading.">
   <section class="my-9 max-w-3xl">
     <h1>Cuneiform Reader 1.0</h1>
-    <p class="mt-3 text-lg">Turn a JPEG of a tablet into a sign transcription on your own computer. Choose the period, then check the reading against the photograph. No GPU or photo upload is needed.</p>
+    <p class="mt-3 text-lg">Transcribe the signs in a tablet photograph on your own computer. Choose the period, then check the reading against the photograph. No GPU or photo upload is needed.</p>
     <p class="mt-3"><a href="/benchmark/">Compare accuracy by period</a></p>
   </section>
   {archives ? (
@@ -43,7 +43,7 @@ const run = [
     <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. Extract the two archives into sibling folders named <code>reader</code> and <code>models</code>. Run these commands from <code>reader</code>. The first setup downloads Python and its dependencies.</p>
     {setup.split("\n").map(command => <pre><code>{command}</code></pre>)}
     <h2>Read a photograph</h2>
-    <p>Save <code>tablet.jpg</code> next to those folders. This example uses Old Babylonian. For another period, replace <code>ob</code> with its code.</p>
+    <p>Save a JPEG, PNG, TIFF, WebP or BMP file next to those folders. Replace <code>tablet.jpg</code> with its filename. This example uses Old Babylonian. For another period, replace <code>ob</code> with its code.</p>
     {run.split("\n").map(command => <pre><code>{command}</code></pre>)}
     <details>
       <summary class="cursor-pointer py-3 font-semibold">Period codes and outputs</summary>

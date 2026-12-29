@@ -27,7 +27,7 @@ the licence chosen, with its condition where it has one (the trained weights': t
 unresolved upstream conditions), by SPDX identifier and canonical URL. A licence
 text is included in full only from a saved copy (LICENCES), once per bundle however many entries share it; without
 one the record says so (text_unset). A field the owner has not approved is null with the reason, never filled in.
-The public contact (CONTACT) is the owner's choice of 2026-12-18: the GitHub handle, no email."""
+The public contact (CONTACT) is the owner's choice of 2026-12-18: GitHub profile, no personal email."""
 from __future__ import annotations
 
 import hashlib
@@ -281,7 +281,7 @@ def in_scope(terms: Iterable[Terms], scopes: tuple[Scope, ...]) -> list[Terms]:
     return out
 
 
-CONTACT = "The project's author on GitHub: matt-hendrick, https://github.com/matt-hendrick"   # owner, 2026-12-18
+CONTACT = "Matt Hendrick, https://github.com/matt-hendrick"
 
 
 def notices(terms: Iterable[Terms], items: Iterable[OpenItem], scopes: tuple[Scope, ...],

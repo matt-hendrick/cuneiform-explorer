@@ -1,3 +1,4 @@
+import { readerName } from "./public-version";
 import { envelopeSource, isEnvelope } from "./envelope";
 import { lineKey, resolveOccurrence } from "./occurrence";
 import type { Witness } from "./concordance";
@@ -68,11 +69,11 @@ export function sources(witness: Witness, lines = witness.lines) {
 }
 
 export function readerGroup(period: string) {
-  return `Reader set to ${period}`;
+  return `OCR period: ${period}`;
 }
 
 export function readingSource(witness: Witness, lines = witness.lines) {
-  const model = witness.model.replace(/^Cuneiform Reader-/, "Cuneiform Reader ");
+  const model = readerName(witness.model);
   return `Automated reading by ${model}. Photograph via ${sources(witness, lines)}`;
 }
 

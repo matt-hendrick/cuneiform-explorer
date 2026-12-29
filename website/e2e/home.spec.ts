@@ -28,6 +28,7 @@ test("compare one sign opens a working example without a query", async ({page}) 
 test("home search follows the selected mode and explains its scope", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
+  await expect(page.getByText(/Find a passage in automated readings/)).toBeVisible();
   const signs = page.getByRole("radio", { name: "Signs" });
   await signs.focus();
   await page.keyboard.press("ArrowRight");

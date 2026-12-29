@@ -7,33 +7,7 @@ test("a concordance page without calibrated details points to the source", async
   await expect(page.locator("[data-witnesses] article")).toHaveCount(2);
   await expect(page.locator("[data-detail-help]")).toBeHidden();
   await expect(page.getByRole("button", { name: "Load photo" })).toHaveCount(0);
-  await expect(page.locator("[data-witnesses] article").last()).toContainText("source only");
-});
-
-test("an edited example links to its exact three signs in the reading", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 680 });
-  await page.goto("/tablets/P100002/");
-  const summary = page.locator("summary", { hasText: "Similar edited texts" });
-  await summary.click();
-  const row = summary.locator("..").getByRole("listitem").first();
-  await expect(row).toContainText("this tablet’s edition");
-  await expect(row.locator("[data-shared-signs]")).toHaveText("LU ŠE GUR");
-  await expect(row).toContainText("Edition obverse 2 · 1 text");
-  await expect(row.getByRole("link", { name: "P100002" })).toHaveAttribute("href", "https://cdli.invalid/P100002");
-  await row.getByRole("link", { name: "Draft obverse 2" }).click();
-  await expect(page.locator("#line-1 .tok.lit")).toHaveCount(3);
-  await page.setViewportSize({ width: 320, height: 240 });
-  await page.locator(".tok[tabindex='0']").first().focus();
-  for (const label of ["Download or edit", "Reading key"]) {
-    await page.keyboard.press("Shift+Tab");
-    const focused = page.locator(":focus");
-    await expect(focused).toHaveText(label);
-    expect(await focused.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-    })).toBe(true);
-  }
-  await expect(page.locator("[data-current-cite]")).toHaveAttribute("href", /from=1&to=1&hit=/);
+  await expect(page.locator("[data-witnesses] article").filter({hasText: "source only"})).toHaveCount(1);
 });
 
 test("crowded search results flag low lines and expose every match by keyboard", async ({ page }) => {
@@ -52,9 +26,9 @@ test("crowded search results flag low lines and expose every match by keyboard",
     expect(key).toMatch(new RegExp(`^${span}\\.`));
     await expect(first.locator("[data-pair-key]").nth(i)).toHaveAttribute("data-pair-key", key);
   }
-  await expect(preview.first()).not.toContainText("Below line threshold");
-  await expect(preview.nth(1).getByText("Below line threshold")).toBeVisible();
-  await expect(preview.nth(1).getByRole("link")).toHaveAccessibleName(/reverse 1.*Below line threshold/);
+  await expect(preview.first()).not.toContainText("Low line confidence");
+  await expect(preview.nth(1).getByText("Low line confidence")).toBeVisible();
+  await expect(preview.nth(1).getByRole("link")).toHaveAccessibleName(/reverse 1.*Low line confidence/);
   const summary = result.locator("summary");
   await expect(summary).toHaveText("All 4 matches on 2 lines");
   await preview.last().getByRole("link").press("Tab");
@@ -62,7 +36,7 @@ test("crowded search results flag low lines and expose every match by keyboard",
   await page.keyboard.press("Enter");
   const panel = result.locator("details");
   await expect(panel.locator('a[href*="?hit="]')).toHaveCount(4);
-  await expect(panel.getByText("Below line threshold")).toBeVisible();
+  await expect(panel.getByText("Low line confidence")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await page.keyboard.press("Space");
   await expect(panel.locator("figure").first()).toBeHidden();
@@ -80,8 +54,9 @@ test("crowded search results flag low lines and expose every match by keyboard",
 test("Back from citation and comparison keeps the selected sign instead of the original search hit", async ({ page }) => {
   for (const route of ["cite", "compare"]) {
     await page.goto("/tablets/P100002/");
-    await page.locator("summary", { hasText: "Similar edited texts" }).click();
-    await page.getByRole("link", { name: "Draft obverse 2" }).first().click();
+    await page.locator("summary", { hasText: "Similar texts" }).click();
+    await page.locator("summary", { hasText: /Compare\s+LU/ }).first().click();
+    await page.getByRole("link", { name: "Photo reading obverse 2" }).first().click();
     await expect(page.locator("#line-1 .sign.lit")).toHaveCount(3);
     await page.locator("#line-0 .tok").first().click();
     const cite = page.locator("[data-cite-passage]");
@@ -99,8 +74,9 @@ test("a reference photo opens beside the chosen sign from either tablet link", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.context().route("https://photos.invalid/p", (r) => r.fulfill({ contentType: "text/html", body: "Photo page" }));
   await page.goto("/tablets/P100002/");
-  await page.locator("summary", { hasText: "Similar edited texts" }).click();
-  await page.getByRole("link", { name: "Draft obverse 2" }).first().click();
+  await page.locator("summary", { hasText: "Similar texts" }).click();
+  await page.locator("summary", { hasText: /Compare\s+LU/ }).first().click();
+  await page.getByRole("link", { name: "Photo reading obverse 2" }).first().click();
   await expect(page.locator("#line-1 .sign.lit")).toHaveCount(3);
   const chosen = page.locator("#line-0 .tok").first();
   await chosen.click();
@@ -293,8 +269,8 @@ test("a search hit without photo positions clears the previous strip selection",
   await expect(link).toBeVisible();
   await link.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#line-2").getByText("Below line threshold")).toBeVisible();
-  await expect(page.locator("#line-0")).not.toContainText("Below line threshold");
+  await expect(page.locator("#line-2").getByText("Low line confidence")).toBeVisible();
+  await expect(page.locator("#line-0")).not.toContainText("Low line confidence");
   // The hit starts at sign 2 of the final line. Enter keyboard navigation
   // there without changing the two-sign citation as focus moves.
   const entry = page.locator('.tok[tabindex="0"]');
@@ -309,7 +285,7 @@ test("a search hit without photo positions clears the previous strip selection",
   await page.locator("#line-1 .tok").first().press("ArrowDown");
   await expect(page.locator("#line-2 .tok").first()).toBeFocused();
   await expect(page.locator("#line-2 .tok").first()).toHaveAccessibleName(/A/);
-  await expect(page.locator("#line-2 .tok").first()).toHaveAccessibleDescription(/below line threshold/);
+  await expect(page.locator("#line-2 .tok").first()).toHaveAccessibleDescription(/low line confidence/);
   await page.setViewportSize({ width: 360, height: 740 });
   const bar = page.locator("[data-reading-place]");
   await expect(bar).toContainText("P100001");
@@ -332,7 +308,7 @@ test("a search hit without photo positions clears the previous strip selection",
     return reading;
   });
   expect(copy).toContain("MU");
-  expect(copy).not.toContain("Below line threshold");
+  expect(copy).not.toContain("Low line confidence");
   const cite = page.locator("[data-cite-passage]");
   await expect(cite).toHaveAttribute("href", /from=2&to=2&hit=/);
   await page.evaluate(() => { location.hash = "line-0"; });

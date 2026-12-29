@@ -1,4 +1,5 @@
-﻿---
+---
+import { readerName } from "../lib/public-version";
 import { sourceLabel } from "../lib/release/edition";
 import TableScroll from "../components/TableScroll.astro";
 import Layout from "../layouts/Layout.astro";
@@ -17,8 +18,6 @@ const scope = searchCoverage(site.release);
 const withheld = Object.entries(info.withheld_reasons)
   .map(([key, text]) => ({ key, text, n: site.withheld.filter(t => t.withheld === key).length }))
   .filter(r => r.n > 0).sort((a,b) => b.n-a.n);
-const lines = new Map<string,number>();
-for (const {row} of site.tablets.values()) lines.set(row.period, (lines.get(row.period) ?? 0) + row.n_lines);
 const notice = noticeHref(info);
 const reader = readerDownloads(info.periods);
 const root = readerDownloadRoot(info.release);
@@ -33,11 +32,11 @@ const primary = new Map([
 ]);
 const other = files.filter(file => !primary.has(file) && !["release.json","schema.json","NOTICE.md"].includes(file));
 ---
-<Layout title={`Release ${info.release}`} description="Browse photo readings by period, check search coverage and download the data, source records and credits.">
+<Layout title={`Explorer ${info.release}`} description="Browse photo readings by period, check search coverage and download the data, source records and credits.">
   <div class="release">
     <header>
-      <h1>Release {info.release}</h1>
-      <time datetime={info.built}>{day(info.built)}</time>
+      <h1>Cuneiform Explorer {info.release}</h1>
+      <time datetime={info.built}>Corpus · {day(info.built)}</time>
     </header>
     <nav aria-label="Release sections">
       <a href="#downloads">Download data</a>
@@ -49,7 +48,7 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
       <h2 id="h-edited">Search coverage</h2>
       <TableScroll label="Search coverage by source">
         <table class="data w-full">
-          <thead><tr><th scope="col">Source</th><th scope="col" class="r">Records</th><th scope="col" class="r">With indexed sign pairs</th><th scope="col" class="r">With indexed words</th></tr></thead>
+          <thead><tr><th scope="col">Source</th><th scope="col" class="r">Records</th><th scope="col" class="r">With sign pairs</th><th scope="col" class="r">With words</th></tr></thead>
           <tbody>
             <tr><th scope="row">Photo readings</th><td class="r">{count(scope.drafts)}</td><td class="r">{count(scope.draftPairs)}</td><td class="r">{count(scope.draftWords)}</td></tr>
             <tr><th scope="row">Source records</th><td class="r">{count(scope.records)}</td><td class="r">{count(scope.withPairs)}</td><td class="r">Not indexed</td></tr>
@@ -57,55 +56,49 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
         </table>
       </TableScroll>
       <p class="note">Sign search needs two consecutive indexed signs. <a href="/guide/#search-coverage">Why a passage may be missing</a></p>
-    </section>
-
-    <section aria-labelledby="periods">
-      <h2 id="periods">Photo readings by period</h2>
-      <div class="row labels"><span>Period</span><span>Tablets</span><span>Lines</span></div>
-      {Object.entries(info.periods).map(([key,p]) => (
-        <details id={`h-${key}`} class="period">
-          <summary class="row">
-            <span>{p.period}</span>
-            <span>{count(p.coverage.drafted)}<span class="sr-only"> tablets</span></span>
-            <span>{count(lines.get(key) ?? 0)}<span class="sr-only"> lines</span></span>
-          </summary>
-          <div class="body">
-            <p id={`coverage-${key}`}><a href={`/periods/${key}/`}>Browse {p.period} tablets</a>
-              {" · "}{count(p.coverage.drafted)} readings from {count(p.coverage.considered)} selected tablets.
-              {p.coverage.sample && <> Sample of {count(p.coverage.sample.of)} candidates ({p.coverage.sample.proveniences.join(", ")}, seed {p.coverage.sample.seed}).</>}
-              {p.coverage.edited_since > 0 && <> {count(p.coverage.edited_since)} linked to source records.</>}
-            </p>
-            <dl id={`model-${key}`}>
-              <dt>Reader</dt><dd>{p.model}{p.drafts_read && " · " + day(p.drafts_read)}</dd>
-              {p.words ? <>
-                <dt>Words</dt><dd>{p.words.model} · {day(p.words.written)} · SHA-1 <code>{p.words.model_sha1.slice(0,12)}</code></dd>
-              </> : <><dt>Signs only</dt><dd>{p.sign_only_reason}</dd></>}
-              {p.line_threshold && <><dt>Line cutoff</dt><dd>{p.line_threshold.value.toFixed(2)} · {p.line_threshold.source}</dd></>}
-              {p.doubt && <><dt id={`doubt-${key}`}>Question marks</dt><dd>? marks an uncertain reading. The cutoff uses the raw model score, before conversion to the percentages shown here. For {p.period}, scores of {p.doubt.below.toFixed(3)} or lower are marked. A sign may also carry ? when <a href="/guide/#word-doubt">no word fits</a>.</dd></>}
-            </dl>
-            {p.calibration && <details>
-              <summary>Confidence calibration</summary>
-              <p>{p.calibration.method} · {count(p.calibration.n_signs)} signs. {p.calibration.why}</p>
-              <TableScroll label={p.period + " calibration bins"}>
-                <table class="data mt-2">
-                  <tbody>
-                    <tr><th scope="row">Confidence up to</th>{p.calibration.edges.map(e => <td class="r num">{e.toFixed(3)}</td>)}</tr>
-                    <tr><th scope="row">Correct</th>{p.calibration.p.map(v => <td class="r num">{pct(v,0)}</td>)}</tr>
-                  </tbody>
-                </table>
-              </TableScroll>
-            </details>}
-            <details id={`measured-${key}`}>
-              <summary>Reading accuracy</summary>
-              <PeriodNumbers period={p} />
-              <p>{p.measured.test ? <a href={`/guide/limitations/#test-${key}`}>Sign recall and limitations</a>
-                : !Object.keys(p.measured).length && p.sign_only_reason && isEvidenceCode(key)
-                  ? <a href={`/guide/limitations/#decoder-${key}`}>Earlier decoder study</a>
-                  : <a href={`#scorecard-${key}`}>All reported scores</a>}</p>
-            </details>
-          </div>
-        </details>
-      ))}
+      <details id="periods">
+        <summary>Photo readings and confidence by period</summary>
+        {Object.entries(info.periods).map(([key,p]) => (
+          <details id={`h-${key}`} class="period" name="period">
+            <summary>{p.period} · {counted(p.coverage.drafted, "tablet")}</summary>
+            <div class="body">
+              <p id={`coverage-${key}`}><a href={`/periods/${key}/`}>Browse {p.period} tablets</a>
+                {" · "}{count(p.coverage.considered)} selected.
+                {p.coverage.sample && <> Sample of {count(p.coverage.sample.of)} candidates ({p.coverage.sample.proveniences.join(", ")}, seed {p.coverage.sample.seed}).</>}
+                {p.coverage.edited_since > 0 && <> {count(p.coverage.edited_since)} linked to source records.</>}
+              </p>
+              <dl id={`model-${key}`}>
+                <dt>Reader</dt><dd>{readerName(p.model)}{p.drafts_read && " · " + day(p.drafts_read)}</dd>
+                {p.words ? <>
+                  <dt>Words</dt><dd>{readerName(p.words.model)} · {day(p.words.written)}</dd>
+                </> : <><dt>Signs only</dt><dd>{p.sign_only_reason}</dd></>}
+                {p.line_threshold && <><dt>Line cutoff</dt><dd>{p.line_threshold.value.toFixed(2)} for <a href="/guide/#missing">similar texts</a></dd></>}
+                {p.doubt && <><dt id={`doubt-${key}`}>Uncertain signs</dt><dd>? marks a raw model score of {p.doubt.below.toFixed(3)} or less, or <a href="/guide/#word-doubt">a sign without a fitting word</a>.</dd></>}
+              </dl>
+              {p.calibration && <details>
+                <summary>Confidence calibration</summary>
+                <p>{p.calibration.method} · {count(p.calibration.n_signs)} signs. {p.calibration.why}</p>
+                <TableScroll label={p.period + " calibration bins"}>
+                  <table class="data mt-2">
+                    <tbody>
+                      <tr><th scope="row">Confidence up to</th>{p.calibration.edges.map(e => <td class="r num">{e.toFixed(3)}</td>)}</tr>
+                      <tr><th scope="row">Correct</th>{p.calibration.p.map(v => <td class="r num">{pct(v,0)}</td>)}</tr>
+                    </tbody>
+                  </table>
+                </TableScroll>
+              </details>}
+              <details id={`measured-${key}`}>
+                <summary>Reading accuracy</summary>
+                <PeriodNumbers period={p} />
+                <p>{p.measured.test ? <a href={`/guide/limitations/#test-${key}`}>Sign recall and limitations</a>
+                  : !Object.keys(p.measured).length && p.sign_only_reason && isEvidenceCode(key)
+                    ? <a href={`/guide/limitations/#decoder-${key}`}>Earlier decoder study</a>
+                    : <a href={`#scorecard-${key}`}>All reported scores</a>}</p>
+              </details>
+            </div>
+          </details>
+        ))}
+      </details>
       {withheld.length > 0 && <details id="h-withheld">
         <summary>{counted(site.withheld.length, "tablet")} without a published photo reading</summary>
         <table class="data w-full">
@@ -119,8 +112,7 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
     <section id="downloads" aria-labelledby="h-downloads">
       <h2 id="h-downloads">Download data</h2>
       <p class="note">
-        <a href={path+"schema.json"}>Data schema</a> · <a href={path+"release.json"}>Manifest and SHA-256 checksums</a>
-        {notice && <> · <a href={notice}>Sources, credits and terms</a></>}
+        <a href="#h-sources">Sources and terms</a> · <a href={path+"schema.json"}>Data schema</a> · <a href={path+"release.json"}>Manifest and SHA-256 checksums</a>
       </p>
       <TableScroll label="Release files">
         <table class="data files w-full min-w-[32rem]">
@@ -132,17 +124,9 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
         </table>
       </TableScroll>
       <details>
-        <summary>Additional tables, indexes and checksums</summary>
-        <TableScroll label="Additional release files">
-          <table class="data w-full min-w-[34rem]">
-            <thead><tr><th scope="col">File</th><th scope="col" class="r">Rows</th><th scope="col" class="r">Size</th><th scope="col">SHA-256</th></tr></thead>
-            <tbody>{[...other, ...primary.keys(), "schema.json", ...(notice ? ["NOTICE.md"] : []), "release.json"].map(file => {
-              const f = info.files[file];
-              return <tr><th scope="row"><a download href={path+file}>{file}</a></th><td class="r num">{f?.rows == null ? "" : count(f.rows)}</td><td class="r num">{f && bytes(f.bytes)}</td>
-                <td class="mono break-all text-xs">{f?.sha256 ?? site.release.manifestSha256}</td></tr>;
-            })}</tbody>
-          </table>
-        </TableScroll>
+        <summary>Additional tables and indexes</summary>
+        <ul>{other.map(file => <li><a download href={path+file}>{file}</a> · {bytes(info.files[file]!.bytes)}</li>)}</ul>
+        <p class="note">Manifest SHA-256 <code>{site.release.manifestSha256}</code></p>
       </details>
       {reader && <details id="reader">
         <summary id="h-reader">Reader and benchmark downloads</summary>
@@ -151,20 +135,11 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
       </details>}
     </section>
 
-    <section aria-labelledby="acknowledgment">
-      <h2 id="acknowledgment">Acknowledgment of prior scholarship</h2>
-      <div class="max-w-prose space-y-3">
-        <p>Cuneiform Explorer builds upon the work of generations of Assyriologists, photographers, museum staff, editors and digital humanities researchers. Their painstaking documentation, identification and transliteration of cuneiform tablets make this project possible.</p>
-        <p>The automated readings presented here are experimental and contain errors, omissions and potentially convincing misreadings. They are intended to assist discovery and investigation. Scholarly use should involve verification against the original photographs and consultation of existing editions.</p>
-        <p>Wherever possible, cite the original scholars, editions, photographs and collections.</p>
-      </div>
-    </section>
-
     <section aria-labelledby="h-sources">
       <h2 id="h-sources">Sources and credits</h2>
       <p>{Object.entries(info.edited.texts).map(([s,n]) => count(n) + " " + sourceLabel(s)).join(", ")} texts before grouping by tablet.</p>
-      {!!site.release.oracc?.size && <p><a href="https://oracc.museum.upenn.edu/">ORACC</a> editions cover {count(site.release.oracc.size)} tablets. See each tablet for project credits.</p>}
-      {(site.release.bdtns.size > 0 || site.release.editedBdtns.size > 0) && <p><a href="https://bdtns.cesga.es/">BDTNS</a> links cover {count(site.release.bdtns.size)} tablet records and {count(site.release.editedBdtns.size)} source records. BDTNS is not indexed separately.</p>}
+      {!!site.release.oracc?.size && <p><a href="https://oracc.museum.upenn.edu/">ORACC</a> editions · {count(site.release.oracc.size)} tablets. Project credits on each tablet.</p>}
+      {(site.release.bdtns.size > 0 || site.release.editedBdtns.size > 0) && <p><a href="https://bdtns.cesga.es/">BDTNS</a> links · {count(site.release.bdtns.size)} tablets and {count(site.release.editedBdtns.size)} source records. No separate index.</p>}
       <details>
         <summary>Source dates, periods and places</summary>
         <TableScroll label="Source snapshot table">
@@ -181,9 +156,18 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
       </details>
       <p class="note">
         {notice && <><a href={notice}>Data credits and terms</a> · </>}
-        <a href={SITE_NOTICES}>Third-party licences</a> · Site code and guide &copy; The Cuneiform Explorer authors
+        <a href={SITE_NOTICES}>Third-party licences</a> · Site code and guide &copy; <a rel="author" href="https://github.com/matt-hendrick">Matt Hendrick</a> ·
+        <a href="mailto:contact@cuneiformexplorer.org">contact@cuneiformexplorer.org</a>
       </p>
-      <p class="note">Site by <a rel="author" href="https://github.com/matt-hendrick">@matt-hendrick</a> · <a href="mailto:contact@cuneiformexplorer.org">contact@cuneiformexplorer.org</a></p>
+    </section>
+
+    <section aria-labelledby="acknowledgment">
+      <h2 id="acknowledgment">Acknowledgment of prior scholarship</h2>
+      <div class="max-w-prose space-y-3">
+        <p>Cuneiform Explorer builds upon the work of generations of Assyriologists, photographers, museum staff, editors and digital humanities researchers. Their painstaking documentation, identification and transliteration of cuneiform tablets make this project possible.</p>
+        <p>The automated readings presented here are experimental and contain errors, omissions and potentially convincing misreadings. They are intended to assist discovery and investigation. Scholarly use should involve verification against the original photographs and consultation of existing editions.</p>
+        <p>Wherever possible, cite the original scholars, editions, photographs and collections.</p>
+      </div>
     </section>
   </div>
 </Layout>
@@ -191,34 +175,27 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
   .release {font-variant-numeric:tabular-nums}
   header,nav {display:flex;flex-wrap:wrap;align-items:baseline;gap:.65rem 1.35rem}
   header {margin:2rem 0 .9rem}
-  time,.note,.labels {color:var(--color-muted);font-size:.9rem}
+  time,.note {color:var(--color-muted);font-size:.9rem}
   section {margin-top:2.3rem}
   h2 {font:normal clamp(1.5rem,4vw,1.95rem)/1.2 var(--font-serif);letter-spacing:-.02em;border-bottom:1px solid var(--color-ink);padding-bottom:.55rem}
   p,ul {margin:.65rem 0;max-width:75ch}
   li {margin:.4rem 0}
   .release :global([id]) {scroll-margin-top:1.2rem}
-  .release :global(:target:not(details)) {text-decoration-color:var(--color-clay)}
-  .row {display:grid;grid-template-columns:1fr 7rem 7rem;gap:.4rem;padding:.62rem 0}
-  .row>span:not(:first-child) {text-align:right}
-  .labels {border-bottom:1px solid var(--color-rule)}
   summary {cursor:pointer;color:var(--color-link);padding:.72rem 0}
-  .row>span:first-child {display:flex;gap:.65rem;align-items:center;color:var(--color-link)}
-  .row>span:first-child::before {content:"+";font-size:1rem;width:1rem}
-  .labels>span:first-child {color:inherit}
-  .labels>span:first-child::before {visibility:hidden}
-  .period[open] .row>span:first-child::before {content:"−"}
-  .period .row {color:var(--color-ink)}
   details {border-bottom:1px solid var(--color-rule)}
+  .period {margin-left:1rem}
+  .period:last-child {border:0}
   .period[open] {background:var(--color-shade)}
+  code {overflow-wrap:anywhere}
   .body {padding:.1rem 1.6rem 1rem;font-size:.94rem}
   .body details {border-block:1px solid var(--color-rule);margin-bottom:-1px}
   dl {display:grid;grid-template-columns:minmax(6rem,10rem) 1fr;gap:.55rem 1rem;margin:1rem 0;overflow-wrap:anywhere}
   dt {font-weight:600}
   .files {margin-top:.8rem}
   @media(max-width:600px) {
-    nav,.data,.row,summary {font-size:.87rem}
-    .row {grid-template-columns:minmax(0,1fr) 3.7rem 4.4rem}
+    nav,.data,summary {font-size:.87rem}
     .body {padding:.1rem .45rem .85rem}
+    .period {margin-left:.5rem}
     dl {grid-template-columns:1fr;gap:.1rem}
     dt {margin-top:.45rem}
   }

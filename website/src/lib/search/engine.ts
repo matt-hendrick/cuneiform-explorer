@@ -438,10 +438,10 @@ export async function resultNames(results: Result[], source: Source): Promise<Ma
   for (const r of results) {
     const row = chunks.get(nameChunkOf(r.tid))![String(r.tid)];
     if (row === undefined) throw new Error(`names chunk ${nameChunkOf(r.tid)} lacks text ${r.tid}`);
-    const [id, designation, museum, cdliId, url, photo, envelope, photoReadingId, bdtns, oracc, unindexed] = row;
-    out.set(r.tid, {
-      id, designation, museum, cdliId, url,
+    const [id, designation, museum, cdliId, url, photo, envelope, photoReadingId, bdtns, oracc, unindexed, cataloguePeriod] = row;
+    out.set(r.tid, { id, designation, museum, cdliId, url,
       ...(photo && { photo }), ...(envelope && { envelope }), ...(photoReadingId && { photoReadingId }), ...(bdtns && { bdtns }), ...(oracc && { oracc }), ...(unindexed && { unindexed }),
+      ...(cataloguePeriod && { cataloguePeriod }),
     });
   }
   return out;

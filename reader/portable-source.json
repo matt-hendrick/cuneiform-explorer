@@ -1,12 +1,12 @@
 {
   "commit": "338fdab889c3238430542a0af93814bb5d2884fe",
   "files": {
-    "README.md": "8e45e3d2aac2c416e73435302308e966c8911d34349a2bf30c271142048cbad1",
+    "README.md": "688047c6ea14862f01578c31c828bb68f211c70e590c4485698a84b378b41f1a",
     "SCORING.md": "4037e5d2dd016ead76268b81de58559af1d33cd18b4ad517b9904af46c05af73",
     "benchmark/cdli_envelope_assets_2026.json": "896ff9f1e9f6ea0000d74e2ee9249085f1772087e5d12a500eae3e73fd93b4f1",
     "benchmark/set_catalogue_v0.json": "a6b56005b58f62e3170949b2a2f18be83eb188b602bf313de4540ba62707d0ec",
     "benchmark/sign_names_v2.json": "600a069cbc4372e5291b3c760103d3dc471bd5bd800a8376a4a89a4b83a804da",
-    "pyproject.toml": "32cc1314778d7abf20835e306f8c56e76b17158ba378f99388b26e374c86bcd0",
+    "pyproject.toml": "78d44eeba7f459bd113d322bdbeb69a8ccbaedae33d214b6166a667ed037f618",
     "scripts/data/envelope_photos.py": "63d6a252de5dfd4ec95d0f5e077ee37c4bdb5798dade08571cc82deaeb554de6",
     "scripts/ext/ebl_detr_hf.py": "2174c7d70782683045156895f4164649f816e3cd2da8d3043f648c584e0f0c1e",
     "scripts/ext/ebl_detr_validation/sign_to_abz.json": "74b262a9cdfe3a930292c4fb5548ff45077a8504e5f2631ea0a1abeb46d7196e",
@@ -196,11 +196,11 @@
     "tools/viewer/viewer_drafts.py": "ef792c13af99e8eb3572a83701e703d97da87a09e3395650227ba9636e404d9e",
     "tools/viewer/viewer_edits.py": "cce88f33797d30c0ea336a406ebd98906de687003e3dcd8d4efca70bf814ef9c",
     "tools/viewer/viewer_images.py": "7d82f4d3f062fc95eb775d0059170fe2b67956893403e70de04778b2e3741cee",
-    "uv.lock": "fef253fa8bf001ebe103b5e11b51526038d0848314146010e7c31cf9ece063eb"
+    "uv.lock": "db6baf6769fa4da1a9f39b50224e3a205f70d8f12ec5b671c8c1143a16b8aef3"
   },
   "notices": {
-    "NOTICE.md": "cf6848ab939516c09f7a15c0a354ef6d1bb72169e8f92450468585ea52518ae1",
-    "NOTICES.json": "2b1ba09d8cd3c315f2ffe4c76c39763f830eb5571acda4faadc5095a998636e9",
+    "NOTICE.md": "32598b182434db08223af04ae1575a0c430743732f6cc33af48fdbe34d26b4ca",
+    "NOTICES.json": "46d7947379c49fca476f646b8753eb6dce88201b770d4531ee5785aeaec39001",
     "THIRD_PARTY.md": "8ffe210c4a2efb1bb57e36a78fc6fcc2c3ec93ea9a7810aaf3cf9373cb3eb905"
   },
   "version": 1

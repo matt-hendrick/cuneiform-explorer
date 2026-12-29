@@ -11,8 +11,8 @@ const notice = noticeHref(info);
 <footer class="mt-auto border-t border-rule bg-shade">
   <div class="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-x-8 px-5 py-3 text-sm text-muted sm:px-8">
     <div class="flex flex-wrap gap-x-5">
-      <a class="py-3 font-semibold" href="/release/">Release {info.release}</a>
-      <time class="py-3" datetime={info.built}>Built {day(info.built)}</time>
+      <a class="py-3 font-semibold" href="/release/">Explorer {info.release}</a>
+      <time class="py-3" datetime={info.built}>Corpus · {day(info.built)}</time>
       <a class="py-3" href="/release/#downloads">Downloads</a>
       <a class="py-3" href="/release/#acknowledgment">Acknowledgment</a>
       {notice && <a class="py-3" href={notice}>Sources, credits and terms</a>}

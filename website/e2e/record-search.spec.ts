@@ -27,7 +27,7 @@ test("expand a cited hit in edited texts without changing the citation", async (
   await expect(page).toHaveURL(/#records=1-3$/);
   await page.reload();
   await panel.getByRole("listitem").filter({ hasText: "eBL BM.1" }).locator("summary").click();
-  await expect(panel.getByText("obverse 1, index slot 2", { exact: true }).first()).toBeVisible();
+  await expect(panel.getByText("obverse 1, position 2", { exact: true }).first()).toBeVisible();
   await expect(citation).toHaveText(original);
   await panel.getByText("All edited matches and downloads").click();
   await expect(page.locator('[name="q"]')).toHaveValue("MU UŠ SA");

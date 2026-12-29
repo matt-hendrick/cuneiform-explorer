@@ -15,7 +15,7 @@ export interface ExportQuery extends PassageIdentity, Pick<Matches, "sources" | 
 }
 
 /** Appended to a second-spelling match's search notes (second.ts addSecond). */
-const SECOND_ROW = " This match was found only under the second spelling of sign names.";
+const SECOND_ROW = " This match required alternate sign names.";
 
 const columns = [
   "release", "mode", "query", "search_url", "tid", "text_id", "cdli_id", "designation", "museum_number",
@@ -53,7 +53,8 @@ function metadata(r: Result, names: Names, cat: Catalog, query: ExportQuery, env
   const draft = kind === KIND.drafted;
   if (draft ? !photo : !url) throw new Error(`Missing source for ${id}`);
   const { source, edition } = editionSource(names, kind!, site, line);
-  const facets = FACETS.map((f) => cat.facets[f][cat[f][r.row]!] ?? null);
+  const facets = FACETS.map((f) => f === "period" && names.cataloguePeriod
+    ? names.cataloguePeriod : cat.facets[f][cat[f][r.row]!] ?? null);
   return [
     release, params.get("mode"), params.get("q"), new URL(`/search/?${params}`, site).href,
     r.tid, id, cdliId, designation, museum, ...facets,

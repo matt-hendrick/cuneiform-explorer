@@ -11,7 +11,9 @@ We excluded [five photographs missing required views](photo_exclusions.tsv) from
 - [The object list](tablets.csv) identifies the benchmark inputs and their photo hashes.
 - [Photo sources](photo_leads.csv) and [edition sources](reference_leads.csv) point to the originals. Obtain the photographs and texts separately.
 - [Systems](systems.tsv) lists training focus, settings and visual checkpoint hashes.
-- [Scores](summary.json), [object counts](counts.tsv) and [line results](line_results.tsv) use `E24` for Cuneiform Reader 1.0. Join by system and tablet ID, then by reference row for lines.
+- [Scores](summary.json), [object counts](counts.tsv) and [line results](line_results.tsv) share stable system IDs. Look up each ID in [Systems](systems.tsv). Join by system and tablet ID, then by reference row for lines.
+
+Use `model_name` for display and the original ID for joins. The line results use IDs alone to keep the file small. In the frozen scorer files, `e24` denotes Reader 1.0 and `w` denotes the five-period reader.
 
 For a [single-photo comparison](primary_only.json), we exclude the same 34 objects with additional envelope photos from every system.
 
@@ -69,14 +71,15 @@ Links are incomplete. The 200 newly edited Middle Babylonian objects passed sepa
 
 **Suggested citation**
 
-The Cuneiform Explorer authors (2026).
-*Ten-period cuneiform photo benchmark*, December 2026. Include the archive
+Hendrick, Matt. 2026. *Cuneiform Explorer: Automated Cuneiform Transcription, Search and Evaluation*. Version 1.0. https://cuneiformexplorer.org/
+
+For the ten-period photo benchmark, include the archive
 SHA-256 and identify the systems and subset you compared.
 
 - The project's original scores and factual manifests use [CC0 1.0](licences/CC0-1.0.txt).
 - The project scripts and scorer use the [MIT licence](licences/MIT.txt).
 - This guide and the examples use [CC BY 4.0](licences/CC-BY-4.0.txt).
-  Credit [The Cuneiform Explorer authors](https://github.com/matt-hendrick)
+  Credit [Matt Hendrick](https://github.com/matt-hendrick)
   and indicate changes.
 
 CDLI, eBL and collection materials retain their source terms. Use [credits.csv](credits.csv) to cite scholarly reference editions and primary photographs separately by `tablet_id`. eBL lists contributors by role. CDLI’s catalogue author and ATF source are separate fields. Collection photography teams are credited at collection level only. Blank fields mean no attribution was established. Follow the provider links for full citations and terms. The included Oracc Global Sign List uses CC0.

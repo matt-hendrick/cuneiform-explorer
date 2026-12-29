@@ -1,9 +1,9 @@
 [project]
 name = "cuneiform"
-version = "0.1.0"
+version = "1.0.0"
 description = "Machine reading of cuneiform: photo -> transliteration -> index"
 authors = [
-    { name = "matt-hendrick" }
+    { name = "Matt Hendrick" }
 ]
 requires-python = ">=3.12"
 dependencies = [
