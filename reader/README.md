@@ -13,9 +13,10 @@ this release for Intel Macs or musl Linux.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
    The first setup needs internet access for Python and dependencies.
-2. Get the **reader source ZIP** and the **ONNX model ZIP** from the same
-   release. Skip the optional PyTorch pack. GitHub’s automatic source archive
-   lacks the reader’s verification manifest.
+2. Download **Reader source** (`reader.zip`) and **ONNX models**
+   (`cuneiform-release-1.0.zip`) from the [Reader 1.0 page](https://cuneiformexplorer.org/reader/).
+   The CPU setup needs only these two files. The repository archive contains
+   the source and verification manifest but omits the model weights.
 3. Compare each ZIP’s SHA-256 with the digest supplied by the publisher.
    Substitute the filename in `Get-FileHash -Algorithm SHA256 "reader.zip"`
    (PowerShell), `shasum -a 256 "reader.zip"` (macOS) or

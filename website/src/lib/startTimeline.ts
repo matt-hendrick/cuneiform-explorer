@@ -11,7 +11,7 @@ function caption(graph: HTMLElement, pan: HTMLElement) {
     label.querySelector("span")!.textContent = [d.when, d.lane, outcomes[d.kind as keyof typeof outcomes]].join(" · ");
     label.querySelector("strong")!.textContent = d.title!;
     const left = pan.scrollLeft;
-    const right = left + pan.clientWidth - label.offsetWidth - 12;
+    const right = left + pan.clientWidth - label.offsetWidth - 30;
     label.style.left = String(Math.max(left, Math.min(point.offsetLeft - label.offsetWidth / 2, right))) + "px";
     const y = point.offsetTop;
     label.style.top = String(y > label.offsetHeight + 20 ? y - label.offsetHeight - 18 : y + 18) + "px";
@@ -26,7 +26,7 @@ export function startTimeline(root: HTMLElement) {
   const tooltip = caption(graph, pan);
   const keys = Array.from(root.querySelectorAll<Mark>("[data-show]"));
   const list = root.querySelector(".connections ol")!;
-  const thread = root.querySelector(".thread")!;
+  const thread = root.querySelector<HTMLElement>(".thread")!;
   const steps = Array.from(root.querySelectorAll<Mark>("[data-step]"));
   const active = (button: Mark) => button.getAttribute("aria-pressed") === "true";
   let current = points.find(active)!;
@@ -68,7 +68,8 @@ export function startTimeline(root: HTMLElement) {
     root.querySelector("h3")!.textContent = d.title!;
     root.querySelector(".selected p")!.textContent = text;
     const currentLink = root.querySelector<HTMLAnchorElement>("[data-current]")!;
-    currentLink.textContent = d.title!;
+    currentLink.textContent = `${d.ref!} · ${points.indexOf(point) + 1} of ${points.length}`;
+    currentLink.setAttribute("aria-label", "Read " + d.ref! + ": " + d.title!);
     currentLink.href = "#" + d.ref!;
     const link = root.querySelector<HTMLAnchorElement>(".open")!;
     link.href = "#" + d.ref!;
@@ -110,7 +111,10 @@ export function startTimeline(root: HTMLElement) {
     }
   }
   for (const p of points) {
-    p.onclick = () => { select(p); };
+    p.onclick = () => {
+      select(p);
+      if (thread.offsetWidth) tooltip(p);
+    };
     p.onkeydown = navigate;
     p.onmouseenter = () => { tooltip(p); };
     p.onmouseleave = () => { tooltip(); };
@@ -127,7 +131,10 @@ export function startTimeline(root: HTMLElement) {
   }
   for (const button of steps) button.onclick = () => { select(step(Number(button.dataset.step))!); };
   const refresh = () => { drawLabels(graph, points, current, points.filter(p => p.classList.contains("linked"))); };
-  new ResizeObserver(refresh).observe(graph);
+  new ResizeObserver(() => {
+    pan.scrollLeft = current.offsetLeft - pan.clientWidth / 2;
+    refresh();
+  }).observe(pan);
   root.querySelector(".labels-toggle input")!.addEventListener("change", refresh);
   select(current);
 }

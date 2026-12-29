@@ -1,178 +1,145 @@
 ---
 import RunHistory from "./RunHistory.astro";
-import { chartData, type Series } from "../lib/notebook";
+import type { Series } from "../lib/notebook";
 const { series } = Astro.props as {series: Series[]};
+const metrics = [
+  ["exact","Exact lines","Lines recovered in full, out of 18,250 eligible lines. Higher is better."],
+  ["sign-f1","Sign F1","Balances how many predicted signs are correct with how many visible signs were found. Higher is better."],
+  ["ser","Sign error rate","Edits needed to match the reference per 100 visible signs. Lower is better."],
+] as const;
+const models = [
+ ["ob-face-05", "OB", "Old Babylonian specialist"],
+ ["nb-face-02", "NB", "Neo-Babylonian specialist"],
+ ["ur3-face-12d", "Ur III", "Ur III specialist"],
+ ["mb-face-09", "MB", "Middle Babylonian specialist"],
+ ["na-face-01", "NA", "Neo-Assyrian specialist"],
+ ["mp-face-01o", "OB", "Old Babylonian fine-tune"],
+ ["mp-face-01m", "MB", "Middle Babylonian fine-tune"],
+ ["mp-face-01n", "NB", "Neo-Babylonian fine-tune"],
+ ["mp-face-30", "W", "Five-period reader (W)"],
+ ["mp-face-472b79", "2 epochs", "Ten-period continuation · 2 epochs"],
+ ["mp-face-713b79e4", "4 epochs", "Ten-period continuation · 4 epochs"],
+ ["E24", "1.0", "Reader 1.0"],
+] as const;
+const count = (v:number) => v.toLocaleString("en-US");
+const when = new Intl.DateTimeFormat("en-US", {month:"short", day:"numeric", timeZone:"UTC"});
+const charts = metrics.map(([id, title, caption]) => {
+  const source=series.find(s=>s.id===id);
+  if (source?.points.length!==models.length) throw new Error("Incomplete benchmark series");
+  const points=source.points.map((p,i)=>{
+    const [key,short,name]=models[i]!;
+    if (p.system!==key || p.linked===undefined || (id==="exact" && p.eligible!==18250)) throw new Error("Unexpected benchmark roster");
+    const score=id==="exact" ? p.exact! : p.value;
+    const show=id==="exact" ? count(score) : score.toFixed(2)+"%";
+    const height=100*score/(id==="exact"?6000:100);
+    return {...p,short,name,show,height,links:p.linked,when:when.format(Date.parse(p.date))};
+  });
+  return {id,title,caption,points};
+});
 ---
-<section class="border-y border-rule py-5" aria-labelledby="progress">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 id="progress">From Claude to Reader 1.0</h2>
-    <label class="min-w-0 max-w-full">
-      <span class="sr-only">Measure and evaluation set</span>
-      <select id="measure" class="max-w-full rounded border border-rule bg-white px-3 py-2 text-sm">
-        {series.map(s => <option value={s.id}>{s.title}</option>)}
-      </select>
-    </label>
+<section class="scores" aria-labelledby="progress">
+  <header>
+    <h2 id="progress">How the readers compare</h2>
+    <p>We tested 12 readers on the same 2,480 tablets across the nine Explorer periods. Even the specialists read every period.</p>
+  </header>
+  <div class="measures" role="group" aria-label="Score">
+    {charts.map((s,i)=><button type="button" data-metric={s.id} aria-pressed={i===0?"true":"false"}>{s.title}</button>)}
   </div>
-  {series.map((s, i) => {
-    const chart = chartData(s);
-    const top = s.id === "sign-f1" ? 100 : chart.top;
-    const points = chart.points.map((p,_i,all) => {
-      const peers = all.filter(other => other.date === p.date);
-      const offset = peers.indexOf(p) - (peers.length-1)/2;
-      return {...p, x: (Date.parse(p.date)-Date.UTC(2026,10,21))/86400000/30*100 + offset*2.4, y:100*(1-p.value/top)};
-    });
-    const last = points[points.length - 1]!;
-
-    return (
-      <div data-series={s.id} hidden={i !== 0}>
-        <p class="mb-4 mt-2 text-sm text-muted">{s.id === "ur3-ser" ? "458 Ur III tablets" : "2,480 tablets across nine periods"} · Earlier readers include training overlaps.</p>
-        <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_14rem]">
-          <div class="py-3 pl-12 pr-3">
-            <div class="relative h-44 sm:h-52">
-              {[0, 25, 50, 75, 100].map(t => (
-                <div aria-hidden="true" class="tick absolute w-full border-t border-rule" style={{"--y": String(t) + "%"}}>
-                  <span class="absolute right-full -translate-y-1/2 pr-3 text-xs tabular-nums text-muted">{top * (100-t) / 100}%</span>
-                </div>
-              ))}
-              {s.id === "sign-f1" && <canvas class="cloud absolute h-full w-full" aria-hidden="true" width="1600" height="460"></canvas>}
-              <svg class="absolute h-full w-full" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
-                <polyline points={points.map(p => [p.x, p.y].join(",")).join(" ")} vector-effect="non-scaling-stroke"
-                  stroke="var(--color-link)" fill="none" stroke-width="2.5" stroke-linejoin="round" />
-              </svg>
-              {points.map(p => (
-                <button type="button" aria-pressed={p === last ? "true" : "false"} data-point
-                  style={{"--x": String(p.x) + "%", "--y": String(p.y) + "%"}}
-                  aria-label={p.label + ", " + p.value.toFixed(2) + "%, " + p.date}
-                  class="dot absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-content-center rounded-full">
-                  <span class="size-3 rounded-full border-2 border-paper bg-link"></span>
-                </button>
-              ))}
-            </div>
-            <div class="activity" aria-hidden="true"></div>
-            <div class="flex justify-between text-xs text-muted"><span>Nov 21</span><span>Dec 1</span><span>Dec 11</span><span>Dec 21</span></div>
-          </div>
-          <div class="min-w-0">
-            <select data-model aria-label="Benchmark reader" class="w-full rounded-t border border-rule bg-white p-3 text-sm font-semibold">
-              {points.map(p => <option selected={p===last}>{p.label}</option>)}
-            </select>
-            <div aria-live="polite">
-            {points.map(p => (
-              <div data-value hidden={p !== last} class="rounded bg-shade p-5">
-
-                <time class="text-xs text-muted">{p.date}</time>
-                <p class="my-2 font-serif text-4xl tabular-nums text-clay">{p.value.toFixed(2)}%</p>
-                <p class="text-sm">{s.id === "exact"
-                  ? (p.exact!.toLocaleString("en-US") + " of " + p.eligible!.toLocaleString("en-US") + " lines matched exactly")
-                  : (s.metric + (s.lowerBetter ? " · lower is better" : " · higher is better"))}</p>
-                {p.linked !== undefined && <p class="mt-3 text-sm">{p.linked.toLocaleString("en-US")} training links</p>}
-                <a class="mt-3 inline-block text-sm" href={"#" + p.source}>Ten-period comparison</a>
-              </div>
-            ))}
-            </div>
-          </div>
-        </div>
-        <div class="my-3 flex flex-wrap gap-x-4 text-xs text-muted">
-          <span><b class="text-link">━</b> Benchmark · training date</span>
-          <span>▥ Recorded runs per day through Dec 15</span>
-          {s.id === "sign-f1" && <span>● Other sets · <b class="text-clay">◆ Claude and hybrids</b></span>}
-        </div>
-        <details class="mt-3">
-          <summary class="cursor-pointer py-2 text-sm font-semibold">Benchmark scores by model</summary>
-          <table class="w-full text-left text-sm">
-            <thead><tr><th>Date</th><th>Model</th><th class="text-right">{s.metric}</th></tr></thead>
-            <tbody>{points.map(p => <tr class="border-t border-rule"><td class="py-2">{p.date}</td><td>{p.label}</td><td class="text-right tabular-nums">{s.id === "exact" && <span class="mr-2">{p.exact!.toLocaleString("en-US")}</span>}{p.value.toFixed(2)}%</td></tr>)}</tbody>
-          </table>
-        </details>
+  {charts.map((s,i)=>(
+    <div data-series={s.id} hidden={i!==0}>
+      <p class="caption">{s.caption}</p>
+      <div class="plot">
+        {s.points.map((p,k)=>(
+          <button type="button" data-point aria-label={[p.name,p.show,p.when].join(", ")}
+            aria-pressed={k===11?"true":"false"} style={{"--level":p.height.toFixed(3)+"%","--bar-height":(p.height*.13).toFixed(3)+"rem"}}>
+            <span class="bar"><b>{p.show}</b></span>
+            <span class="short">{p.short}</span>
+            <span class="long">{p.name}</span>
+            <time datetime={p.date}>{p.when}</time>
+          </button>
+        ))}
+        <div class="group">Single-period specialists</div><div class="group">Fine-tuned readers</div>
+        <div class="group">Five<br/>periods</div><div class="group">Ten periods</div>
       </div>
-    );
-  })}
-  <div class="mt-4 border-t border-rule pt-4">
-    <p class="max-w-3xl text-sm">On the first 20 Ur III photographs, <a href="#L-0003">Claude</a> scored 4.72% sign F1. Asking for best guesses raised it to 20.07%. <a href="#L-0022">A trained line reader</a> soon did better.</p>
-    <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-link">
-      <button type="button" class="underline" id="cloud-view">Show all sign F1 scores</button>
-      <button type="button" class="underline" id="claude-runs">Inspect 17 Claude runs</button>
+      <div aria-live="polite">
+        {s.points.map((p,k)=>(
+          <div data-value hidden={k!==11}>
+            <div class="selected">
+              <div><h3>{p.name}</h3>
+                <p>{s.id==="exact" ? p.show+" of 18,250 lines matched exactly ("+p.value.toFixed(2)+"%)" : s.title+" · "+p.show}</p>
+              </div>
+              <div><p>{p.links ? "Possible training overlap on "+count(p.links)+" of 2,480 tablets." : "No training overlap detected for these tablets."}</p>
+              {p.links>0 && <p>Matching IDs, aliases or related records suggest possible exposure. Scores may be higher as a result.</p>}</div>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
+  ))}
+  <div class="links"><a href="/benchmark/">Compare by period</a><a href="#F-1330">Where Reader 1.0 gained lines over W</a></div>
+  <div class="early">
+    <h3>Before the first trained reader</h3>
+    <p>On 20 Ur III photographs, <a href="#L-0003">Claude</a> scored <strong>4.72%</strong> sign F1. Asking for best guesses raised that to <strong>20.07%</strong>. A <a href="#L-0022">trained line reader</a> soon did better on those same photographs.</p>
+    <button type="button" id="claude-runs">Inspect the 17 Claude trials</button>
+    <RunHistory />
   </div>
-  <RunHistory />
 </section>
 <style>
-  .activity {height:36px;display:flex;align-items:end;gap:2px;margin:1rem -1.66% .35rem}
-  .activity :global(i) {flex:1;background:#839a96}
-  .tick, .dot {top: var(--y)}
-  .dot {left: var(--x)}
-  .dot:hover span, .dot[aria-pressed="true"] span { background: var(--color-clay); box-shadow: 0 0 0 2px var(--color-clay); }
-  .dot[aria-pressed="true"] {z-index: 1}
+  .scores {margin:2rem 0 3rem; font-variant-numeric:tabular-nums}
+  .scores h2 {font:normal clamp(1.8rem,4vw,2.4rem)/1.15 var(--font-serif);letter-spacing:-.025em}
+  header p,.early p {max-width:72ch;margin:.65rem 0 0;line-height:1.55}
+  .measures,.links {display:flex;gap:1.3rem;flex-wrap:wrap;font-size:.92rem}
+  .measures {margin:1rem 0 .65rem;border-bottom:1px solid var(--color-rule)}
+  .measures button {padding:.6rem 0;color:var(--color-link);border-bottom:3px solid transparent}
+  .measures [aria-pressed=true] {color:var(--color-ink);font-weight:650;border-color:var(--color-clay)}
+  .caption,time,.group {font-size:.85rem;color:var(--color-muted)}
+  .plot {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin:1.75rem 0 1rem}
+  .plot button {position:relative;display:flex;align-items:center;flex-direction:column;gap:.3rem;justify-content:end;min-height:16.5rem;font-size:.84rem;isolation:isolate}
+  .plot button:hover,.plot button:focus-visible {background:var(--color-shade)}
+  .bar {position:relative;height:var(--bar-height);width:52%;background:#54828a;border-radius:2px 2px 0 0}
+  .bar b {position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + .3rem);font-weight:550;white-space:nowrap}
+  [aria-pressed=true] .bar {background:var(--color-clay)}
+  .plot [aria-pressed=true] {font-weight:bold;color:var(--color-clay)}
+  .plot [aria-pressed=true] b {font-weight:700}
+  .short {border-top:1px solid var(--color-rule);width:100%;padding-top:.45rem;white-space:nowrap}
+  time {font-size:.73rem}
+  .group {padding-top:.4rem;margin:.6rem .35rem 0;border-top:2px solid var(--color-rule);text-align:center;font-size:.8rem;line-height:1.25}
+  .group:first-of-type {grid-column:span 5}
+  .group:nth-of-type(2),.group:last-of-type {grid-column:span 3}
+  .selected {display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:baseline;padding:1rem 0;border-top:1px solid var(--color-rule)}
+  .selected p {font-size:.92rem;margin-top:.2rem}
+  .selected div+div p {font-size:.86rem;color:var(--color-muted)}
+  .scores h3 {font:normal 1.35rem/1.2 var(--font-serif)}
+  .early {border-top:1px solid var(--color-rule);margin-top:1.25rem;padding-top:1.15rem}
+  #claude-runs {color:var(--color-link);text-decoration:underline;text-underline-offset:.15em;margin-top:.6rem;font-size:.9rem}
+  .long {display:none}
+  @media(max-width:880px){
+    .plot {grid-template-columns:1fr;gap:.35rem;margin:1rem 0}
+    .plot button {display:grid;grid-template-columns:auto 1fr 4.4rem;min-height:2.6rem;text-align:left;padding:.3rem 0 .4rem;font-size:.8rem}
+    .short,.group {display:none}
+    .long {display:block;grid-column:2;grid-row:1}
+    time {grid-column:1;grid-row:1;width:3.2rem}
+    .bar {position:absolute;left:0;bottom:0;width:var(--level);height:3px}
+    .bar b {left:auto;right:0;transform:none;bottom:1.3rem;translate:0 50%}
+    .selected {grid-template-columns:1fr;gap:.25rem}
+    .links,.measures {gap:.55rem .9rem;font-size:.84rem}
+  }
 </style>
 <script>
-  const select = document.querySelector<HTMLSelectElement>("#measure")!;
-  const panels = document.querySelectorAll<HTMLElement>("[data-series]");
-  const showSeries = () => {
-    panels.forEach(panel => { panel.hidden = panel.dataset.series !== select.value; });
-  };
-  const tsv = document.querySelector<HTMLTemplateElement>("#history")!.content.textContent!;
-  const runs = tsv.trim().split("\n").slice(1).map(row=>{
-    const fields=row.split("\t");
-    const day=(Date.parse(fields[0]!)-Date.UTC(2026,10,21))/86400000;
-    return {day, f1:Number(fields[9]),claude:fields[4]==="claude", assisted:fields[4]==="gold"};
-  });
-  const counts = Array.from({length:31},(_,day)=>runs.filter(r=>r.day===day).length);
-  for (const strip of document.querySelectorAll(".activity")) {
-    for(const count of counts) {
-      const bar=document.createElement("i");
-      bar.style.height=String(count/Math.max(...counts)*100)+"%";
-      bar.title=String(count)+" runs";
-      strip.append(bar);
-    }
-  }
-  const canvas = document.querySelector<HTMLCanvasElement>(".cloud")!;
-  const ctx = canvas.getContext("2d")!;
-  const redraw = new ResizeObserver(() => {
-    if (!canvas.clientWidth) return;
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    const horizontal = (canvas.clientHeight / canvas.height) * (canvas.width / canvas.clientWidth);
-    for(const r of runs.sort((a,b)=>Number(a.claude)-Number(b.claude))) {
-      if (r.assisted) continue;
-      ctx.save();
-      ctx.translate(7+r.day/30*(canvas.width-14), (1-r.f1)*canvas.height);
-      ctx.scale(horizontal,1);
-      if(r.claude) {
-        ctx.rotate(Math.PI/4);
-        ctx.fillStyle="#aa4e25";
-        ctx.fillRect(-6,-6,12,12);
-      } else {
-        ctx.fillStyle="rgba(60,90,95,.34)";
-        ctx.beginPath();
-        ctx.arc(0,0,6,0,Math.PI*2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-  });
-  redraw.observe(canvas);
-  const switcher=document.querySelector<HTMLButtonElement>("#cloud-view")!;
-  function updateSwitcher() { switcher.hidden=select.value==="sign-f1"; }
-  switcher.addEventListener("click",()=>{
-    select.value="sign-f1";
-    showSeries();
-    updateSwitcher();
-    select.focus();
-    document.querySelector("#progress")!.scrollIntoView({block:"start"});
-  });
-  select.addEventListener("change",updateSwitcher);
-  updateSwitcher();
-  select.addEventListener("change", showSeries);
-  showSeries();
-  panels.forEach(panel => {
-    const points = panel.querySelectorAll<HTMLButtonElement>("[data-point]");
-    const labels = panel.querySelectorAll<HTMLElement>("[data-value]");
-    const model = panel.querySelector<HTMLSelectElement>("[data-model]")!;
-    model.addEventListener("change", () => points[model.selectedIndex]?.click());
-    points.forEach((point, i) => {
-      point.addEventListener("click", () => {
-        model.selectedIndex=i;
-        points.forEach(p => p.setAttribute("aria-pressed", String(p === point)));
-        labels.forEach((label, j) => { label.hidden = j !== i; });
+  const controls=document.querySelectorAll<HTMLButtonElement>("[data-metric]");
+  const panels=document.querySelectorAll<HTMLElement>("[data-series]");
+  controls.forEach(button=>button.addEventListener("click",()=>{
+    for(const control of controls) control.setAttribute("aria-pressed",String(control===button));
+    for(const panel of panels) panel.hidden=panel.dataset.series!==button.dataset.metric;
+  }));
+  for(const panel of panels){
+    panel.querySelectorAll<HTMLButtonElement>("[data-point]").forEach((point,index)=>{
+      point.addEventListener("click",()=>{
+        for(const section of panels){
+          section.querySelectorAll("[data-point]").forEach((p,i)=>p.setAttribute("aria-pressed",String(i===index)));
+          section.querySelectorAll<HTMLElement>("[data-value]").forEach((v,i)=>{v.hidden=i!==index;});
+        }
       });
     });
-  });
+  }
 </script>

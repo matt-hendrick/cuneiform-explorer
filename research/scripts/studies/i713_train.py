@@ -24,7 +24,7 @@ from cuneiform.paths import code_state
 from cuneiform.reader import paired_checkpoint as pc, paired_loader as pl
 from jobs.specs import i713_train_s80 as repeat
 
-OUTPUT = Path("outputs/i713/b79-e4")
+OUTPUT = Path(__file__).resolve().parents[2] / "outputs" / "i713" / "b79-e4"
 EPOCHS = len(design.COUNTS)
 GIB = 1024 ** 3
 

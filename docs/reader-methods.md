@@ -1,8 +1,10 @@
 # Reproducing Cuneiform Reader 1.0
 
-This guide describes how Cuneiform Reader 1.0 was trained, validated and packaged. It also separates the steps you can repeat exactly from the steps that need data we cannot publish.
+Reader 1.0 reads ten periods with one sign model. You can run the released weights, inspect the training code and check the benchmark results. Repeating training requires additional data.
 
-First [assemble the research source](../research/README.md). Code paths below refer to the assembled directory unless another download is named. The reader source ZIP, ONNX models and benchmark kit are separate downloads.
+[Read a photograph](https://cuneiformexplorer.org/reader/) · [Compare results](https://cuneiformexplorer.org/benchmark/) · [Assemble the source](../research/README.md)
+
+Code paths below start in the assembled directory. Model filenames such as `arch.json`, `vocab.json` and `gate.json` may have a hash prefix in the ONNX archive.
 
 ## 1. Overview
 
@@ -30,7 +32,7 @@ Main entry points:
 
 ## 2. What you can and cannot reproduce
 
-### Reproducible exactly from public material
+### What you can check
 
 - **Reading with the released weights.** The reader source ZIP and the ONNX model ZIP run Reader 1.0 on a CPU. A read also depends on the photo bytes and on the CDLI object type fetched at read time (the manifests' `deviations`). Neither is pinned, so compare drafts made from the same photo file. Every installed file is checked against its SHA-256 (`scripts/release/READER.md`).
 - **Scoring.** `scripts/release/SCORING.md` scores one draft against your own transcription. The benchmark kit re-scores Reader 1.0's predictions on 2,629 objects. It is documented separately.
@@ -38,7 +40,7 @@ Main entry points:
 - **The architecture and the starting trunk.** The ConvNeXt-S ImageNet-22k checkpoint is public. Its URL and SHA-256 are pinned in `src/cuneiform/reader/convnext_trunk.py`. The model's `arch.json` (`{"encoder": "cnxt", "encoder_size": "s"}`) and `vocab.json` are in the ONNX model ZIP.
 - **ONNX parity.** The model ZIP's `gate.json` records the tolerances and the measured maximum differences between the ONNX exports and PyTorch.
 
-### Not reproducible exactly, and why
+### What you need to repeat training
 
 - **The training images.** The training faces were cut from CDLI and eBL photographs. Those photographs carry their providers' terms, and we do not redistribute them. The snapshot contains no photographs, crops, reference editions or model weights (`README.md`).
 - **The crop manifests, split records and training indices.** The training scripts read pinned input records: two ordered training indices, crop ledgers, a split record and a precomputed epoch plan. The snapshot does not include them. Each one is checked by SHA-256 before use (for example `TRAIN`, `PREFLIGHT` and `SPLIT` in `scripts/studies/i717_inputs.py` and `scripts/studies/i717_init.py`). A rebuilt corpus will not match these digests, so the scripts stop by design. To retrain on your own corpus, replace the pins with your own records. The method stays the same, but the result will not be bit-identical.
@@ -61,15 +63,7 @@ The job set `GOLD_PARSE=v7`, `OMP_NUM_THREADS=1` and `MKL_NUM_THREADS=1` (`jobs/
 - Each epoch checkpoint (`state.pt`, including optimiser state) is about 428 MB. All 24 take about 10 GB.
 - The script will not start an epoch unless the output drive has at least 50 GiB free plus 0.5 GiB for each remaining epoch, and the drive holding the source has at least 15 GiB free (`space` and `checkpoint_space` in `scripts/studies/i713_train.py`).
 
-**Research snapshot environment.** Commands for the snapshot's synthetic tests:
-
-```sh
-uv sync --frozen --no-default-groups --group portable --group dev --group test-cpu
-uv run --no-sync python scripts/studies/i717_train.py --help
-uv run --no-sync python -m pytest tests/recog -k "not forward_lengths and not backbone_matches"
-```
-
-`README.md` recommends Python 3.13 for this check. The project requires Python 3.12 or later (`pyproject.toml`). Training needs a CUDA GPU and the CUDA 12.8 build of PyTorch, which the `research` dependency group selects (`[tool.uv.sources]` in `pyproject.toml`).
+**Research environment.** Follow the [Python 3.12 setup and CPU tests](../research/README.md#assemble-and-test). Training needs a CUDA GPU and the CUDA 12.8 build of PyTorch, which the `research` dependency group selects (`[tool.uv.sources]` in `pyproject.toml`).
 
 **Released reader environment.** The reader runs on onnxruntime on a CPU with Python 3.12 (`uv sync --locked --python 3.12 --no-default-groups --group portable`). One CPU read used about 6.3 GiB of memory (`scripts/release/READER.md`).
 
@@ -308,7 +302,7 @@ Released word models. Kind, text counts (including any held-out texts) and parse
 
 ## 11. Expected results and tolerances
 
-**Released reader.** On the separate sign evaluation (1,417 tablets with references, all lines) Reader 1.0 scored as follows. The 95% intervals come from resampling tablets (`scripts/release/READER.md`).
+**Earlier evaluation.** Use the [2,629-tablet benchmark](../benchmark/README.md) for cross-model comparisons. On the separate sign evaluation (1,417 tablets with references, all lines) Reader 1.0 scored as follows. The 95% intervals come from resampling tablets (`scripts/release/READER.md`).
 
 | Period | Tablets | Sign F1 (95% interval) | Exact / eligible lines | Unpaired reference lines |
 |---|---:|---:|---:|---:|
@@ -322,8 +316,6 @@ Released word models. Kind, text counts (including any held-out texts) and parse
 | `nb` | 250 | 0.680 (0.610 to 0.737) | 278/1188 | 31.7% |
 | `ach` | 75 | 0.831 (0.808 to 0.851) | 370/1061 | 20.5% |
 | `lb` | 149 | 0.688 (0.628 to 0.745) | 216/868 | 31.3% |
-
-The 2,629-object benchmark and its paired comparisons are documented in the benchmark kit.
 
 **Tolerances.**
 

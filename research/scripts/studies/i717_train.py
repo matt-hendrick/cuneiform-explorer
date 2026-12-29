@@ -20,7 +20,7 @@ from cuneiform.paths import code_state
 from cuneiform.reader import joint_draw as joint, paired_checkpoint as pc, paired_loader as pl
 from i472_profile import require
 
-OUTPUT = Path("outputs/i717/joint-s79")
+OUTPUT = Path(__file__).resolve().parents[2] / "outputs" / "i717" / "joint-s79"
 
 
 def identity(schedule, vocab):

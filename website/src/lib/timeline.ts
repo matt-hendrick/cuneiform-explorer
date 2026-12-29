@@ -1,7 +1,7 @@
 import type { Finding } from "./notebook";
 
 export const outcomes = {
-  positive: "Improved", negative: "No improvement", mixed: "Tradeoff", inconclusive: "Inconclusive",
+  positive: "Improved", negative: "Setbacks", mixed: "Tradeoff", inconclusive: "Inconclusive",
 };
 const sequence = ["Sources", "Images", "Layout", "Training", "Recognition", "Words", "Quantities", "Search", "Evaluation"];
 const day = 86_400_000;

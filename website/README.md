@@ -1,27 +1,15 @@
-# Cuneiform Explorer
+# Run the Explorer website
 
-Search signs in photo readings and editions from CDLI, eBL and, in some releases, ORACC. Check a reading against the photograph or follow the source link for the full edition.
+To search real texts, [open Explorer](https://cuneiformexplorer.org/) or [try a passage comparison](../README.md#compare-two-readings). No installation is required.
 
-A photo reading is an automated transcription (OCR). The tablet may already have a published edition, even if this release has no link to it.
-
-If you have the code and a data release, [run Explorer locally](#run-locally).
-
-## Compare a passage across tablets
-
-Try this search in the nine-period release.
-
-1. Choose **Signs**, enter `UR AN PA SAG SZU BA TI` and keep the default filters. Expect two photo readings and two CDLI records, all Ur III.
-2. Select **Compare two occurrences**. Choose P388913 reverse 4 as A, then select **Compare with A** on P423358 reverse 15. The first reading ends at TI. The second continues for six more signs.
-3. Open each tablet and choose **Load photo** if prompted. Use **Line traces** to locate the passage, then check the line break against the clay. The overlay estimates where the writing falls.
-4. Compare the editions on CDLI, especially P108634 reverse 14 and P110292 obverse 12. Check for damage and editorial restorations before citing a parallel.
-
-**Missing a passage?** Try two adjacent signs you trust. **Words** searches photo readings. Use **Signs** to include indexed editions. For a known tablet, choose **Catalogue ID**. The **Guide** in Explorer explains gaps, doubtful signs and how to cite a passage.
 ## Run locally
 
-You need Node.js 24.16 or a later 24.x release, and a **Cuneiform Explorer data release**. The searchable corpus is distributed separately. If you do not have a data release, request the archive from the project maintainer. A model download alone cannot supply the searchable corpus.
+Use Node.js 24.16 or later in the 24.x series. Keep the whole repository together. The website reads the benchmark report and research notebook from its sibling directories.
 
-1. Extract the archive. Locate the folder with `release.json`, `schema.json`, the Parquet tables and `signgrams/`. Keep them together.
-2. Create `.env` in the `website/` directory. Replace the first value with the absolute path to that folder. On Windows use a path such as `C:/data/explorer`.
+**For the full collection**, you need a complete Explorer data release. This includes the Parquet tables and the sign indexes. The Reader models and individual downloads on the site do not supply that directory. [Contact the maintainer](mailto:contact@cuneiformexplorer.org) about access. To work on the interface without the corpus, use the [small test collection](../docs/contributing.md#test-the-website).
+
+1. Extract the release outside the repository. Find the directory containing `release.json`, `schema.json`, the Parquet tables and `signgrams/`.
+2. Create `website/.env` with the absolute path to that directory. On Windows use forward slashes, for example `C:/data/explorer`.
 
 ```dotenv
 CUNEIFORM_RELEASE=/home/you/data/explorer
@@ -35,8 +23,6 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:4321](http://localhost:4321). The first request can take several minutes while the site validates and indexes a full release. On **Release**, check the release ID, manifest digest and periods. Restart the server and refresh the page when switching releases.
+Open [localhost:4321](http://localhost:4321). The first request can take several minutes while Explorer checks and indexes the corpus. Confirm the release ID and periods on **Release**. Restart the server after changing releases. Viewing source photographs requires internet access.
 
-For a static copy, set `SITE_URL` to the intended origin for citations and links. Run `npm run build`, then `npm run preview`. Rebuild the site and search files together on upgrades. Viewing source photographs requires an internet connection.
-
-[Contributing and testing](../docs/contributing.md) · [Reader downloads](../docs/deployment.md#offer-reader-downloads) · [R2 deployment and rollback](../docs/deployment.md)
+For a static preview, run `npm run build` and then `npm run preview`. Set `SITE_URL` before building because it appears in citations and canonical links. See [deployment](../docs/deployment.md) to include Reader downloads or stage the site for R2.

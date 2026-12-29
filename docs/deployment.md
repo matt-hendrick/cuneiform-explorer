@@ -1,6 +1,6 @@
 # Deploying Cuneiform Explorer on R2
 
-Run all commands from `website/` in a full checkout. The build reads `../notebook/index.json` and `../benchmark/results.html`. Keep release inputs and stage directories outside the checkout. Serve only the objects in the stage manifest on a dedicated R2 custom domain.
+Run all commands from `website/` in a full checkout. The build reads `../benchmark/results.html` and the notebook’s `index.json`, `history.tsv` and `experiments/`. Keep release inputs and stage directories outside the checkout. Serve only the objects in the stage manifest on a dedicated R2 custom domain.
 
 ## Offer reader downloads
 
@@ -29,7 +29,7 @@ This runs the build and link checks locally. It writes `site/` and a separate `m
 
 For each manifest entry, upload the bytes of `site/<file>` to `key` with the specified Content-Type and Cache-Control. Compare keys, SHA-256 and both headers against retained manifests. Skip exact matches and stop on any conflict. Keep existing builds and downloads intact so older tabs and rollbacks still work.
 
-Upload versioned sign indexes (`*.bin.gz`) as `application/gzip` **without a Content-Encoding header**. Preserve the staged bytes. The browser decompresses each file before checking the index. A normal local build still uses raw `.bin` files. Keep older builds' files available to open tabs.
+Upload versioned sign indexes (`*.bin.gz`) as `application/gzip` **without a Content-Encoding header**. Preserve the staged bytes. The browser decompresses each file before checking the index. A normal local build still uses raw `.bin` files.
 
 ## Transfer and verify
 

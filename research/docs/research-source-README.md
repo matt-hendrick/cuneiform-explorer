@@ -1,59 +1,30 @@
-# Cuneiform Reader research source preview
+# Cuneiform Reader 1.0 research source
 
-This source snapshot documents the methods behind Reader 1.0. The released
-reader uses E24, the epoch 24 checkpoint from the joint ten-period training
-run. The Explorer presents nine periods. Early Dynastic III is experimental.
+This directory combines the Reader with its training and evaluation code.
+Reader 1.0 uses epoch 24 of the joint ten-period sign model.
 
-For reading photographs, use the [reader guide](scripts/release/READER.md)
-with the separate Reader 1.0 source and model downloads. For scoring another
-system, use the separate benchmark kit (2,629 tablets across ten periods). Neither task requires
-retraining.
+## Run the CPU tests
 
-## Inspect the methods
-
-This snapshot covers joint sign training. It omits the word training recipes
-for Old Assyrian, Old Akkadian, Late Babylonian and Achaemenid.
-
-- Training and export start in `scripts/studies/i717_train.py` and
-  `scripts/studies/i717_export.py`. Their helpers include the sampling
-  plan in `src/cuneiform/reader/joint_draw.py`.
-- See `src/cuneiform/score.py` for matching against a reference.
-- The scripts in `jobs/specs/` document experiment settings. Running
-  those jobs requires the original research environment.
-
-## Try the code
-
-Use Python 3.13 and uv from an editable checkout. The viewer and the
-benchmark lookup files need the source tree.
+From this directory, use uv 0.9.13 or later with Python 3.12.
 
 ```sh
-uv sync --frozen --no-default-groups --group portable --group dev --group test-cpu
-uv run --no-sync cuneiform --help
+uv sync --locked --python 3.12 --no-default-groups --group portable --group dev --group test-cpu
 uv run --no-sync python scripts/studies/i717_train.py --help
-uv run --no-sync python -m pytest tests/recog -k "not forward_lengths and not backbone_matches"
+uv run --no-sync pytest tests/recog -p no:cacheprovider -k "not forward_lengths and not backbone_matches"
 ```
 
-The example runs synthetic tests without constructing a model. Exact
-training requires the original crop manifests, split records, sign
-vocabulary, data and local storage configuration. This snapshot supplies
-methods and selected source code, not those inputs or a training service.
+The first sync downloads dependencies, including CPU PyTorch. The tests use
+synthetic data and skip two checks that need pretrained weights.
 
-## Provenance and reuse
+## Follow the training run
 
-The source selection starts from commit
-`a5835935c6334025b6dfcb37972ead6355fb9c2c`. It includes later source
-maintenance since training. The shared Python sources and reader guides match
-Reader 1.0 (SHA-256 c82984fe693c493d61667da2f9896ea10e307df408560f0534899a94c5c068b5).
-The command list, test options and benchmark
-index are scoped to this checkout. See SHA256SUMS for its contents.
+- `src/cuneiform/reader/joint_draw.py` controls sampling across periods.
+- `scripts/studies/i717_train.py` trains the sign model and
+  `scripts/studies/i717_export.py` exports its checkpoint.
+- `src/cuneiform/score.py` compares readings with reference texts.
 
-The MIT licence covers project code. The project guide is CC BY 4.0.
-Imported fields retain their source terms. [The companion reader notice](READER-NOTICE.md)
-describes the Reader 1.0 download. Its `THIRD_PARTY.md` and
-`portable-source.json` belong to that download.
+Repeating the training run requires the original photographs, split records,
+crop manifests and sign vocabulary. This source tree omits those inputs.
 
-This snapshot includes the same four reference tables. Look under
-`benchmark/records/` for `cdli_envelope_assets_2026.json`,
-`set_catalogue_v0.json` and `sign_names_v2.json`. The detector table is
-`scripts/ext/ebl_detr_validation/sign_to_abz.json`. This preview contains
-no model weights, tablet photographs or reference editions.
+For inference, use the [Reader downloads](https://cuneiformexplorer.org/reader/).
+For scoring another system, use the [benchmark](https://cuneiformexplorer.org/benchmark/).
