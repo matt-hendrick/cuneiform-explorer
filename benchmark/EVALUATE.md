@@ -112,10 +112,10 @@ The command saves your scores and Reader 1.0’s scores for the same objects. Ne
 
 Run `python -I -S compare_scores.py scores.json comparison.csv` to compare your reader with Cuneiform Reader 1.0 on the same tablets. The CSV gives pooled scores for the nine Explorer periods, all ten periods and each period. Check `tablets` against `available` for partial runs. Add `--primary-only` to omit the 34 objects with extra envelope photos.
 
-To see which lines your reader adds or misses, choose any system ID from [systems.tsv](systems.tsv). For example, compare with the five-period reader W using the diagnostic files from the scoring step.
+To see which lines your reader adds or misses, choose any system ID from [systems.tsv](systems.tsv). For example, compare with the five-period reader using the diagnostic files from the scoring step.
 
 ```sh
-python -I -S compare_lines.py my_results mp-face-30 lines_vs_w.csv
+python -I -S compare_lines.py my_results mp-face-30 lines_vs_five_period.csv
 ```
 
 For a subset, add `--subset scores.json`. Add `--primary-only` to omit the 34 objects with extra envelope views. The CSV reports sign error rate and sign F1 as fractions. The final three columns count exact lines recovered by both readers, yours alone and the selected system alone. Use `objects` and `available` to check coverage.

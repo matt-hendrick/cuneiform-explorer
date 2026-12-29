@@ -80,6 +80,7 @@ function fillSlot(slot: HTMLElement, chosen: Chosen, set: Update, list: HTMLElem
   const verb = chosen.first ? "Use as A" : "Choose as A";
   const choose = button(verb, `${verb} · ${where}`, () => { set(key, action); });
   if (!chosen.first) {
+    choose.className = "pair-action my-1 min-h-9 border border-link px-2 text-sm font-semibold text-link";
     slot.replaceChildren(choose);
     return;
   }
@@ -87,7 +88,7 @@ function fillSlot(slot: HTMLElement, chosen: Chosen, set: Update, list: HTMLElem
   if (!second) throw new Error(`Invalid occurrence key on ${where}`);
   const open = link("Compare with A", pairPath(chosen.first, second));
   // The accessible name starts with the visible text (WCAG 2.5.3).
-  open.className = "mr-3 inline-block leading-7";
+  open.className = "mr-3 my-1 inline-block bg-link px-2 py-2 text-sm font-semibold text-white";
   open.ariaLabel = `Compare with A · B ${where} · A ${chosen.label}`;
   slot.replaceChildren(open, choose);
 }
@@ -106,7 +107,20 @@ export async function renderPair(list: HTMLElement, identity: PassageIdentity) {
     window.dispatchEvent(new Event("pairchange"));
     void renderPair(list, identity).then(() => focus?.()?.focus());
   };
-  toggle.onclick = () => { set(pair.state === "off" ? CHOOSE : null); };
+  const [a, b] = pair.state === "off" && list.hasAttribute("data-two-hits")
+    ? Array.from(list.querySelectorAll<HTMLElement>("[data-pair-key]"), (slot) => parseChoice(slot.dataset.pairKey!))
+    : [];
+  if (a && b) {
+    toggle.removeAttribute("aria-expanded");
+    toggle.onclick = () => { location.assign(pairPath(a, b)); };
+  } else {
+    toggle.setAttribute("aria-expanded", String(pair.state !== "off"));
+    toggle.onclick = () => {
+      set(pair.state === "off" ? CHOOSE : null);
+      // Keep keyboard focus on Cancel while revealing the instructions and first action on phones.
+      if (pair.state === "off") bar.scrollIntoView({ block: "start" });
+    };
+  }
 
   if (pair.state === "off") {
     const focused = bar.contains(document.activeElement);
@@ -126,9 +140,9 @@ export async function renderPair(list: HTMLElement, identity: PassageIdentity) {
   if (pair.state === "chosen") note.textContent = "Checking A…";
   const chosen = await checkChoice(pair, identity, list.dataset);
   if (run !== rendering) return;
-  note.textContent = chosen.first ? `A · ${chosen.label}. Choose B to open the comparison, or choose another A.`
+  note.textContent = chosen.first ? `A · ${chosen.label}. Choose “Compare with A” on a second match.`
     : chosen.problem ? `A is unavailable. ${chosen.problem} Choose another A or cancel.`
-      : `${list.querySelector("[data-pair-key]") ? "Choose A, then B." : "No line on this page can be compared."} Only photo readings can be compared. Edition text is unavailable in this release.`;
+      : `${list.querySelector("[data-pair-key]") ? "Select “Choose as A” below, then “Compare with A” on another match." : "No line on this page can be compared."} Only photo readings can be compared. Edition text is unavailable in this release.`;
   slots.forEach((slot) => { fillSlot(slot, chosen, set, list); });
   // Back to a page whose links only appear here: finish focus restoration now.
   restoreResult(list);

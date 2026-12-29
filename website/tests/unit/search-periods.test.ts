@@ -76,6 +76,33 @@ test("a release period includes its distinct text labels without altering links 
   expect(scopeConflict({ ...words, facets: { period } }, new Set(), only)).toBeUndefined();
 });
 
+test("both precise and broad dates find the same photo readings and editions", async () => {
+  const period = "Late Babylonian";
+  const date = "Hellenistic";
+  const info = { ...release.info, periods: { ur3: { ...release.info.periods.ur3!, period } },
+    edited: { ...release.info.edited, scope: {
+      ur3: { cdli_periods: [date], ebl_periods: ["Parthian"], cdli_proveniences: [], ebl_sites: [] },
+    } } };
+  const r = { ...release, info, tables: { ...release.tables,
+    "tablets.parquet": release.tables["tablets.parquet"].map(t => ({ ...t, catalogue_period: date })),
+    "edited.parquet": release.tables["edited.parquet"].map(e => ({ ...e, period: e.tid === 3 ? date : "Parthian" })),
+  } };
+  const rows = catalogRows(r);
+  const cat = readCatalog(writeCatalog(buildCatalog(rows, new Map(), info)));
+  const input = { catalog: () => Promise.resolve(cat) } as Source;
+  const filter = (label: string) => search(req({ facets: { period: label } }), keys, input);
+  expect(await filter(date)).toMatchObject({ results: [{ tid: 0 }, { tid: 1 }, { tid: 3 }], notes: [] });
+  expect(await filter(period)).toMatchObject({ results: rows.map(({ tid }) => ({ tid })) });
+  expect([...recordOnlyPeriods(cat)]).toEqual(["Parthian"]);
+  const ceilings = confidenceCeilings(r);
+  expect(ceilings.get(date)).toBeGreaterThan(0);
+  expect(ceilings.get(period)).toBe(ceilings.get(date));
+  const missing = catalogRows({ ...r, tables: { ...r.tables,
+    "tablets.parquet": r.tables["tablets.parquet"].map(t => ({ ...t, catalogue_period: null })),
+  } });
+  expect(missing[0]).toMatchObject({ period, cataloguePeriod: "Period unknown" });
+});
+
 test("restricted, conflicting and canonical labels stay separate even when named in another scope", () => {
   const scope = { cdli_periods: ["Shared", "Unique", "Other"], ebl_periods: ["Limited"], cdli_proveniences: [], ebl_sites: ["One site"] };
   const info = { ...release.info, periods: { ...release.info.periods, other: { ...release.info.periods.ur3!, period: "Other" } },

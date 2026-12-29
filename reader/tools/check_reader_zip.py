@@ -19,7 +19,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-READER_ZIP_SHA256 = "e675a92e81156dc9ef8857f8f8d10d0f30d5d9fbb05c3e8fc81a4aeeaad33b49"
+READER_ZIP_SHA256 = "5e61cc2654360a42636552ce80dbbe70b46a242f124a7df89f422479793f1734"
 SOURCE = "portable-source.json"
 EXTRAS = frozenset({".gitattributes", "tools/check_reader_zip.py", "tests/test_reader_source.py"})   # this folder's own
 SKIPPED = frozenset({"__pycache__", ".venv", ".pytest_cache", ".ruff_cache"})

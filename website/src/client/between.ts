@@ -47,7 +47,7 @@ function context(identity: PassageIdentity, pair: readonly [string, string], hit
   const head = element("p", "", "flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm");
   const name = `${id} · ${lineReference(line)} · signs ${start + 1}–${end}`;
   head.append(link(name, tabletPath(id, number, key)), link("Cite", passagePath(identity, id, number, number, key)));
-  if (!line.included) head.append(element("strong", "Below line threshold"));
+  if (!line.included) head.append(element("strong", "Low line confidence"));
   const row = element("p", "", "mono mt-1 flex flex-wrap gap-x-2 gap-y-1");
   line.signs.forEach((sign, i) => {
     const text = signName(sign) + (line.signDoubt?.[i] ? "?" : "");

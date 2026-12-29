@@ -1,5 +1,5 @@
 ---
-import { searchCoverage } from "../lib/guide";
+import { passageExample, searchCoverage } from "../lib/guide";
 import { catalogueHelp, searchOptions } from "../lib/search/build";
 import Layout from "../layouts/Layout.astro";
 import { readerDownloads } from "../lib/reader-downloads";
@@ -11,6 +11,7 @@ const site = await getSite();
 const info = site.release.info;
 const { modes, wordScope } = searchOptions(info);
 const scope = searchCoverage(site.release);
+const passage = passageExample(site);
 const readings = counted(scope.draftPairs, "photo reading");
 const collections = site.release.oracc?.size ? "CDLI, eBL or ORACC" : "CDLI or eBL";
 const records = counted(scope.withPairs, `${collections} text record`, `${collections} text records`);
@@ -26,6 +27,7 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
 <Layout title={SITE_NAME} description={`Search sign sequences in ${readings} and ${records}. ${wordScope}`}>
   <section class="mx-auto max-w-4xl py-6 sm:py-12" aria-labelledby="find">
     <h1 id="find" class="text-[clamp(2rem,5vw,3.6rem)] leading-tight">Search cuneiform texts</h1>
+    <p class="mt-2">Find a passage in automated readings and published editions, then check the signs against the clay.</p>
     <form action="/search/" method="get" class="mt-2 sm:mt-4" role="search">
       <fieldset class="flex flex-wrap gap-x-2 text-sm sm:gap-x-7 sm:text-base">
         <legend class="sr-only">Search by</legend>
@@ -53,6 +55,11 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
             {examples.map(query => <a class="py-3" href={search(query)}>Example search · <span class="mono">{query}</span></a>)}
             <a class="py-3" href="/concordance/">Compare one sign across tablets</a>
           </div>
+          {passage && <p class="mt-2 max-w-2xl border-l-2 border-clay pl-3">
+            <a href={search(passage)}>Find <span class="mono">{passage}</span></a> on two Ur III tablets.
+            Choose <strong>Compare two occurrences</strong> to see how the line ends at TI on P388913
+            (reverse 4) but continues for six more signs on P423358 (reverse 15).
+          </p>}
         </div>
         <p class="words">{wordScope}</p>
       </div>

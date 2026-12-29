@@ -2,7 +2,7 @@
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { getJson, querySource } from "./search-source";
 import { collectionMenu, fillForm, hasMinimum, photoLookup, searchScope, syncFilters } from "./search-scope";
-import { bindJump, onHistory, rememberResult, restoreResult, resultPage, signLookup, submitQuery, urlParams } from "./search-history";
+import { bindJump, onHistory, rememberResult, restoreResult, resultPage, searchData, signLookup, submitQuery, urlParams } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { draftPreview, draftSummary, previewGroups } from "./search-occurrence";
 import { projectAt, projectName } from "../lib/release/edition";
@@ -11,6 +11,8 @@ import { pairEligibility } from "../lib/search/pair";
 import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
+import { readingHint, wordFilters } from "./search-words";
+import { relatedMeasure } from "./search-measure";
 import { suggestSigns } from "../lib/search/suggestion";
 import { SignKeys, type QueryError } from "../lib/search/query";
 import { FACETS, HIT_PREVIEW, KIND, SECOND_HIT, type Catalog, type DraftLine } from "../lib/search/data";
@@ -27,12 +29,12 @@ const signKeys = shared(() => signNames().then((n) => new SignKeys(n)));
 
 const HELP: Record<string, [string, string]> = {
   signs: ["Sign names", "* matches one indexed sign position, including an unknown count in a photo reading. Use the sign names in this release. Check numbers against the full line. A comma requires both sequences. Use š or sz, ₂ or 2."],
-  words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Word search covers only photo readings with word splits."],
+  words: ["Words", "udu niga, kišib₃ or kiszib3. Consecutive words on one line. Word search covers only photo readings where the Reader identified word boundaries."],
   ids: ["Catalogue ID", ""],
 };
 
 function readForm(form: HTMLFormElement): Request {
-  const d = new FormData(form);
+  const d = searchData(form);
   const s = (k: string) => {
     const v = d.get(k);
     return typeof v === "string" ? v : "";
@@ -76,6 +78,16 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
   item.append(panel);
 }
 
+// A preview can hide further hits on this tablet, in a later batch or on another page.
+function hasTwoDraftHits(results: Result[], cat: Catalog): boolean {
+  let count = 0;
+  for (const result of results) {
+    if (cat.kind[result.row] === KIND.drafted) count += result.hits.length;
+    if (count > 2) return false;
+  }
+  return count === 2;
+}
+
 // Comparison controls load after the results, outside the page's first download.
 function showPair(list: HTMLElement) {
   const { release, source } = document.querySelector<HTMLElement>("[data-export]")!.dataset;
@@ -112,7 +124,7 @@ async function appendResults(shown: Result[], cat: Catalog, list: HTMLElement, s
         } else if (e) {
           const project = projectAt(n.oracc, hit.line);
           const link = project && n.oracc!.length > 1 ? [h("a", { href: project.url }, projectName(project.project)), " · "] : [];
-          hits.append(h("li", { className: "mono text-xs text-muted" }, ...link, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, index slots ${hit.start + 1}–${hit.start + hit.length}${hit.second ? SECOND_HIT : ""}`));
+          hits.append(h("li", { className: "mono text-xs text-muted" }, ...link, `${lineReference({ surface: e[0], column: e[1], label: e[2] })}, positions ${hit.start + 1}–${hit.start + hit.length}${hit.second ? SECOND_HIT : ""}`));
         }
       }
       if (!drafted && r.hits.length > HIT_PREVIEW) hits.append(h("li", { className: "text-xs text-muted" }, `${r.hits.length - HIT_PREVIEW} more`));
@@ -186,11 +198,13 @@ function coverageHelp() {
   return h("li", {}, h("a", { href: "/guide/#search-coverage" }, "Check sign spellings and search coverage"));
 }
 
-function showQueryError(req: Request, keys: SignKeys, failure: QueryError, status: HTMLElement, notes: HTMLElement) {
+function showQueryError(form: HTMLFormElement, req: Request, keys: SignKeys, failure: QueryError, status: HTMLElement, notes: HTMLElement) {
   const lookup = photoLookup(req, keys);
   if (!lookup) {
     status.textContent = failure.error;
     if (failure.unknownSign) {
+      const wordsLink = readingHint(req, form);
+      if (wordsLink) notes.append(h("li", {}, wordsLink));
       const suggestion = suggestSigns(req.text, keys);
       if (suggestion) {
         const sequence = suggestion.includes(" ");
@@ -200,6 +214,7 @@ function showQueryError(req: Request, keys: SignKeys, failure: QueryError, statu
         notes.append(h("li", {}, h("a", { href, className: "wrap-anywhere" }, label + signName(suggestion))));
         return;
       }
+      if (wordsLink) return;
       if (/\d+\(/.test(req.text)) {
         notes.append(h("li", {}, "Count spellings vary. Check the sign list, then verify the whole number and unit in context. ",
           h("a", { href: "/guide/#numerals" }, "How to check a number")));
@@ -217,10 +232,11 @@ function showQueryError(req: Request, keys: SignKeys, failure: QueryError, statu
   notes.append(h("li", {}, lookup.scope));
 }
 
-function showRecovery(req: Request, count: number, notes: HTMLElement): number {
+function showRecovery(req: Request, count: number, notes: HTMLElement, related: HTMLElement | null): number {
   const page = resultPage(count, PAGE);
   if (page === null && count) notes.append(h("li", {}, "That page is unavailable. Showing the first page."));
-  if (!count && req.mode === "signs" && req.text.trim() && !hasMinimum(req)) {
+  if (related) notes.append(related);
+  else if (!count && req.mode === "signs" && req.text.trim() && !hasMinimum(req)) {
     notes.append(coverageHelp());
   }
   return page ?? 0;
@@ -277,6 +293,7 @@ export function initSearch(): void {
       if (!signal.aborted) loading.textContent = `Only the first ${FIRST} results on this page loaded: ${(e as Error).message}`;
     }
   };
+  const restoreSource = wordFilters(form);
   const updateFilters = () => { syncFilters(form, readForm(form)); };
   form.addEventListener("input", updateFilters);
   form.addEventListener("change", updateFilters);
@@ -309,12 +326,14 @@ export function initSearch(): void {
       if (signal.aborted) return;
       notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
       if (!out.ok) {
-        showQueryError(req, k, out, status, notes);
+        showQueryError(form, req, k, out, status, notes);
         return;
       }
-      const currentPage = showRecovery(req, out.results.length, notes);
+      const related = relatedMeasure(req, k, out.results, cat, form);
+      const currentPage = showRecovery(req, out.results.length, notes, related);
       // Keep the supporting lines together when the query can match across lines.
       list.toggleAttribute("data-compact", req.scope === "line");
+      list.toggleAttribute("data-two-hits", hasTwoDraftHits(out.results, cat));
       scope.results(req, out, cat);
       showWithheld(notices, status, notes, out.results.length);
       const shown = out.results.slice(currentPage * PAGE, (currentPage + 1) * PAGE);
@@ -382,6 +401,7 @@ export function initSearch(): void {
       return;
     }
     const problems = fillForm(form, params, downloads.dataset.manifest!);
+    restoreSource();
     syncMode();
     syncFloor();
     if (problems.length) {

@@ -4,7 +4,7 @@ import TableScroll from "../../components/TableScroll.astro";
 import { displayPoints } from "../../lib/release/display-points";
 import { getSite } from "../../lib/release/model";
 import { CONFIDENCE_CLASSES, type ConfidenceClass } from "../../lib/confidence";
-import { listOf, periodSummary, photoGuide } from "../../lib/guide";
+import { listOf, passageExample, periodSummary, photoGuide } from "../../lib/guide";
 import { SURFACE_STATE_TEXT } from "../../lib/photo-coverage";
 import { HIT_PREVIEW } from "../../lib/search/data";
 
@@ -14,11 +14,7 @@ const periods = periodSummary(release.info);
 const signOnly = periods.filter((p) => !p.calibrated).map((p) => p.period);
 const photos = photoGuide(site);
 const positions = Array.from(site.tablets.values()).some(t => t.lines.some(l => displayPoints(l) !== null));
-const example = "UR AN PA SAG SZU BA TI";
-const reverse = (id: string, label: string) => site.tablets.get(id)?.lines.find(
-  (l) => l.surface === "reverse" && l.label === label,
-)?.signs.join(" ");
-const showPair = reverse("P388913", "4") === example && reverse("P423358", "15")?.startsWith(example + " ");
+const example = passageExample(site);
 const states = Object.values(SURFACE_STATE_TEXT).map((s) => `“${s}”`);
 const withWords = periods.filter((p) => p.words).map((p) => p.period);
 
@@ -46,10 +42,10 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <a href="/guide/citing/">Cite a passage</a>
   </nav>
 
-  {showPair && <p>
+  {example && <p>
     <strong>Try it.</strong> <a href={`/search/?mode=signs&q=${encodeURIComponent(example)}`}>Find <code>{example}</code></a>.
     Choose <strong>Compare two occurrences</strong> and compare P388913 reverse 4 with P423358 reverse 15.
-    The first reading ends at TI. The second continues. Check where the row ends on each photo.
+    The first reading ends at TI. The second continues for six more signs. Check each line against its photograph.
   </p>}
 
   <h2 id="checking">Verify a line</h2>
@@ -57,7 +53,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
     <li><strong>Check the surface.</strong> Match the museum number and look at the whole photo. The reverse may be at the top. On a prism or cylinder, the reader may have selected a blank side.</li>
     <li><strong>Count rows and columns.</strong> Look for missing text, especially near edges. In a draft edition, <code>$</code> can mark a detected row with no signs read.</li>
     <li id="tablet-page"><strong>Locate the passage.</strong> Use neighbouring lines. {positions && "Where positions are available, select a word to highlight its signs on the photo. "}In the Signs view, capital letters label individual signs. The word view suggests how to read and group them.</li>
-    <li><strong>Check the wedges.</strong> Start with doubtful signs and numerals. Compare <strong>Similar edited texts</strong> for parallels, then verify any proposed reading on the photo.</li>
+    <li><strong>Check the wedges.</strong> Start with doubtful signs and numerals. Compare <strong>Similar texts</strong> for parallels, then verify any proposed reading on the photo.</li>
     <li><strong>Save your reading.</strong> If you see a Download ATF link, you can also choose <strong>Edit in browser</strong>. Download your ATF and change record before closing this tab.</li>
   </ol>
 
@@ -71,11 +67,11 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   </p>
   <ul>
     <li>Use <code>*</code> for one unknown sign. It cannot cross a gap. In editions, each named sign needs a named neighbour. <code>MU USZ *</code> searches both sources, but <code>MU USZ * KI</code> searches only photo readings.</li>
-    <li>A comma requires both sequences on the same line. Under <strong>Search filters</strong>, choose <em>text</em> to allow separate lines. For a single sign, <strong>Compare one sign across tablets</strong> searches all photo readings regardless of filters.</li>
+    <li>A comma requires both sequences on the same line. Under <strong>Search filters</strong>, choose <em>text</em> to allow separate lines. For a single sign, <a href="/concordance/">Compare one sign across tablets</a> searches all photo readings regardless of filters.</li>
     <li>Try an exact ID for <a href="/release/#h-withheld">withheld tablets</a> or records without adjacent signs. When CDLI and eBL records are grouped, Explorer indexes the version with the most searchable signs. Check the others for variants. See <a href="/release/#h-edited">search coverage</a>.</li>
   </ul>
   <p id="search-all">
-    A text record previews up to {HIT_PREVIEW} matches. <strong>Download results</strong> saves one row per match across all pages, including overlapping matches.
+    In an edition, positions count from the start of the line and include gaps. A match marked <strong>alternate sign names</strong> uses the names the Reader assigns to those signs. A text record previews up to {HIT_PREVIEW} matches. <strong>Download results</strong> saves one row per match across all pages, including overlapping matches.
   </p>
 
   <h2 id="confidence">Read the colours</h2>
@@ -101,7 +97,7 @@ const CLASS_TEXT: Record<ConfidenceClass["key"], [string, string]> = {
   <p id="word-doubt">If the proposed word does not fit its signs, the reader can also show a sign with <code>?</code> in place of a word. Search by sign in these cases.</p>
   <p id="no-doubt-mark"><strong>Unmarked signs can still be wrong.</strong> <span id="chance-means">Check word boundaries, line order and omitted signs separately.</span></p>
   <p id="sign-only">{signOnly.length ? `For ${listOf(signOnly)}, only signs are available. Check every sign. There are no colours, word readings or draft editions.` : "Without confidence estimates, check every sign."}</p>
-  <p id="missing">A missing sign has no colour. Check <a href="/guide/limitations/#omitted">blank rows and gaps</a> even when all the signs shown have high confidence. Lines marked <strong>Below line threshold</strong> remain searchable. They do not count toward similar-text rankings or year, month and commodity facts.</p>
+  <p id="missing">A missing sign has no colour. Check <a href="/guide/limitations/#omitted">blank rows and gaps</a> even when all the signs shown have high confidence. Lines marked <strong>Low line confidence</strong> remain searchable. Explorer skips them when ranking similar texts. The cutoff uses the average raw score across the line, before conversion to percentages.</p>
 
   <h2 id="numerals">Check a quantity</h2>
   <p>Read the whole number and unit on the photograph, including signs outside the highlight. One wedge cluster may yield two numeral signs.{positions && " A shared dot selects both."} Search separately for <code>1(U)</code> and <code>U</code>. The latter can also stand for a nonnumeric sign.</p>

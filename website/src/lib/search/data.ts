@@ -13,7 +13,7 @@ export const ID_SHARDS = 1024;
 export const HIT_PREVIEW = 3;
 
 /** Follows a text record's match that only the second spelling of sign names found. */
-export const SECOND_HIT = ", found under the second spelling of sign names";
+export const SECOND_HIT = ", alternate sign names";
 
 // The concordance indexes small witness keys. Keep its directory compact even when preview files shrink.
 export const witnessChunkOf = (tid: number): number => Math.floor(tid / 64);
@@ -59,7 +59,7 @@ export interface Catalog {
   edited: (0 | 1)[];
   /** Facet values as indices into `facets[name]`, -1 when the catalogue has none. */
   period: number[];
-  /** Exact text-record label index → broader release period index. Keep each row's original label. */
+  /** Specific catalogue period index → broader release period index. */
   periodParents?: Record<number, number>;
   provenience: number[];
   genre: number[];
@@ -123,10 +123,13 @@ export function periodNote(cat: Catalog, period: string | undefined, draftsOnly:
   const labels = cat.facets.period;
   const index = labels.indexOf(period);
   const parent = cat.periodParents[index];
-  if (parent !== undefined) return `${period} covers text records only. For photo readings, choose ${labels[parent]!}.`;
+  if (parent !== undefined) {
+    if (cat.period.some((p, row) => p === index && cat.kind[row] === KIND.drafted)) return;
+    return `${period} covers text records only. For photo readings, choose ${labels[parent]!}.`;
+  }
   if (draftsOnly) return;
   const included = labels.filter((_, i) => cat.periodParents![i] === index);
-  return included.length ? `${period} includes text records labeled ${included.join(", ")}.` : undefined;
+  return included.length ? `${period} includes records catalogued as ${included.join(", ")}.` : undefined;
 }
 
 export function readCatalog(file: CatalogFile): Catalog {
@@ -156,13 +159,15 @@ export interface Names {
   photoReadingId?: string;
   bdtns?: string;
   unindexed?: boolean;
+  /** Display the catalogue date when it differs from the OCR setting used for filtering. */
+  cataloguePeriod?: string;
   oracc?: import("../release/edition").ProjectLink[];
   envelope?: [source: string, url: string, credit: string | null];
   photo?: [source: string, page: string, credit: string | null, referenceOnly?: true];
 }
 
-/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?, photoReadingId?, bdtns?, oracc?, unindexed?]. */
-export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?, string?, string?, Names["oracc"]?, boolean?]>;
+/** names/<chunk>.json: per tid, [id, designation, museum, cdliId, url, photo?, envelope?, photoReadingId?, bdtns?, oracc?, unindexed?, cataloguePeriod?]. */
+export type NamesChunk = Record<string, [string, string | null, string | null, string | null, string | null, Names["photo"]?, Names["envelope"]?, string?, string?, Names["oracc"]?, boolean?, string?]>;
 
 /** Decoded number shard: [tid, normalised numbers with a trigram in this shard joined by "\n"].
  * Optional fields: eBL aliases for number searches, CDLI number, exact eBL link IDs, exact BDTNS number. */

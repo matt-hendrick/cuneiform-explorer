@@ -96,7 +96,7 @@ Licence chosen: MIT License (SPDX MIT, https://spdx.org/licenses/MIT.html).
 
 Not covered: Data from the sources listed above held in this archive's tables (the detector's sign class table, the OGSL sign name table and the CDLI envelope list); each keeps the terms recorded in its own entry above.
 
-Rights holder: The Cuneiform Explorer authors
+Rights holder: Matt Hendrick
 
 The licence text is included in full below (MIT.txt).
 
@@ -106,7 +106,7 @@ Licence chosen: Creative Commons Attribution 4.0 International (SPDX CC-BY-4.0, 
 
 Not covered: Any material from the sources listed above; each keeps the terms recorded in its own entry above.
 
-Rights holder: The Cuneiform Explorer authors
+Rights holder: Matt Hendrick
 
 The licence text is included in full below (CC-BY-4.0.txt).
 
@@ -118,20 +118,20 @@ Condition: Where applicable, as far as these files are the project's original fa
 
 Not covered: Imported OGSL and CDLI data retain their respective terms. Material from the sources listed above named in these files; each keeps the terms recorded in its own entry above.
 
-Rights holder: The Cuneiform Explorer authors
+Rights holder: Matt Hendrick
 
 The licence text is included in full below (CC0-1.0.txt).
 
 ## Contact
 
-The project's author on GitHub: matt-hendrick, https://github.com/matt-hendrick
+Matt Hendrick, https://github.com/matt-hendrick
 
 ## Licence text: MIT.txt (The project's own source code in this archive)
 
 ```text
 MIT License
 
-Copyright (c) 2026 The Cuneiform Explorer authors
+Copyright (c) 2026 Matt Hendrick
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 associated documentation files (the "Software"), to deal in the Software without restriction, including

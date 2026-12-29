@@ -2,7 +2,7 @@ import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import type { Hit } from "../lib/search/engine";
 import { HIT_PREVIEW, type DraftLine } from "../lib/search/data";
 import { confidenceClass } from "../lib/confidence";
-import { signName } from "../lib/translit";
+import { reading, signName } from "../lib/translit";
 import { lineReference, signReference } from "../lib/passage-link";
 import type { pairEligibility } from "../lib/search/pair";
 import { element, link } from "./photo-controls";
@@ -30,7 +30,7 @@ export function draftSummary(tid: number, hits: Hit[], drafts: ReadonlyMap<strin
     const d = drafts.get(`${tid}:${line}`);
     return d?.included === false && d.p != null;
   });
-  return count + span + (low ? " · all below line threshold" : "");
+  return count + span + (low ? " · all on low-confidence lines" : "");
 }
 
 export function signsView({ signs, p, doubtful }: DraftLine, hits: Hit[]) {
@@ -82,11 +82,13 @@ function pairSlot(href: string, label: string, eligible: boolean) {
 export function draftPreview(id: string, d: DraftLine, hits: Hit[], eligible: ReturnType<typeof pairEligibility>) {
   const label = lineReference(d);
   const view = signsView(d, hits);
-  const note = d.included ? "" : "Below line threshold";
+  const note = d.included ? "" : "Low line confidence";
   if (note) view.append(element("strong", note, "ml-1 self-center text-xs text-muted"));
   const multi = hits.length > 1;
   const gutter = element("span", multi ? label : "", "mono w-20 shrink-0 text-xs leading-6");
   const body = element("div", "", "min-w-0");
+  const words = hits[0]!.words;
+  if (words) body.append(element("span", words.map(reading).join(" "), "block font-semibold wrap-anywhere"));
   body.append(view);
   const links = element("div", "", "flex flex-wrap gap-x-3 text-xs");
   for (const hit of hits) {

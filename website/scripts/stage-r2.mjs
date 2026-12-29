@@ -1,4 +1,4 @@
-import { build } from "astro";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, renameSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -13,8 +13,9 @@ process.env.EXPLORER_R2_BUILD = assets;
 process.env.EXPLORER_DOWNLOAD_ID = downloads;
 // Astro resolves server dependencies from its output during prerendering.
 mkdirSync(".astro", { recursive: true });
-const work = mkdtempSync(resolve(".astro/r2-"));
-await build({ outDir: work });
+const work = mkdtempSync(".astro/r2-");
+// Release the corpus and Astro heap before hashing the generated files.
+execFileSync(process.execPath, ["--run", "build", "--", "--outDir", work], { stdio: "inherit" });
 renameSync(work, root);
 
 function describe(file) {

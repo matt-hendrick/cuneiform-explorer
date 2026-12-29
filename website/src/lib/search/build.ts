@@ -30,7 +30,7 @@ export function searchOptions(info: Release["info"]) {
   const hasWords = Object.values(info.periods).some((p) => p.words !== null);
   const modes = [["signs", "Signs"], ["words", "Words"], ["ids", "Catalogue ID"]]
     .filter(([key]) => hasWords || key !== "words");
-  const wordScope = hasWords ? "Word search covers only photo readings with word splits." : "This release has no word index.";
+  const wordScope = hasWords ? "Word search covers only photo readings where the Reader identified word boundaries." : "This release has no word index.";
   return { modes, wordScope };
 }
 
@@ -38,7 +38,10 @@ export function searchOptions(info: Release["info"]) {
 export function recordOnlyPeriods(cat: Catalog) {
   const labels = new Set(cat.facets.period);
   cat.period.forEach((index, row) => {
-    if (index >= 0 && cat.kind[row] === KIND.drafted) labels.delete(cat.facets.period[index]!);
+    if (index < 0 || cat.kind[row] !== KIND.drafted) return;
+    labels.delete(cat.facets.period[index]!);
+    const parent = cat.periodParents?.[index];
+    if (parent !== undefined) labels.delete(cat.facets.period[parent]!);
   });
   return labels;
 }
@@ -47,12 +50,13 @@ export function recordOnlyPeriods(cat: Catalog) {
  * excludes every photo reading of the period. Taken from the readings themselves, so a stated ceiling is one a sign
  * actually reaches. */
 export function confidenceCeilings(r: Release) {
-  const period = new Map(r.tables["tablets.parquet"].map((t) => [t.tid, r.info.periods[t.period]?.period]));
+  const period = photoPeriods(r);
   const out = new Map<string, number>();
   for (const l of r.tables["lines.parquet"]) {
-    const name = period.get(l.tid);
-    if (!name || !l.sign_p?.length) continue;
-    out.set(name, Math.max(out.get(name) ?? 0, ...l.sign_p));
+    const labels = period.get(l.tid);
+    if (!labels || !l.sign_p?.length) continue;
+    const highest = Math.max(...l.sign_p);
+    for (const name of labels) out.set(name, Math.max(out.get(name) ?? 0, highest));
   }
   return out;
 }
@@ -62,6 +66,7 @@ export function signOnlyPeriods(info: Release["info"]) {
   const periods = Object.values(info.periods);
   const names = new Set(periods.map((p) => p.period));
   for (const p of periods) if (p.words !== null) names.delete(p.period);
+  for (const [label, parent] of periodOwners(info)) if (parent && names.has(parent)) names.add(label);
   return names;
 }
 
@@ -87,6 +92,7 @@ interface CatalogRow extends Names {
 /** Every text of the release, drafted and edited, in tid order. */
 export function catalogRows(r: Release): CatalogRow[] {
   const drafted = r.tables["tablets.parquet"].filter((t) => t.status === "drafted");
+  const periods = photoPeriods(r);
   const fragments = tabletFragments(r);
   const unindexed = unindexedTablets(r.tables);
   // Keep full credits on the tablet page. Search only needs project attribution and line ranges.
@@ -97,13 +103,15 @@ export function catalogRows(r: Release): CatalogRow[] {
     ...drafted.map((t): CatalogRow => ({
       tid: t.tid, kind: KIND.drafted, id: t.id, designation: t.designation, museum: t.museum_no, cdliId: null,
       fragmentIds: fragments(t),
+      ...(t.catalogue_period !== periods.get(t.tid)![0] &&
+        { cataloguePeriod: t.catalogue_period ?? "Period unknown" }),
       ...(t.edition && unindexed.has(t.edition) && { unindexed: true }),
       ...(t.edition && links.has(t.edition) && { oracc: links.get(t.edition)! }),
       ...(r.bdtns.has(t.id) && { bdtns: r.bdtns.get(t.id)! }),
       ...(t.envelope_photo && { envelope: [t.envelope_photo.source, t.envelope_photo.page_url, t.envelope_photo.credit] as NonNullable<Names["envelope"]> }),
       photo: [t.photo_source ?? new URL(t.photo_url!).hostname, t.photo_page_url ?? t.photo_url!, t.photo_credit, ...(t.positions_withheld ? [true] as const : [] as const)],
       url: t.cdli_url ?? t.ebl_url, edited: t.edited ? 1 : 0,
-      period: r.info.periods[t.period]!.period, provenience: t.provenience, genre: t.genre, collection: t.collection,
+      period: periods.get(t.tid)![0], provenience: t.provenience, genre: t.genre, collection: t.collection,
     })),
     ...r.tables["edited.parquet"].map((e): CatalogRow => {
       const oracc = links.get(e.edition);
@@ -202,6 +210,7 @@ export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
     if (x.bdtns) c[String(x.tid)]![8] = x.bdtns;
     if (x.oracc) c[String(x.tid)]![9] = x.oracc;
     if (x.unindexed) c[String(x.tid)]![10] = true;
+    if (x.cataloguePeriod) c[String(x.tid)]![11] = x.cataloguePeriod;
     out.set(nameChunkOf(x.tid), c);
   }
   return out;
@@ -209,7 +218,7 @@ export function buildNameChunks(rows: CatalogRow[]): Map<number, NamesChunk> {
 
 // A record's period label may come from a different catalogue than its indexed signs.
 // Group only unambiguous labels, never another draft period or a site-limited scope.
-function groupPeriods(labels: string[], info: Release["info"]) {
+function periodOwners(info: Release["info"]) {
   const owners = new Map<string, string | null>();
   for (const p of Object.values(info.periods)) owners.set(p.period, p.period);
   for (const [code, scope] of Object.entries(info.edited.scope)) {
@@ -221,6 +230,25 @@ function groupPeriods(labels: string[], info: Release["info"]) {
     for (const label of scope.cdli_periods) assign(label, scope.cdli_proveniences);
     for (const label of scope.ebl_periods) assign(label, scope.ebl_sites);
   }
+  return owners;
+}
+
+// Keep the specific catalogue date searchable within its broader period.
+// A missing, ambiguous or contradictory date cannot determine a subgroup.
+function photoPeriods(r: Release) {
+  const owners = periodOwners(r.info);
+  const periods = new Map<number, [string] | [string, string]>();
+  for (const t of r.tables["tablets.parquet"]) {
+    if (t.status !== "drafted") continue;
+    const group = r.info.periods[t.period]!.period;
+    const label = t.catalogue_period;
+    periods.set(t.tid, label && label !== group && owners.get(label) === group ? [label, group] : [group]);
+  }
+  return periods;
+}
+
+function groupPeriods(labels: string[], info: Release["info"]) {
+  const owners = periodOwners(info);
   const parents: Record<number, number> = {};
   labels.forEach((label, i) => {
     const period = owners.get(label);

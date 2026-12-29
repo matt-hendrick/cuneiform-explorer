@@ -1,6 +1,5 @@
 import { bdtnsUrl } from "../lib/search/catalogue-link";
-import { editionStatus, projectAt, projectName } from "../lib/release/edition";
-import { readerGroup } from "../lib/passage-link";
+import { projectAt, projectName } from "../lib/release/edition";
 import { KIND, type Catalog, type Names } from "../lib/search/data";
 import type { Result } from "../lib/search/engine";
 import { previewPhoto } from "./search-photo";
@@ -18,7 +17,7 @@ function resultLabel({ id, designation, museum, cdliId }: Names, ebl: boolean, r
 }
 
 function heading(r: Result, n: Names, cat: Catalog, drafted: boolean) {
-  if (drafted) return { href: `/tablets/${n.id}/`, where: "Automated reading · " + editionStatus(!!cat.edited[r.row], n.unindexed) };
+  if (drafted) return { href: `/tablets/${n.id}/`, where: "Automated reading" };
   const project = projectAt(n.oracc, r.hits[0]?.line ?? 0);
   if (!project) return { href: n.url!, where: cat.kind[r.row] === KIND.cdli ? "CDLI text record" : "eBL text record" };
   const multi = n.oracc!.length > 1;
@@ -38,12 +37,15 @@ function sourceLinks(r: Result, n: Names, drafted: boolean) {
 export function resultHeader(r: Result, n: Names, cat: Catalog, drafted: boolean, surface?: string) {
   const { href, where } = heading(r, n, cat, drafted);
   const label = cat.facets.period[cat.period[r.row]!];
-  const period = drafted && label ? readerGroup(label) : label ?? "Period unknown";
+  const period = label === "Hellenistic" && cat.facets.period[cat.periodParents?.[cat.period[r.row]!] ?? -1] === "Late Babylonian"
+    ? "Late Babylonian (Hellenistic)"
+    : n.cataloguePeriod ?? label ?? "Period unknown";
   const facets = [cat.facets.provenience[cat.provenience[r.row]!], cat.facets.genre[cat.genre[r.row]!]];
+  const name = resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs);
   const head = h("p", { className: "flex flex-wrap items-baseline gap-x-3" },
     h("a", { href, className: "mono font-semibold" }, n.id),
-    h("span", { className: "text-sm wrap-anywhere" }, resultLabel(n, cat.kind[r.row] === KIND.ebl, r.eblRefs)),
-    h("span", { className: "text-sm text-muted" }, [where, period, ...facets].filter(Boolean).join(", ")),
+    ...(name ? [" ", h("span", { className: "text-sm wrap-anywhere" }, name)] : []), " ",
+    h("span", { className: "text-sm text-muted" }, [period, ...facets, where].filter(Boolean).join(" · ")),
     ...(n.bdtns ? [h("a", { href: bdtnsUrl(n.bdtns), className: "text-xs" }, `BDTNS catalogue ${n.bdtns}`)] : []),
     ...(n.photoReadingId ? [h("a", { href: `/tablets/${n.photoReadingId}/`, className: "text-xs" }, "View photo reading")] : []),
     ...sourceLinks(r, n, drafted));

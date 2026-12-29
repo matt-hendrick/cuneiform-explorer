@@ -1,3 +1,4 @@
+import { readerName } from "../lib/public-version";
 import type { Witness } from "../lib/concordance";
 import { comparisonPath, lineReference, passageCitation, passagePath, readerGroup, selectedPassage, signReference } from "../lib/passage-link";
 import { asset, fetchWitness } from "./concordance-asset";
@@ -15,7 +16,7 @@ function showPassage(root: HTMLElement, witness: Witness, params: URLSearchParam
   const { model, periodKey, photo } = witness;
   const attribution = root.querySelector("[data-attribution]")!;
   attribution.append("Automated reading · ", link(`Release ${identity.release}`, `/release/#model-${periodKey}`));
-  root.querySelector("[data-model]")!.textContent = model;
+  root.querySelector("[data-model]")!.textContent = readerName(model);
   const credit = root.querySelector("[data-source-links]")!;
   const records = recordSearch(root);
   root.querySelector<HTMLElement>(lines[start]!.signP ? "[data-calibrated]" : "[data-uncalibrated]")!.hidden = false;

@@ -1,6 +1,6 @@
 # Read a cuneiform tablet from a photograph
 
-You need a JPEG, the tablet's [period](#choose-the-period) and two matching downloads.
+You need a tablet photograph (JPEG, PNG, TIFF, WebP or BMP), the tablet's [period](#choose-the-period) and two matching downloads.
 The reader runs on a CPU. After setup you can work offline.
 
 ## Set up once

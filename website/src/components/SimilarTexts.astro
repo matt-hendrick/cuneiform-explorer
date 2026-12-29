@@ -25,11 +25,11 @@ const tiesPath = similar[0]?.tiesPath;
     <p class="mt-2 text-muted">No edited text shares a sign triple with the lines used for comparison.</p>
   ) : (
     <>
-      <p class="mt-2 text-sm">Common formulas can link unrelated tablets.</p>
+      <p class="mt-2 text-sm">These editions share signs with the photo reading. Common phrases can link unrelated tablets.</p>
       <details class="mt-1 text-sm text-muted">
         <summary class="cursor-pointer text-link">How matches are ranked</summary>
         <p>Each distinct shared sequence of three signs counts once. Rarer sequences carry more weight.
-          Each example links to a line here and identifies a line in the edition.
+          Select Compare to see the photo reading beside the shared signs from the edition.
           The count beside it covers all indexed texts with that sequence.</p>
       </details>
       {topCount > 1 && (
@@ -55,8 +55,29 @@ const tiesPath = similar[0]?.tiesPath;
                 <span class="num text-muted">{count(s.shared)} shared {s.shared === 1 ? "triple" : "triples"}</span>
               </div>
               {label && <p class="text-muted">{label}</p>}
-              <p class="my-1 font-mono text-base wrap-anywhere" data-shared-signs>{example}</p>
-              <a href={tabletPath(tablet, draft.line, hit)}>Draft {exampleLocation(draft)}</a> → Edition {exampleLocation(indexed)} · {count(s.frequency)}&nbsp;{s.frequency === 1 ? "text" : "texts"}
+              <details class="mt-1">
+                <summary class="cursor-pointer py-1 text-link">
+                  <span class="underline">Compare</span>{" "}
+                  <span class="font-mono text-base wrap-anywhere" data-shared-signs>{example}</span>
+                  <span class="sr-only"> with {id}</span>
+                </summary>
+                <div class="grid gap-3 bg-shade p-2 sm:grid-cols-2">
+                  <div class="min-w-0">
+                    <a href={tabletPath(tablet, draft.line, hit)}>Photo reading {exampleLocation(draft)}</a>
+                    <p class="mt-1 font-mono text-base wrap-anywhere">
+                      {draft.signs.slice(0, s.start).map(signName).join(" ")}{" "}
+                      <mark>{example}</mark>{" "}
+                      {draft.signs.slice(s.start + 3).map(signName).join(" ")}
+                    </p>
+                  </div>
+                  <div class="min-w-0">
+                    <a href={url}>Edition {exampleLocation(indexed)}</a>
+                    <p class="mt-1 font-mono text-base wrap-anywhere"><mark>{example}</mark></p>
+                    <p class="mt-1 text-muted">Open the edition for the full line.</p>
+                  </div>
+                </div>
+              </details>
+              <p class="text-muted">{count(s.frequency)}&nbsp;{s.frequency === 1 ? "text shares" : "texts share"} this sequence.</p>
             </li>
           );
         })}

@@ -77,7 +77,7 @@ async function run(s: typeof alt, over: Partial<Request>) {
 const firstOnly = (out: Matches): Matches => ({
   ...out,
   results: out.results.map((r) => ({ ...r, hits: r.hits.filter((h) => !h.second) })).filter((r) => r.hits.length),
-  notes: out.notes.filter((n) => !n.includes("second spelling")),
+  notes: out.notes.filter((n) => !n.includes("alternate sign names")),
 });
 
 describe("the second spelling of sign names", () => {
@@ -106,11 +106,11 @@ describe("the second spelling of sign names", () => {
   test("a sequence only the second spelling holds is found, marked, noted and exported as such", async () => {
     const out = await run(alt, { text: "mu usz u" });
     expect(out.results).toEqual([expect.objectContaining({ tid: 4, hits: [{ line: 0, start: 1, length: 3, second: true }] })]);
-    expect(out.notes).toContain("One match in a text record was found only under a second spelling of sign names, the one the photo readings of that period use.");
+    expect(out.notes).toContain("One match in a text record required the alternate sign names used for photo readings.");
     const query = { sources: out.sources, notes: out.notes, site: "https://example.org", source: "digest", release: "t0", params: new URLSearchParams("mode=signs&q=mu+usz+u") };
     const file = await exportResults(out.results, await alt.source.catalog(), alt.source, query, "tsv", () => {});
     const [header, row] = (await file.text()).split("\r\n").map((line) => line.split("\t"));
-    expect(row![header!.indexOf("search_notes")]).toMatch(/period use\. This match was found only under the second spelling of sign names\.$/);
+    expect(row![header!.indexOf("search_notes")]).toMatch(/photo readings\. This match required alternate sign names\.$/);
   });
 
   test("no match is half one spelling and half the other", async () => {
@@ -124,8 +124,8 @@ describe("the second spelling of sign names", () => {
     // 5 reads MU USZ SA on line 0 in both spellings and MU USZ GUR on line 1 only in the second.
     const out = await run(alt, { text: "mu usz sa, mu usz gur", scope: "text", texts: "editions" });
     expect(out.results.map((r) => [r.tid, r.hits])).toEqual([[5, [{ line: 0, start: 0, length: 3 }, { line: 1, start: 0, length: 3, second: true }]]]);
-    expect(out.notes).toContain("One match in a text record was found only under a second spelling of sign names, the one the photo readings of that period use.");
-    expect(out.notes).toContain("One text record matches all the sequences together only under the second spelling of sign names.");
+    expect(out.notes).toContain("One match in a text record required the alternate sign names used for photo readings.");
+    expect(out.notes).toContain("One text record matches all the sequences together only with alternate sign names.");
     expect(alt.fetched.filter((f) => f.startsWith("m"))).toEqual(["m0"]);       // once, for the texts in the family
     expect((await run(alt, { text: "mu usz sa, mu usz gur", texts: "editions" })).results).toEqual([]);     // two lines
     expect(alt.fetched.filter((f) => f.startsWith("m"))).toEqual([]);           // a line holds no aligned and family line both
@@ -149,9 +149,9 @@ describe("the second spelling of sign names", () => {
       const four = out.results.find((r) => r.tid === 4)!;
       expect(four.hits).toEqual([{ line: 0, start: 1, length: 2 }, { line: 0, start: 2, length: 2, second: true }]);
       expect(out.results.at(-1)!.tid).toBe(4);       // after every text the first spelling found
-      expect(out.notes.filter((n) => n.includes("second spelling"))).toEqual([
-        "One match in a text record was found only under a second spelling of sign names, the one the photo readings of that period use.",
-        `One text record matches all the sequences ${scope === "line" ? "on one line" : "together"} only under the second spelling of sign names.`,
+      expect(out.notes.filter((n) => n.includes("alternate sign names"))).toEqual([
+        "One match in a text record required the alternate sign names used for photo readings.",
+        `One text record matches all the sequences ${scope === "line" ? "on one line" : "together"} only with alternate sign names.`,
       ]);
     }
   });

@@ -8,8 +8,20 @@ test("the expanded phone comparison fits the wrong-tablet column", async ({ page
   await report.getByRole("button", { name: /TRACCERR.*published prompt/ }).click();
   const table = report.locator("#paired table");
   await expect(table.getByRole("columnheader", { name: "Wrong-tablet F1" })).toBeVisible();
-  expect(await table.evaluate(t => t.parentElement!.scrollWidth <= t.parentElement!.clientWidth)).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  for (const width of [360, 320, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await report.locator("body").evaluate((body, narrow) => {
+      body.style.fontFamily = narrow ? "Verdana, monospace" : "";
+    }, width === 320);
+    for (const mode of ["Scores", "Details"]) {
+      await report.getByRole("button", { name: mode, exact: true }).click();
+      await expect(table.getByRole("columnheader")).toHaveCount(5);
+      expect(await table.evaluate(t => t.parentElement!.scrollWidth <= t.parentElement!.clientWidth)).toBe(true);
+      expect(await table.locator("td, th, .pick").evaluateAll(cells =>
+        cells.every(c => c.scrollWidth <= c.clientWidth))).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  }
 });
 
 test("wrong-tablet scores survive Progress and Transfer in the embedded benchmark", async ({ page }) => {

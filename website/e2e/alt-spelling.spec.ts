@@ -19,14 +19,14 @@ test("a match only the second spelling holds is shown and explained; its shards 
   const results = page.locator("[data-results] > li");
   await expect(results).toHaveCount(1);
   await expect(results.first()).toContainText("BM.1");
-  await expect(results.first()).toContainText("index slots 2–4, found under the second spelling of sign names");
-  await expect(page.locator("[data-notes]")).toContainText("One match in a text record was found only under a second spelling of sign names");
+  await expect(results.first()).toContainText("positions 2–4, alternate sign names");
+  await expect(page.locator("[data-notes]")).toContainText("One match in a text record required the alternate sign names used for photo readings.");
   expect(second.length).toBeGreaterThan(0);
   expect(new Set(second).size).toBe(second.length);
   await page.goto("/search/?mode=signs&q=LU+SZE&texts=editions");
   await expect(page.locator("[data-results] > li")).toHaveCount(1);
-  await expect(page.locator("[data-results]")).not.toContainText("second spelling");
-  await expect(page.locator("[data-notes]")).not.toContainText("second spelling");
+  await expect(page.locator("[data-results]")).not.toContainText("alternate sign names");
+  await expect(page.locator("[data-notes]")).not.toContainText("alternate sign names");
 });
 
 test("a passage's search in edited texts uses and labels the second spelling", async ({ page }) => {
@@ -40,5 +40,5 @@ test("a passage's search in edited texts uses and labels the second spelling", a
   await panel.getByRole("button").click();
   await expect(panel).toContainText("4 matches in 3 text records");
   await panel.getByRole("listitem").filter({ hasText: "CDLI P100002" }).locator("summary").click();
-  await expect(panel.getByText("obverse 2, index slot 1, found under the second spelling of sign names")).toBeVisible();
+  await expect(panel.getByText("obverse 2, position 1, alternate sign names")).toBeVisible();
 });

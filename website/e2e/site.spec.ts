@@ -185,15 +185,25 @@ test("search: signs, an unknown sign, and a link from a result to its tablet", a
   await page.locator("#q").fill("udu niga");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.locator("[data-status]")).toHaveText("No sign is named UDU in this release.");
-  await page.getByText("Words", { exact: true }).click();
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("link", { name: "Search udu niga as words" }).click();
+  await expect(page.locator("#q")).toHaveValue("udu niga");
+  const source = page.locator("select[name=texts]");
+  await expect(source).toBeDisabled();
+  await expect(source).toHaveValue("drafts");
   await expect(page.locator("[data-results] a[href^='/tablets/']").first()).toBeVisible();
+  await page.getByText("Signs", { exact: true }).first().click();
+  await expect(source).toBeEnabled();
 });
 
 test("look up a reading as signs without changing the word search", async ({ page }) => {
   await page.goto("/search/?mode=words&q=udu+niga&texts=drafts");
   const details = page.locator("[data-strip-tablet='P100002']");
+  const row = page.locator("[data-results] > li").filter({ has: details });
+  await expect(row.getByText("udu niga", { exact: true })).toBeVisible();
+  await expect(row.locator(".sign.hit")).toHaveText(["LU", "ŠE"]);
   await details.locator("summary").click();
+  await expect(details.locator("figcaption mark")).toHaveText(["udu", "niga", "LU", "ŠE"]);
+  await expect(details.locator("figcaption")).toContainText("udu niga GUR");
   const link = details.getByRole("link", { name: "Search signs LU ŠE" });
   await expect(link).toBeVisible();
   await link.click();
@@ -213,10 +223,9 @@ test("number search links indexed editions to their sources", async ({ page }) =
     ["BM.1", "eBL", "https://ebl.invalid/BM.1"],
   ] as const) {
     await page.goto(`/search/?mode=ids&q=${id}&texts=editions`);
-    // The result's source line names the record's origin first ("CDLI text record, Old Babylonian, ...").
     const result = page.locator("[data-results] > li").filter({ hasText: `${source} text record` });
     await expect(result).toHaveCount(1);
-    await expect(result.locator("p > span.text-muted")).toHaveText(new RegExp(`^${source} text record(, |$)`));
+    await expect(result.locator("p > span.text-muted")).toHaveText(new RegExp(`(?:^| · )${source} text record$`));
     await expect(result.getByRole("link", { name: id, exact: true })).toHaveAttribute("href", url);
   }
 });
@@ -236,7 +245,7 @@ test("a single indexed sign shows checked photos for visible tablets", async ({ 
   await expect(cards.first().locator("mark")).toHaveCount(2);
   await expect(cards.first()).toContainText("Word · mu");
   await cards.first().locator("summary").click();
-  await expect(cards.first()).toContainText("Below line threshold");
+  await expect(cards.first()).toContainText("Low line confidence");
   await expect(cards.first().locator("figure a").last()).toHaveAttribute("href", /^\/tablets\/P100001\/\?hit=2-2\..+#line-2$/);
   await expect(cards.locator("canvas")).toHaveCount(1);
   expect(requests).toBe(1);
@@ -374,15 +383,11 @@ test("a copied passage reopens in a fresh browser and refuses a changed release"
   }
 });
 
-test("a whole tablet citation credits the reading and detects a different version", async ({ page }) => {
+test("a whole tablet citation credits the reading and links directly to the tablet", async ({ page }) => {
   await page.goto("/tablets/P100001/");
   const text = await page.locator("[data-citation]").innerText();
   expect(text).toContain("Automated reading by the reading model, version 2026-11-22. Photograph via CDLI, Test photographer");
   const cite = new URL(text.split(" ").at(-1)!);
-  expect(cite.searchParams.get("source")).toMatch(/^[0-9a-f]{64}$/);
-  await page.goto(cite.pathname + cite.search);
-  await expect(page.locator("[data-version-warning]")).toBeHidden();
-  cite.searchParams.set("source", "different");
-  await page.goto(cite.pathname + cite.search);
-  await expect(page.locator("[data-version-warning]")).toBeVisible();
+  expect(cite.pathname).toBe("/tablets/P100001/");
+  expect(cite.search).toBe("");
 });

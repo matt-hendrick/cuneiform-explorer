@@ -201,7 +201,7 @@ test("a stale link waits for explicit recovery and preserves the surviving scope
 
   await page.locator("[data-recover]").click();
   await expect(results).toHaveCount(1);
-  await expect(results).toContainText("CDLI text record, Old Babylonian");
+  await expect(results).toContainText("P200002 Old Babylonian · Nippur · Administrative · CDLI text record");
   await expect(page).toHaveURL(/q=MU\+USZ&period=Old\+Babylonian$/);
   await panel.locator("summary").click();
   const pending = page.waitForEvent("download");

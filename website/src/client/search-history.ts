@@ -10,11 +10,19 @@ export function signLookup(text: string, current: URLSearchParams): string {
   return "/search/?" + next.toString();
 }
 
+/** Disabled controls are omitted by FormData. Keep the fixed Words source in URLs and exports. */
+export function searchData(form: HTMLFormElement) {
+  const data = new FormData(form);
+  const source = form.querySelector<HTMLSelectElement>("select[name=texts]");
+  if (source?.disabled) data.set("texts", source.value);
+  return data;
+}
+
 /** The form's non-default fields, for the URL. */
 const DEFAULTS: Record<string, string> = { floor: "0", texts: "all", edited: "any", scope: "line" };
 export function urlParams(form: HTMLFormElement): URLSearchParams {
   const params = new URLSearchParams();
-  for (const [k, v] of new FormData(form)) {
+  for (const [k, v] of searchData(form)) {
     if (typeof v === "string" && v !== "" && DEFAULTS[k] !== v) params.set(k, v);
   }
   return params;

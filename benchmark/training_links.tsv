@@ -1,121 +1,121 @@
-model	code	objects	direct	alias	related	possible	selection_only	linked
-ob-face-05	ur3	458	182	0	12	10	0	204
-ob-face-05	ob	301	103	18	6	0	0	127
-ob-face-05	mb	237	0	0	0	0	0	0
-ob-face-05	na	422	0	0	0	0	0	0
-ob-face-05	nb	538	0	0	0	0	0	0
-ob-face-05	ach	75	0	0	0	0	0	0
-ob-face-05	oa	150	0	0	0	0	0	0
-ob-face-05	oakk	150	0	0	0	0	0	0
-ob-face-05	lb	149	0	0	0	0	0	0
-ob-face-05	ed3	149	0	0	0	0	0	0
-mb-face-09	ur3	458	182	0	12	10	0	204
-mb-face-09	ob	301	103	18	6	0	0	127
-mb-face-09	mb	237	0	0	0	0	0	0
-mb-face-09	na	422	0	0	0	0	0	0
-mb-face-09	nb	538	0	0	0	0	0	0
-mb-face-09	ach	75	0	0	0	0	0	0
-mb-face-09	oa	150	0	0	0	0	0	0
-mb-face-09	oakk	150	0	0	0	0	0	0
-mb-face-09	lb	149	0	0	0	0	0	0
-mb-face-09	ed3	149	0	0	0	0	0	0
-nb-face-02	ur3	458	182	0	12	10	0	204
-nb-face-02	ob	301	103	18	6	0	0	127
-nb-face-02	mb	237	0	0	0	0	0	0
-nb-face-02	na	422	0	2	5	0	0	7
-nb-face-02	nb	538	52	193	2	0	11	247
-nb-face-02	ach	75	0	0	0	0	0	0
-nb-face-02	oa	150	0	0	0	0	0	0
-nb-face-02	oakk	150	0	0	0	0	0	0
-nb-face-02	lb	149	0	0	0	0	0	0
-nb-face-02	ed3	149	0	0	0	0	0	0
-ur3-face-12d	ur3	458	273	0	6	13	0	292
-ur3-face-12d	ob	301	0	0	0	0	0	0
-ur3-face-12d	mb	237	0	0	0	0	0	0
-ur3-face-12d	na	422	0	0	0	0	0	0
-ur3-face-12d	nb	538	0	0	0	0	0	0
-ur3-face-12d	ach	75	0	0	0	0	0	0
-ur3-face-12d	oa	150	0	0	0	0	0	0
-ur3-face-12d	oakk	150	0	0	0	0	0	0
-ur3-face-12d	lb	149	0	0	0	0	0	0
-ur3-face-12d	ed3	149	0	0	0	0	0	0
-na-face-01	ur3	458	182	0	12	10	0	204
-na-face-01	ob	301	103	18	6	0	0	127
-na-face-01	mb	237	0	0	0	0	0	0
-na-face-01	na	422	17	246	10	0	0	273
-na-face-01	nb	538	52	193	13	0	10	258
-na-face-01	ach	75	0	0	0	0	0	0
-na-face-01	oa	150	0	0	0	0	0	0
-na-face-01	oakk	150	0	0	0	0	0	0
-na-face-01	lb	149	0	0	0	0	0	0
-na-face-01	ed3	149	0	0	0	0	0	0
-mp-face-01m	ur3	458	273	0	10	9	0	292
-mp-face-01m	ob	301	120	18	8	0	0	146
-mp-face-01m	mb	237	0	0	0	0	0	0
-mp-face-01m	na	422	0	1	5	0	0	6
-mp-face-01m	nb	538	69	197	1	0	0	267
-mp-face-01m	ach	75	0	0	0	0	0	0
-mp-face-01m	oa	150	0	0	0	0	0	0
-mp-face-01m	oakk	150	0	0	0	0	0	0
-mp-face-01m	lb	149	0	0	0	0	0	0
-mp-face-01m	ed3	149	0	0	0	0	0	0
-mp-face-01o	ur3	458	273	0	10	9	0	292
-mp-face-01o	ob	301	120	18	8	0	0	146
-mp-face-01o	mb	237	0	0	0	0	0	0
-mp-face-01o	na	422	0	1	5	0	0	6
-mp-face-01o	nb	538	69	197	1	0	0	267
-mp-face-01o	ach	75	0	0	0	0	0	0
-mp-face-01o	oa	150	0	0	0	0	0	0
-mp-face-01o	oakk	150	0	0	0	0	0	0
-mp-face-01o	lb	149	0	0	0	0	0	0
-mp-face-01o	ed3	149	0	0	0	0	0	0
-mp-face-01n	ur3	458	273	0	10	9	0	292
-mp-face-01n	ob	301	120	18	8	0	0	146
-mp-face-01n	mb	237	0	0	0	0	0	0
-mp-face-01n	na	422	0	1	5	0	0	6
-mp-face-01n	nb	538	69	197	1	0	0	267
-mp-face-01n	ach	75	0	0	0	0	0	0
-mp-face-01n	oa	150	0	0	0	0	0	0
-mp-face-01n	oakk	150	0	0	0	0	0	0
-mp-face-01n	lb	149	0	0	0	0	0	0
-mp-face-01n	ed3	149	0	0	0	0	0	0
-mp-face-30	ur3	458	283	0	1	0	0	284
-mp-face-30	ob	301	120	18	0	0	0	138
-mp-face-30	mb	237	0	0	0	0	0	0
-mp-face-30	na	422	16	234	4	0	0	254
-mp-face-30	nb	538	68	196	0	0	0	264
-mp-face-30	ach	75	0	0	0	0	0	0
-mp-face-30	oa	150	0	0	0	0	0	0
-mp-face-30	oakk	150	0	0	0	0	0	0
-mp-face-30	lb	149	0	0	0	0	0	0
-mp-face-30	ed3	149	0	0	0	0	0	0
-mp-face-472b79	ur3	458	0	0	0	0	0	0
-mp-face-472b79	ob	301	0	0	0	0	0	0
-mp-face-472b79	mb	237	0	0	0	0	0	0
-mp-face-472b79	na	422	0	0	0	0	0	0
-mp-face-472b79	nb	538	0	0	0	0	0	0
-mp-face-472b79	ach	75	0	0	0	0	0	0
-mp-face-472b79	oa	150	0	0	0	0	0	0
-mp-face-472b79	oakk	150	0	0	0	0	0	0
-mp-face-472b79	lb	149	0	0	0	0	0	0
-mp-face-472b79	ed3	149	0	0	0	0	0	0
-mp-face-713b79e4	ur3	458	0	0	0	0	0	0
-mp-face-713b79e4	ob	301	0	0	0	0	0	0
-mp-face-713b79e4	mb	237	0	0	0	0	0	0
-mp-face-713b79e4	na	422	0	0	0	0	0	0
-mp-face-713b79e4	nb	538	0	0	0	0	0	0
-mp-face-713b79e4	ach	75	0	0	0	0	0	0
-mp-face-713b79e4	oa	150	0	0	0	0	0	0
-mp-face-713b79e4	oakk	150	0	0	0	0	0	0
-mp-face-713b79e4	lb	149	0	0	0	0	0	0
-mp-face-713b79e4	ed3	149	0	0	0	0	0	0
-E24	ur3	458	0	0	0	0	0	0
-E24	ob	301	0	0	0	0	0	0
-E24	mb	237	0	0	0	0	0	0
-E24	na	422	0	0	0	0	0	0
-E24	nb	538	0	0	0	0	0	0
-E24	ach	75	0	0	0	0	0	0
-E24	oa	150	0	0	0	0	0	0
-E24	oakk	150	0	0	0	0	0	0
-E24	lb	149	0	0	0	0	0	0
-E24	ed3	149	0	0	0	0	0	0
+model_name	model	code	objects	direct	alias	related	possible	selection_only	linked
+Old Babylonian specialist	ob-face-05	ur3	458	182	0	12	10	0	204
+Old Babylonian specialist	ob-face-05	ob	301	103	18	6	0	0	127
+Old Babylonian specialist	ob-face-05	mb	237	0	0	0	0	0	0
+Old Babylonian specialist	ob-face-05	na	422	0	0	0	0	0	0
+Old Babylonian specialist	ob-face-05	nb	538	0	0	0	0	0	0
+Old Babylonian specialist	ob-face-05	ach	75	0	0	0	0	0	0
+Old Babylonian specialist	ob-face-05	oa	150	0	0	0	0	0	0
+Old Babylonian specialist	ob-face-05	oakk	150	0	0	0	0	0	0
+Old Babylonian specialist	ob-face-05	lb	149	0	0	0	0	0	0
+Old Babylonian specialist	ob-face-05	ed3	149	0	0	0	0	0	0
+Middle Babylonian specialist	mb-face-09	ur3	458	182	0	12	10	0	204
+Middle Babylonian specialist	mb-face-09	ob	301	103	18	6	0	0	127
+Middle Babylonian specialist	mb-face-09	mb	237	0	0	0	0	0	0
+Middle Babylonian specialist	mb-face-09	na	422	0	0	0	0	0	0
+Middle Babylonian specialist	mb-face-09	nb	538	0	0	0	0	0	0
+Middle Babylonian specialist	mb-face-09	ach	75	0	0	0	0	0	0
+Middle Babylonian specialist	mb-face-09	oa	150	0	0	0	0	0	0
+Middle Babylonian specialist	mb-face-09	oakk	150	0	0	0	0	0	0
+Middle Babylonian specialist	mb-face-09	lb	149	0	0	0	0	0	0
+Middle Babylonian specialist	mb-face-09	ed3	149	0	0	0	0	0	0
+Neo-Babylonian specialist	nb-face-02	ur3	458	182	0	12	10	0	204
+Neo-Babylonian specialist	nb-face-02	ob	301	103	18	6	0	0	127
+Neo-Babylonian specialist	nb-face-02	mb	237	0	0	0	0	0	0
+Neo-Babylonian specialist	nb-face-02	na	422	0	2	5	0	0	7
+Neo-Babylonian specialist	nb-face-02	nb	538	52	193	2	0	11	247
+Neo-Babylonian specialist	nb-face-02	ach	75	0	0	0	0	0	0
+Neo-Babylonian specialist	nb-face-02	oa	150	0	0	0	0	0	0
+Neo-Babylonian specialist	nb-face-02	oakk	150	0	0	0	0	0	0
+Neo-Babylonian specialist	nb-face-02	lb	149	0	0	0	0	0	0
+Neo-Babylonian specialist	nb-face-02	ed3	149	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	ur3	458	273	0	6	13	0	292
+Ur III specialist	ur3-face-12d	ob	301	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	mb	237	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	na	422	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	nb	538	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	ach	75	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	oa	150	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	oakk	150	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	lb	149	0	0	0	0	0	0
+Ur III specialist	ur3-face-12d	ed3	149	0	0	0	0	0	0
+Neo-Assyrian specialist	na-face-01	ur3	458	182	0	12	10	0	204
+Neo-Assyrian specialist	na-face-01	ob	301	103	18	6	0	0	127
+Neo-Assyrian specialist	na-face-01	mb	237	0	0	0	0	0	0
+Neo-Assyrian specialist	na-face-01	na	422	17	246	10	0	0	273
+Neo-Assyrian specialist	na-face-01	nb	538	52	193	13	0	10	258
+Neo-Assyrian specialist	na-face-01	ach	75	0	0	0	0	0	0
+Neo-Assyrian specialist	na-face-01	oa	150	0	0	0	0	0	0
+Neo-Assyrian specialist	na-face-01	oakk	150	0	0	0	0	0	0
+Neo-Assyrian specialist	na-face-01	lb	149	0	0	0	0	0	0
+Neo-Assyrian specialist	na-face-01	ed3	149	0	0	0	0	0	0
+Four-period reader adapted to Middle Babylonian	mp-face-01m	ur3	458	273	0	10	9	0	292
+Four-period reader adapted to Middle Babylonian	mp-face-01m	ob	301	120	18	8	0	0	146
+Four-period reader adapted to Middle Babylonian	mp-face-01m	mb	237	0	0	0	0	0	0
+Four-period reader adapted to Middle Babylonian	mp-face-01m	na	422	0	1	5	0	0	6
+Four-period reader adapted to Middle Babylonian	mp-face-01m	nb	538	69	197	1	0	0	267
+Four-period reader adapted to Middle Babylonian	mp-face-01m	ach	75	0	0	0	0	0	0
+Four-period reader adapted to Middle Babylonian	mp-face-01m	oa	150	0	0	0	0	0	0
+Four-period reader adapted to Middle Babylonian	mp-face-01m	oakk	150	0	0	0	0	0	0
+Four-period reader adapted to Middle Babylonian	mp-face-01m	lb	149	0	0	0	0	0	0
+Four-period reader adapted to Middle Babylonian	mp-face-01m	ed3	149	0	0	0	0	0	0
+Four-period reader adapted to Old Babylonian	mp-face-01o	ur3	458	273	0	10	9	0	292
+Four-period reader adapted to Old Babylonian	mp-face-01o	ob	301	120	18	8	0	0	146
+Four-period reader adapted to Old Babylonian	mp-face-01o	mb	237	0	0	0	0	0	0
+Four-period reader adapted to Old Babylonian	mp-face-01o	na	422	0	1	5	0	0	6
+Four-period reader adapted to Old Babylonian	mp-face-01o	nb	538	69	197	1	0	0	267
+Four-period reader adapted to Old Babylonian	mp-face-01o	ach	75	0	0	0	0	0	0
+Four-period reader adapted to Old Babylonian	mp-face-01o	oa	150	0	0	0	0	0	0
+Four-period reader adapted to Old Babylonian	mp-face-01o	oakk	150	0	0	0	0	0	0
+Four-period reader adapted to Old Babylonian	mp-face-01o	lb	149	0	0	0	0	0	0
+Four-period reader adapted to Old Babylonian	mp-face-01o	ed3	149	0	0	0	0	0	0
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	ur3	458	273	0	10	9	0	292
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	ob	301	120	18	8	0	0	146
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	mb	237	0	0	0	0	0	0
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	na	422	0	1	5	0	0	6
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	nb	538	69	197	1	0	0	267
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	ach	75	0	0	0	0	0	0
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	oa	150	0	0	0	0	0	0
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	oakk	150	0	0	0	0	0	0
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	lb	149	0	0	0	0	0	0
+Four-period reader adapted to Neo-Babylonian	mp-face-01n	ed3	149	0	0	0	0	0	0
+Five-period reader	mp-face-30	ur3	458	283	0	1	0	0	284
+Five-period reader	mp-face-30	ob	301	120	18	0	0	0	138
+Five-period reader	mp-face-30	mb	237	0	0	0	0	0	0
+Five-period reader	mp-face-30	na	422	16	234	4	0	0	254
+Five-period reader	mp-face-30	nb	538	68	196	0	0	0	264
+Five-period reader	mp-face-30	ach	75	0	0	0	0	0	0
+Five-period reader	mp-face-30	oa	150	0	0	0	0	0	0
+Five-period reader	mp-face-30	oakk	150	0	0	0	0	0	0
+Five-period reader	mp-face-30	lb	149	0	0	0	0	0	0
+Five-period reader	mp-face-30	ed3	149	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	ur3	458	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	ob	301	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	mb	237	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	na	422	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	nb	538	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	ach	75	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	oa	150	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	oakk	150	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	lb	149	0	0	0	0	0	0
+Ten-period adaptation · 2 training passes	mp-face-472b79	ed3	149	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	ur3	458	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	ob	301	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	mb	237	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	na	422	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	nb	538	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	ach	75	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	oa	150	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	oakk	150	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	lb	149	0	0	0	0	0	0
+Ten-period adaptation · 4 training passes	mp-face-713b79e4	ed3	149	0	0	0	0	0	0
+Reader 1.0	E24	ur3	458	0	0	0	0	0	0
+Reader 1.0	E24	ob	301	0	0	0	0	0	0
+Reader 1.0	E24	mb	237	0	0	0	0	0	0
+Reader 1.0	E24	na	422	0	0	0	0	0	0
+Reader 1.0	E24	nb	538	0	0	0	0	0	0
+Reader 1.0	E24	ach	75	0	0	0	0	0	0
+Reader 1.0	E24	oa	150	0	0	0	0	0	0
+Reader 1.0	E24	oakk	150	0	0	0	0	0	0
+Reader 1.0	E24	lb	149	0	0	0	0	0	0
+Reader 1.0	E24	ed3	149	0	0	0	0	0	0

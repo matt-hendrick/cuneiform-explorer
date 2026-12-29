@@ -8,7 +8,7 @@ export function unindexedTablets(tables: Tables) {
 }
 
 export function editionStatus(linked: boolean, unindexed = false) {
-  if (!linked) return "No indexed edition linked";
+  if (!linked) return "No edition in this index";
   return unindexed ? "Text record only · No indexed signs" : "Indexed edition";
 }
 

@@ -31,7 +31,7 @@ export function rowFor(id: string, line: Line, identity?: PassageIdentity, match
   const row = element("div");
   row.append(link(label(line), passageTabletPath(id, line, identity, match?.key)));
   if (match) row.append(` · ${signReference(match)}`);
-  if (!line.included) row.append(element("span", " · Below line threshold", "text-xs text-muted"));
+  if (!line.included) row.append(element("span", " · Low line confidence", "text-xs text-muted"));
   if (line.tokens.some((token) => token.reading !== null)) {
     // Leave uncovered signs visible between words, in their original order.
     const words = element("p", "", "mono");

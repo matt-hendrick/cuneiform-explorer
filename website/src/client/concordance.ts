@@ -1,12 +1,12 @@
 import { isEnvelope } from "../lib/envelope";
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import { lineReference, readerGroup, type PassageIdentity } from "../lib/passage-link";
-import { detail, occurrences, type SignEntry, type Witness } from "../lib/concordance";
+import { signDetail, representative, occurrences, type SignKey, type SignEntry, type Witness } from "../lib/concordance";
 import { count, pct } from "../lib/format";
 import { SignKeys } from "../lib/search/query";
 import { reading, signName } from "../lib/translit";
 import { element, envelopeLink, link, photoControls } from "./photo-controls";
-import { asset } from "./concordance-asset";
+import { asset, fetchWitness } from "./concordance-asset";
 
 const PAGE = 12;
 
@@ -33,9 +33,8 @@ function card({ id, period, provenience, photo, envelope, lines }: Witness, name
 
   const draws: ((image: HTMLImageElement) => void)[] = [];
   const hits = occurrences(lines, name);
-  const regions = hits.map(({line,i}) => isEnvelope(line.surface) || photo.positionsWithheld ||
-    photo.display !== "inline" ? null : detail(line, i, photo.read));
-  const first = Math.max(0,regions.findIndex(Boolean));
+  const regions = hits.map(({line,i}) => signDetail(line, i, photo));
+  const first = representative(hits, regions);
   const more = extraMatches(hits.length);
   for (const [index, { line, i, words }] of hits.entries()) {
     const figure = element("figure");
@@ -44,7 +43,7 @@ function card({ id, period, provenience, photo, envelope, lines }: Witness, name
     const caption = element("figcaption");
     const confidence = line.estimate?.confidence ?? line.signP;
     caption.append(link(label, tabletPath(id, line.line, hit)), ` · sign ${i + 1} · ${confidence ? pct(confidence[i]!, 0) + " estimated accuracy" : "confidence unavailable"}`);
-    if (!line.included) caption.append(element("strong", " · Below line threshold"));
+    if (!line.included) caption.append(element("strong", " · Low line confidence"));
     const context = element("p", "", "mono my-1");
     line.signs.forEach((value, j) => {
       const text = signName(value) + (line.signDoubt?.[j] ? "?" : "");
@@ -92,24 +91,33 @@ function card({ id, period, provenience, photo, envelope, lines }: Witness, name
   return article;
 }
 
-const url = (name: string, page = 1) => `?sign=${encodeURIComponent(name)}&page=${page}`;
+const url = (name: string, period: string, page = 1) => `?sign=${encodeURIComponent(name)}&period=${encodeURIComponent(period)}&page=${page}`;
 
 async function showResults(entry: SignEntry, params: URLSearchParams, status: HTMLElement, identity: PassageIdentity) {
   const { name } = entry;
-  const keys = await asset<string[]>(entry.key);
+  const period = params.get("period") || "";
+  const rows = await asset<SignKey[]>(entry.key);
+  const keys = period ? rows.filter(([, key]) => key === period) : rows;
+  if (!keys.length) {
+    status.textContent = "No readings of " + signName(name) + " in this period.";
+    return;
+  }
+  const total = period ? keys.reduce((sum, row) => sum + row[2], 0) : entry.total;
+  const lookup = document.querySelector<HTMLElement>("[data-directory]")!.dataset.lookup!;
   const pages = Math.ceil(keys.length / PAGE);
   const n = Number(params.get("page"));
   const page = Number.isInteger(n) && n >= 1 && n <= pages ? n : 1;
-  const results = await Promise.all(keys.slice((page - 1) * PAGE, page * PAGE).map((key) => asset<Witness>(key)));
+  const batch = new Map<string, Promise<Record<number, string>>>();
+  const results = await Promise.all(keys.slice((page - 1) * PAGE, page * PAGE).map(([tid]) => fetchWitness(lookup, tid, batch)));
   const witnesses = document.querySelector("[data-witnesses]")!;
   witnesses.append(...results.map((w) => card(w, name, identity)));
   document.querySelector<HTMLElement>("[data-detail-help]")!.hidden = !witnesses.querySelector("[data-load-photo]");
-  status.textContent = `${signName(name)} · ${count(entry.total)} ${entry.total === 1 ? "occurrence" : "occurrences"} on ${count(keys.length)} ${keys.length === 1 ? "tablet" : "tablets"}`;
+  status.textContent = `${signName(name)} · ${count(total)} ${total === 1 ? "occurrence" : "occurrences"} on ${count(keys.length)} ${keys.length === 1 ? "tablet" : "tablets"}`;
   if (pages > 1) {
     const pager = document.querySelector("[data-pages]")!;
-    if (page > 1) pager.append(link("Previous", url(name, page - 1)));
+    if (page > 1) pager.append(link("Previous", url(name, period, page - 1)));
     pager.append(`Page ${page} of ${pages}`);
-    if (page < pages) pager.append(link("Next", url(name, page + 1)));
+    if (page < pages) pager.append(link("Next", url(name, period, page + 1)));
   }
 }
 
@@ -120,6 +128,13 @@ export async function initConcordance() {
   const params = new URLSearchParams(location.search);
   const requested = params.get("sign")?.trim() ?? "";
   input.value = requested;
+  const period = params.get("period") || "";
+  const filter = form.querySelector("select")!;
+  filter.value = period;
+  if (filter.value !== period) {
+    status.textContent = "Unknown period. Choose a period and select Compare.";
+    return;
+  }
   try {
     const signs = await asset<SignEntry[]>(form.dataset.directory!);
     const names = signs.map((s) => s.name);
@@ -132,7 +147,7 @@ export async function initConcordance() {
       if (!example) throw new Error("No sign readings available");
       input.value = example.name;
       suggestions.append("Example signs");
-      for (const name of names.slice(0, 8)) suggestions.append(" · ", link(signName(name), url(name)));
+      for (const name of names.slice(0, 8)) suggestions.append(" · ", link(signName(name), url(name, period)));
       await showResults(example, params, status, { release: form.dataset.release!, source: form.dataset.source! });
       status.prepend("Example · ");
       return;

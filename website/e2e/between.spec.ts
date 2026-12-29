@@ -11,7 +11,7 @@ test("between signs keeps draft positions, release and empty readings distinct",
   const rows = page.locator("[data-context] li");
   await expect(rows).toHaveCount(3);
   await expect(page.getByRole("navigation", { name: "Occurrence pages" })).toContainText("No sign read between");
-  await expect(rows.nth(1)).toContainText("Below line threshold");
+  await expect(rows.nth(1)).toContainText("Low line confidence");
   await expect(rows.first()).toContainText("97% · 92%");
   await rows.first().getByRole("link", { name: "Cite" }).click();
   await expect(page.locator("[data-citation]")).toContainText("signs 1-2");

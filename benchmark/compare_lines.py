@@ -131,12 +131,14 @@ def compare(root, folder, system, subset=None, primary=False):
             x[k] != base[i][k] for k in ("code", "refs", "visible", "eligible", "numeligible", "explicit_num")
         ):
             raise ValueError(f"Different reference counts for {i}")
+    names = index(read(root / "systems.tsv"), "system")
     common = matched_lines(root, folder, system, trial, base)
     sample = {i: r["code"] for i, r in roster.items() if not primary or r["e24_extra_envelope"] == "no"}
     if not trial.keys() & sample.keys():
         raise ValueError("No objects available")
     yield [
         "period",
+        "model_name",
         "system",
         "roster",
         "objects",
@@ -164,6 +166,7 @@ def compare(root, folder, system, subset=None, primary=False):
         both = sum(common[i] for i in ids)
         yield [
             scope,
+            names[system]["name"],
             system,
             "primary_only" if primary else "all",
             len(ids),
@@ -180,7 +183,7 @@ def compare(root, folder, system, subset=None, primary=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("diagnostics", type=Path, help="directory created by score.pyz --diagnostics")
-    parser.add_argument("system", help="system ID from systems.tsv, e.g. E24 or NabuOCR")
+    parser.add_argument("system", help="system ID from systems.tsv, e.g. NabuOCR")
     parser.add_argument("output", type=Path, help="new comparison CSV")
     parser.add_argument("--subset", type=Path, metavar="scores.json", help="score.pyz JSON for a declared subset")
     parser.add_argument("--primary-only", action="store_true", help="omit objects with extra envelope photos")

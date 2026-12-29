@@ -1,4 +1,5 @@
 ---
+import { readerName } from "../../lib/public-version";
 import { sourceLabel } from "../../lib/release/edition";
 import GuidePage from "../../components/GuidePage.astro";
 import { getSite } from "../../lib/release/model";
@@ -16,11 +17,11 @@ const snapshots = info.sources.map((s) => `${s.name.startsWith("cdli-additions-"
 const edited = Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${sourceLabel(s)}`);
 ---
 
-<GuidePage title="Release notes" description={`Release ${info.release}: periods, models, coverage, measured quality and known issues.`}>
+<GuidePage title="Release notes" description={`Explorer ${info.release}: periods, models, coverage, measured quality and known issues.`}>
   <h1>Release notes</h1>
-  <p>Each release has its own ID. Its files carry SHA-256 hashes, and passage links state the release they belong to.</p>
+  <p>Tablet and passage citations identify the corpus version. The download manifest lists the exact files and checksums.</p>
 
-  <h2 id="current">Release {info.release} ({day(info.built)})</h2>
+  <h2 id="current">Explorer {info.release} ({day(info.built)})</h2>
   <p>
     <strong>Periods.</strong> Readings in {periods.length === 1 ? "one period" : `${spelled(periods.length)} periods`}: {listOf(periods.map((p) => p.period))}.{" "}
     {signOnly.length > 0 && ` ${listOf(signOnly)} ${signOnly.length === 1 ? "has" : "have"} sign readings only, without words, calibrated chances or draft editions; the Release page states why.`}
@@ -28,7 +29,7 @@ const edited = Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${
   <h3 id="models">Reading models</h3>
   <ul>
     {Object.entries(info.periods).map(([key, p]) => (
-      <li><a href={`/release/#model-${key}`}>{p.period}</a>: {p.model}{p.words && `; words by ${p.words.model}`}.</li>
+      <li><a href={`/release/#model-${key}`}>{p.period}</a>: {readerName(p.model)}{p.words && `; words by ${readerName(p.words.model)}`}.</li>
     ))}
   </ul>
   <p>

@@ -34,12 +34,14 @@
   "message_order": "System if present, then one user message with the primary photo followed by the instruction. Hashes of instructions use UTF-8.",
   "prompts": {
     "TRACCERR v4 Q6_K (T2)": {
+      "model_name": "TRACCERR · published prompt",
       "system_sha256": "f38c1c9e56d32021e253be3eeae70a9ae088afc38de47f9d6e75266603c2c328",
       "user_sha256": "04490eb5fbc894a4232e74a2c42b841235720015aea220162d1a18e5be04fbd9",
       "task": "T2_full_tablet",
       "prompt_id": 0
     },
     "TRACCERR v4 Q6_K (custom)": {
+      "model_name": "TRACCERR · custom prompt",
       "system_sha256": null,
       "user_sha256": "ae80beb495e9131237dbab890037c8ab1d6ba7aaa15c3bb2c377114430887d85",
       "user": "Transliterate the cuneiform on this whole tablet photograph into Latin-script ATF. Return only the transliteration, one line per written line. Mark surfaces with @obverse and @reverse when identifiable. Use x for unreadable signs. Do not translate or restore missing text."
