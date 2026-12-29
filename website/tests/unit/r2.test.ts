@@ -7,17 +7,17 @@ import { objectOf, pinBuild, rewriteKey } from "../../scripts/r2.mjs";
 import { encodeShard } from "../../src/lib/release/shards";
 import { querySource } from "../../src/client/search-source";
 
-test("staged objects: notices get text types; the site's notices file is served from the build's pages like the favicon", () => {
+test("root notices and favicon stay mutable while downloads and indexes are immutable", () => {
   expect(objectOf("b1", "downloads/t0/NOTICE.md")).toEqual({
     key: "downloads/t0/NOTICE.md", contentType: "text/markdown; charset=utf-8", cacheControl: "public, max-age=31536000, immutable",
   });
   expect(objectOf("b1", "THIRD-PARTY-NOTICES.txt")).toEqual({
-    key: "pages/b1/THIRD-PARTY-NOTICES.txt", contentType: "text/plain; charset=utf-8", cacheControl: "no-store",
+    key: "THIRD-PARTY-NOTICES.txt", contentType: "text/plain; charset=utf-8", cacheControl: "no-store",
   });
   expect(objectOf("b1", "assets/b1/data/signgrams/2/0a.bin.gz").contentType).toBe("application/gzip");
   expect(objectOf("b1", "assets/v1/data/terms.json", "v1").key).toBe("assets/v1/data/terms.json");
   expect(() => objectOf("b1", "assets/v11/data/terms.json", "v1")).toThrow("Unversioned");
-  expect(objectOf("b1", "favicon.svg").key).toBe("pages/b1/favicon.svg");
+  expect(objectOf("b1", "favicon.svg").key).toBe("favicon.svg");
   expect(() => objectOf("b1", "notes.txt")).toThrow("Unversioned asset: notes.txt");
   expect(objectOf("b1", "downloads/t0/reader.zip").contentType).toBe("application/zip");
   const viewer = "downloads/t0/results.html";
@@ -28,11 +28,14 @@ test("staged objects: notices get text types; the site's notices file is served 
   expect(() => objectOf("b1", "downloads/t0/x.unknown")).toThrow("Unknown MIME type");
 });
 
-test("the README's rewrite rules: pages and root files go to the live build's pages, everything else passes through", () => {
-  expect(rewriteKey("b1", "/")).toBe("pages/b1/index.html");
-  expect(rewriteKey("b1", "/tablets/P1/")).toBe("pages/b1/tablets/P1/index.html");
+test("one rewrite appends index.html to directories and leaves files unchanged", () => {
+  expect(rewriteKey("b1", "/")).toBe("index.html");
+  expect(rewriteKey("b1", "/tablets/P1/")).toBe("tablets/P1/index.html");
+  expect(rewriteKey("b2", "/read/")).toBe("read/index.html");
+  expect(rewriteKey("b2", "/read")).toBe("read");
+  expect(objectOf("b2", "read/index.html").key).toBe("read/index.html");
   for (const f of ["favicon.svg", "THIRD-PARTY-NOTICES.txt", "404.html", "sitemap-index.xml", "sitemap-0.xml"]) {
-    expect(rewriteKey("b1", "/" + f)).toBe("pages/b1/" + f);
+    expect(rewriteKey("b1", "/" + f)).toBe(f);
     expect(rewriteKey("b1", "/" + f)).toBe(objectOf("b1", f).key);
   }
   expect(rewriteKey("b1", "/assets/b0/data/search/catalog.json")).toBe("assets/b0/data/search/catalog.json");
@@ -68,7 +71,7 @@ async function shardKeys(id: string, alt: string | undefined): Promise<string[]>
   const source = querySource(new AbortController().signal, "m", alt);
   await expect(source.shard(2, "0a")).rejects.toThrow("HTTP 404");
   if (source.alt) await expect(source.alt.shard(2, "0a")).rejects.toThrow("HTTP 404");
-  return urls.map((u) => rewriteKey("b2", u) as string);     // a later build is live: the tab keeps its own
+  return urls.map((u) => rewriteKey("b2", u));     // a later build is live: the tab keeps its own
 }
 
 afterEach(() => { vi.unstubAllGlobals(); });
