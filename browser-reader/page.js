@@ -12,23 +12,27 @@ $('empty').after(photo);
 const views=$('surfaces');
 let pending, worker, url, current, choices=[];
 const notify=(text,error=false)=>{status.classList.toggle('error',error);status.textContent=text};
+// A selected file still needs to pass validation and image decoding.
+function updateReadButton(){
+  run.disabled=!current?.photo||!period.value;
+}
 function reset(){
   pending=undefined;
   worker?.terminate();
   worker=undefined;
   run.textContent='Read signs';
-  run.disabled=!pick.files.length||!period.value;
+  updateReadButton();
   for(const b of views.children)b.disabled=false;
   period.disabled=false;
   app.querySelector('.progress').hidden=true;
 }
 function clear(){
   pick.value='';
+  current=undefined;
   reset();
   if(url)URL.revokeObjectURL(url);
   for(const item of choices)if(item.url!==url)URL.revokeObjectURL(item.url);
   choices=[];
-  current=undefined;
   views.replaceChildren();
   views.hidden=true;
   url=undefined;
@@ -42,7 +46,7 @@ function clear(){
 }
 $('clear').onclick=clear;
 period.onchange=()=>{
-  run.disabled=!pick.files.length||!period.value;
+  updateReadButton();
   if(!current)return;
   for(const item of choices)item.lines=undefined;
   select(current);
@@ -50,6 +54,7 @@ period.onchange=()=>{
 function select(item){
   if(pending)return;
   current=item;
+  updateReadButton();
   for(const b of views.children)b.setAttribute('aria-pressed',String(b.textContent===item.name));
   photo.src=item.url;
   photo.alt=item.name==='Original'?'Original photograph':'Selected tablet surface';
@@ -68,6 +73,8 @@ function select(item){
 }
 pick.onchange=async()=>{
   const file=pick.files[0];
+  current=undefined;
+  updateReadButton();
   if(!file)return;
   let src;
   try{
@@ -77,7 +84,7 @@ pick.onchange=async()=>{
     url=src;
     photo.src=src;
     await photo.decode();
-    if(src!==url)return;
+    if(src!==url||file!==pick.files[0])return;
     if(photo.naturalWidth*photo.naturalHeight!==w*h)throw Error('The image dimensions could not be verified.');
     if(!window.Worker||!window.OffscreenCanvas||!window.WebAssembly||!window.crypto.subtle)throw Error('This browser cannot run the Reader. Try a recent desktop browser.');
     photo.hidden=$('clear').hidden=false;
