@@ -223,12 +223,12 @@ test("home and guide edits pin the release and can be rolled back from the next 
   const release = JSON.stringify({release:"v1"});
   const {previous,store,data} = await fixture(t, {
     "index.html":base["index.html"], "research/index.html":"old", "guide/index.html":'<h1 id="verify">Guide</h1>',
-    "downloads/v1/release.json":release, "downloads/v1.a/SHA256SUMS":"same",
+    "downloads/v1/release.json":release, "downloads/v1.a/SHA256SUMS":"same", "read/index.html":"Read",
   });
   const dir = join(previous, "..");
   const inputs = {CUNEIFORM_RELEASE:dir, CUNEIFORM_READER_DIR:dir};
   const render = async ({outDir, guide}, anchor = true) => {
-    assert.deepEqual(guide,{release:dir, reader:dir});
+    assert.deepEqual(guide,{release:dir, reader:dir, browser:dir});
     await mkdir(join(outDir,"guide"), {recursive:true});
     await writeFile(join(outDir,"index.html"),base["index.html"] + "edited");
     await writeFile(join(outDir,"guide/index.html"),anchor ? '<a id="verify" href="/">Home</a>' : "Home");
@@ -240,6 +240,8 @@ test("home and guide edits pin the release and can be rolled back from the next 
   await writeFile(join(dir,"SHA256SUMS"),"changed");
   await assert.rejects(patch("bad-downloads"),/Wrong Reader/);
   await writeFile(join(dir,"SHA256SUMS"),"same");
+  await assert.rejects(patch("no-browser"),/CUNEIFORM_BROWSER_DIR/);
+  inputs.CUNEIFORM_BROWSER_DIR = dir;
   await assert.rejects(patchResearch(previous,join(dir,"bad-id"),args => render(args,false),inputs), /Removed anchor guide.*#verify/);
   await patch("guide");
   const edit = join(dir,"guide");

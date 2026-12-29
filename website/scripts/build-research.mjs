@@ -28,6 +28,8 @@ async function prepare(root, previous, origin, guide) {
     process.env.EXPLORER_RELEASE_DIR = resolve(guide.release);
     if (guide.reader) process.env.EXPLORER_READER_DIR = resolve(guide.reader);
     else delete process.env.EXPLORER_READER_DIR;
+    if (guide.browser) process.env.EXPLORER_BROWSER_DIR = resolve(guide.browser);
+    else delete process.env.EXPLORER_BROWSER_DIR;
     await cp("contracts", join(root, "contracts"), { recursive: true });
     await cp("src/pages", join(root, "src/classes"), { recursive: true });
   } else {
@@ -51,7 +53,7 @@ export async function buildResearch({ outDir, previous, origin, assetPrefix, gui
   await mkdir(cache, { recursive: true });
   const work = await mkdtemp(join(cache, "scope-"));
   const root = join(work, "website");
-  const keys = ["EXPLORER_ASSET_PREFIX", "EXPLORER_RELEASE_DIR", "EXPLORER_READER_DIR"];
+  const keys = ["EXPLORER_ASSET_PREFIX", "EXPLORER_RELEASE_DIR", "EXPLORER_READER_DIR", "EXPLORER_BROWSER_DIR"];
   const saved = keys.map(key => [key, process.env[key]]);
   try {
     await prepare(root, previous, origin, guide);

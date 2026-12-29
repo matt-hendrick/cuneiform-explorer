@@ -22,7 +22,9 @@ async function guideInputs(inventory, downloads, inputs) {
   assert(sums || ![...inventory.keys()].some(file => file.endsWith("/SHA256SUMS")), "Wrong download ID");
   assert.equal(Boolean(reader), Boolean(sums), "CUNEIFORM_READER_DIR must match the staged Reader downloads");
   if (sums) assert.equal(hash(await readFile(join(reader,"SHA256SUMS"))), sums.sha256, "Wrong Reader downloads");
-  return {release, reader};
+  const browser = inputs.CUNEIFORM_BROWSER_DIR;
+  assert.equal(Boolean(browser), inventory.has("read/index.html"), "CUNEIFORM_BROWSER_DIR must match the staged Reader");
+  return {release, reader, browser};
 }
 
 async function carryOver(previous, root, objects, selected) {
