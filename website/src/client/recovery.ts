@@ -2,7 +2,7 @@ import { previewCollection, type Entry } from "../lib/collection";
 import { inspectCopy, RECOVERY_KEY, recoveryText, updateCopy } from "../lib/recovery";
 
 export function setupRecovery(root: HTMLElement, entries: Entry[], append: (entry: Entry) => void,
-  notify: (complete: boolean) => void) {
+  notify: (complete: boolean) => void, loadReferences: () => Promise<void>) {
   const controls = root.querySelector<HTMLFieldSetElement>("[data-recovery]")!;
   const message = root.querySelector<HTMLElement>("[data-recovery-status]")!;
   const auto = controls.querySelector<HTMLButtonElement>("[data-auto]")!;
@@ -116,7 +116,19 @@ export function setupRecovery(root: HTMLElement, entries: Entry[], append: (entr
       try { erase(); } catch { fail(); }
     }
   };
-  restore.onclick = () => {
+  restore.onclick = async () => {
+    const copy = expected;
+    controls.disabled = true;
+    message.textContent = "Checking saved references…";
+    try {
+      await loadReferences();
+    } catch {
+      if (copy === expected) render("Could not load references. Try restoring again.");
+      return;
+    } finally {
+      controls.disabled = false;
+    }
+    if (copy !== expected) return;
     const saved = inspectCopy(expected)!;
     const empty = !entries.length;
     const additions = empty ? saved.entries : previewCollection(entries, saved.entries)

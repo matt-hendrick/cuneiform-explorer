@@ -1,7 +1,23 @@
-import { resolveOccurrence } from "./occurrence";
-import { passagePath, referenceCitation, signReference, type PassageIdentity } from "./passage-link";
+import { isEnvelope } from "./envelope";
+import type { Witness } from "./concordance";
+import { lineKey, resolveOccurrence } from "./occurrence";
+import { lineReference, readingSource, passagePath, referenceCitation, signReference, type PassageIdentity } from "./passage-link";
 
 export type CollectionIndex = [id: string, attribution: string, lines: [line: number, label: string, signature: string, count: number][], split?: { tablet: string; envelope: string; lines: number[] }][];
+
+export function referenceFor(record: Witness): CollectionIndex[number] {
+  const reference: CollectionIndex[number] = [record.id, readingSource(record),
+    record.lines.map((l) => [l.line, lineReference(l), lineKey(l.signs), l.signs.length])];
+  const envelope = record.lines.filter((l) => isEnvelope(l.surface));
+  if (envelope.length && envelope.length < record.lines.length) {
+    reference[3] = {
+      tablet: readingSource(record, record.lines.filter((l) => !isEnvelope(l.surface))),
+      envelope: readingSource(record, envelope), lines: envelope.map((l) => l.line),
+    };
+  }
+  return reference;
+}
+
 export interface Entry extends PassageIdentity {
   tablet: string;
   from: number | null;

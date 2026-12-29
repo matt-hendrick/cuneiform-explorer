@@ -99,16 +99,26 @@ function setupEditor(root: HTMLElement, edition: Edition, source: EditionSource)
   });
 }
 
+export async function findEdition(directory: string, tablet: string) {
+  // The release also includes museum numbers such as BM.37287 and 1880,1112.2204.
+  const missing = "Choose a tablet with a released ATF edition.";
+  if (!/^(?:P\d{6}|[A-Za-z0-9][A-Za-z0-9,_-]*(?:\.[A-Za-z0-9,_-]+)+)$/.test(tablet)) throw new Error(missing);
+  const prefix = (await sha256Hex(new TextEncoder().encode(tablet).buffer)).slice(0, 2);
+  const digest = (await asset<Record<string, string>>(directory))[prefix];
+  if (!digest) throw new Error(missing);
+  const rows = await asset<[string, string, number, string][]>(digest);
+  const entry = rows.find(([id]) => id === tablet);
+  if (!entry) throw new Error(missing);
+  return entry;
+}
+
 export async function initEditor() {
   const root = document.querySelector<HTMLElement>("[data-edit]")!;
   const status = root.querySelector<HTMLElement>("[data-status]")!;
   try {
     const { release, editions, site } = root.dataset;
-    const tablet = new URLSearchParams(location.search).get("tablet");
-    const index = await asset<[string, string, number, string][]>(editions!);
-    const entry = index.find(([id]) => id === tablet);
-    if (!tablet || !entry) throw new Error("Choose a tablet with a released ATF edition.");
-    const [, sha256, count, photo] = entry;
+    const tablet = new URLSearchParams(location.search).get("tablet") ?? "";
+    const [, sha256, count, photo] = await findEdition(editions!, tablet);
     const path = assetPath(`/tablets/${tablet}.atf`);
     const res = await fetch(path);
     if (!res.ok) throw new Error(`Original ATF unavailable (HTTP ${res.status}).`);

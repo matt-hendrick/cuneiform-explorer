@@ -92,6 +92,7 @@ test("a tablet and a passage survive a private collection file round trip in a f
   const fresh = await context.newPage();
   try {
     await fresh.goto(new URL("/collection/", page.url()).href);
+    await fresh.locator("[data-import]").click();
     await expect(fresh.locator("[data-file]")).toBeEnabled();
     const requests: string[] = [];
     fresh.on("request", (r) => { if (r.resourceType() !== "font") requests.push(r.url()); });
@@ -118,6 +119,8 @@ test("import can be cancelled, merged with conflicts or rejected without changin
   const [first] = parseCollection(await download(page));
   const changed = { ...first!, note: '<img src="https://photos.invalid/unsafe">' };
   const incoming = file(serializeCollection([first!, changed, { ...first!, release: "old" }]));
+  await page.locator("[data-import]").click();
+  await expect(page.locator("[data-file]")).toBeEnabled();
   const input = page.locator("[data-file]");
   await input.setInputFiles(incoming);
   const preview = page.locator("[data-preview]");
@@ -217,8 +220,9 @@ test("two overlapping sign ranges and a legacy line retain distinct notes", asyn
   const paths = [0, 1].map((start) => passagePath(identity, tablet, 0, 0,
     occurrenceKey(identity, tablet, signature, { line: 0, start, length: 3 - start })));
   const notes = page.locator("textarea");
-  for (const path of paths) {
+  for (const [i, path] of paths.entries()) {
     await add(path);
+    await expect(notes).toHaveCount(i + 1);
     await notes.last().fill(`private ${await notes.count()}`);
   }
   const first = paths[0]!;
@@ -234,6 +238,7 @@ test("two overlapping sign ranges and a legacy line retain distinct notes", asyn
   expect(entries[1]!.citation).toContain("signs 2-3");
   expect(text.match(/private/g)).toHaveLength(2);
   await page.reload();
+  await page.locator("[data-import]").click();
   const upload = page.locator("[data-file]");
   await expect(upload).toBeEnabled();
   await upload.setInputFiles(file(text));
