@@ -12,7 +12,7 @@ function isLink(row: unknown): row is { id: string; bdtns: string } {
 
 /** External catalogue pointers do not add searchable editions. */
 export function bdtnsLinks(bytes: Uint8Array, entry: FileEntry, tablets: TabletRow[]): ReadonlyMap<string, string> {
-  const ids = new Set(tablets.filter(t => t.status === "drafted").map(t => t.id));
+  const ids = new Set(tablets.filter(t => t.status === "drafted" || t.withheld === "wrong_object").map(t => t.id));
   return parseLinks(BDTNS, bytes, entry, ids);
 }
 

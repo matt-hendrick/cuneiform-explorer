@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { releaseChanged } from "../../scripts/dev-release.mjs";
-import { coverageCue } from "../../src/lib/photo-coverage";
+import { coverageCue, mixedPanel } from "../../src/lib/photo-coverage";
 import { readRelease } from "../../src/lib/release/read";
 import { checkInvariants } from "../../src/lib/release/invariants";
 import { exampleLocation, GramPool } from "../../src/lib/release/similar";
@@ -360,4 +360,10 @@ describe("schemaDifference", () => {
     expect(schemaDifference({ p: { type: "string" } }, { p: { type: "integer" } })).toBe('/p/type: "string" against "integer"');
     expect(schemaDifference({ a: 1 }, { a: 1, b: 2 })).toBe("/b: new in the release's schema");
   });
+});
+
+test("a mixed photo warning requires an explicit review of that panel", () => {
+  expect(mixedPanel("# obverse: 6 lines read\n# reverse: not read (this panel shows a different tablet)\n")).toBe("reverse");
+  expect(mixedPanel("# reverse: not read (selected view shows a scale or printed matter)")).toBeUndefined();
+  expect(mixedPanel()).toBeUndefined();
 });
