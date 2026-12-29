@@ -207,9 +207,11 @@ export function startTimeline(root:HTMLElement) {
         if(document.activeElement!==link)return;
         link.scrollIntoView({block:"nearest"});
         // Keep both ends of the navigation visible when they fit on a phone.
+        // Use whatever margin is left (up to 6px) so a span that only just fits still shows both.
         const top=cells[i]!.getBoundingClientRect().top;
         const bottom=link.getBoundingClientRect().bottom;
-        if(top<0 && bottom-top+12<=window.innerHeight)window.scrollBy({top:top-6,behavior:"instant"});
+        const room=window.innerHeight-(bottom-top);
+        if(top<0 && room>=0)window.scrollBy({top:top-Math.min(6,room/2),behavior:"instant"});
       });
     }
     return true;
