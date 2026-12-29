@@ -41,25 +41,25 @@
         <div class="bar"><h2>Signs</h2>
           <button id="copy" type="button" hidden>Copy signs</button>
         </div>
+        <label class="period">Period <select id="period"><!--periods--></select></label>
+        <button id="run" type="button" disabled>Read photo</button>
+        <div class="word-actions" hidden>
+          <button type="button" id="suggest">Retry words</button>
+          <button type="button" id="copy-words" hidden>Copy words</button>
+        </div>
+        <div id="activity" hidden>
+          <span role="status" id="phase"></span>
+          <span id="amount"></span>
+        </div>
         <div id="intro">
           <p>Read one surface at a time. The Reader can miss lines or add signs, and skips tablet edges.</p>
           <p class="subtle">The first reading downloads about 390 MB. Use a computer with several GB of free memory.</p>
         </div>
-        <label class="period">Period <select id="period"><!--periods--></select></label>
-        <div class="word-actions" hidden>
-          <button type="button" id="suggest">Retry words</button>
-          <button type="button" id="copy-words" hidden>Copy words</button>
-          <span role="status" id="word-status"></span>
-        </div>
-        <div class="progress" hidden>
-          <progress aria-label="Model files loaded"></progress>
-          <span aria-hidden="true"></span>
-        </div>
         <ol hidden id="result" aria-label="Signs by line"></ol>
+        <div role="status" id="word-status"></div>
         <div id="legend" hidden></div>
         <p id="where" hidden></p>
         <p id="status" role="status" aria-live="polite"></p>
-        <button id="run" type="button" disabled>Read photo</button>
       </section>
     </section>
     <footer><a data-resource="NOTICE.md">Model credits</a> · <a data-resource="libraries.txt">Software licenses</a></footer>

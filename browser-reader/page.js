@@ -44,13 +44,10 @@ const suggest=$('suggest'),wordStatus=$('word-status'),copyWords=$('copy-words')
 for(const control of [$('copy'),period,suggest,copyWords]){
   control.onfocus=()=>revealBelowPhoto(control,caption);
 }
-const meter=app.querySelector('.progress'),bar=meter.querySelector('progress'),amount=meter.querySelector('span');
-function busy(label,text){
-  meter.hidden=true;
-  bar.removeAttribute('value');
-  bar.removeAttribute('aria-valuetext');
-  label.classList.add('busy');
-  if(label.textContent!==text)label.textContent=text;
+const activity=$('activity'),phase=$('phase'),amount=$('amount');
+function progress(text){
+  activity.hidden=false;
+  if(phase.textContent!==text)phase.textContent=text;
 }
 let pending, worker, url, current, choices=[];
 const notify=(text,error=false)=>{status.classList.toggle('error',error);status.textContent=text};
@@ -58,7 +55,7 @@ const notify=(text,error=false)=>{status.classList.toggle('error',error);status.
 function updateReadButton(){
   run.disabled=!current?.photo||!period.value;
 }
-function reset(){
+function reset(keepActivity=false){
   pending=undefined;
   worker?.terminate();
   worker=undefined;
@@ -66,9 +63,10 @@ function reset(){
   updateReadButton();
   for(const b of views.children)b.disabled=false;
   period.disabled=false;
-  meter.hidden=true;
-  status.classList.remove('busy');
-  wordStatus.classList.remove('busy');
+  if(!keepActivity){
+    activity.hidden=true;
+    phase.textContent=amount.textContent='';
+  }
 }
 function clear(){
   pick.value='';
@@ -145,6 +143,10 @@ function showReading(reading){
     caption.hidden=false;
     // A sign chosen while the photograph was decoding stays chosen.
     linkReading(current,{list:result,photo:shown,caption,selected:early.selected()});
+    // Mounting the sticky photo can cover the focused control on a phone.
+    requestAnimationFrame(()=>{
+      if(view===current&&document.activeElement===$('copy'))revealBelowPhoto($('copy'),caption);
+    });
   },()=>{});
 }
 pick.onchange=async()=>{
@@ -179,30 +181,25 @@ function step(key,photo,n,pitch,detections){
   return new Promise((resolve,reject)=>{
     const w=new Worker(new URL(key==='words'?'./words.js':key==='layout'?'./surfaces.js':'./reader.js',import.meta.url));
     worker=w;
-    const loading=key==='words'?'Loading word readings…':key==='layout'?'Locating surfaces…':key==='det'?'Loading the sign detector…':'Loading the sign reader…';
-    const label=key==='words'?wordStatus:status;
-    const progress=text=>busy(label,text);
+    const loading=key==='words'?'Reading words…':key==='layout'?'Locating surfaces…':key==='det'?'Loading the sign detector…':'Loading the sign reader…';
     progress(loading);
     w.onerror=()=>{w.terminate();reject(Error('The browser could not start the Reader. Check available memory and try again.'))};
     w.onmessage=({data:r})=>{
       if(w!==worker)return;
       if(r.event==='loading'){progress(loading);return}
       if(r.event==='bytes'){
-        const message=key==='words'?'Loading word models…':'Loading sign models…';
-        if(label.textContent!==message)label.textContent=message;
-        label.classList.remove('busy');
-        bar.max=r.total;
-        bar.value=r.loaded;
-        amount.textContent=Math.floor(r.loaded/1e6)+' of '+Math.ceil(r.total/1e6)+' MB';
-        bar.setAttribute('aria-valuetext',amount.textContent);
-        meter.hidden=false;
+        // The sign workers share one byte total. Words are a separate download.
+        if(key!=='words')progress('Loading sign files…');
+        const text=Math.floor(r.loaded/1e6)+' of '+Math.ceil(r.total/1e6)+' MB';
+        if(amount.textContent!==text)amount.textContent=text;
         return;
       }
-      if(r.event==='checking'){progress('Checking model files…');return}
+      if(r.event==='checking')return;
+      amount.textContent='';
       if(r.event==='language'){progress('Loading sign sequences…');return}
       if(r.event==='decoding'){progress('Checking sign sequences…');return}
       if(r.event==='preparing'){progress(key==='det'?'Preparing the sign detector…':'Preparing the sign reader…');return}
-      if(r.event==='running'){progress(key==='words'?'Finding words…':key==='det'?'Measuring signs…':'Reading lines…');return}
+      if(r.event==='running'){progress(key==='words'?'Reading words…':key==='det'?'Measuring signs…':'Reading lines…');return}
       w.terminate();
       if(r.event==='error'){
         const text=/^(The Reader files|The downloaded Reader|Choose |Too few signs|Cannot estimate|This photograph)/.test(r.message)?r.message:'The browser could not read this image. Try a smaller crop or use the downloadable Reader.';
@@ -220,7 +217,7 @@ run.onclick=async()=>{
   pending=id;run.textContent='Cancel';
   period.disabled=true;
   for(const b of views.children)b.disabled=true;
-  status.classList.remove('error');
+  notify('');
   try{
     if(!choices.length){
       const faces=await step('layout',file);
@@ -249,10 +246,10 @@ run.onclick=async()=>{
     if(id!==pending)return;
     if(!reading.lines.some(line=>line.length))throw Error('No signs were recognized. Try another crop.');
     current.reading=reading;
-    reset();
+    reset(true);
     select(current);
     $('copy').focus();
-    void findWords(reading);
+    void findWords(reading,true);
   }catch(e){if(id===pending)notify(e.message,true)}
   finally{if(id===pending)reset()}
 };
@@ -286,7 +283,7 @@ function displayWords(reading){
     }
     row.prepend(text);
   }
-  wordStatus.textContent='Suggested readings'+(gaps?' · … means no reading':'');
+  wordStatus.textContent=gaps?'… marks a word without a reliable reading.':'';
   suggest.textContent='Hide words';
   copyWords.hidden=false;
 }
@@ -308,10 +305,30 @@ suggest.onclick=()=>{
   }
   void findWords(reading);
 };
-async function findWords(reading){
+// A worker may return from cache before the browser has painted the signs.
+// A hidden document has no paint to wait for, including when the tab changes mid-frame.
+function signsPainted(){
+  if(document.hidden)return;
+  return new Promise(resolve=>{
+    let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(done)});
+    function done(){
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange',done);
+      resolve();
+    }
+    document.addEventListener('visibilitychange',done);
+  });
+}
+async function findWords(reading,automatic=false){
   const id=pending=Symbol();
   suggest.textContent='Cancel words';
+  wordStatus.textContent='';
+  progress('Reading words…');
   try{
+    if(automatic){
+      await signsPainted();
+      if(id!==pending)return;
+    }
     const {words}=await step('words');
     if(id!==pending)return;
     if(!Array.isArray(words)||words.length!==reading.lines.length)throw Error();
