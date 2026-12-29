@@ -1,4 +1,5 @@
 import type { Site } from "../release/model";
+import type { Link } from "../release/external";
 import { listPages, pageHref } from "../paging";
 import { slugify } from "../slug";
 import { normaliseId } from "./query";
@@ -20,12 +21,15 @@ export function withheldIndex(site: Pick<Site, "withheld" | "release">) {
     reason: text, page: pageHref(list.base, list.page), ids: list.rows.map((t) => t.id),
   }));
   const fragments: Record<string, string[]> = {};
+  const editions: Record<string, Link[]> = {};
   const linked = tabletFragments(site.release);
   for (const t of site.withheld) {
     const ids = linked(t);
     if (ids.length) fragments[t.id] = ids;
+    const links = site.release.external?.get(t.id);
+    if (links?.length) editions[t.id] = links;
   }
-  return { manifest: site.release.manifestSha256, pages, fragments };
+  return { manifest: site.release.manifestSha256, pages, fragments, ...(Object.keys(editions).length && { editions }) };
 }
 
 export type WithheldIndex = ReturnType<typeof withheldIndex>;
@@ -38,5 +42,5 @@ export function withheldNotices(file: WithheldIndex, manifest: string, text: str
   return file.pages.flatMap(({ page, ids, reason }) => ids
     .filter((id) => link?.source === "ebl" ? file.fragments[id]?.includes(link.id)
       : link ? id === link.id : normaliseId(id) === exact)
-    .map((id) => ({ id, reason, href: page + "#" + encodeURIComponent(id) })));
+    .map((id) => ({ id, reason, href: page + "#" + encodeURIComponent(id), editions: file.editions?.[id] })));
 }

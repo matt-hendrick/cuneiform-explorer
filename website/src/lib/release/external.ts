@@ -4,7 +4,7 @@ import { ReleaseError } from "./validate";
 
 export const EXTERNAL = "edition-links-v1.json";
 
-interface Link { label: string; url: string }
+export interface Link { label: string; url: string }
 
 function isLink(row: unknown): row is { id: string; source: string; url: string } {
   return typeof row === "object" && row !== null && Object.keys(row).length === 3 &&
@@ -35,11 +35,12 @@ export function externalEditions(bytes: Uint8Array, entry: FileEntry, tablets: T
     throw new ReleaseError(EXTERNAL + ": invalid UTF-8 JSON");
   }
   if (!Array.isArray(rows) || rows.length !== entry.rows) throw new ReleaseError(EXTERNAL + ": unexpected row count");
-  const eligible = new Set(tablets.filter(t => t.status === "drafted" && !t.edited).map(t => t.id));
+  // The catalogue ID can identify an edition even when the supplied photo belongs to another object.
+  const eligible = new Set(tablets.filter(t => !t.edited && (t.status === "drafted" || t.withheld === "wrong_object")).map(t => t.id));
   const links = new Map<string, Link[]>();
   for (const row of rows as unknown[]) {
     if (!isLink(row) || !eligible.has(row.id)) {
-      throw new ReleaseError(EXTERNAL + ": expected a photo reading without a linked text record");
+      throw new ReleaseError(EXTERNAL + ": ineligible tablet or malformed edition link");
     }
     const { id, source, url } = row;
     const group = links.get(id) ?? [];
