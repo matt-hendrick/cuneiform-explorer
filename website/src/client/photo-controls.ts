@@ -43,7 +43,9 @@ export function photoControls(photo: Witness["photo"], draws: ((image: HTMLImage
   const status = element("p", "", "text-muted");
   status.ariaLive = "polite";
   if (draws.length && photo.display === "inline") {
-    if (mode !== "compare" && photo.overlayCredit && !photo.positionsWithheld) source.append(" · ", photo.overlayCredit);
+    if (mode !== "compare" && photo.overlayCredit && !photo.positionsWithheld) {
+      source.append(" · ", link("Explorer overlays", "/guide/citing/#photographs"));
+    }
     const button = element("button", "Load photo", "border border-muted px-3 py-1");
     button.type = "button";
     button.dataset.loadPhoto = "";

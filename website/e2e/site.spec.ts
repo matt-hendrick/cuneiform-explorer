@@ -190,6 +190,23 @@ test("search: signs, an unknown sign, and a link from a result to its tablet", a
   await expect(page.locator("[data-results] a[href^='/tablets/']").first()).toBeVisible();
 });
 
+test("look up a reading as signs without changing the word search", async ({ page }) => {
+  await page.goto("/search/?mode=words&q=udu+niga&texts=drafts");
+  const details = page.locator("[data-strip-tablet='P100002']");
+  await details.locator("summary").click();
+  const link = details.getByRole("link", { name: "Search signs LU ŠE" });
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page.locator("#q")).toHaveValue("LU ŠE");
+  expect(new URL(page.url()).searchParams.get("texts")).toBe("drafts");
+  await expect(page.locator("[data-strip-tablet='P100002']")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#q")).toHaveValue("udu niga");
+  await page.goto("/search/?mode=signs&q=udu+mu");
+  await expect(page.getByRole("link", { name: "Search signs LU MU" })).toBeVisible();
+  await expect(page.locator("#q")).toHaveValue("udu mu");
+});
+
 test("number search links indexed editions to their sources", async ({ page }) => {
   for (const [id, source, url] of [
     ["P200002", "CDLI", "https://cdli.invalid/P200002"],

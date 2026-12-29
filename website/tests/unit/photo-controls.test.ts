@@ -29,3 +29,19 @@ test("a calibrated strip can only request a photo with an inline decision", () =
     expect(root.querySelector("button") !== null).toBe(display === "inline");
   }
 });
+
+test("a photo strip credits the source and links to the overlay explanation once", () => {
+  const photo = {
+    source: "CDLI", credit: "Museum", page: "https://photos.invalid/p", url: "https://photos.invalid/p.jpg",
+    bytes: 1, read: [10, 10] as const, maxSide: null, cors: false, sha256: null, display: "inline" as const,
+    licence: "CC BY", licence_url: "https://creativecommons.org/licenses/by/4.0/", overlayCredit: "Long overlay notice",
+  };
+  const credit = photoControls(photo, [() => {}], "")[0]!;
+  expect(credit.textContent).toContain("Museum");
+  expect(credit.textContent).not.toContain(photo.overlayCredit);
+  expect(Array.from(credit.querySelectorAll("a"), (a) => [a.textContent, a.getAttribute("href")])).toEqual([
+    ["Photo page", photo.page], [photo.licence, photo.licence_url], ["Explorer overlays", "/guide/citing/#photographs"],
+  ]);
+  expect(photoControls(photo, [], "")[0]!.textContent).not.toContain("Explorer overlays");
+  expect(photoControls(photo, [() => {}], "", "compare")[0]!.textContent).not.toContain("Explorer overlays");
+});

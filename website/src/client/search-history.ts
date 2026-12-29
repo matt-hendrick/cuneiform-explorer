@@ -1,5 +1,15 @@
 import { PAIR, carryPair, keepPair } from "../lib/search/pair";
 
+/** Start a different lookup with the applied filters, independent of unsent form edits. */
+export function signLookup(text: string, current: URLSearchParams): string {
+  const next = new URLSearchParams(current);
+  next.set("mode", "signs");
+  next.set("q", text);
+  next.delete("page");
+  next.delete("tieIndex");
+  return "/search/?" + next.toString();
+}
+
 /** The form's non-default fields, for the URL. */
 const DEFAULTS: Record<string, string> = { floor: "0", texts: "all", edited: "any", scope: "line" };
 export function urlParams(form: HTMLFormElement): URLSearchParams {

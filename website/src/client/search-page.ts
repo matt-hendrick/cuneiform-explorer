@@ -2,7 +2,7 @@
 // the build wrote (src/lib/search/engine.ts), and shows a page of results at a time.
 import { getJson, querySource } from "./search-source";
 import { collectionMenu, fillForm, hasMinimum, photoLookup, searchScope, syncFilters } from "./search-scope";
-import { bindJump, onHistory, rememberResult, restoreResult, resultPage, submitQuery, urlParams } from "./search-history";
+import { bindJump, onHistory, rememberResult, restoreResult, resultPage, signLookup, submitQuery, urlParams } from "./search-history";
 import { pageSource, shared } from "./search-chunks";
 import { draftPreview, draftSummary, previewGroups } from "./search-occurrence";
 import { projectAt, projectName } from "../lib/release/edition";
@@ -11,6 +11,7 @@ import { pairEligibility } from "../lib/search/pair";
 import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
+import { suggestSigns } from "../lib/search/suggestion";
 import { SignKeys, type QueryError } from "../lib/search/query";
 import { FACETS, HIT_PREVIEW, KIND, SECOND_HIT, type Catalog, type DraftLine } from "../lib/search/data";
 import { lookupWithheld, showWithheld } from "./search-withheld";
@@ -65,7 +66,7 @@ function appendPhotoStrips(item: HTMLElement, id: string, result: Result, drafts
     try {
       const { showStrips } = await import("./search-strips");
       if (!panel.isConnected) return;
-      await showStrips(content, lookup, id, result, drafts);
+      await showStrips(content, lookup, id, result, drafts, await signKeys());
       if (panel.isConnected && panel.open) restoreResult(item);
     } catch (error) {
       item.dataset.expand = "";
@@ -190,6 +191,15 @@ function showQueryError(req: Request, keys: SignKeys, failure: QueryError, statu
   if (!lookup) {
     status.textContent = failure.error;
     if (failure.unknownSign) {
+      const suggestion = suggestSigns(req.text, keys);
+      if (suggestion) {
+        const sequence = suggestion.includes(" ");
+        const href = sequence ? signLookup(suggestion, new URLSearchParams(location.search))
+          : "/concordance/?sign=" + encodeURIComponent(suggestion);
+        const label = sequence ? "Search signs " : "Open the sign concordance for ";
+        notes.append(h("li", {}, h("a", { href, className: "wrap-anywhere" }, label + signName(suggestion))));
+        return;
+      }
       if (/\d+\(/.test(req.text)) {
         notes.append(h("li", {}, "Count spellings vary. Check the sign list, then verify the whole number and unit in context. ",
           h("a", { href: "/guide/#numerals" }, "How to check a number")));
