@@ -95,9 +95,9 @@ function select(item){
   showReading(item.reading);
   const read=Boolean(item.reading);
   $('intro').hidden=read;
-  run.hidden=read||item.overview;
+  run.hidden=read;
   $('copy').hidden=result.hidden=!read;
-  notify(item.overview?'Choose a surface to read.':read?'Check each line against the photograph.':'');
+  notify(read?'Check each line against the photograph.':choices.length>1?'Choose a surface, or Original if the photograph shows just one.':'');
 }
 // The reading beside its photograph. The view module is the only reader of the worker's result.
 let view;
@@ -196,7 +196,6 @@ run.onclick=async()=>{
     if(!choices.length){
       const faces=await step('layout',file);
       if(id!==pending)return;
-      current.overview=faces.length>1;
       choices=[current,...faces.map((f,i)=>({
         name:'Surface '+(i+1),photo:f.photo,url:URL.createObjectURL(f.photo)
       }))];
@@ -211,7 +210,6 @@ run.onclick=async()=>{
         views.hidden=false;
         reset();
         select(choices[1]);
-        notify('Two faces found. Choose the surface you want to read.');
         views.children[1].focus();
         return;
       }

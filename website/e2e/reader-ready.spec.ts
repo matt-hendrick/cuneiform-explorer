@@ -41,3 +41,35 @@ test("a period selected during image decoding cannot start an empty reading", as
   await page.locator("#clear").click();
   await expect(run).toBeDisabled();
 });
+
+test("a broken surface mistaken for two can still be read as one photograph", async ({ page }) => {
+  test.skip(!existsSync("dist/read/index.html"), "No browser Reader in this build");
+  await page.route("**/surfaces.js", route => route.fulfill({
+    contentType: "text/javascript",
+    body: "onmessage = ({data}) => postMessage({event:'done', result:[{photo:data.photo},{photo:data.photo}]});",
+  }));
+  await page.route("**/reader.js", route => route.fulfill({
+    contentType: "text/javascript",
+    body: "onmessage = ({data}) => postMessage({event:'done', result:data.key==='det'?{n:4,pitch:15}:{lines:[[data.photo.name==='fragment.png'?'AN':'KA']]}});",
+  }));
+  await page.goto("/read/");
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 48;
+    return canvas.toDataURL().split(",")[1]!;
+  });
+  await page.locator("#period").selectOption("na");
+  await page.locator("#pick").setInputFiles({
+    name: "fragment.png", mimeType: "image/png", buffer: Buffer.from(png, "base64"),
+  });
+  const run = page.getByRole("button", { name: "Read signs", exact: true });
+  await run.click();
+  const original = page.getByRole("button", { name: "Original", exact: true });
+  await original.click();
+  await run.click();
+  await expect(page.locator("#result .sign")).toHaveText("AN");
+  await page.getByRole("button", { name: "Surface 1" }).click();
+  await expect(run).toBeVisible();
+  await original.click();
+  await expect(page.locator("#result .sign")).toHaveText("AN");
+});
