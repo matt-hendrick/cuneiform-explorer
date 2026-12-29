@@ -45,7 +45,7 @@ const run = [
         <h2>Or download the Reader</h2>
         <p class="max-w-3xl">Install it on your computer to read many photographs in one run, add a photograph of a clay envelope, or fetch photographs by CDLI or eBL catalogue number. It adds ATF export, edge strips, alternate column layouts and high-resolution retries.</p>
       </>}
-      <h2 class:list={{ "mt-6": inBrowser }}>Download both files</h2>
+      {inBrowser ? <h3 class="mt-6 font-semibold">Download both files</h3> : <h2>Download both files</h2>}
       <p class="text-sm">Tested on 64-bit Windows. The portable setup does not support Intel Macs or Linux with musl.</p>
       <div class="my-4 grid gap-3 sm:grid-cols-2">
         {archives.slice(0, 2).map(z => (
