@@ -44,6 +44,14 @@ const suggest=$('suggest'),wordStatus=$('word-status'),copyWords=$('copy-words')
 for(const control of [$('copy'),period,suggest,copyWords]){
   control.onfocus=()=>revealBelowPhoto(control,caption);
 }
+const meter=app.querySelector('.progress'),bar=meter.querySelector('progress'),amount=meter.querySelector('span');
+function busy(label,text){
+  meter.hidden=true;
+  bar.removeAttribute('value');
+  bar.removeAttribute('aria-valuetext');
+  label.classList.add('busy');
+  if(label.textContent!==text)label.textContent=text;
+}
 let pending, worker, url, current, choices=[];
 const notify=(text,error=false)=>{status.classList.toggle('error',error);status.textContent=text};
 // A selected file still needs to pass validation and image decoding.
@@ -58,7 +66,9 @@ function reset(){
   updateReadButton();
   for(const b of views.children)b.disabled=false;
   period.disabled=false;
-  app.querySelector('.progress').hidden=true;
+  meter.hidden=true;
+  status.classList.remove('busy');
+  wordStatus.classList.remove('busy');
 }
 function clear(){
   pick.value='';
@@ -166,13 +176,28 @@ function step(key,photo,n,pitch,detections){
     const w=new Worker(new URL(key==='words'?'./words.js':key==='layout'?'./surfaces.js':'./reader.js',import.meta.url));
     worker=w;
     const loading=key==='words'?'Loading word readings…':key==='layout'?'Locating surfaces…':key==='det'?'Loading the sign detector…':'Loading the sign reader…';
-    const progress=key==='words'?text=>{wordStatus.textContent=text}:notify;
+    const label=key==='words'?wordStatus:status;
+    const progress=text=>busy(label,text);
     progress(loading);
     w.onerror=()=>{w.terminate();reject(Error('The browser could not start the Reader. Check available memory and try again.'))};
     w.onmessage=({data:r})=>{
       if(w!==worker)return;
       if(r.event==='loading'){progress(loading);return}
-      if(r.event==='decoding'){notify('Checking sign sequences…');return}
+      if(r.event==='bytes'){
+        const message=key==='words'?'Loading word models…':'Loading sign models…';
+        if(label.textContent!==message)label.textContent=message;
+        label.classList.remove('busy');
+        bar.max=r.total;
+        bar.value=r.loaded;
+        amount.textContent=Math.floor(r.loaded/1e6)+' of '+Math.ceil(r.total/1e6)+' MB';
+        bar.setAttribute('aria-valuetext',amount.textContent);
+        meter.hidden=false;
+        return;
+      }
+      if(r.event==='checking'){progress('Checking model files…');return}
+      if(r.event==='language'){progress('Loading sign sequences…');return}
+      if(r.event==='decoding'){progress('Checking sign sequences…');return}
+      if(r.event==='preparing'){progress(key==='det'?'Preparing the sign detector…':'Preparing the sign reader…');return}
       if(r.event==='running'){progress(key==='words'?'Finding words…':key==='det'?'Measuring signs…':'Reading lines…');return}
       w.terminate();
       if(r.event==='error'){
@@ -191,7 +216,7 @@ run.onclick=async()=>{
   pending=id;run.textContent='Cancel';
   period.disabled=true;
   for(const b of views.children)b.disabled=true;
-  app.querySelector('.progress').hidden=false;
+  status.classList.remove('error');
   try{
     if(!choices.length){
       const faces=await step('layout',file);

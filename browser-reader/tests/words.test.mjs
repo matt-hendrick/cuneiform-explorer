@@ -5,7 +5,8 @@ import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 
 function worker(overrides = {}) {
-  const ctx = {...overrides};
+  const ctx = {performance,...overrides};
+  runInNewContext(readFileSync(new URL('../model-files.js', import.meta.url), 'utf8'), ctx);
   runInNewContext(readFileSync(new URL('../words.js', import.meta.url), 'utf8'), ctx);
   return ctx;
 }
@@ -74,6 +75,6 @@ test('reject changed bytes and never include sign text in a request or an error'
   await ctx.onmessage({data:{period:'ur3',lines:[['PRIVATE']]}});
   assert.deepEqual(calls.map(([url])=>url),['words-vocab.json','words-ur3.json']);
   assert.ok(calls.every(([,opts])=>!opts.body && opts.credentials==='omit' && opts.mode==='same-origin'));
-  assert.deepEqual(events.map(e=>e.event),['error','loading','error']);
+  assert.deepEqual(events.map(e=>e.event).filter(e=>e!=='bytes'&&e!=='checking'),['error','loading','error']);
   assert.ok(!JSON.stringify({calls,events}).includes('PRIVATE'));
 });

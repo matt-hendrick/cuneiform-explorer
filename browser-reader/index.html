@@ -14,7 +14,7 @@
     <header>
       <p class="eyebrow">Cuneiform Reader</p>
       <h1>Read a tablet photograph</h1>
-      <p>Choose a photograph of one upright surface or a tablet with both faces visible. Your photograph stays in this browser.</p>
+      <p>Choose a photograph of one upright surface or a tablet with both faces visible. Your photograph and reading stay in your browser.</p>
     </header>
     <section class="workbench" aria-label="Photograph and transcription">
       <section class="input" data-photo>
@@ -51,10 +51,13 @@
           <button type="button" id="copy-words" hidden>Copy words</button>
           <span role="status" id="word-status"></span>
         </div>
+        <div class="progress" hidden>
+          <progress aria-label="Model files loaded"></progress>
+          <span aria-hidden="true"></span>
+        </div>
         <ol hidden id="result" aria-label="Signs by line"></ol>
         <div id="legend" hidden></div>
         <p id="where" hidden></p>
-        <div class="progress" hidden><progress aria-label="Reading"></progress></div>
         <p id="status" role="status" aria-live="polite"></p>
         <button id="run" type="button" disabled>Read signs</button>
       </section>

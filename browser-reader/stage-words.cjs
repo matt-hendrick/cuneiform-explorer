@@ -20,5 +20,5 @@ module.exports = function stageWords({chosen, assets, put, copy, text}) {
     selected[code] = record;
   }
   const release = {version, vocab, periods:selected};
-  put('words.js', 'const wordRelease='+JSON.stringify(release)+';\n'+text('words.js'));
+  put('words.js', 'const wordRelease='+JSON.stringify(release)+';\n'+text('model-files.js')+text('words.js'));
 };
