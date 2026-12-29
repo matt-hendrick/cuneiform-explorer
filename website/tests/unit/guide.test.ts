@@ -69,6 +69,13 @@ test("the link check follows fragments to other pages", () => {
   expect(findBrokenLinks(dist)).toEqual(["/: /guide/#gone"]);
 });
 
+test("the benchmark viewer checks script files but ignores markup inside JavaScript strings", () => {
+  const dist = mkdtempSync(join(tmpdir(), "report-"));
+  writeFileSync(join(dist, "results.html"), `<script>const tag = '<a href="' + source[0] + '">';</script>
+    <script src="/missing.js"></script><a href="/missing/">Example</a>`);
+  expect(findBrokenLinks(dist)).toEqual(["/results.html: /missing.js", "/results.html: /missing/"]);
+});
+
 test("the guide pages hold no placeholder text", () => {
   const pages = [...files(join(SRC, "pages/guide")), join(SRC, "pages/release/notes.astro")];
   expect(pages.filter((f) => /\bTBD\b/.test(readFileSync(f, "utf8")))).toEqual([]);

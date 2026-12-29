@@ -9,8 +9,9 @@ export function assetPrefix(id) {
   return "/assets/" + id;
 }
 
-const TYPES = new Map(Object.entries({
+export const TYPES = new Map(Object.entries({
   ".html": "text/html; charset=utf-8", ".atf": "text/plain; charset=utf-8", ".xml": "application/xml",
+  ".wasm": "application/wasm", ".mjs": "text/javascript", ".onnx": "application/octet-stream", ".pkl": "application/octet-stream",
   ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json",
   ".woff": "font/woff", ".woff2": "font/woff2", ".bin": "application/octet-stream", ".gz": "application/gzip", ".parquet": "application/vnd.apache.parquet",
   ".zip": "application/zip", ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",

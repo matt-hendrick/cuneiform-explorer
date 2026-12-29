@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Read a tablet surface · Cuneiform Explorer</title>
+  <link rel="stylesheet" href="reader.css">
+  <script type="module" src="page.js"></script>
+</head>
+<body>
+  <main>
+   <div id="browser-reader">
+    <header>
+      <p class="eyebrow">Cuneiform Reader · Browser experiment</p>
+      <h1>Read a tablet photograph</h1>
+      <p>Choose a photograph of one upright surface or a tablet with both faces visible. Your photograph stays in this browser.</p>
+    </header>
+    <section class="workbench" aria-label="Photograph and transcription">
+      <section class="input">
+        <div class="bar"><h2>Photograph</h2>
+          <button id="clear" type="button" hidden>Clear</button>
+        </div>
+        <div id="surfaces" role="group" aria-label="Photograph views" hidden></div>
+        <div class="image">
+          <div id="empty">
+            <svg aria-hidden="true" width="54" height="60" viewBox="0 0 54 60" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M8 7Q27 -1 46 7Q54 29 46 53Q26 59 8 53Q0 30 8 7Z"/>
+              <path d="M14 18l19 2m-9-8-1 14m8-9 8 6m-25 5 15 2m4-4 1 11m-20-1 14 2m-8-7-1 13m7-3 14 2"/>
+            </svg>
+            <label class="choose">Choose a photograph
+              <input type="file" accept="image/jpeg,image/png,image/webp" id="pick">
+            </label>
+            <p>JPEG, PNG or WebP · Up to 16 megapixels</p>
+          </div>
+        </div>
+      </section>
+      <section class="output">
+        <div class="bar"><h2>Signs</h2>
+          <button id="copy" type="button" hidden>Copy signs</button>
+        </div>
+        <div id="intro">
+          <p>Read one surface at a time. The Reader can miss lines or add signs, and skips tablet edges.</p>
+          <p class="subtle">The first reading downloads about 370 MB. Use a computer with several GB of free memory.</p>
+        </div>
+        <label class="period">Period <select id="period"><!--periods--></select></label>
+        <ol hidden id="result"></ol>
+        <div class="progress" hidden><progress aria-label="Reading"></progress></div>
+        <p id="status" role="status" aria-live="polite"></p>
+        <button id="run" type="button" disabled>Read signs</button>
+      </section>
+    </section>
+    <footer><a data-resource="NOTICE.md">Model credits</a> · <a data-resource="libraries.txt">Software licenses</a></footer>
+   </div>
+  </main>
+</body>
+</html>

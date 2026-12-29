@@ -13,7 +13,7 @@ const nav = [
   { href: "/research/", label: "Research" },
   { href: "/guide/", label: "Guide" },
 ];
-const section = nav.slice(1).find(({ href }) => here.startsWith(href))?.href ?? "/";
+const section = here === "/read/" ? "/reader/" : nav.slice(1).find(({ href }) => here.startsWith(href))?.href ?? "/";
 ---
 
 <header class="border-b border-ink">
