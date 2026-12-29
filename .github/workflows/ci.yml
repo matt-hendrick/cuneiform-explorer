@@ -30,6 +30,9 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
 
+      - name: Test browser image handling and sign decoding
+        run: npm --prefix ../browser-reader test
+
       - name: Install dependencies
         run: npm ci
 

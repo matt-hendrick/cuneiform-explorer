@@ -1,0 +1,6 @@
+/assets/
+/dist/
+/node_modules/
+/decoder.js
+/cv-static.js
+__pycache__/

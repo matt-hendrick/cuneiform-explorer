@@ -25,4 +25,6 @@ npm run dev
 
 Open [localhost:4321](http://localhost:4321). The first request can take several minutes while Explorer checks and indexes the corpus. Confirm the release ID and periods on **Release**. Restart the server after changing releases. Viewing source photographs requires internet access.
 
+To include the optional [browser Reader](../browser-reader/README.md), build it first and set `CUNEIFORM_BROWSER_DIR` in `website/.env` to the absolute path of its `dist` folder.
+
 For a static preview, run `npm run build` and then `npm run preview`. Set `SITE_URL` before building because it appears in citations and canonical links. See [deployment](../docs/deployment.md) to include Reader downloads or stage the site for R2.

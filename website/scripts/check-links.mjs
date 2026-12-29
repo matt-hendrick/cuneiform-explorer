@@ -10,9 +10,10 @@ const ORIGIN = "http://site.invalid";
 
 function htmlFiles(dir) {
   const out = [];
-  for (const name of readdirSync(dir)) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const name = entry.name;
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) out.push(...htmlFiles(path));
+    if (entry.isDirectory()) out.push(...htmlFiles(path));
     else if (name.endsWith(".html")) out.push(path);
   }
   return out;
@@ -24,14 +25,19 @@ function targetExists(root, pathname) {
   return existsSync(file) && statSync(file).isFile();
 }
 
+// Ignore JavaScript strings that contain markup. Keep the opening tag to check its src.
+function markup(html) {
+  return html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script\s*>/gi, "$1</script>");
+}
+
 export const idsOf = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 
 /** Whether URL, a link on PAGE (whose ids are IDS), resolves; OTHER(file) gives another page's ids. */
-function resolves(root, page, ids, url, other, retained) {
+function resolves(root, page, ids, url, other, retained, exists) {
   if (url.startsWith("#")) return url.length === 1 || ids.has(decodeURIComponent(url.slice(1)));
   const resolved = new URL(url, ORIGIN + page);
   if (resolved.origin !== ORIGIN) return true;
-  if (!targetExists(root, resolved.pathname)) {
+  if (!exists(resolved.pathname)) {
     const file = decodeURIComponent(resolved.pathname).slice(1);
     return retained?.has(file.endsWith("/") || !file ? file + "index.html" : file) ?? false;
   }
@@ -42,13 +48,18 @@ function resolves(root, page, ids, url, other, retained) {
 /** "page: link" for every link of the built site in ROOT that does not resolve. */
 export function findBrokenLinks(root, retained, scope = "") {
   const broken = [];
+  const targets = new Map();
+  const exists = (path) => {
+    if (!targets.has(path)) targets.set(path, targetExists(root, path));
+    return targets.get(path);
+  };
   const pageIds = new Map(); // other pages' ids, read when a link names a fragment on them
   const other = (file) => {
-    if (!pageIds.has(file)) pageIds.set(file, idsOf(readFileSync(file, "utf8")));
+    if (!pageIds.has(file)) pageIds.set(file, idsOf(markup(readFileSync(file, "utf8"))));
     return pageIds.get(file);
   };
   for (const file of htmlFiles(join(root, scope))) {
-    const html = readFileSync(file, "utf8");
+    const html = markup(readFileSync(file, "utf8"));
     const page = "/" + relative(root, file).replaceAll("\\", "/").replace(/index\.html$/, "");
     const ids = idsOf(html);
     for (const match of html.matchAll(ATTR)) {
@@ -56,7 +67,7 @@ export function findBrokenLinks(root, retained, scope = "") {
       for (const raw of urls) {
         const url = raw.replaceAll("&amp;", "&");
         if (!url || /^(?:mailto:|tel:|data:|javascript:)/i.test(url)) continue;
-        if (!resolves(root, page, ids, url, other, retained)) broken.push(`${page}: ${url}`);
+        if (!resolves(root, page, ids, url, other, retained, exists)) broken.push(`${page}: ${url}`);
       }
     }
   }

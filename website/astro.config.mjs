@@ -23,6 +23,9 @@ process.env.EXPLORER_RELEASE_DIR = release;
 if (env.CUNEIFORM_READER_DIR === undefined) delete process.env.EXPLORER_READER_DIR;
 else process.env.EXPLORER_READER_DIR = env.CUNEIFORM_READER_DIR;
 
+if (env.CUNEIFORM_BROWSER_DIR === undefined) delete process.env.EXPLORER_BROWSER_DIR;
+else process.env.EXPLORER_BROWSER_DIR = env.CUNEIFORM_BROWSER_DIR;
+
 const prefix = assetPrefix(process.env.EXPLORER_R2_BUILD);
 process.env.EXPLORER_ASSET_PREFIX = prefix;
 
