@@ -1,0 +1,107 @@
+---
+import { readFileSync } from "node:fs";
+import Layout from "../layouts/Layout.astro";
+import ResearchPaths from "../components/ResearchPaths.astro";
+import ResearchNav from "../components/ResearchNav.astro";
+import ResearchChart from "../components/ResearchChart.astro";
+import type { Notebook } from "../lib/notebook";
+
+const data: Notebook = JSON.parse(readFileSync("../notebook/index.json", "utf8"));
+if (data.version !== 1 || !data.series.length || !data.findings.length) throw new Error("Incomplete research notebook");
+const exact = data.series.find(s => s.id === "exact");
+if (!exact) throw new Error("Missing exact line chart");
+const series = [exact, ...data.series.filter(s => s !== exact)];
+const studies = new Set(Object.keys(import.meta.glob("../../../notebook/experiments/*.md"))
+  .map(path => path.split("/").pop()!.slice(0, -3)));
+const supplements = new Map([["F-1372", "F-1367"], ["F-1383", "F-1367"], ["F-1333", "F-1331"]]);
+const report = (id: string) => studies.has(id) ? id : supplements.get(id);
+const topics = [...new Set(data.findings.map(f => f.topic))].sort();
+const titles = new Map([...data.findings, ...data.literature].map(f => [f.id, f.title]));
+const outcomes = { positive: "Improved", negative: "No improvement", mixed: "Tradeoff", inconclusive: "Inconclusive" };
+---
+<Layout title="Research" description="Track reading accuracy across models and search the experiments behind Cuneiform Reader, including unsuccessful approaches and open questions.">
+  <ResearchNav />
+  <nav class="flex gap-x-5 mb-5 text-sm" aria-label="On this page">
+    <a href="#progress">Scores</a><a href="#timeline">Timeline</a><a href="#findings">Findings</a>
+  </nav>
+  <ResearchChart series={series} />
+  <ResearchPaths findings={data.findings} />
+  <section id="findings" class="mt-10" aria-labelledby="experiments">
+    <h2 id="experiments" class="font-serif text-3xl">Experiments</h2>
+    <form id="filter" role="search" aria-label="Research notebook" class="my-4 flex flex-wrap gap-2">
+      <input type="search" aria-label="Search experiments" placeholder="Search experiments" class="min-w-0 grow" />
+      <select aria-label="Topic" name="topic">
+        <option value="">All topics</option>
+        {topics.map(t => <option>{t}</option>)}
+      </select>
+      <select aria-label="Outcome" name="outcome">
+        <option value="">All outcomes</option>
+        {Object.entries(outcomes).map(([k, label]) => <option value={k}>{label}</option>)}
+      </select>
+      <label class="flex items-center gap-2"><input type="checkbox" name="methods" />With detailed methods</label>
+      <button type="submit" class="sr-only focus:not-sr-only">Search</button>
+      <button class="px-3 text-link underline" type="reset">Clear</button>
+    </form>
+    <p id="matches" role="status" class="mb-3 text-sm text-muted"></p>
+    {data.findings.map(f => (
+      <details class="border-t border-rule" id={f.id} data-methods={report(f.id)} data-topic={f.topic} data-outcome={f.outcome}>
+        <summary class="cursor-pointer py-4">
+          <span class="text-sm text-muted"><time>{f.date}</time> · {f.id} · {f.topic} · <span class="text-clay">{outcomes[f.outcome]}</span></span>
+          <span class="mt-1 block text-lg font-semibold">{f.title}</span>
+          {report(f.id) && <span class="text-sm text-link">Methods and measurements available</span>}
+        </summary>
+        <div class="max-w-3xl space-y-3 pb-6">
+          <p class="italic">{f.hypothesis}</p>
+          <p data-result>{f.result}</p>
+          <p>{f.implication}</p>
+          {report(f.id) && <a class="inline-block font-semibold" href={"/research/" + report(f.id)! + "/"}>Methods and measurements</a>}
+          <ul>{[...f.related, ...f.sources].map(id => <li><a href={(/^[FL]-/.test(id) ? "#" : "/research/literature/#") + id}>{titles.get(id)}</a></li>)}</ul>
+          <a class="text-sm text-muted" href={"#" + f.id}>Link to {f.id}</a>
+        </div>
+      </details>
+    ))}
+  </section>
+</Layout>
+<style>
+  input, select { background: white; border: 1px solid var(--color-rule); padding: .6rem; border-radius: .25rem; max-width: 100%; }
+  details[open] summary {color: var(--color-link)}
+  details, article {scroll-margin-top: 1rem}
+  :target {border-color: var(--color-clay)}
+</style>
+<script>
+  import { matchesTerms, searchTerms } from "../lib/notebook";
+  const form = document.querySelector<HTMLFormElement>("#filter")!;
+  const query = form.querySelector("input")!;
+  const methods = form.querySelector<HTMLInputElement>("[name=methods]")!;
+  const topic = form.querySelector<HTMLSelectElement>("[name=topic]")!;
+  const outcome = form.querySelector<HTMLSelectElement>("[name=outcome]")!;
+  const status = document.querySelector<HTMLElement>("#matches")!;
+  const entries = Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-topic]"),
+    element => ({ element, text: searchTerms(element.textContent ?? "").join(" ") }));
+  function filter() {
+    let visible = 0;
+    const terms = searchTerms(query.value);
+    for (const {element, text} of entries) {
+      element.hidden = (topic.value !== "" && topic.value !== element.dataset.topic)
+        || (outcome.value !== "" && outcome.value !== element.dataset.outcome)
+        || (methods.checked && !element.dataset.methods)
+        || !matchesTerms(text, terms);
+      if (!element.hidden) visible++;
+    }
+    status.textContent = visible ? String(visible) + " of " + String(entries.length) + " experiments" : "No matches. Try another term or clear the filters.";
+  }
+  function reveal() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!(target instanceof HTMLDetailsElement)) return;
+    if (target.hidden) form.reset();
+    filter();
+    target.open = true;
+    target.scrollIntoView();
+  }
+  form.addEventListener("input", filter);
+  form.addEventListener("reset", () => queueMicrotask(filter));
+  form.addEventListener("submit", e => e.preventDefault());
+  window.addEventListener("hashchange", reveal);
+  filter();
+  reveal();
+</script>

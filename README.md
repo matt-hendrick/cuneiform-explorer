@@ -1,42 +1,28 @@
 # Cuneiform Explorer
 
-Search signs in photo readings and editions from CDLI, eBL and, in some releases, ORACC. Check a reading against the photograph or follow the source link for the full edition.
+Search cuneiform signs across editions and photographed tablets. Compare passages, inspect the clay, or run the reader on your own photographs.
 
-A photo reading is an automated transcription (OCR). The tablet may already have a published edition, even if this release has no link to it.
+**[Explore the collection](https://cuneiformexplorer.org/)** · [Reader](https://cuneiformexplorer.org/reader/) · [Benchmark](https://cuneiformexplorer.org/benchmark/) · [Research](https://cuneiformexplorer.org/research/) · [Guide](https://cuneiformexplorer.org/guide/)
 
-If you have the code and a data release, [run Explorer locally](#run-locally).
+## Try a passage
 
-## Compare a passage across tablets
+[Search for UR AN PA SAG SZU BA TI](https://cuneiformexplorer.org/search/?mode=signs&q=UR+AN+PA+SAG+SZU+BA+TI). Compare P388913, reverse 4, with P423358, reverse 15. On the second tablet the line continues past TI. Check the line break in the photo, then follow the links to the edited parallels.
 
-Try this search in the nine-period release.
+Sign search covers both OCR and indexed editions. Word search covers OCR only. A photo reading can have an existing edition. Cite the edition and the photograph when using them, and identify automated readings as such.
 
-1. Choose **Signs**, enter `UR AN PA SAG SZU BA TI` and keep the default filters. Expect two photo readings and two CDLI records, all Ur III.
-2. Select **Compare two occurrences**. Choose P388913 reverse 4 as A, then select **Compare with A** on P423358 reverse 15. The first reading ends at TI. The second continues for six more signs.
-3. Open each tablet and choose **Load photo** if prompted. Use **Line traces** to locate the passage, then check the line break against the clay. The overlay estimates where the writing falls.
-4. Compare the editions on CDLI, especially P108634 reverse 14 and P110292 obverse 12. Check for damage and editorial restorations before citing a parallel.
+## Work with the project
 
-**Missing a passage?** Try two adjacent signs you trust. **Words** searches photo readings. Use **Signs** to include indexed editions. For a known tablet, choose **Catalogue ID**. The **Guide** in Explorer explains gaps, doubtful signs and how to cite a passage.
-## Run locally
+| Goal | Start here |
+| --- | --- |
+| Read a JPEG on your computer | [Get the matching source and model downloads](https://cuneiformexplorer.org/reader/). Choose the period and run on CPU. |
+| Compare recognition systems | [Benchmark](benchmark/README.md) · 2,629 tablets across ten periods, with scores by tablet and line. |
+| Understand the experiments | [Research notebook](notebook/README.md) and [training methods](research/README.md). |
+| Build or change the site | [Website setup](website/README.md) and [contributor guide](docs/contributing.md). |
 
-You need Node.js 22.22 or a later 22.x release, or Node.js 24.8 or newer, and a **Cuneiform Explorer data release**. This checkout contains the website code only. If you do not have a data release, request the archive from the project maintainer. A model download alone cannot supply the searchable corpus.
+Explorer covers nine periods. Reader 1.0 also offers experimental Early Dynastic III sign recognition. The [Reader source](reader/) is included here. Model weights, corpus files and source photographs are distributed separately.
 
-1. Extract the archive. Locate the folder with `release.json`, `schema.json`, the Parquet tables and `signgrams/`. Keep them together.
-2. Create `.env` in the repository root. Replace the first value with the absolute path to that folder. On Windows use a path such as `C:/data/explorer`.
+## Citation and reuse
 
-```dotenv
-CUNEIFORM_RELEASE=/home/you/data/explorer
-SITE_URL=http://localhost:4321
-```
+Use [CITATION.cff](CITATION.cff) for the software. For a tablet, use its **Cite** control to retain the object, line and release. The [software license](LICENSE) covers project code. Consult the [source credits and terms](https://cuneiformexplorer.org/release/#downloads) for photographs, editions, models and data.
 
-3. From the repository root, run
-
-```sh
-npm ci
-npm run dev
-```
-
-Open [localhost:4321](http://localhost:4321). The first request can take several minutes while the site validates and indexes a full release. On **Release**, check the release ID, manifest digest and periods. Restart the server and refresh the page when switching releases.
-
-For a static copy, set `SITE_URL` to the intended origin for citations and links. Run `npm run build`, then `npm run preview`. Rebuild the site and search files together on upgrades. Viewing source photographs requires an internet connection.
-
-[Contributing and testing](docs/contributing.md) · [Reader downloads](docs/deployment.md#offer-reader-downloads) · [R2 deployment and rollback](docs/deployment.md)
+[contact@cuneiformexplorer.org](mailto:contact@cuneiformexplorer.org)

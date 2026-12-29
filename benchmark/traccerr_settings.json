@@ -1,0 +1,48 @@
+{
+  "sha256": {
+    "Qwen3-VL-8B-Instruct-Cuneiform-v4-Q6_K.gguf": "4f17e39abd35268d8ca2799b4e7e78b45d26bac2d653e2b175c1c3ccccd66bef",
+    "mmproj-Qwen3-VL-8B-Instruct-Cuneiform-v4-BF16.gguf": "3711ea3e4634dda06230bfb7777bcb4cbfc528b66da5006bd9c040b1e84fce01",
+    "llama-server.exe": "1657eac615be857c1dac7d56568a8f3a6dde2a979450148e9f4f42701866cc2f"
+  },
+  "flags": [
+    "-ngl",
+    "99",
+    "-c",
+    "8192",
+    "-np",
+    "1",
+    "--image-max-tokens",
+    "4096",
+    "--no-ui",
+    "--cache-ram",
+    "0",
+    "--jinja",
+    "--repeat-penalty",
+    "1.15",
+    "--repeat-last-n",
+    "-1"
+  ],
+  "parameters": {
+    "temperature": 0,
+    "repeat_penalty": 1.15,
+    "repeat_last_n": -1,
+    "max_tokens": 2048,
+    "seed": 79,
+    "stream": false,
+    "cache_prompt": false
+  },
+  "message_order": "System if present, then one user message with the primary photo followed by the instruction. Hashes of instructions use UTF-8.",
+  "prompts": {
+    "TRACCERR v4 Q6_K (T2)": {
+      "system_sha256": "f38c1c9e56d32021e253be3eeae70a9ae088afc38de47f9d6e75266603c2c328",
+      "user_sha256": "04490eb5fbc894a4232e74a2c42b841235720015aea220162d1a18e5be04fbd9",
+      "task": "T2_full_tablet",
+      "prompt_id": 0
+    },
+    "TRACCERR v4 Q6_K (custom)": {
+      "system_sha256": null,
+      "user_sha256": "ae80beb495e9131237dbab890037c8ab1d6ba7aaa15c3bb2c377114430887d85",
+      "user": "Transliterate the cuneiform on this whole tablet photograph into Latin-script ATF. Return only the transliteration, one line per written line. Mark surfaces with @obverse and @reverse when identifiable. Use x for unreadable signs. Do not translate or restore missing text."
+    }
+  }
+}

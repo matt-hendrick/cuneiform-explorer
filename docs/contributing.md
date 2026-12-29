@@ -1,10 +1,10 @@
 # Check a change to Explorer
 
-For a real corpus, use [the release setup](../README.md#run-locally). For repeatable tests, the [CI workflow](../.github/workflows/ci.yml) builds a small synthetic dataset. Never publish it or use it as evidence.
+For a real corpus, use [the release setup](../website/README.md#run-locally). For repeatable tests, the [CI workflow](../.github/workflows/ci.yml) builds a small synthetic dataset. Never publish it or use it as evidence.
 
 ## Run the browser tests
 
-From a checkout with Node.js 22.22 or a later 22.x release, or Node.js 24.8 or newer, run
+Use Node.js 24.16 or newer in the 24.x series. From `website/` run
 
 ```sh
 npm ci
@@ -19,3 +19,7 @@ npm run check
 ```
 
 This runs lint, type checking, unit tests, the static build with its internal link check, HTML validation, size checks and browser tests. CI also audits the runtime dependencies for high-severity advisories. The build replaces `dist/`. Run `npm run preview` and search **Signs** for `MU USZ SA` to check the result manually. Expect two photo readings and three text records. The external links and images are placeholders.
+
+## Check the research record
+
+Run `python -m tools.check_notebook` from the repository root with Python 3.12. It checks the links between findings and sources and recalculates the progress chart from per-tablet results. The [early runs](../notebook/history.tsv) use several different sets, so compare runs within one set. Follow the [Reader](../reader/README.md) instructions for inference or [assemble the research package](../research/README.md) to run recognition tests. The workflow lists the exact dependency groups and test commands for each.

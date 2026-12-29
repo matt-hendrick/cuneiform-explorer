@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reading cuneiform · Cuneiform reading benchmark</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --ink: #1e302f;
+      --grey: #546562;
+      --rule: #d7dbd4;
+      --teal: #006659;
+      --clay: #a74324;
+      margin: 0;
+      background: #f9f8f3;
+      color: var(--ink);
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    header,
+    main,
+    footer {
+      max-width: 1110px;
+      margin: auto;
+      padding: 0 34px;
+    }
+    header,
+    nav,
+    .row,
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      padding-block: 22px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .brand {
+      font-weight: 680;
+      gap: 10px;
+    }
+    .brand svg {
+      color: var(--clay);
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      border-radius: 4px;
+      padding: 7px 12px;
+    }
+    select,
+    .outline {
+      border: 1px solid #9faea6;
+      background: #fff;
+    }
+    button:hover {
+      background: #e7eae4;
+    }
+    button[aria-pressed="true"] {
+      background: var(--ink);
+      color: white;
+    }
+    nav {
+      gap: 3px;
+      font-size: 14px;
+    }
+    :focus-visible {
+      outline: 3px solid #ce672e;
+      outline-offset: 3px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font:
+        normal clamp(36px, 5vw, 57px)/1.1 Georgia,
+        serif;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+    h2 {
+      font-size: 29px;
+    }
+    p {
+      color: var(--grey);
+      max-width: 77ch;
+    }
+    p strong {
+      color: var(--ink);
+    }
+    .kicker {
+      color: var(--clay);
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      font-weight: 720;
+      margin: 38px 0 12px;
+    }
+    .intro {
+      font-size: 18px;
+      margin: 13px 0 28px;
+    }
+    .fig {
+      padding: 22px 28px;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: white;
+    }
+    .small,
+    small,
+    summary,
+    footer {
+      font-size: 14px;
+      color: var(--grey);
+    }
+    .seg {
+      background: #f0f2ee;
+      padding: 3px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: flex;
+    }
+    .chart {
+      margin: 21px 0 18px;
+      display: grid;
+      gap: 17px;
+    }
+    .bar {
+      display: grid;
+      grid-template-columns: 140px 1fr 150px;
+      align-items: center;
+      gap: 16px;
+    }
+    .track {
+      background: #eef1ed;
+      border-radius: 3px;
+      height: 27px;
+      overflow: hidden;
+    }
+    .fill {
+      height: 100%;
+      background: #a2aea9;
+    }
+    .fill.W {
+      background: #547a78;
+    }
+    .fill.E24 {
+      background: var(--teal);
+    }
+    .val {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .val b {
+      font-size: 21px;
+      font-weight: 620;
+    }
+    .val small {
+      margin-left: 8px;
+    }
+    .note {
+      padding-top: 15px;
+      border-top: 1px solid var(--rule);
+      max-width: none;
+      font-size: 15px;
+    }
+    .section {
+      margin: 35px 0 12px;
+    }
+    .scroll {
+      overflow-x: auto;
+      padding: 3px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--rule);
+    }
+    th {
+      font-weight: 550;
+    }
+    thead th {
+      color: var(--grey);
+      font-size: 13px;
+    }
+    th:first-child {
+      text-align: left;
+      padding-left: 0;
+      position: sticky;
+      left: 0;
+      background: #f9f8f3;
+      z-index: 1;
+    }
+    tbody tr:hover td {
+      box-shadow: inset 0 -2px #8fac9c;
+    }
+    .up {
+      color: var(--teal);
+    }
+    .down {
+      color: var(--clay);
+    }
+    .key {
+      font-weight: 700;
+      color: var(--teal);
+    }
+    .space {
+      margin-top: 16px;
+    }
+    details {
+      margin: 22px 0;
+    }
+    summary {
+      font-weight: 650;
+      cursor: pointer;
+    }
+    details p {
+      margin: 10px 0;
+      font-size: 15px;
+    }
+    footer {
+      border-top: 1px solid var(--rule);
+      margin-top: 36px;
+      padding-block: 20px 40px;
+    }
+    .micro {
+      display: inline-block;
+      width: 70px;
+      background: #e2e7e0;
+      height: 8px;
+      vertical-align: middle;
+      margin-right: 10px;
+    }
+    .micro i {
+      display: block;
+      height: 100%;
+      background: var(--teal);
+    }
+    .heat td {
+      padding: 10px 8px;
+      text-align: center;
+      border: 2px solid #f9f8f3;
+    }
+    @media (max-width: 720px) {
+      header,
+      main,
+      footer {
+        padding-inline: 16px;
+      }
+      header {
+        gap: 12px;
+        padding-block: 16px;
+      }
+      .kicker {
+        margin-top: 25px;
+      }
+      .row {
+        gap: 10px;
+      }
+      .fig {
+        padding: 16px;
+      }
+      .bar {
+        grid-template-columns: 1fr auto;
+        gap: 4px;
+      }
+      .track {
+        grid-row: 2;
+        grid-column: 1/-1;
+        height: 15px;
+      }
+      .val b {
+        font-size: 18px;
+      }
+      .val small {
+        font-size: 13px;
+      }
+      .intro {
+        font-size: 16px;
+      }
+      th,
+      td {
+        padding: 10px 7px;
+      }
+      table {
+        font-size: 14px;
+      }
+      button,
+      select {
+        padding: 8px 10px;
+      }
+      .micro {
+        display: none;
+      }
+      h2 {
+        font-size: 25px;
+      }
+      nav {
+        width: 100%;
+        order: 3;
+      }
+      .outline {
+        font-size: 13px;
+        padding: 6px;
+      }
+      .brand {
+        font-size: 14px;
+        gap: 5px;
+      }
+      .brand svg {
+        width: 24px;
+      }
+      .kicker {
+        font-size: 11px;
+        letter-spacing: 0.09em;
+      }
+      .history th:nth-child(2),
+      .history td:nth-child(2),
+      .history td:nth-child(3),
+      .history th:nth-child(3) {
+        display: none;
+      }
+      .history th,
+      .history td {
+        font-size: 12px;
+        padding: 9px 3px;
+      }
+      .history th:first-child {
+        white-space: normal;
+        text-align: left;
+      }
+      .history {
+        white-space: normal;
+      }
+    }
+    @media print {
+      button,
+      select,
+      nav,
+      .seg {
+        display: none;
+      }
+      body {
+        print-color-adjust: exact;
+      }
+      .scroll {
+        overflow: visible;
+      }
+      table {
+        font-size: 11px;
+      }
+    }
+    .lead {
+      margin: 33px 0 25px;
+      align-items: flex-end;
+    }
+    .lead .kicker {
+      margin: 0 0 9px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 23px 0;
+      border-block: 1px solid #c4cec8;
+    }
+    .stats > div {
+      padding: 0 24px;
+      border-left: 1px solid var(--rule);
+    }
+    .stats > div:first-child {
+      padding-left: 0;
+      border: 0;
+    }
+    .stats span,
+    .stats small {
+      display: block;
+    }
+    .stats span {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .stats strong {
+      display: block;
+      color: var(--teal);
+      font:
+        normal 44px/1.3 Georgia,
+        serif;
+    }
+    .stats div:nth-child(2) strong {
+      color: var(--clay);
+    }
+    .swatch {
+      display: inline-block;
+      width: 72px;
+      height: 7px;
+      border-radius: 1px;
+      background: #e4e7e2;
+      vertical-align: middle;
+      margin-right: 10px;
+    }
+    .swatch i {
+      display: block;
+      height: 100%;
+      background: var(--teal);
+    }
+    .brick i {
+      background: #bf6743;
+    }
+    .pick {
+      padding: 0;
+      text-align: left;
+    }
+    .pick span {
+      color: #788b80;
+      padding-left: 4px;
+    }
+    .pick:hover {
+      text-decoration: underline;
+      background: transparent;
+    }
+    .readings th,
+    .readings td {
+      padding-block: 11px;
+    }
+    .readings b {
+      display: inline-block;
+      min-width: 49px;
+      font-weight: 590;
+    }
+    @media (max-width: 950px) {
+      .swatch {
+        width: 35px;
+      }
+      .stats > div {
+        padding: 0 12px;
+      }
+      .stats strong {
+        font-size: 37px;
+      }
+      .readings td,
+      .readings th {
+        padding-inline: 5px;
+      }
+    }
+    @media (max-width: 720px) {
+      .lead {
+        margin: 22px 0 17px;
+      }
+      .lead h1 {
+        font-size: 30px;
+      }
+      .lead .kicker {
+        margin-bottom: 5px;
+      }
+      .stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 15px 0;
+        padding: 15px 0;
+      }
+      .stats strong {
+        font-size: 34px;
+      }
+      .stats small,
+      .stats span {
+        font-size: 12px;
+      }
+      .stats > div:last-child {
+        border: 0;
+        grid-column: span 2;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0;
+      }
+      .stats > div:last-child strong {
+        font-size: 20px;
+      }
+      .stats > div:last-child small {
+        margin-left: auto;
+        max-width: 44%;
+        text-align: right;
+      }
+      .section {
+        margin-top: 22px;
+      }
+      .readings td,
+      .readings th {
+        font-size: 13px;
+      }
+      .swatch {
+        display: none;
+      }
+      .readings th:first-child {
+        max-width: 133px;
+        white-space: normal;
+        line-height: 1.25;
+        padding-left: 0;
+      }
+      .pick {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+      }
+    }
+    .chooser {
+      display: inline-block;
+      position: relative;
+      max-width: 100%;
+    }
+    .chooser select {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      font: 16px system-ui;
+      letter-spacing: normal;
+    }
+    .chooser:focus-within {
+      outline: 3px solid #cc6227;
+      outline-offset: 6px;
+    }
+    .chooser i {
+      font: normal 0.7em system-ui;
+      vertical-align: top;
+      color: var(--teal);
+    }
+    .chooser:hover {
+      color: var(--teal);
+    }
+    .stats > div:first-child strong {
+      color: var(--clay);
+    }
+    .stats > div:nth-child(2) strong {
+      color: var(--teal);
+    }
+    .stats strong em {
+      font: normal 24px Georgia;
+      color: var(--grey);
+      white-space: nowrap;
+    }
+    @media (max-width: 720px) {
+      .readings.scores {
+        table-layout: fixed;
+      }
+      .scores th:first-child {
+        width: 36%;
+      }
+      .scores th:last-child, .scores td:last-child {display:table-cell}
+      .scores th:last-child, .pairs th:last-child {white-space:normal;overflow-wrap:normal}
+      .readings.scores th:first-child {width:30%}
+      .readings.scores th:nth-child(4) {width:21%}
+      .readings.scores th:last-child {width:18%}
+      .readings.scores td, .readings.scores th {font-size:12px}
+      .readings.scores td:nth-child(4) {white-space:normal}
+      .readings.scores th {white-space:normal}
+      .scores th:nth-child(4) {
+        width: 29%;
+        white-space: normal;
+      }
+      .scores th,
+      .scores td {
+        padding-inline: 2px;
+      }
+      .scores b {
+        min-width: 0;
+      }
+      .stats strong em {
+        font-size: 18px;
+      }
+      .stats > div:last-child strong {
+        font-size: 23px;
+        white-space: nowrap;
+      }
+      .stats > div:last-child small {
+        max-width: 30%;
+      }
+      .stats > div:last-child {
+        gap: 6px;
+      }
+      .stats > div:nth-child(2) {
+        padding-right: 0;
+      }
+      .stats > div:first-child {
+        padding-right: 6px;
+      }
+      .stats strong {
+        font-size: 30px;
+      }
+      .seg button {
+        font-size: 13px;
+        padding: 7px 9px;
+      }
+      .kicker {
+        margin-top: 18px;
+      }
+    }
+    @media (max-width: 370px) {
+      .readings.scores td,
+      .readings.scores th {
+        font-size: 12px;
+      }
+      .brand {
+        font-size: 13px;
+      }
+      .stats > div:last-child strong {
+        font-size: 20px;
+      }
+      .stats strong em {
+        font-size: 16px;
+      }
+      .lead h1 {
+        font-size: 26px;
+      }
+    }
+  .compare {font-weight:550;color:var(--teal);text-align:left;padding:4px 0;white-space:normal}
+    .compare span {display:inline-block;width:1.3em;font-size:1.05em}
+    .compare:hover,.compare[aria-expanded=true] {text-decoration:underline;text-underline-offset:4px;background:transparent}
+    #paired {margin:12px 0 24px;padding:16px 20px;background:#edf2ee;border-top:2px solid var(--teal)}
+    #paired h3 {margin:0;font-size:20px}
+    #paired .legend {font-size:14px;display:flex;gap:20px;margin:10px 0}
+    #paired .legend span::before {content:"";display:inline-block;background:currentColor;width:9px;height:9px;border-radius:50%;margin-right:6px}
+    #paired .pair {display:inline-grid;grid-template-columns:1fr 1fr;gap:14px;min-width:118px}
+    #paired .ours {font-weight:650;color:var(--teal)}
+    #paired .pairs td,#paired .pairs th {background:#edf2ee;padding-block:8px}
+    @media (max-width:720px) {
+      #paired {margin-inline:-8px;padding:12px 8px}
+      #paired .legend {font-size:12px;gap:12px}
+      #paired .pair {grid-template-columns:auto;min-width:0;gap:2px}
+      .compare {display:flex;align-items:center;line-height:1.3;font-size:13px}
+      .compare span {flex-shrink:0}
+    }
+    .compare[data-compare="-1"] {font-weight:700}
+
+  </style>
+  </head>
+  <body>
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" width="35" height="34" viewBox="0 0 36 34" fill="currentColor">
+        <path d="M1 3L17 3L10 10L9 32L7 10Z M16 11L34 4L31 12L34 20Z M16 23L32 18L30 24L33 31Z" /></svg
+      ><span id="brand">Cuneiform reading benchmark</span>
+    </div>
+    <nav aria-label="Benchmark views" id="views"></nav>
+    <button type="button" class="outline" id="export">Download CSV ↓</button>
+  </header>
+  <main id="content"></main>
+  <noscript>Enable JavaScript to explore the benchmark tables offline.</noscript>
+  <footer>Photographic cuneiform benchmark · v1 &nbsp; / &nbsp; Sign transcription from photographs</footer>
+  <script>
+    "use strict";
+    const D = {"unified":true,"reader":"Cuneiform Reader 1.0","periods":{"ur3":"Ur III","ob":"Old Babylonian","mb":"Middle Babylonian","na":"Neo-Assyrian","nb":"Neo-Babylonian","ach":"Achaemenid","oa":"Old Assyrian","oakk":"Old Akkadian","lb":"Late Babylonian","ed3":"Early Dynastic III"},"systems":{"ur3":{"E24":{"edits":8483,"exact":1806,"eligible":3732,"recovered":20941,"visible":29326,"signs":24201,"wrong":3172,"numexact":762,"numeligible":1736,"omitted":1379,"refs":6080,"n":458,"ser":0.28926549819273,"line_recall":0.48392282958199356,"f1":0.7839294479625332},"eBL DETR + DBSCAN":{"edits":22902,"exact":41,"eligible":3732,"recovered":5690,"visible":29326,"signs":10461,"wrong":4751,"numexact":4,"numeligible":1736,"omitted":3351,"refs":6080,"n":458,"ser":0.7809452363090773,"line_recall":0.010986066452304395,"f1":0.28628672245412534},"NabuOCR":{"edits":25836,"exact":13,"eligible":3732,"recovered":4114,"visible":29326,"signs":17140,"wrong":12928,"numexact":3,"numeligible":1736,"omitted":3663,"refs":6080,"n":458,"ser":0.8809929755166064,"line_recall":0.0034833869239013935,"f1":0.1786086177245318},"mb-face-09":{"edits":20263,"exact":190,"eligible":3732,"recovered":8469,"visible":29326,"signs":15496,"wrong":6996,"numexact":46,"numeligible":1736,"omitted":2471,"refs":6080,"n":458,"ser":0.69095683011662,"line_recall":0.05091103965702037,"f1":0.37837186245672294},"mp-face-01m":{"edits":12271,"exact":857,"eligible":3732,"recovered":16882,"visible":29326,"signs":21385,"wrong":4454,"numexact":192,"numeligible":1736,"omitted":1573,"refs":6080,"n":458,"ser":0.41843415399304373,"line_recall":0.22963558413719184,"f1":0.6666257356350072},"mp-face-01n":{"edits":12683,"exact":818,"eligible":3732,"recovered":16299,"visible":29326,"signs":20279,"wrong":3941,"numexact":178,"numeligible":1736,"omitted":1674,"refs":6080,"n":458,"ser":0.4324831207801951,"line_recall":0.21918542336548769,"f1":0.657793410037378},"mp-face-01o":{"edits":12060,"exact":874,"eligible":3732,"recovered":17026,"visible":29326,"signs":21757,"wrong":4684,"numexact":197,"numeligible":1736,"omitted":1534,"refs":6080,"n":458,"ser":0.41123917342972105,"line_recall":0.2341907824222937,"f1":0.6673839170349332},"mp-face-30":{"edits":9334,"exact":1379,"eligible":3732,"recovered":20142,"visible":29326,"signs":23880,"wrong":3661,"numexact":360,"numeligible":1736,"omitted":1376,"refs":6080,"n":458,"ser":0.3182841164836664,"line_recall":0.3695069667738478,"f1":0.7584289965166683},"mp-face-472b79":{"edits":9276,"exact":1598,"eligible":3732,"recovered":20343,"visible":29326,"signs":24692,"wrong":4281,"numexact":696,"numeligible":1736,"omitted":1364,"refs":6080,"n":458,"ser":0.3163063493146014,"line_recall":0.42818863879957125,"f1":0.7543421438582761},"mp-face-713b79e4":{"edits":8995,"exact":1696,"eligible":3732,"recovered":20693,"visible":29326,"signs":24971,"wrong":4209,"numexact":739,"numeligible":1736,"omitted":1335,"refs":6080,"n":458,"ser":0.30672440837482096,"line_recall":0.45444801714898175,"f1":0.7633819846948624},"na-face-01":{"edits":24353,"exact":24,"eligible":3732,"recovered":4545,"visible":29326,"signs":10856,"wrong":6277,"numexact":5,"numeligible":1736,"omitted":3365,"refs":6080,"n":458,"ser":0.8304235149696515,"line_recall":0.006430868167202572,"f1":0.22667542309792876},"nb-face-02":{"edits":22950,"exact":55,"eligible":3732,"recovered":5869,"visible":29326,"signs":12264,"wrong":6367,"numexact":13,"numeligible":1736,"omitted":3037,"refs":6080,"n":458,"ser":0.7825820091386483,"line_recall":0.014737406216505895,"f1":0.2826270217815205},"ob-face-05":{"edits":16086,"exact":442,"eligible":3732,"recovered":12777,"visible":29326,"signs":18510,"wrong":5702,"numexact":110,"numeligible":1736,"omitted":1951,"refs":6080,"n":458,"ser":0.5485234945099912,"line_recall":0.11843515541264737,"f1":0.5347009592617485},"ur3-face-12d":{"edits":10983,"exact":1081,"eligible":3732,"recovered":18345,"visible":29326,"signs":22487,"wrong":4084,"numexact":249,"numeligible":1736,"omitted":1481,"refs":6080,"n":458,"ser":0.3745140830662211,"line_recall":0.2896570203644159,"f1":0.7090933631513094},"TRACCERR v4 Q6_K (T2)":{"edits":26918,"exact":328,"eligible":3732,"recovered":9772,"visible":29326,"signs":33484,"wrong":23595,"numexact":112,"numeligible":1736,"omitted":2432,"refs":6080,"n":458,"ser":0.9178885630498533,"line_recall":0.08788853161843516,"f1":0.31313567721086366},"TRACCERR v4 Q6_K (custom)":{"edits":31392,"exact":265,"eligible":3732,"recovered":7810,"visible":29326,"signs":33184,"wrong":25274,"numexact":82,"numeligible":1736,"omitted":3049,"refs":6080,"n":458,"ser":1.070449430539453,"line_recall":0.0710075026795284,"f1":0.25156835473373246}},"ob":{"E24":{"edits":19363,"exact":615,"eligible":3506,"recovered":21593,"visible":39932,"signs":30092,"wrong":8398,"numexact":132,"numeligible":533,"omitted":2391,"refs":6688,"n":301,"ser":0.4848993288590604,"line_recall":0.17541357672561322,"f1":0.617967785636413},"eBL DETR + DBSCAN":{"edits":32211,"exact":26,"eligible":3506,"recovered":7641,"visible":39932,"signs":14519,"wrong":6822,"numexact":2,"numeligible":533,"omitted":3957,"refs":6688,"n":301,"ser":0.8066462987078032,"line_recall":0.007415858528237307,"f1":0.28120152815223554},"NabuOCR":{"edits":40901,"exact":0,"eligible":3506,"recovered":1793,"visible":39932,"signs":19092,"wrong":17180,"numexact":0,"numeligible":533,"omitted":5140,"refs":6688,"n":301,"ser":1.0242662526294701,"line_recall":0.0,"f1":0.062003180627867444},"mb-face-09":{"edits":27875,"exact":139,"eligible":3506,"recovered":12132,"visible":39932,"signs":22538,"wrong":10328,"numexact":18,"numeligible":533,"omitted":2985,"refs":6688,"n":301,"ser":0.6980617048983272,"line_recall":0.03964632059326868,"f1":0.3893076918127974},"mp-face-01m":{"edits":22533,"exact":361,"eligible":3506,"recovered":17892,"visible":39932,"signs":26434,"wrong":8468,"numexact":55,"numeligible":533,"omitted":2617,"refs":6688,"n":301,"ser":0.5642842832815786,"line_recall":0.10296634341129492,"f1":0.5400777959599031},"mp-face-01n":{"edits":23053,"exact":326,"eligible":3506,"recovered":17052,"visible":39932,"signs":24486,"wrong":7387,"numexact":48,"numeligible":533,"omitted":2734,"refs":6688,"n":301,"ser":0.5773064209155564,"line_recall":0.09298345693097547,"f1":0.5299709631417426},"mp-face-01o":{"edits":21297,"exact":461,"eligible":3506,"recovered":19240,"visible":39932,"signs":27284,"wrong":7967,"numexact":62,"numeligible":533,"omitted":2554,"refs":6688,"n":301,"ser":0.5333316638285085,"line_recall":0.13148887621220764,"f1":0.5734105373406326},"mp-face-30":{"edits":18393,"exact":686,"eligible":3506,"recovered":22388,"visible":39932,"signs":30270,"wrong":7775,"numexact":111,"numeligible":533,"omitted":2376,"refs":6688,"n":301,"ser":0.46060803365721725,"line_recall":0.19566457501426127,"f1":0.6391274218408888},"mp-face-472b79":{"edits":20587,"exact":487,"eligible":3506,"recovered":19996,"visible":39932,"signs":29015,"wrong":8956,"numexact":94,"numeligible":533,"omitted":2433,"refs":6688,"n":301,"ser":0.5155514374436542,"line_recall":0.13890473474044496,"f1":0.580807403682455},"mp-face-713b79e4":{"edits":20031,"exact":518,"eligible":3506,"recovered":20609,"visible":39932,"signs":29413,"wrong":8730,"numexact":108,"numeligible":533,"omitted":2388,"refs":6688,"n":301,"ser":0.5016277672042472,"line_recall":0.1477467199087279,"f1":0.5952937536876668},"na-face-01":{"edits":31071,"exact":46,"eligible":3506,"recovered":8688,"visible":39932,"signs":17700,"wrong":8944,"numexact":6,"numeligible":533,"omitted":3368,"refs":6688,"n":301,"ser":0.7780977662025443,"line_recall":0.013120365088419851,"f1":0.3022200022521057},"nb-face-02":{"edits":29810,"exact":82,"eligible":3506,"recovered":10032,"visible":39932,"signs":18992,"wrong":8892,"numexact":9,"numeligible":533,"omitted":3215,"refs":6688,"n":301,"ser":0.7465190824401483,"line_recall":0.02338847689674843,"f1":0.34124693160261454},"ob-face-05":{"edits":23646,"exact":334,"eligible":3506,"recovered":16363,"visible":39932,"signs":24360,"wrong":7931,"numexact":42,"numeligible":533,"omitted":2804,"refs":6688,"n":301,"ser":0.5921566663327656,"line_recall":0.09526525955504848,"f1":0.5097973204471279},"ur3-face-12d":{"edits":32942,"exact":42,"eligible":3506,"recovered":6239,"visible":39932,"signs":14313,"wrong":8008,"numexact":7,"numeligible":533,"omitted":3982,"refs":6688,"n":301,"ser":0.8249524191124913,"line_recall":0.011979463776383342,"f1":0.230667530258526},"TRACCERR v4 Q6_K (T2)":{"edits":62191,"exact":2,"eligible":3506,"recovered":2968,"visible":39932,"signs":56961,"wrong":53805,"numexact":1,"numeligible":533,"omitted":4294,"refs":6688,"n":301,"ser":1.5574226184513673,"line_recall":0.0005704506560182544,"f1":0.0634867084687686},"TRACCERR v4 Q6_K (custom)":{"edits":66159,"exact":0,"eligible":3506,"recovered":2879,"visible":39932,"signs":58882,"wrong":55847,"numexact":0,"numeligible":533,"omitted":4532,"refs":6688,"n":301,"ser":1.6567915456275668,"line_recall":0.0,"f1":0.0601122616013989}},"mb":{"E24":{"edits":17101,"exact":376,"eligible":2608,"recovered":20777,"visible":35798,"signs":30635,"wrong":9782,"numexact":151,"numeligible":1203,"omitted":878,"refs":4701,"n":237,"ser":0.4777082518576457,"line_recall":0.1441717791411043,"f1":0.626555410550961},"eBL DETR + DBSCAN":{"edits":29529,"exact":5,"eligible":2608,"recovered":6096,"visible":35798,"signs":13719,"wrong":7576,"numexact":0,"numeligible":1203,"omitted":2172,"refs":4701,"n":237,"ser":0.8248784848315548,"line_recall":0.0019171779141104294,"f1":0.2467415017219352},"NabuOCR":{"edits":37073,"exact":0,"eligible":2608,"recovered":1859,"visible":35798,"signs":16303,"wrong":14369,"numexact":0,"numeligible":1203,"omitted":3198,"refs":4701,"n":237,"ser":1.0356165148891,"line_recall":0.0,"f1":0.07223797475460492},"mb-face-09":{"edits":24443,"exact":64,"eligible":2608,"recovered":11966,"visible":35798,"signs":22026,"wrong":10008,"numexact":3,"numeligible":1203,"omitted":1347,"refs":4701,"n":237,"ser":0.6828035085758981,"line_recall":0.024539877300613498,"f1":0.4145598508629811},"mp-face-01m":{"edits":20735,"exact":172,"eligible":2608,"recovered":16262,"visible":35798,"signs":25933,"wrong":9610,"numexact":43,"numeligible":1203,"omitted":1026,"refs":4701,"n":237,"ser":0.579222302921951,"line_recall":0.06595092024539877,"f1":0.5276950085740992},"mp-face-01n":{"edits":21488,"exact":154,"eligible":2608,"recovered":15091,"visible":35798,"signs":23556,"wrong":8430,"numexact":45,"numeligible":1203,"omitted":1167,"refs":4701,"n":237,"ser":0.6002569975976312,"line_recall":0.059049079754601226,"f1":0.5089756765126611},"mp-face-01o":{"edits":21229,"exact":148,"eligible":2608,"recovered":15620,"visible":35798,"signs":25036,"wrong":9361,"numexact":40,"numeligible":1203,"omitted":1107,"refs":4701,"n":237,"ser":0.5930219565338846,"line_recall":0.05674846625766871,"f1":0.5142712376739002},"mp-face-30":{"edits":17488,"exact":307,"eligible":2608,"recovered":19996,"visible":35798,"signs":29593,"wrong":9527,"numexact":101,"numeligible":1203,"omitted":915,"refs":4701,"n":237,"ser":0.48851891167104305,"line_recall":0.11771472392638037,"f1":0.6125496851186608},"mp-face-472b79":{"edits":18538,"exact":268,"eligible":2608,"recovered":18980,"visible":35798,"signs":28924,"wrong":9882,"numexact":110,"numeligible":1203,"omitted":915,"refs":4701,"n":237,"ser":0.5178501592267725,"line_recall":0.10276073619631902,"f1":0.5873631092485213},"mp-face-713b79e4":{"edits":17894,"exact":288,"eligible":2608,"recovered":19663,"visible":35798,"signs":29488,"wrong":9770,"numexact":121,"numeligible":1203,"omitted":899,"refs":4701,"n":237,"ser":0.4998603273925918,"line_recall":0.11042944785276074,"f1":0.603124836459094},"na-face-01":{"edits":25677,"exact":41,"eligible":2608,"recovered":10521,"visible":35798,"signs":19529,"wrong":8965,"numexact":7,"numeligible":1203,"omitted":1484,"refs":4701,"n":237,"ser":0.7172747080842505,"line_recall":0.01572085889570552,"f1":0.3808678531905132},"nb-face-02":{"edits":25528,"exact":42,"eligible":2608,"recovered":10712,"visible":35798,"signs":19447,"wrong":8690,"numexact":4,"numeligible":1203,"omitted":1489,"refs":4701,"n":237,"ser":0.7131124643834851,"line_recall":0.016104294478527608,"f1":0.38837171204661447},"ob-face-05":{"edits":25293,"exact":58,"eligible":2608,"recovered":10934,"visible":35798,"signs":21197,"wrong":10212,"numexact":7,"numeligible":1203,"omitted":1477,"refs":4701,"n":237,"ser":0.7065478518352981,"line_recall":0.02223926380368098,"f1":0.38434641619288745},"ur3-face-12d":{"edits":31200,"exact":0,"eligible":2608,"recovered":4177,"visible":35798,"signs":11027,"wrong":6793,"numexact":0,"numeligible":1203,"omitted":2465,"refs":4701,"n":237,"ser":0.871557070227387,"line_recall":0.0,"f1":0.17897638261313417},"TRACCERR v4 Q6_K (T2)":{"edits":51755,"exact":2,"eligible":2608,"recovered":2262,"visible":35798,"signs":42107,"wrong":39755,"numexact":0,"numeligible":1203,"omitted":2895,"refs":4701,"n":237,"ser":1.4457511592826415,"line_recall":0.0007668711656441718,"f1":0.05929711468710414},"TRACCERR v4 Q6_K (custom)":{"edits":51883,"exact":2,"eligible":2608,"recovered":2070,"visible":35798,"signs":41924,"wrong":39777,"numexact":0,"numeligible":1203,"omitted":3062,"refs":4701,"n":237,"ser":1.4493267780322923,"line_recall":0.0007668711656441718,"f1":0.0543175656494761}},"na":{"E24":{"edits":11128,"exact":199,"eligible":884,"recovered":20047,"visible":29094,"signs":26244,"wrong":6058,"numexact":23,"numeligible":102,"omitted":1553,"refs":5417,"n":422,"ser":0.38248436103663985,"line_recall":0.2251131221719457,"f1":0.7269030756026312},"eBL DETR + DBSCAN":{"edits":21248,"exact":9,"eligible":884,"recovered":8653,"visible":29094,"signs":16559,"wrong":7810,"numexact":1,"numeligible":102,"omitted":2493,"refs":5417,"n":422,"ser":0.7303224032446552,"line_recall":0.010180995475113122,"f1":0.38059168586374015},"NabuOCR":{"edits":32161,"exact":0,"eligible":884,"recovered":1408,"visible":29094,"signs":23128,"wrong":21474,"numexact":0,"numeligible":102,"omitted":3958,"refs":5417,"n":422,"ser":1.105416924451777,"line_recall":0.0,"f1":0.057726015886334255},"mb-face-09":{"edits":23417,"exact":4,"eligible":884,"recovered":6909,"visible":29094,"signs":19957,"wrong":12917,"numexact":0,"numeligible":102,"omitted":2725,"refs":5417,"n":422,"ser":0.8048738571526776,"line_recall":0.004524886877828055,"f1":0.28385583175283985},"mp-face-01m":{"edits":18897,"exact":25,"eligible":884,"recovered":11898,"visible":29094,"signs":22967,"wrong":10931,"numexact":4,"numeligible":102,"omitted":2152,"refs":5417,"n":422,"ser":0.6495153639925758,"line_recall":0.02828054298642534,"f1":0.45940290815387447},"mp-face-01n":{"edits":18961,"exact":28,"eligible":884,"recovered":11683,"visible":29094,"signs":21911,"wrong":10083,"numexact":6,"numeligible":102,"omitted":2251,"refs":5417,"n":422,"ser":0.6517151302674091,"line_recall":0.03167420814479638,"f1":0.46053728029165053},"mp-face-01o":{"edits":19468,"exact":23,"eligible":884,"recovered":11301,"visible":29094,"signs":22186,"wrong":10763,"numexact":5,"numeligible":102,"omitted":2288,"refs":5417,"n":422,"ser":0.6691414037258542,"line_recall":0.026018099547511313,"f1":0.4428027022480872},"mp-face-30":{"edits":10488,"exact":242,"eligible":884,"recovered":20691,"visible":29094,"signs":26552,"wrong":5748,"numexact":26,"numeligible":102,"omitted":1469,"refs":5417,"n":422,"ser":0.3604866982883069,"line_recall":0.2737556561085973,"f1":0.745597723687442},"mp-face-472b79":{"edits":12102,"exact":152,"eligible":884,"recovered":19139,"visible":29094,"signs":25700,"wrong":6442,"numexact":23,"numeligible":102,"omitted":1576,"refs":5417,"n":422,"ser":0.4159620540317591,"line_recall":0.17194570135746606,"f1":0.7006106816645539},"mp-face-713b79e4":{"edits":11795,"exact":174,"eligible":884,"recovered":19502,"visible":29094,"signs":25968,"wrong":6350,"numexact":21,"numeligible":102,"omitted":1569,"refs":5417,"n":422,"ser":0.40541005018216814,"line_recall":0.19683257918552036,"f1":0.7103460027723065},"na-face-01":{"edits":14273,"exact":104,"eligible":884,"recovered":16627,"visible":29094,"signs":22979,"wrong":6247,"numexact":10,"numeligible":102,"omitted":1774,"refs":5417,"n":422,"ser":0.49058225063586997,"line_recall":0.11764705882352941,"f1":0.6403768535738715},"nb-face-02":{"edits":20824,"exact":15,"eligible":884,"recovered":9675,"visible":29094,"signs":20023,"wrong":10235,"numexact":2,"numeligible":102,"omitted":2467,"refs":5417,"n":422,"ser":0.7157489516738846,"line_recall":0.016968325791855202,"f1":0.39582014339860977},"ob-face-05":{"edits":24775,"exact":3,"eligible":884,"recovered":4959,"visible":29094,"signs":16092,"wrong":10986,"numexact":1,"numeligible":102,"omitted":3124,"refs":5417,"n":422,"ser":0.8515501477967966,"line_recall":0.003393665158371041,"f1":0.22176649159127326},"ur3-face-12d":{"edits":27133,"exact":0,"eligible":884,"recovered":1829,"visible":29094,"signs":8215,"wrong":6207,"numexact":0,"numeligible":102,"omitted":3968,"refs":5417,"n":422,"ser":0.932597786485186,"line_recall":0.0,"f1":0.10000905835740216},"TRACCERR v4 Q6_K (T2)":{"edits":56144,"exact":0,"eligible":884,"recovered":1671,"visible":29094,"signs":55315,"wrong":53339,"numexact":0,"numeligible":102,"omitted":3712,"refs":5417,"n":422,"ser":1.9297449645975115,"line_recall":0.0,"f1":0.0440484468401311},"TRACCERR v4 Q6_K (custom)":{"edits":42961,"exact":0,"eligible":884,"recovered":1468,"visible":29094,"signs":36706,"wrong":34964,"numexact":0,"numeligible":102,"omitted":3965,"refs":5417,"n":422,"ser":1.4766274833298962,"line_recall":0.0,"f1":0.048911733926606235}},"nb":{"E24":{"edits":17537,"exact":666,"eligible":2331,"recovered":28463,"visible":43064,"signs":38808,"wrong":10150,"numexact":204,"numeligible":753,"omitted":2326,"refs":7586,"n":538,"ser":0.4072310979007988,"line_recall":0.2857142857142857,"f1":0.6975547125471121},"eBL DETR + DBSCAN":{"edits":28662,"exact":43,"eligible":2331,"recovered":14977,"visible":43064,"signs":24271,"wrong":9186,"numexact":4,"numeligible":753,"omitted":3345,"refs":7586,"n":538,"ser":0.6655675274010775,"line_recall":0.018447018447018446,"f1":0.4460013381123225},"NabuOCR":{"edits":43884,"exact":0,"eligible":2331,"recovered":2429,"visible":43064,"signs":26834,"wrong":24140,"numexact":0,"numeligible":753,"omitted":5400,"refs":7586,"n":538,"ser":1.0190414267137284,"line_recall":0.0,"f1":0.07222886745570369},"mb-face-09":{"edits":31416,"exact":35,"eligible":2331,"recovered":12082,"visible":43064,"signs":27745,"wrong":15472,"numexact":3,"numeligible":753,"omitted":3279,"refs":7586,"n":538,"ser":0.729518855656697,"line_recall":0.015015015015015015,"f1":0.34334976079282564},"mp-face-01m":{"edits":20968,"exact":318,"eligible":2331,"recovered":24155,"visible":43064,"signs":35599,"wrong":11268,"numexact":55,"numeligible":753,"omitted":2491,"refs":7586,"n":538,"ser":0.48690321382128926,"line_recall":0.1364221364221364,"f1":0.6161558162313472},"mp-face-01n":{"edits":19737,"exact":373,"eligible":2331,"recovered":25291,"visible":43064,"signs":35404,"wrong":9953,"numexact":57,"numeligible":753,"omitted":2481,"refs":7586,"n":538,"ser":0.45831785249860674,"line_recall":0.16001716001716002,"f1":0.6464530935240692},"mp-face-01o":{"edits":21029,"exact":326,"eligible":2331,"recovered":23820,"visible":43064,"signs":34474,"wrong":10517,"numexact":49,"numeligible":753,"omitted":2578,"refs":7586,"n":538,"ser":0.4883197101987739,"line_recall":0.13985413985413986,"f1":0.6159745497354989},"mp-face-30":{"edits":16677,"exact":675,"eligible":2331,"recovered":28934,"visible":43064,"signs":38443,"wrong":9350,"numexact":143,"numeligible":753,"omitted":2251,"refs":7586,"n":538,"ser":0.3872608211034739,"line_recall":0.28957528957528955,"f1":0.7118106587548421},"mp-face-472b79":{"edits":18542,"exact":525,"eligible":2331,"recovered":27275,"visible":43064,"signs":38174,"wrong":10749,"numexact":154,"numeligible":753,"omitted":2363,"refs":7586,"n":538,"ser":0.4305684562511611,"line_recall":0.22522522522522523,"f1":0.673214027888837},"mp-face-713b79e4":{"edits":18045,"exact":554,"eligible":2331,"recovered":27809,"visible":43064,"signs":38477,"wrong":10504,"numexact":160,"numeligible":753,"omitted":2338,"refs":7586,"n":538,"ser":0.41902749396247446,"line_recall":0.23766623766623768,"f1":0.6839785359695096},"na-face-01":{"edits":21228,"exact":300,"eligible":2331,"recovered":23653,"visible":43064,"signs":34409,"wrong":10595,"numexact":48,"numeligible":753,"omitted":2522,"refs":7586,"n":538,"ser":0.49294073936466654,"line_recall":0.1287001287001287,"f1":0.6124517522791901},"nb-face-02":{"edits":21671,"exact":271,"eligible":2331,"recovered":22982,"visible":43064,"signs":33638,"wrong":10501,"numexact":39,"numeligible":753,"omitted":2604,"refs":7586,"n":538,"ser":0.5032277540404979,"line_recall":0.11625911625911627,"f1":0.6010200387186393},"ob-face-05":{"edits":32498,"exact":26,"eligible":2331,"recovered":10654,"visible":43064,"signs":23933,"wrong":13132,"numexact":2,"numeligible":753,"omitted":3482,"refs":7586,"n":538,"ser":0.7546442504179826,"line_recall":0.011154011154011155,"f1":0.31959790569760155},"ur3-face-12d":{"edits":38726,"exact":1,"eligible":2331,"recovered":3812,"visible":43064,"signs":12910,"wrong":8916,"numexact":1,"numeligible":753,"omitted":4944,"refs":7586,"n":538,"ser":0.8992662084339588,"line_recall":0.000429000429000429,"f1":0.137652828615722},"TRACCERR v4 Q6_K (T2)":{"edits":70059,"exact":0,"eligible":2331,"recovered":2849,"visible":43064,"signs":66006,"wrong":62835,"numexact":0,"numeligible":753,"omitted":5034,"refs":7586,"n":538,"ser":1.626857700167193,"line_recall":0.0,"f1":0.05566224968911487},"TRACCERR v4 Q6_K (custom)":{"edits":72606,"exact":0,"eligible":2331,"recovered":2532,"visible":43064,"signs":65219,"wrong":62396,"numexact":0,"numeligible":753,"omitted":5382,"refs":7586,"n":538,"ser":1.6860022292402006,"line_recall":0.0,"f1":0.04986209827844157}},"ach":{"E24":{"edits":4166,"exact":370,"eligible":1061,"recovered":13596,"visible":17455,"signs":15320,"wrong":1682,"numexact":67,"numeligible":301,"omitted":312,"refs":1522,"n":75,"ser":0.23867086794614722,"line_recall":0.34872761545711595,"f1":0.8308527713983274},"eBL DETR + DBSCAN":{"edits":10282,"exact":21,"eligible":1061,"recovered":7387,"visible":17455,"signs":10696,"wrong":3292,"numexact":1,"numeligible":301,"omitted":393,"refs":1522,"n":75,"ser":0.5890575766256088,"line_recall":0.019792648444863337,"f1":0.5252708580798491},"NabuOCR":{"edits":18841,"exact":0,"eligible":1061,"recovered":859,"visible":17455,"signs":8234,"wrong":7352,"numexact":0,"numeligible":301,"omitted":940,"refs":1522,"n":75,"ser":1.0794041821827556,"line_recall":0.0,"f1":0.0674405683096143},"mb-face-09":{"edits":12253,"exact":13,"eligible":1061,"recovered":5161,"visible":17455,"signs":9990,"wrong":4813,"numexact":1,"numeligible":301,"omitted":429,"refs":1522,"n":75,"ser":0.7019765110283587,"line_recall":0.012252591894439209,"f1":0.37652122798342835},"mp-face-01m":{"edits":6947,"exact":127,"eligible":1061,"recovered":10760,"visible":17455,"signs":13680,"wrong":2894,"numexact":13,"numeligible":301,"omitted":327,"refs":1522,"n":75,"ser":0.39799484388427386,"line_recall":0.11969839773798303,"f1":0.6919163863877527},"mp-face-01n":{"edits":6290,"exact":170,"eligible":1061,"recovered":11412,"visible":17455,"signs":13975,"wrong":2544,"numexact":18,"numeligible":301,"omitted":329,"refs":1522,"n":75,"ser":0.3603551990833572,"line_recall":0.16022620169651272,"f1":0.7267222611865402},"mp-face-01o":{"edits":6783,"exact":136,"eligible":1061,"recovered":10872,"visible":17455,"signs":13631,"wrong":2735,"numexact":14,"numeligible":301,"omitted":335,"refs":1522,"n":75,"ser":0.3885992552277284,"line_recall":0.1281809613572102,"f1":0.7001551057480194},"mp-face-30":{"edits":5063,"exact":244,"eligible":1061,"recovered":12664,"visible":17455,"signs":14909,"wrong":2218,"numexact":31,"numeligible":301,"omitted":310,"refs":1522,"n":75,"ser":0.2900601546834718,"line_recall":0.2299717247879359,"f1":0.7833656965116973},"mp-face-472b79":{"edits":4866,"exact":262,"eligible":1061,"recovered":12897,"visible":17455,"signs":15061,"wrong":2145,"numexact":40,"numeligible":301,"omitted":299,"refs":1522,"n":75,"ser":0.2787739902606703,"line_recall":0.2469368520263902,"f1":0.7938118837129637},"mp-face-713b79e4":{"edits":4576,"exact":300,"eligible":1061,"recovered":13180,"visible":17455,"signs":15205,"wrong":1996,"numexact":53,"numeligible":301,"omitted":301,"refs":1522,"n":75,"ser":0.26215983958751077,"line_recall":0.2827521206409048,"f1":0.8079292843726207},"na-face-01":{"edits":7134,"exact":125,"eligible":1061,"recovered":10584,"visible":17455,"signs":13292,"wrong":2687,"numexact":14,"numeligible":301,"omitted":352,"refs":1522,"n":75,"ser":0.408708106559725,"line_recall":0.117813383600377,"f1":0.6890472654179534},"nb-face-02":{"edits":7167,"exact":121,"eligible":1061,"recovered":10572,"visible":17455,"signs":13325,"wrong":2726,"numexact":9,"numeligible":301,"omitted":340,"refs":1522,"n":75,"ser":0.41059868232598107,"line_recall":0.11404335532516494,"f1":0.68769796571837},"ob-face-05":{"edits":12618,"exact":9,"eligible":1061,"recovered":4745,"visible":17455,"signs":9441,"wrong":4679,"numexact":0,"numeligible":301,"omitted":431,"refs":1522,"n":75,"ser":0.7228874248066457,"line_recall":0.008482563619227144,"f1":0.3532832745412295},"ur3-face-12d":{"edits":15473,"exact":0,"eligible":1061,"recovered":1647,"visible":17455,"signs":4954,"wrong":3283,"numexact":0,"numeligible":301,"omitted":690,"refs":1522,"n":75,"ser":0.8864508736751647,"line_recall":0.0,"f1":0.14746273181526617},"TRACCERR v4 Q6_K (T2)":{"edits":24081,"exact":0,"eligible":1061,"recovered":1119,"visible":17455,"signs":20945,"wrong":19803,"numexact":0,"numeligible":301,"omitted":745,"refs":1522,"n":75,"ser":1.3796046977943284,"line_recall":0.0,"f1":0.05892859674992993},"TRACCERR v4 Q6_K (custom)":{"edits":26881,"exact":0,"eligible":1061,"recovered":1023,"visible":17455,"signs":21747,"wrong":20697,"numexact":0,"numeligible":301,"omitted":823,"refs":1522,"n":75,"ser":1.5400171870524204,"line_recall":0.0,"f1":0.052946485602156666}},"oa":{"E24":{"edits":7025,"exact":979,"eligible":2424,"recovered":16404,"visible":21666,"signs":20977,"wrong":4474,"numexact":206,"numeligible":556,"omitted":409,"refs":3353,"n":150,"ser":0.3242407458691037,"line_recall":0.40387788778877887,"f1":0.7716413636536176},"eBL DETR + DBSCAN":{"edits":15299,"exact":56,"eligible":2424,"recovered":6357,"visible":21666,"signs":9556,"wrong":3183,"numexact":5,"numeligible":556,"omitted":1515,"refs":3353,"n":150,"ser":0.7061294193667498,"line_recall":0.0231023102310231,"f1":0.4075260086877444},"NabuOCR":{"edits":20050,"exact":0,"eligible":2424,"recovered":1190,"visible":21666,"signs":7232,"wrong":5997,"numexact":0,"numeligible":556,"omitted":2409,"refs":3353,"n":150,"ser":0.9254130896335272,"line_recall":0.0,"f1":0.08311656141245839},"mb-face-09":{"edits":15164,"exact":46,"eligible":2424,"recovered":6573,"visible":21666,"signs":13636,"wrong":7011,"numexact":5,"numeligible":556,"omitted":946,"refs":3353,"n":150,"ser":0.699898458414105,"line_recall":0.018976897689768978,"f1":0.3735192813443094},"mp-face-01m":{"edits":13124,"exact":134,"eligible":2424,"recovered":8903,"visible":21666,"signs":14706,"wrong":5771,"numexact":20,"numeligible":556,"omitted":721,"refs":3353,"n":150,"ser":0.6057417151296963,"line_recall":0.05528052805280528,"f1":0.49026232607072645},"mp-face-01n":{"edits":14000,"exact":108,"eligible":2424,"recovered":7746,"visible":21666,"signs":12278,"wrong":4504,"numexact":13,"numeligible":556,"omitted":956,"refs":3353,"n":150,"ser":0.646173728422413,"line_recall":0.04455445544554455,"f1":0.45699414691390894},"mp-face-01o":{"edits":12984,"exact":143,"eligible":2424,"recovered":9102,"visible":21666,"signs":14885,"wrong":5741,"numexact":20,"numeligible":556,"omitted":759,"refs":3353,"n":150,"ser":0.5992799778454722,"line_recall":0.05899339933993399,"f1":0.49897717658723334},"mp-face-30":{"edits":10838,"exact":289,"eligible":2424,"recovered":11501,"visible":21666,"signs":17107,"wrong":5570,"numexact":55,"numeligible":556,"omitted":641,"refs":3353,"n":150,"ser":0.5002307763315794,"line_recall":0.11922442244224422,"f1":0.5940657567754026},"mp-face-472b79":{"edits":7844,"exact":724,"eligible":2424,"recovered":15040,"visible":21666,"signs":19618,"wrong":4503,"numexact":145,"numeligible":556,"omitted":446,"refs":3353,"n":150,"ser":0.3620419089818148,"line_recall":0.2986798679867987,"f1":0.7303336250378714},"mp-face-713b79e4":{"edits":7282,"exact":807,"eligible":2424,"recovered":15592,"visible":21666,"signs":19786,"wrong":4110,"numexact":155,"numeligible":556,"omitted":434,"refs":3353,"n":150,"ser":0.3361026493122865,"line_recall":0.33292079207920794,"f1":0.7542209090509289},"na-face-01":{"edits":17325,"exact":8,"eligible":2424,"recovered":4125,"visible":21666,"signs":9461,"wrong":5302,"numexact":0,"numeligible":556,"omitted":1380,"refs":3353,"n":150,"ser":0.7996399889227361,"line_recall":0.0033003300330033004,"f1":0.2657034274203056},"nb-face-02":{"edits":17157,"exact":10,"eligible":2424,"recovered":4331,"visible":21666,"signs":9567,"wrong":5207,"numexact":0,"numeligible":556,"omitted":1394,"refs":3353,"n":150,"ser":0.7918859041816672,"line_recall":0.004125412541254125,"f1":0.27790106224694844},"ob-face-05":{"edits":14451,"exact":97,"eligible":2424,"recovered":7311,"visible":21666,"signs":12823,"wrong":5479,"numexact":10,"numeligible":556,"omitted":993,"refs":3353,"n":150,"ser":0.6669897535308779,"line_recall":0.040016501650165015,"f1":0.42467074709633407},"ur3-face-12d":{"edits":14556,"exact":55,"eligible":2424,"recovered":7172,"visible":21666,"signs":12443,"wrong":5239,"numexact":10,"numeligible":556,"omitted":932,"refs":3353,"n":150,"ser":0.671836056494046,"line_recall":0.02268976897689769,"f1":0.42121672540689814},"TRACCERR v4 Q6_K (T2)":{"edits":26540,"exact":3,"eligible":2424,"recovered":1641,"visible":21666,"signs":22209,"wrong":20526,"numexact":2,"numeligible":556,"omitted":2135,"refs":3353,"n":150,"ser":1.2249607680236314,"line_recall":0.0012376237623762376,"f1":0.07576043549282847},"TRACCERR v4 Q6_K (custom)":{"edits":36021,"exact":2,"eligible":2424,"recovered":1332,"visible":21666,"signs":30439,"wrong":29061,"numexact":2,"numeligible":556,"omitted":2308,"refs":3353,"n":150,"ser":1.6625588479645528,"line_recall":0.0008250825082508251,"f1":0.052144405346235066}},"oakk":{"E24":{"edits":3046,"exact":222,"eligible":836,"recovered":4334,"visible":7254,"signs":5735,"wrong":1387,"numexact":123,"numeligible":535,"omitted":585,"refs":2043,"n":150,"ser":0.41990625861593606,"line_recall":0.26555023923444976,"f1":0.6682839715140904},"eBL DETR + DBSCAN":{"edits":6284,"exact":0,"eligible":836,"recovered":930,"visible":7254,"signs":1896,"wrong":961,"numexact":0,"numeligible":535,"omitted":1461,"refs":2043,"n":150,"ser":0.8662806727322856,"line_recall":0.0,"f1":0.2035041897921428},"NabuOCR":{"edits":7396,"exact":0,"eligible":836,"recovered":433,"visible":7254,"signs":5133,"wrong":4681,"numexact":0,"numeligible":535,"omitted":1644,"refs":2043,"n":150,"ser":1.019575406672181,"line_recall":0.0,"f1":0.07115138209440255},"mb-face-09":{"edits":6312,"exact":3,"eligible":836,"recovered":912,"visible":7254,"signs":3153,"wrong":2235,"numexact":1,"numeligible":535,"omitted":1397,"refs":2043,"n":150,"ser":0.8701406120760959,"line_recall":0.0035885167464114833,"f1":0.17561439742045587},"mp-face-01m":{"edits":4965,"exact":28,"eligible":836,"recovered":2301,"visible":7254,"signs":4338,"wrong":2018,"numexact":6,"numeligible":535,"omitted":882,"refs":2043,"n":150,"ser":0.684449958643507,"line_recall":0.03349282296650718,"f1":0.3982183742519586},"mp-face-01n":{"edits":5132,"exact":28,"eligible":836,"recovered":2120,"visible":7254,"signs":3773,"wrong":1640,"numexact":6,"numeligible":535,"omitted":958,"refs":2043,"n":150,"ser":0.7074717397298043,"line_recall":0.03349282296650718,"f1":0.38531426695357296},"mp-face-01o":{"edits":4904,"exact":29,"eligible":836,"recovered":2417,"visible":7254,"signs":4555,"wrong":2127,"numexact":6,"numeligible":535,"omitted":853,"refs":2043,"n":150,"ser":0.6760408050730632,"line_recall":0.034688995215311005,"f1":0.4100653944653418},"mp-face-30":{"edits":4193,"exact":71,"eligible":836,"recovered":3125,"visible":7254,"signs":4988,"wrong":1854,"numexact":11,"numeligible":535,"omitted":713,"refs":2043,"n":150,"ser":0.5780259167355941,"line_recall":0.08492822966507177,"f1":0.5111355661735479},"mp-face-472b79":{"edits":3767,"exact":132,"eligible":836,"recovered":3683,"visible":7254,"signs":5724,"wrong":2022,"numexact":68,"numeligible":535,"omitted":626,"refs":2043,"n":150,"ser":0.5192996967190515,"line_recall":0.15789473684210525,"f1":0.5688636050717836},"mp-face-713b79e4":{"edits":3481,"exact":157,"eligible":836,"recovered":4001,"visible":7254,"signs":5894,"wrong":1882,"numexact":84,"numeligible":535,"omitted":594,"refs":2043,"n":150,"ser":0.4798731734215605,"line_recall":0.18779904306220097,"f1":0.6093586285052758},"na-face-01":{"edits":6662,"exact":0,"eligible":836,"recovered":556,"visible":7254,"signs":2569,"wrong":1996,"numexact":0,"numeligible":535,"omitted":1560,"refs":2043,"n":150,"ser":0.9183898538737248,"line_recall":0.0,"f1":0.11408893900810506},"nb-face-02":{"edits":6552,"exact":0,"eligible":836,"recovered":642,"visible":7254,"signs":2690,"wrong":2040,"numexact":0,"numeligible":535,"omitted":1527,"refs":2043,"n":150,"ser":0.9032258064516129,"line_recall":0.0,"f1":0.1295544296252142},"ob-face-05":{"edits":5643,"exact":9,"eligible":836,"recovered":1610,"visible":7254,"signs":3894,"wrong":2280,"numexact":2,"numeligible":535,"omitted":1112,"refs":2043,"n":150,"ser":0.7779156327543424,"line_recall":0.01076555023923445,"f1":0.28909130716877557},"ur3-face-12d":{"edits":4717,"exact":45,"eligible":836,"recovered":2565,"visible":7254,"signs":4482,"wrong":1905,"numexact":8,"numeligible":535,"omitted":824,"refs":2043,"n":150,"ser":0.6502619244554728,"line_recall":0.05382775119617225,"f1":0.4378952979222712},"TRACCERR v4 Q6_K (T2)":{"edits":7906,"exact":5,"eligible":836,"recovered":1425,"visible":7254,"signs":8897,"wrong":7453,"numexact":0,"numeligible":535,"omitted":1113,"refs":2043,"n":150,"ser":1.0898814447201544,"line_recall":0.005980861244019139,"f1":0.17774801633706144},"TRACCERR v4 Q6_K (custom)":{"edits":12291,"exact":4,"eligible":836,"recovered":1130,"visible":7254,"signs":12565,"wrong":11409,"numexact":1,"numeligible":535,"omitted":1276,"refs":2043,"n":150,"ser":1.694375516956162,"line_recall":0.004784688995215311,"f1":0.11568151964078757}},"lb":{"E24":{"edits":10004,"exact":216,"eligible":868,"recovered":14589,"visible":23471,"signs":19008,"wrong":4348,"numexact":103,"numeligible":517,"omitted":876,"refs":2798,"n":149,"ser":0.42622811128626814,"line_recall":0.2488479262672811,"f1":0.6883723740424756},"eBL DETR + DBSCAN":{"edits":17379,"exact":19,"eligible":868,"recovered":5878,"visible":23471,"signs":10817,"wrong":4901,"numexact":1,"numeligible":517,"omitted":1163,"refs":2798,"n":149,"ser":0.7404456563418687,"line_recall":0.021889400921658985,"f1":0.34355665103949845},"NabuOCR":{"edits":25168,"exact":0,"eligible":868,"recovered":716,"visible":23471,"signs":13533,"wrong":12760,"numexact":0,"numeligible":517,"omitted":2150,"refs":2798,"n":149,"ser":1.072301989689404,"line_recall":0.0,"f1":0.03977104494060963},"mb-face-09":{"edits":18903,"exact":8,"eligible":868,"recovered":4509,"visible":23471,"signs":12121,"wrong":7566,"numexact":0,"numeligible":517,"omitted":1269,"refs":2798,"n":149,"ser":0.8053768480252226,"line_recall":0.009216589861751152,"f1":0.25424594294196523},"mp-face-01m":{"edits":14928,"exact":70,"eligible":868,"recovered":8850,"visible":23471,"signs":13918,"wrong":5043,"numexact":10,"numeligible":517,"omitted":1044,"refs":2798,"n":149,"ser":0.6360189169613566,"line_recall":0.08064516129032258,"f1":0.473898191418668},"mp-face-01n":{"edits":14218,"exact":80,"eligible":868,"recovered":9616,"visible":23471,"signs":13995,"wrong":4351,"numexact":10,"numeligible":517,"omitted":1026,"refs":2798,"n":149,"ser":0.6057688210983767,"line_recall":0.09216589861751152,"f1":0.5138760496889808},"mp-face-01o":{"edits":14904,"exact":71,"eligible":868,"recovered":8837,"visible":23471,"signs":13484,"wrong":4620,"numexact":11,"numeligible":517,"omitted":1063,"refs":2798,"n":149,"ser":0.6349963785096502,"line_recall":0.08179723502304148,"f1":0.47878947785928433},"mp-face-30":{"edits":13055,"exact":129,"eligible":868,"recovered":10951,"visible":23471,"signs":15078,"wrong":4104,"numexact":24,"numeligible":517,"omitted":970,"refs":2798,"n":149,"ser":0.5562183119594393,"line_recall":0.14861751152073732,"f1":0.5686261483985381},"mp-face-472b79":{"edits":11045,"exact":166,"eligible":868,"recovered":13441,"visible":23471,"signs":18063,"wrong":4581,"numexact":75,"numeligible":517,"omitted":883,"refs":2798,"n":149,"ser":0.47058071662903156,"line_recall":0.1912442396313364,"f1":0.6480859094646881},"mp-face-713b79e4":{"edits":10586,"exact":172,"eligible":868,"recovered":13937,"visible":23471,"signs":18538,"wrong":4544,"numexact":77,"numeligible":517,"omitted":852,"refs":2798,"n":149,"ser":0.4510246687401474,"line_recall":0.19815668202764977,"f1":0.664719273433802},"na-face-01":{"edits":14934,"exact":71,"eligible":868,"recovered":8823,"visible":23471,"signs":13525,"wrong":4656,"numexact":10,"numeligible":517,"omitted":1043,"refs":2798,"n":149,"ser":0.6362745515742831,"line_recall":0.08179723502304148,"f1":0.4778765943729025},"nb-face-02":{"edits":14932,"exact":65,"eligible":868,"recovered":8845,"visible":23471,"signs":13901,"wrong":5015,"numexact":7,"numeligible":517,"omitted":1038,"refs":2798,"n":149,"ser":0.636189340036641,"line_recall":0.0748847926267281,"f1":0.47416280709590336},"ob-face-05":{"edits":19405,"exact":7,"eligible":868,"recovered":3935,"visible":23471,"signs":9978,"wrong":5992,"numexact":1,"numeligible":517,"omitted":1382,"refs":2798,"n":149,"ser":0.826764943973414,"line_recall":0.008064516129032258,"f1":0.23618502423858018},"ur3-face-12d":{"edits":21807,"exact":0,"eligible":868,"recovered":1362,"visible":23471,"signs":4987,"wrong":3575,"numexact":0,"numeligible":517,"omitted":1874,"refs":2798,"n":149,"ser":0.9291040006816923,"line_recall":0.0,"f1":0.09631769899772485},"TRACCERR v4 Q6_K (T2)":{"edits":30728,"exact":0,"eligible":868,"recovered":1072,"visible":23471,"signs":25501,"wrong":24355,"numexact":0,"numeligible":517,"omitted":1860,"refs":2798,"n":149,"ser":1.309190064334711,"line_recall":0.0,"f1":0.04530342655397993},"TRACCERR v4 Q6_K (custom)":{"edits":30934,"exact":0,"eligible":868,"recovered":919,"visible":23471,"signs":22404,"wrong":21418,"numexact":0,"numeligible":517,"omitted":2015,"refs":2798,"n":149,"ser":1.317966852711857,"line_recall":0.0,"f1":0.041440619640470265}},"ed3":{"E24":{"edits":12893,"exact":71,"eligible":1902,"recovered":2257,"visible":15222,"signs":3346,"wrong":1076,"numexact":28,"numeligible":1328,"omitted":3173,"refs":4223,"n":149,"ser":0.8469977663907502,"line_recall":0.03732912723449001,"f1":0.24335756384704818},"eBL DETR + DBSCAN":{"edits":14240,"exact":0,"eligible":1902,"recovered":742,"visible":15222,"signs":2691,"wrong":1929,"numexact":0,"numeligible":1328,"omitted":3588,"refs":4223,"n":149,"ser":0.9354881093154644,"line_recall":0.0,"f1":0.08317280683289047},"NabuOCR":{"edits":18019,"exact":0,"eligible":1902,"recovered":546,"visible":15222,"signs":10239,"wrong":9675,"numexact":0,"numeligible":1328,"omitted":3701,"refs":4223,"n":149,"ser":1.1837472079884377,"line_recall":0.0,"f1":0.043446737240949336},"mb-face-09":{"edits":14095,"exact":0,"eligible":1902,"recovered":902,"visible":15222,"signs":4231,"wrong":3304,"numexact":0,"numeligible":1328,"omitted":3436,"refs":4223,"n":149,"ser":0.9259624228090921,"line_recall":0.0,"f1":0.09328350799200945},"mp-face-01m":{"edits":13581,"exact":2,"eligible":1902,"recovered":1395,"visible":15222,"signs":4622,"wrong":3200,"numexact":2,"numeligible":1328,"omitted":3227,"refs":4223,"n":149,"ser":0.8921955065037446,"line_recall":0.0010515247108307045,"f1":0.14122120041544314},"mp-face-01n":{"edits":13730,"exact":0,"eligible":1902,"recovered":1229,"visible":15222,"signs":3760,"wrong":2501,"numexact":0,"numeligible":1328,"omitted":3328,"refs":4223,"n":149,"ser":0.9019839705689134,"line_recall":0.0,"f1":0.13010519249133654},"mp-face-01o":{"edits":13541,"exact":1,"eligible":1902,"recovered":1490,"visible":15222,"signs":5007,"wrong":3484,"numexact":0,"numeligible":1328,"omitted":3200,"refs":4223,"n":149,"ser":0.8895677309157798,"line_recall":0.0005257623554153522,"f1":0.14810758131829174},"mp-face-30":{"edits":14073,"exact":10,"eligible":1902,"recovered":1065,"visible":15222,"signs":2114,"wrong":1045,"numexact":0,"numeligible":1328,"omitted":3598,"refs":4223,"n":149,"ser":0.9245171462357115,"line_recall":0.005257623554153523,"f1":0.12292180062242329},"mp-face-472b79":{"edits":12686,"exact":23,"eligible":1902,"recovered":2395,"visible":15222,"signs":6354,"wrong":3934,"numexact":9,"numeligible":1328,"omitted":2980,"refs":4223,"n":149,"ser":0.8333990277230324,"line_recall":0.012092534174553101,"f1":0.2226834004833727},"mp-face-713b79e4":{"edits":12683,"exact":41,"eligible":1902,"recovered":2408,"visible":15222,"signs":5253,"wrong":2821,"numexact":16,"numeligible":1328,"omitted":3007,"refs":4223,"n":149,"ser":0.8332019445539351,"line_recall":0.021556256572029444,"f1":0.23581070317964914},"na-face-01":{"edits":14386,"exact":0,"eligible":1902,"recovered":676,"visible":15222,"signs":3098,"wrong":2398,"numexact":0,"numeligible":1328,"omitted":3604,"refs":4223,"n":149,"ser":0.9450794902115359,"line_recall":0.0,"f1":0.07422950029679251},"nb-face-02":{"edits":14300,"exact":0,"eligible":1902,"recovered":741,"visible":15222,"signs":3313,"wrong":2550,"numexact":0,"numeligible":1328,"omitted":3553,"refs":4223,"n":149,"ser":0.9394297726974117,"line_recall":0.0,"f1":0.08037105420667481},"ob-face-05":{"edits":13815,"exact":1,"eligible":1902,"recovered":1187,"visible":15222,"signs":4431,"wrong":3214,"numexact":0,"numeligible":1328,"omitted":3324,"refs":4223,"n":149,"ser":0.9075679936933386,"line_recall":0.0005257623554153522,"f1":0.1214709193542372},"ur3-face-12d":{"edits":13487,"exact":2,"eligible":1902,"recovered":1503,"visible":15222,"signs":4701,"wrong":3168,"numexact":0,"numeligible":1328,"omitted":3220,"refs":4223,"n":149,"ser":0.8860202338720273,"line_recall":0.0010515247108307045,"f1":0.15158082833587092},"TRACCERR v4 Q6_K (T2)":{"edits":18196,"exact":14,"eligible":1902,"recovered":1994,"visible":15222,"signs":18636,"wrong":16611,"numexact":0,"numeligible":1328,"omitted":2835,"refs":4223,"n":149,"ser":1.195375114965182,"line_recall":0.007360672975814932,"f1":0.11878696179056904},"TRACCERR v4 Q6_K (custom)":{"edits":26555,"exact":2,"eligible":1902,"recovered":1453,"visible":15222,"signs":25841,"wrong":24350,"numexact":0,"numeligible":1328,"omitted":3090,"refs":4223,"n":149,"ser":1.7445145184601234,"line_recall":0.0010515247108307045,"f1":0.0719228424559046}},"explorer9":{"E24":{"edits":97853,"exact":5449,"eligible":18250,"recovered":160744,"visible":247060,"signs":211020,"wrong":49451,"numexact":1771,"numeligible":6236,"omitted":10709,"refs":40188,"n":2480,"ser":0.3960697806200923,"line_recall":0.2985753424657534,"f1":0.7034709961750375},"eBL DETR + DBSCAN":{"edits":183796,"exact":220,"eligible":18250,"recovered":63609,"visible":247060,"signs":112494,"wrong":48482,"numexact":18,"numeligible":6236,"omitted":19850,"refs":40188,"n":2480,"ser":0.7439326479397718,"line_recall":0.012054794520547946,"f1":0.3545199912557896},"NabuOCR":{"edits":251310,"exact":13,"eligible":18250,"recovered":14801,"visible":247060,"signs":136629,"wrong":120881,"numexact":3,"numeligible":6236,"omitted":28502,"refs":40188,"n":2480,"ser":1.0172022990366714,"line_recall":0.0007123287671232877,"f1":0.07883925205861347},"mb-face-09":{"edits":180046,"exact":502,"eligible":18250,"recovered":68713,"visible":247060,"signs":146662,"wrong":77346,"numexact":77,"numeligible":6236,"omitted":16848,"refs":40188,"n":2480,"ser":0.7287541487897676,"line_recall":0.027506849315068492,"f1":0.35017798456188354},"mp-face-01m":{"edits":135368,"exact":2092,"eligible":18250,"recovered":117903,"visible":247060,"signs":178960,"wrong":60457,"numexact":398,"numeligible":6236,"omitted":12833,"refs":40188,"n":2480,"ser":0.5479154861167328,"line_recall":0.11463013698630137,"f1":0.5546889951627128},"mp-face-01n":{"edits":135562,"exact":2085,"eligible":18250,"recovered":116310,"visible":247060,"signs":169657,"wrong":52833,"numexact":381,"numeligible":6236,"omitted":13576,"refs":40188,"n":2480,"ser":0.5487007204727596,"line_recall":0.11424657534246575,"f1":0.5592222863512981},"mp-face-01o":{"edits":134658,"exact":2211,"eligible":18250,"recovered":118235,"visible":247060,"signs":177292,"wrong":58515,"numexact":404,"numeligible":6236,"omitted":13071,"refs":40188,"n":2480,"ser":0.5450416902776654,"line_recall":0.12115068493150685,"f1":0.5583140504141831},"mp-face-30":{"edits":105529,"exact":4022,"eligible":18250,"recovered":150392,"visible":247060,"signs":200820,"wrong":49807,"numexact":862,"numeligible":6236,"omitted":11021,"refs":40188,"n":2480,"ser":0.4271391564802072,"line_recall":0.22038356164383563,"f1":0.6728133008498494},"mp-face-472b79":{"edits":106567,"exact":4314,"eligible":18250,"recovered":150794,"visible":247060,"signs":204971,"wrong":53561,"numexact":1405,"numeligible":6236,"omitted":10905,"refs":40188,"n":2480,"ser":0.43134056504492835,"line_recall":0.23638356164383562,"f1":0.6684174297714797},"mp-face-713b79e4":{"edits":102685,"exact":4666,"eligible":18250,"recovered":154986,"visible":247060,"signs":207740,"wrong":52095,"numexact":1518,"numeligible":6236,"omitted":10710,"refs":40188,"n":2480,"ser":0.4156277827248442,"line_recall":0.25567123287671234,"f1":0.682877393168885},"na-face-01":{"edits":162657,"exact":719,"eligible":18250,"recovered":88122,"visible":247060,"signs":144320,"wrong":55669,"numexact":100,"numeligible":6236,"omitted":16848,"refs":40188,"n":2480,"ser":0.6583704363312556,"line_recall":0.039397260273972605,"f1":0.4513073252982764},"nb-face-02":{"edits":166591,"exact":661,"eligible":18250,"recovered":83660,"visible":247060,"signs":143847,"wrong":59673,"numexact":83,"numeligible":6236,"omitted":17111,"refs":40188,"n":2480,"ser":0.6742936938395532,"line_recall":0.03621917808219178,"f1":0.4289941672928982},"ob-face-05":{"edits":174415,"exact":985,"eligible":18250,"recovered":73288,"visible":247060,"signs":140228,"wrong":66393,"numexact":175,"numeligible":6236,"omitted":16756,"refs":40188,"n":2480,"ser":0.7059621144661216,"line_recall":0.053972602739726025,"f1":0.37948564107516836},"ur3-face-12d":{"edits":197537,"exact":1224,"eligible":18250,"recovered":47148,"visible":247060,"signs":95818,"wrong":48010,"numexact":275,"numeligible":6236,"omitted":21160,"refs":40188,"n":2480,"ser":0.7995507164251598,"line_recall":0.06706849315068493,"f1":0.27607835239453465},"TRACCERR v4 Q6_K (T2)":{"edits":356322,"exact":340,"eligible":18250,"recovered":24779,"visible":247060,"signs":331425,"wrong":305466,"numexact":115,"numeligible":6236,"omitted":24220,"refs":40188,"n":2480,"ser":1.4422488464340646,"line_recall":0.01863013698630137,"f1":0.08795930399102873},"TRACCERR v4 Q6_K (custom)":{"edits":371128,"exact":273,"eligible":18250,"recovered":21163,"visible":247060,"signs":323070,"wrong":300843,"numexact":85,"numeligible":6236,"omitted":26412,"refs":40188,"n":2480,"ser":1.5021776086780538,"line_recall":0.014958904109589041,"f1":0.07630916019859986}},"all10":{"E24":{"edits":110746,"exact":5520,"eligible":20152,"recovered":163001,"visible":262282,"signs":214366,"wrong":50527,"numexact":1799,"numeligible":7564,"omitted":13882,"refs":44411,"n":2629,"ser":0.4222401842291884,"line_recall":0.27391822151647477,"f1":0.6855239758418805},"eBL DETR + DBSCAN":{"edits":198036,"exact":220,"eligible":20152,"recovered":64351,"visible":262282,"signs":115185,"wrong":50411,"numexact":18,"numeligible":7564,"omitted":23438,"refs":44411,"n":2629,"ser":0.7550499081141672,"line_recall":0.010917030567685589,"f1":0.34164307144343714},"NabuOCR":{"edits":269329,"exact":13,"eligible":20152,"recovered":15347,"visible":262282,"signs":146868,"wrong":130556,"numexact":3,"numeligible":7564,"omitted":32203,"refs":44411,"n":2629,"ser":1.0268680275428737,"line_recall":0.0006450972608177849,"f1":0.07664657850159919},"mb-face-09":{"edits":194141,"exact":502,"eligible":20152,"recovered":69615,"visible":262282,"signs":150893,"wrong":80650,"numexact":77,"numeligible":7564,"omitted":20284,"refs":44411,"n":2629,"ser":0.7401994799490624,"line_recall":0.024910678840809844,"f1":0.3380797094514854},"mp-face-01m":{"edits":148949,"exact":2094,"eligible":20152,"recovered":119298,"visible":262282,"signs":183582,"wrong":63657,"numexact":400,"numeligible":7564,"omitted":16060,"refs":44411,"n":2629,"ser":0.5678963863322684,"line_recall":0.10391028185788011,"f1":0.5362862577877159},"mp-face-01n":{"edits":149292,"exact":2085,"eligible":20152,"recovered":117539,"visible":262282,"signs":173417,"wrong":55334,"numexact":381,"numeligible":7564,"omitted":16904,"refs":44411,"n":2629,"ser":0.5692041390564354,"line_recall":0.10346367606192934,"f1":0.540533356300246},"mp-face-01o":{"edits":148199,"exact":2212,"eligible":20152,"recovered":119725,"visible":262282,"signs":182299,"wrong":61999,"numexact":404,"numeligible":7564,"omitted":16271,"refs":44411,"n":2629,"ser":0.5650368687138271,"line_recall":0.10976578007145693,"f1":0.5396546894142525},"mp-face-30":{"edits":119602,"exact":4032,"eligible":20152,"recovered":151457,"visible":262282,"signs":202934,"wrong":50852,"numexact":862,"numeligible":7564,"omitted":14619,"refs":44411,"n":2629,"ser":0.45600536826774235,"line_recall":0.2000793965859468,"f1":0.6522948535588269},"mp-face-472b79":{"edits":119253,"exact":4337,"eligible":20152,"recovered":153189,"visible":262282,"signs":211325,"wrong":57495,"numexact":1414,"numeligible":7564,"omitted":13885,"refs":44411,"n":2629,"ser":0.4546747394026277,"line_recall":0.21521437078205638,"f1":0.6481084741386426},"mp-face-713b79e4":{"edits":115368,"exact":4707,"eligible":20152,"recovered":157394,"visible":262282,"signs":212993,"wrong":54916,"numexact":1534,"numeligible":7564,"omitted":13717,"refs":44411,"n":2629,"ser":0.4398624381391022,"line_recall":0.23357483128225487,"f1":0.6636130790370981},"na-face-01":{"edits":177043,"exact":719,"eligible":20152,"recovered":88798,"visible":262282,"signs":147418,"wrong":58067,"numexact":100,"numeligible":7564,"omitted":20452,"refs":44411,"n":2629,"ser":0.6750101036289184,"line_recall":0.03567884080984517,"f1":0.4344456430233659},"nb-face-02":{"edits":180891,"exact":661,"eligible":20152,"recovered":84401,"visible":262282,"signs":147160,"wrong":62223,"numexact":83,"numeligible":7564,"omitted":20664,"refs":44411,"n":2629,"ser":0.6896813353566009,"line_recall":0.03280071456927352,"f1":0.4132104983536917},"ob-face-05":{"edits":188230,"exact":986,"eligible":20152,"recovered":74475,"visible":262282,"signs":144659,"wrong":69607,"numexact":175,"numeligible":7564,"omitted":20080,"refs":44411,"n":2629,"ser":0.7176626684255877,"line_recall":0.04892814608971814,"f1":0.3670266317882974},"ur3-face-12d":{"edits":211024,"exact":1226,"eligible":20152,"recovered":48651,"visible":262282,"signs":100519,"wrong":51178,"numexact":275,"numeligible":7564,"omitted":24380,"refs":44411,"n":2629,"ser":0.8045691278852533,"line_recall":0.06083763398173878,"f1":0.26923979666517794},"TRACCERR v4 Q6_K (T2)":{"edits":374518,"exact":354,"eligible":20152,"recovered":26773,"visible":262282,"signs":350061,"wrong":322077,"numexact":115,"numeligible":7564,"omitted":27055,"refs":44411,"n":2629,"ser":1.4279210925644916,"line_recall":0.01756649464073045,"f1":0.08966262486333121},"TRACCERR v4 Q6_K (custom)":{"edits":397683,"exact":275,"eligible":20152,"recovered":22616,"visible":262282,"signs":348911,"wrong":325193,"numexact":85,"numeligible":7564,"omitted":29502,"refs":44411,"n":2629,"ser":1.5162420600727462,"line_recall":0.013646288209606987,"f1":0.0760225079009072}}},"models":["ob-face-05","mb-face-09","nb-face-02","ur3-face-12d","na-face-01","mp-face-01m","mp-face-01o","mp-face-01n","mp-face-30","mp-face-472b79","mp-face-713b79e4","mp-face-717s79e24"],"flags":{"ob-face-05/ur3":204,"ob-face-05/ob":127,"ob-face-05/mb":0,"ob-face-05/na":0,"ob-face-05/nb":0,"ob-face-05/ach":0,"ob-face-05/oa":0,"ob-face-05/oakk":0,"ob-face-05/lb":0,"ob-face-05/ed3":0,"mb-face-09/ur3":204,"mb-face-09/ob":127,"mb-face-09/mb":0,"mb-face-09/na":0,"mb-face-09/nb":0,"mb-face-09/ach":0,"mb-face-09/oa":0,"mb-face-09/oakk":0,"mb-face-09/lb":0,"mb-face-09/ed3":0,"nb-face-02/ur3":204,"nb-face-02/ob":127,"nb-face-02/mb":0,"nb-face-02/na":7,"nb-face-02/nb":247,"nb-face-02/ach":0,"nb-face-02/oa":0,"nb-face-02/oakk":0,"nb-face-02/lb":0,"nb-face-02/ed3":0,"ur3-face-12d/ur3":292,"ur3-face-12d/ob":0,"ur3-face-12d/mb":0,"ur3-face-12d/na":0,"ur3-face-12d/nb":0,"ur3-face-12d/ach":0,"ur3-face-12d/oa":0,"ur3-face-12d/oakk":0,"ur3-face-12d/lb":0,"ur3-face-12d/ed3":0,"na-face-01/ur3":204,"na-face-01/ob":127,"na-face-01/mb":0,"na-face-01/na":273,"na-face-01/nb":258,"na-face-01/ach":0,"na-face-01/oa":0,"na-face-01/oakk":0,"na-face-01/lb":0,"na-face-01/ed3":0,"mp-face-01m/ur3":292,"mp-face-01m/ob":146,"mp-face-01m/mb":0,"mp-face-01m/na":6,"mp-face-01m/nb":267,"mp-face-01m/ach":0,"mp-face-01m/oa":0,"mp-face-01m/oakk":0,"mp-face-01m/lb":0,"mp-face-01m/ed3":0,"mp-face-01o/ur3":292,"mp-face-01o/ob":146,"mp-face-01o/mb":0,"mp-face-01o/na":6,"mp-face-01o/nb":267,"mp-face-01o/ach":0,"mp-face-01o/oa":0,"mp-face-01o/oakk":0,"mp-face-01o/lb":0,"mp-face-01o/ed3":0,"mp-face-01n/ur3":292,"mp-face-01n/ob":146,"mp-face-01n/mb":0,"mp-face-01n/na":6,"mp-face-01n/nb":267,"mp-face-01n/ach":0,"mp-face-01n/oa":0,"mp-face-01n/oakk":0,"mp-face-01n/lb":0,"mp-face-01n/ed3":0,"mp-face-30/ur3":284,"mp-face-30/ob":138,"mp-face-30/mb":0,"mp-face-30/na":254,"mp-face-30/nb":264,"mp-face-30/ach":0,"mp-face-30/oa":0,"mp-face-30/oakk":0,"mp-face-30/lb":0,"mp-face-30/ed3":0,"mp-face-472b79/ur3":0,"mp-face-472b79/ob":0,"mp-face-472b79/mb":0,"mp-face-472b79/na":0,"mp-face-472b79/nb":0,"mp-face-472b79/ach":0,"mp-face-472b79/oa":0,"mp-face-472b79/oakk":0,"mp-face-472b79/lb":0,"mp-face-472b79/ed3":0,"mp-face-713b79e4/ur3":0,"mp-face-713b79e4/ob":0,"mp-face-713b79e4/mb":0,"mp-face-713b79e4/na":0,"mp-face-713b79e4/nb":0,"mp-face-713b79e4/ach":0,"mp-face-713b79e4/oa":0,"mp-face-713b79e4/oakk":0,"mp-face-713b79e4/lb":0,"mp-face-713b79e4/ed3":0,"mp-face-717s79e24/ur3":0,"mp-face-717s79e24/ob":0,"mp-face-717s79e24/mb":0,"mp-face-717s79e24/na":0,"mp-face-717s79e24/nb":0,"mp-face-717s79e24/ach":0,"mp-face-717s79e24/oa":0,"mp-face-717s79e24/oakk":0,"mp-face-717s79e24/lb":0,"mp-face-717s79e24/ed3":0},"exposure":{"ob-face-05/ur3":[182,0,12,10,0],"ob-face-05/ob":[103,18,6,0,0],"ob-face-05/mb":[0,0,0,0,0],"ob-face-05/na":[0,0,0,0,0],"ob-face-05/nb":[0,0,0,0,0],"ob-face-05/ach":[0,0,0,0,0],"ob-face-05/oa":[0,0,0,0,0],"ob-face-05/oakk":[0,0,0,0,0],"ob-face-05/lb":[0,0,0,0,0],"ob-face-05/ed3":[0,0,0,0,0],"mb-face-09/ur3":[182,0,12,10,0],"mb-face-09/ob":[103,18,6,0,0],"mb-face-09/mb":[0,0,0,0,0],"mb-face-09/na":[0,0,0,0,0],"mb-face-09/nb":[0,0,0,0,0],"mb-face-09/ach":[0,0,0,0,0],"mb-face-09/oa":[0,0,0,0,0],"mb-face-09/oakk":[0,0,0,0,0],"mb-face-09/lb":[0,0,0,0,0],"mb-face-09/ed3":[0,0,0,0,0],"nb-face-02/ur3":[182,0,12,10,0],"nb-face-02/ob":[103,18,6,0,0],"nb-face-02/mb":[0,0,0,0,0],"nb-face-02/na":[0,2,5,0,0],"nb-face-02/nb":[52,193,2,0,11],"nb-face-02/ach":[0,0,0,0,0],"nb-face-02/oa":[0,0,0,0,0],"nb-face-02/oakk":[0,0,0,0,0],"nb-face-02/lb":[0,0,0,0,0],"nb-face-02/ed3":[0,0,0,0,0],"ur3-face-12d/ur3":[273,0,6,13,0],"ur3-face-12d/ob":[0,0,0,0,0],"ur3-face-12d/mb":[0,0,0,0,0],"ur3-face-12d/na":[0,0,0,0,0],"ur3-face-12d/nb":[0,0,0,0,0],"ur3-face-12d/ach":[0,0,0,0,0],"ur3-face-12d/oa":[0,0,0,0,0],"ur3-face-12d/oakk":[0,0,0,0,0],"ur3-face-12d/lb":[0,0,0,0,0],"ur3-face-12d/ed3":[0,0,0,0,0],"na-face-01/ur3":[182,0,12,10,0],"na-face-01/ob":[103,18,6,0,0],"na-face-01/mb":[0,0,0,0,0],"na-face-01/na":[17,246,10,0,0],"na-face-01/nb":[52,193,13,0,10],"na-face-01/ach":[0,0,0,0,0],"na-face-01/oa":[0,0,0,0,0],"na-face-01/oakk":[0,0,0,0,0],"na-face-01/lb":[0,0,0,0,0],"na-face-01/ed3":[0,0,0,0,0],"mp-face-01m/ur3":[273,0,10,9,0],"mp-face-01m/ob":[120,18,8,0,0],"mp-face-01m/mb":[0,0,0,0,0],"mp-face-01m/na":[0,1,5,0,0],"mp-face-01m/nb":[69,197,1,0,0],"mp-face-01m/ach":[0,0,0,0,0],"mp-face-01m/oa":[0,0,0,0,0],"mp-face-01m/oakk":[0,0,0,0,0],"mp-face-01m/lb":[0,0,0,0,0],"mp-face-01m/ed3":[0,0,0,0,0],"mp-face-01o/ur3":[273,0,10,9,0],"mp-face-01o/ob":[120,18,8,0,0],"mp-face-01o/mb":[0,0,0,0,0],"mp-face-01o/na":[0,1,5,0,0],"mp-face-01o/nb":[69,197,1,0,0],"mp-face-01o/ach":[0,0,0,0,0],"mp-face-01o/oa":[0,0,0,0,0],"mp-face-01o/oakk":[0,0,0,0,0],"mp-face-01o/lb":[0,0,0,0,0],"mp-face-01o/ed3":[0,0,0,0,0],"mp-face-01n/ur3":[273,0,10,9,0],"mp-face-01n/ob":[120,18,8,0,0],"mp-face-01n/mb":[0,0,0,0,0],"mp-face-01n/na":[0,1,5,0,0],"mp-face-01n/nb":[69,197,1,0,0],"mp-face-01n/ach":[0,0,0,0,0],"mp-face-01n/oa":[0,0,0,0,0],"mp-face-01n/oakk":[0,0,0,0,0],"mp-face-01n/lb":[0,0,0,0,0],"mp-face-01n/ed3":[0,0,0,0,0],"mp-face-30/ur3":[283,0,1,0,0],"mp-face-30/ob":[120,18,0,0,0],"mp-face-30/mb":[0,0,0,0,0],"mp-face-30/na":[16,234,4,0,0],"mp-face-30/nb":[68,196,0,0,0],"mp-face-30/ach":[0,0,0,0,0],"mp-face-30/oa":[0,0,0,0,0],"mp-face-30/oakk":[0,0,0,0,0],"mp-face-30/lb":[0,0,0,0,0],"mp-face-30/ed3":[0,0,0,0,0],"mp-face-472b79/ur3":[0,0,0,0,0],"mp-face-472b79/ob":[0,0,0,0,0],"mp-face-472b79/mb":[0,0,0,0,0],"mp-face-472b79/na":[0,0,0,0,0],"mp-face-472b79/nb":[0,0,0,0,0],"mp-face-472b79/ach":[0,0,0,0,0],"mp-face-472b79/oa":[0,0,0,0,0],"mp-face-472b79/oakk":[0,0,0,0,0],"mp-face-472b79/lb":[0,0,0,0,0],"mp-face-472b79/ed3":[0,0,0,0,0],"mp-face-713b79e4/ur3":[0,0,0,0,0],"mp-face-713b79e4/ob":[0,0,0,0,0],"mp-face-713b79e4/mb":[0,0,0,0,0],"mp-face-713b79e4/na":[0,0,0,0,0],"mp-face-713b79e4/nb":[0,0,0,0,0],"mp-face-713b79e4/ach":[0,0,0,0,0],"mp-face-713b79e4/oa":[0,0,0,0,0],"mp-face-713b79e4/oakk":[0,0,0,0,0],"mp-face-713b79e4/lb":[0,0,0,0,0],"mp-face-713b79e4/ed3":[0,0,0,0,0],"mp-face-717s79e24/ur3":[0,0,0,0,0],"mp-face-717s79e24/ob":[0,0,0,0,0],"mp-face-717s79e24/mb":[0,0,0,0,0],"mp-face-717s79e24/na":[0,0,0,0,0],"mp-face-717s79e24/nb":[0,0,0,0,0],"mp-face-717s79e24/ach":[0,0,0,0,0],"mp-face-717s79e24/oa":[0,0,0,0,0],"mp-face-717s79e24/oakk":[0,0,0,0,0],"mp-face-717s79e24/lb":[0,0,0,0,0],"mp-face-717s79e24/ed3":[0,0,0,0,0]},"matrix":{"full":{"ob-face-05":{"ur3":{"edits":16086,"exact":442,"eligible":3732,"recovered":12777,"visible":29326,"signs":18510,"wrong":5702,"numexact":110,"numeligible":1736,"omitted":1951,"refs":6080,"n":458,"ser":0.5485234945099912,"line_recall":0.11843515541264737,"f1":0.5347009592617485},"ob":{"edits":23646,"exact":334,"eligible":3506,"recovered":16363,"visible":39932,"signs":24360,"wrong":7931,"numexact":42,"numeligible":533,"omitted":2804,"refs":6688,"n":301,"ser":0.5921566663327656,"line_recall":0.09526525955504848,"f1":0.5097973204471279},"mb":{"edits":25293,"exact":58,"eligible":2608,"recovered":10934,"visible":35798,"signs":21197,"wrong":10212,"numexact":7,"numeligible":1203,"omitted":1477,"refs":4701,"n":237,"ser":0.7065478518352981,"line_recall":0.02223926380368098,"f1":0.38434641619288745},"na":{"edits":24775,"exact":3,"eligible":884,"recovered":4959,"visible":29094,"signs":16092,"wrong":10986,"numexact":1,"numeligible":102,"omitted":3124,"refs":5417,"n":422,"ser":0.8515501477967966,"line_recall":0.003393665158371041,"f1":0.22176649159127326},"nb":{"edits":32498,"exact":26,"eligible":2331,"recovered":10654,"visible":43064,"signs":23933,"wrong":13132,"numexact":2,"numeligible":753,"omitted":3482,"refs":7586,"n":538,"ser":0.7546442504179826,"line_recall":0.011154011154011155,"f1":0.31959790569760155},"ach":{"edits":12618,"exact":9,"eligible":1061,"recovered":4745,"visible":17455,"signs":9441,"wrong":4679,"numexact":0,"numeligible":301,"omitted":431,"refs":1522,"n":75,"ser":0.7228874248066457,"line_recall":0.008482563619227144,"f1":0.3532832745412295},"oa":{"edits":14451,"exact":97,"eligible":2424,"recovered":7311,"visible":21666,"signs":12823,"wrong":5479,"numexact":10,"numeligible":556,"omitted":993,"refs":3353,"n":150,"ser":0.6669897535308779,"line_recall":0.040016501650165015,"f1":0.42467074709633407},"oakk":{"edits":5643,"exact":9,"eligible":836,"recovered":1610,"visible":7254,"signs":3894,"wrong":2280,"numexact":2,"numeligible":535,"omitted":1112,"refs":2043,"n":150,"ser":0.7779156327543424,"line_recall":0.01076555023923445,"f1":0.28909130716877557},"lb":{"edits":19405,"exact":7,"eligible":868,"recovered":3935,"visible":23471,"signs":9978,"wrong":5992,"numexact":1,"numeligible":517,"omitted":1382,"refs":2798,"n":149,"ser":0.826764943973414,"line_recall":0.008064516129032258,"f1":0.23618502423858018},"ed3":{"edits":13815,"exact":1,"eligible":1902,"recovered":1187,"visible":15222,"signs":4431,"wrong":3214,"numexact":0,"numeligible":1328,"omitted":3324,"refs":4223,"n":149,"ser":0.9075679936933386,"line_recall":0.0005257623554153522,"f1":0.1214709193542372},"explorer9":{"edits":174415,"exact":985,"eligible":18250,"recovered":73288,"visible":247060,"signs":140228,"wrong":66393,"numexact":175,"numeligible":6236,"omitted":16756,"refs":40188,"n":2480,"ser":0.7059621144661216,"line_recall":0.053972602739726025,"f1":0.37948564107516836},"all10":{"edits":188230,"exact":986,"eligible":20152,"recovered":74475,"visible":262282,"signs":144659,"wrong":69607,"numexact":175,"numeligible":7564,"omitted":20080,"refs":44411,"n":2629,"ser":0.7176626684255877,"line_recall":0.04892814608971814,"f1":0.3670266317882974}},"mb-face-09":{"ur3":{"edits":20263,"exact":190,"eligible":3732,"recovered":8469,"visible":29326,"signs":15496,"wrong":6996,"numexact":46,"numeligible":1736,"omitted":2471,"refs":6080,"n":458,"ser":0.69095683011662,"line_recall":0.05091103965702037,"f1":0.37837186245672294},"ob":{"edits":27875,"exact":139,"eligible":3506,"recovered":12132,"visible":39932,"signs":22538,"wrong":10328,"numexact":18,"numeligible":533,"omitted":2985,"refs":6688,"n":301,"ser":0.6980617048983272,"line_recall":0.03964632059326868,"f1":0.3893076918127974},"mb":{"edits":24443,"exact":64,"eligible":2608,"recovered":11966,"visible":35798,"signs":22026,"wrong":10008,"numexact":3,"numeligible":1203,"omitted":1347,"refs":4701,"n":237,"ser":0.6828035085758981,"line_recall":0.024539877300613498,"f1":0.4145598508629811},"na":{"edits":23417,"exact":4,"eligible":884,"recovered":6909,"visible":29094,"signs":19957,"wrong":12917,"numexact":0,"numeligible":102,"omitted":2725,"refs":5417,"n":422,"ser":0.8048738571526776,"line_recall":0.004524886877828055,"f1":0.28385583175283985},"nb":{"edits":31416,"exact":35,"eligible":2331,"recovered":12082,"visible":43064,"signs":27745,"wrong":15472,"numexact":3,"numeligible":753,"omitted":3279,"refs":7586,"n":538,"ser":0.729518855656697,"line_recall":0.015015015015015015,"f1":0.34334976079282564},"ach":{"edits":12253,"exact":13,"eligible":1061,"recovered":5161,"visible":17455,"signs":9990,"wrong":4813,"numexact":1,"numeligible":301,"omitted":429,"refs":1522,"n":75,"ser":0.7019765110283587,"line_recall":0.012252591894439209,"f1":0.37652122798342835},"oa":{"edits":15164,"exact":46,"eligible":2424,"recovered":6573,"visible":21666,"signs":13636,"wrong":7011,"numexact":5,"numeligible":556,"omitted":946,"refs":3353,"n":150,"ser":0.699898458414105,"line_recall":0.018976897689768978,"f1":0.3735192813443094},"oakk":{"edits":6312,"exact":3,"eligible":836,"recovered":912,"visible":7254,"signs":3153,"wrong":2235,"numexact":1,"numeligible":535,"omitted":1397,"refs":2043,"n":150,"ser":0.8701406120760959,"line_recall":0.0035885167464114833,"f1":0.17561439742045587},"lb":{"edits":18903,"exact":8,"eligible":868,"recovered":4509,"visible":23471,"signs":12121,"wrong":7566,"numexact":0,"numeligible":517,"omitted":1269,"refs":2798,"n":149,"ser":0.8053768480252226,"line_recall":0.009216589861751152,"f1":0.25424594294196523},"ed3":{"edits":14095,"exact":0,"eligible":1902,"recovered":902,"visible":15222,"signs":4231,"wrong":3304,"numexact":0,"numeligible":1328,"omitted":3436,"refs":4223,"n":149,"ser":0.9259624228090921,"line_recall":0.0,"f1":0.09328350799200945},"explorer9":{"edits":180046,"exact":502,"eligible":18250,"recovered":68713,"visible":247060,"signs":146662,"wrong":77346,"numexact":77,"numeligible":6236,"omitted":16848,"refs":40188,"n":2480,"ser":0.7287541487897676,"line_recall":0.027506849315068492,"f1":0.35017798456188354},"all10":{"edits":194141,"exact":502,"eligible":20152,"recovered":69615,"visible":262282,"signs":150893,"wrong":80650,"numexact":77,"numeligible":7564,"omitted":20284,"refs":44411,"n":2629,"ser":0.7401994799490624,"line_recall":0.024910678840809844,"f1":0.3380797094514854}},"nb-face-02":{"ur3":{"edits":22950,"exact":55,"eligible":3732,"recovered":5869,"visible":29326,"signs":12264,"wrong":6367,"numexact":13,"numeligible":1736,"omitted":3037,"refs":6080,"n":458,"ser":0.7825820091386483,"line_recall":0.014737406216505895,"f1":0.2826270217815205},"ob":{"edits":29810,"exact":82,"eligible":3506,"recovered":10032,"visible":39932,"signs":18992,"wrong":8892,"numexact":9,"numeligible":533,"omitted":3215,"refs":6688,"n":301,"ser":0.7465190824401483,"line_recall":0.02338847689674843,"f1":0.34124693160261454},"mb":{"edits":25528,"exact":42,"eligible":2608,"recovered":10712,"visible":35798,"signs":19447,"wrong":8690,"numexact":4,"numeligible":1203,"omitted":1489,"refs":4701,"n":237,"ser":0.7131124643834851,"line_recall":0.016104294478527608,"f1":0.38837171204661447},"na":{"edits":20824,"exact":15,"eligible":884,"recovered":9675,"visible":29094,"signs":20023,"wrong":10235,"numexact":2,"numeligible":102,"omitted":2467,"refs":5417,"n":422,"ser":0.7157489516738846,"line_recall":0.016968325791855202,"f1":0.39582014339860977},"nb":{"edits":21671,"exact":271,"eligible":2331,"recovered":22982,"visible":43064,"signs":33638,"wrong":10501,"numexact":39,"numeligible":753,"omitted":2604,"refs":7586,"n":538,"ser":0.5032277540404979,"line_recall":0.11625911625911627,"f1":0.6010200387186393},"ach":{"edits":7167,"exact":121,"eligible":1061,"recovered":10572,"visible":17455,"signs":13325,"wrong":2726,"numexact":9,"numeligible":301,"omitted":340,"refs":1522,"n":75,"ser":0.41059868232598107,"line_recall":0.11404335532516494,"f1":0.68769796571837},"oa":{"edits":17157,"exact":10,"eligible":2424,"recovered":4331,"visible":21666,"signs":9567,"wrong":5207,"numexact":0,"numeligible":556,"omitted":1394,"refs":3353,"n":150,"ser":0.7918859041816672,"line_recall":0.004125412541254125,"f1":0.27790106224694844},"oakk":{"edits":6552,"exact":0,"eligible":836,"recovered":642,"visible":7254,"signs":2690,"wrong":2040,"numexact":0,"numeligible":535,"omitted":1527,"refs":2043,"n":150,"ser":0.9032258064516129,"line_recall":0.0,"f1":0.1295544296252142},"lb":{"edits":14932,"exact":65,"eligible":868,"recovered":8845,"visible":23471,"signs":13901,"wrong":5015,"numexact":7,"numeligible":517,"omitted":1038,"refs":2798,"n":149,"ser":0.636189340036641,"line_recall":0.0748847926267281,"f1":0.47416280709590336},"ed3":{"edits":14300,"exact":0,"eligible":1902,"recovered":741,"visible":15222,"signs":3313,"wrong":2550,"numexact":0,"numeligible":1328,"omitted":3553,"refs":4223,"n":149,"ser":0.9394297726974117,"line_recall":0.0,"f1":0.08037105420667481},"explorer9":{"edits":166591,"exact":661,"eligible":18250,"recovered":83660,"visible":247060,"signs":143847,"wrong":59673,"numexact":83,"numeligible":6236,"omitted":17111,"refs":40188,"n":2480,"ser":0.6742936938395532,"line_recall":0.03621917808219178,"f1":0.4289941672928982},"all10":{"edits":180891,"exact":661,"eligible":20152,"recovered":84401,"visible":262282,"signs":147160,"wrong":62223,"numexact":83,"numeligible":7564,"omitted":20664,"refs":44411,"n":2629,"ser":0.6896813353566009,"line_recall":0.03280071456927352,"f1":0.4132104983536917}},"ur3-face-12d":{"ur3":{"edits":10983,"exact":1081,"eligible":3732,"recovered":18345,"visible":29326,"signs":22487,"wrong":4084,"numexact":249,"numeligible":1736,"omitted":1481,"refs":6080,"n":458,"ser":0.3745140830662211,"line_recall":0.2896570203644159,"f1":0.7090933631513094},"ob":{"edits":32942,"exact":42,"eligible":3506,"recovered":6239,"visible":39932,"signs":14313,"wrong":8008,"numexact":7,"numeligible":533,"omitted":3982,"refs":6688,"n":301,"ser":0.8249524191124913,"line_recall":0.011979463776383342,"f1":0.230667530258526},"mb":{"edits":31200,"exact":0,"eligible":2608,"recovered":4177,"visible":35798,"signs":11027,"wrong":6793,"numexact":0,"numeligible":1203,"omitted":2465,"refs":4701,"n":237,"ser":0.871557070227387,"line_recall":0.0,"f1":0.17897638261313417},"na":{"edits":27133,"exact":0,"eligible":884,"recovered":1829,"visible":29094,"signs":8215,"wrong":6207,"numexact":0,"numeligible":102,"omitted":3968,"refs":5417,"n":422,"ser":0.932597786485186,"line_recall":0.0,"f1":0.10000905835740216},"nb":{"edits":38726,"exact":1,"eligible":2331,"recovered":3812,"visible":43064,"signs":12910,"wrong":8916,"numexact":1,"numeligible":753,"omitted":4944,"refs":7586,"n":538,"ser":0.8992662084339588,"line_recall":0.000429000429000429,"f1":0.137652828615722},"ach":{"edits":15473,"exact":0,"eligible":1061,"recovered":1647,"visible":17455,"signs":4954,"wrong":3283,"numexact":0,"numeligible":301,"omitted":690,"refs":1522,"n":75,"ser":0.8864508736751647,"line_recall":0.0,"f1":0.14746273181526617},"oa":{"edits":14556,"exact":55,"eligible":2424,"recovered":7172,"visible":21666,"signs":12443,"wrong":5239,"numexact":10,"numeligible":556,"omitted":932,"refs":3353,"n":150,"ser":0.671836056494046,"line_recall":0.02268976897689769,"f1":0.42121672540689814},"oakk":{"edits":4717,"exact":45,"eligible":836,"recovered":2565,"visible":7254,"signs":4482,"wrong":1905,"numexact":8,"numeligible":535,"omitted":824,"refs":2043,"n":150,"ser":0.6502619244554728,"line_recall":0.05382775119617225,"f1":0.4378952979222712},"lb":{"edits":21807,"exact":0,"eligible":868,"recovered":1362,"visible":23471,"signs":4987,"wrong":3575,"numexact":0,"numeligible":517,"omitted":1874,"refs":2798,"n":149,"ser":0.9291040006816923,"line_recall":0.0,"f1":0.09631769899772485},"ed3":{"edits":13487,"exact":2,"eligible":1902,"recovered":1503,"visible":15222,"signs":4701,"wrong":3168,"numexact":0,"numeligible":1328,"omitted":3220,"refs":4223,"n":149,"ser":0.8860202338720273,"line_recall":0.0010515247108307045,"f1":0.15158082833587092},"explorer9":{"edits":197537,"exact":1224,"eligible":18250,"recovered":47148,"visible":247060,"signs":95818,"wrong":48010,"numexact":275,"numeligible":6236,"omitted":21160,"refs":40188,"n":2480,"ser":0.7995507164251598,"line_recall":0.06706849315068493,"f1":0.27607835239453465},"all10":{"edits":211024,"exact":1226,"eligible":20152,"recovered":48651,"visible":262282,"signs":100519,"wrong":51178,"numexact":275,"numeligible":7564,"omitted":24380,"refs":44411,"n":2629,"ser":0.8045691278852533,"line_recall":0.06083763398173878,"f1":0.26923979666517794}},"na-face-01":{"ur3":{"edits":24353,"exact":24,"eligible":3732,"recovered":4545,"visible":29326,"signs":10856,"wrong":6277,"numexact":5,"numeligible":1736,"omitted":3365,"refs":6080,"n":458,"ser":0.8304235149696515,"line_recall":0.006430868167202572,"f1":0.22667542309792876},"ob":{"edits":31071,"exact":46,"eligible":3506,"recovered":8688,"visible":39932,"signs":17700,"wrong":8944,"numexact":6,"numeligible":533,"omitted":3368,"refs":6688,"n":301,"ser":0.7780977662025443,"line_recall":0.013120365088419851,"f1":0.3022200022521057},"mb":{"edits":25677,"exact":41,"eligible":2608,"recovered":10521,"visible":35798,"signs":19529,"wrong":8965,"numexact":7,"numeligible":1203,"omitted":1484,"refs":4701,"n":237,"ser":0.7172747080842505,"line_recall":0.01572085889570552,"f1":0.3808678531905132},"na":{"edits":14273,"exact":104,"eligible":884,"recovered":16627,"visible":29094,"signs":22979,"wrong":6247,"numexact":10,"numeligible":102,"omitted":1774,"refs":5417,"n":422,"ser":0.49058225063586997,"line_recall":0.11764705882352941,"f1":0.6403768535738715},"nb":{"edits":21228,"exact":300,"eligible":2331,"recovered":23653,"visible":43064,"signs":34409,"wrong":10595,"numexact":48,"numeligible":753,"omitted":2522,"refs":7586,"n":538,"ser":0.49294073936466654,"line_recall":0.1287001287001287,"f1":0.6124517522791901},"ach":{"edits":7134,"exact":125,"eligible":1061,"recovered":10584,"visible":17455,"signs":13292,"wrong":2687,"numexact":14,"numeligible":301,"omitted":352,"refs":1522,"n":75,"ser":0.408708106559725,"line_recall":0.117813383600377,"f1":0.6890472654179534},"oa":{"edits":17325,"exact":8,"eligible":2424,"recovered":4125,"visible":21666,"signs":9461,"wrong":5302,"numexact":0,"numeligible":556,"omitted":1380,"refs":3353,"n":150,"ser":0.7996399889227361,"line_recall":0.0033003300330033004,"f1":0.2657034274203056},"oakk":{"edits":6662,"exact":0,"eligible":836,"recovered":556,"visible":7254,"signs":2569,"wrong":1996,"numexact":0,"numeligible":535,"omitted":1560,"refs":2043,"n":150,"ser":0.9183898538737248,"line_recall":0.0,"f1":0.11408893900810506},"lb":{"edits":14934,"exact":71,"eligible":868,"recovered":8823,"visible":23471,"signs":13525,"wrong":4656,"numexact":10,"numeligible":517,"omitted":1043,"refs":2798,"n":149,"ser":0.6362745515742831,"line_recall":0.08179723502304148,"f1":0.4778765943729025},"ed3":{"edits":14386,"exact":0,"eligible":1902,"recovered":676,"visible":15222,"signs":3098,"wrong":2398,"numexact":0,"numeligible":1328,"omitted":3604,"refs":4223,"n":149,"ser":0.9450794902115359,"line_recall":0.0,"f1":0.07422950029679251},"explorer9":{"edits":162657,"exact":719,"eligible":18250,"recovered":88122,"visible":247060,"signs":144320,"wrong":55669,"numexact":100,"numeligible":6236,"omitted":16848,"refs":40188,"n":2480,"ser":0.6583704363312556,"line_recall":0.039397260273972605,"f1":0.4513073252982764},"all10":{"edits":177043,"exact":719,"eligible":20152,"recovered":88798,"visible":262282,"signs":147418,"wrong":58067,"numexact":100,"numeligible":7564,"omitted":20452,"refs":44411,"n":2629,"ser":0.6750101036289184,"line_recall":0.03567884080984517,"f1":0.4344456430233659}},"mp-face-01m":{"ur3":{"edits":12271,"exact":857,"eligible":3732,"recovered":16882,"visible":29326,"signs":21385,"wrong":4454,"numexact":192,"numeligible":1736,"omitted":1573,"refs":6080,"n":458,"ser":0.41843415399304373,"line_recall":0.22963558413719184,"f1":0.6666257356350072},"ob":{"edits":22533,"exact":361,"eligible":3506,"recovered":17892,"visible":39932,"signs":26434,"wrong":8468,"numexact":55,"numeligible":533,"omitted":2617,"refs":6688,"n":301,"ser":0.5642842832815786,"line_recall":0.10296634341129492,"f1":0.5400777959599031},"mb":{"edits":20735,"exact":172,"eligible":2608,"recovered":16262,"visible":35798,"signs":25933,"wrong":9610,"numexact":43,"numeligible":1203,"omitted":1026,"refs":4701,"n":237,"ser":0.579222302921951,"line_recall":0.06595092024539877,"f1":0.5276950085740992},"na":{"edits":18897,"exact":25,"eligible":884,"recovered":11898,"visible":29094,"signs":22967,"wrong":10931,"numexact":4,"numeligible":102,"omitted":2152,"refs":5417,"n":422,"ser":0.6495153639925758,"line_recall":0.02828054298642534,"f1":0.45940290815387447},"nb":{"edits":20968,"exact":318,"eligible":2331,"recovered":24155,"visible":43064,"signs":35599,"wrong":11268,"numexact":55,"numeligible":753,"omitted":2491,"refs":7586,"n":538,"ser":0.48690321382128926,"line_recall":0.1364221364221364,"f1":0.6161558162313472},"ach":{"edits":6947,"exact":127,"eligible":1061,"recovered":10760,"visible":17455,"signs":13680,"wrong":2894,"numexact":13,"numeligible":301,"omitted":327,"refs":1522,"n":75,"ser":0.39799484388427386,"line_recall":0.11969839773798303,"f1":0.6919163863877527},"oa":{"edits":13124,"exact":134,"eligible":2424,"recovered":8903,"visible":21666,"signs":14706,"wrong":5771,"numexact":20,"numeligible":556,"omitted":721,"refs":3353,"n":150,"ser":0.6057417151296963,"line_recall":0.05528052805280528,"f1":0.49026232607072645},"oakk":{"edits":4965,"exact":28,"eligible":836,"recovered":2301,"visible":7254,"signs":4338,"wrong":2018,"numexact":6,"numeligible":535,"omitted":882,"refs":2043,"n":150,"ser":0.684449958643507,"line_recall":0.03349282296650718,"f1":0.3982183742519586},"lb":{"edits":14928,"exact":70,"eligible":868,"recovered":8850,"visible":23471,"signs":13918,"wrong":5043,"numexact":10,"numeligible":517,"omitted":1044,"refs":2798,"n":149,"ser":0.6360189169613566,"line_recall":0.08064516129032258,"f1":0.473898191418668},"ed3":{"edits":13581,"exact":2,"eligible":1902,"recovered":1395,"visible":15222,"signs":4622,"wrong":3200,"numexact":2,"numeligible":1328,"omitted":3227,"refs":4223,"n":149,"ser":0.8921955065037446,"line_recall":0.0010515247108307045,"f1":0.14122120041544314},"explorer9":{"edits":135368,"exact":2092,"eligible":18250,"recovered":117903,"visible":247060,"signs":178960,"wrong":60457,"numexact":398,"numeligible":6236,"omitted":12833,"refs":40188,"n":2480,"ser":0.5479154861167328,"line_recall":0.11463013698630137,"f1":0.5546889951627128},"all10":{"edits":148949,"exact":2094,"eligible":20152,"recovered":119298,"visible":262282,"signs":183582,"wrong":63657,"numexact":400,"numeligible":7564,"omitted":16060,"refs":44411,"n":2629,"ser":0.5678963863322684,"line_recall":0.10391028185788011,"f1":0.5362862577877159}},"mp-face-01o":{"ur3":{"edits":12060,"exact":874,"eligible":3732,"recovered":17026,"visible":29326,"signs":21757,"wrong":4684,"numexact":197,"numeligible":1736,"omitted":1534,"refs":6080,"n":458,"ser":0.41123917342972105,"line_recall":0.2341907824222937,"f1":0.6673839170349332},"ob":{"edits":21297,"exact":461,"eligible":3506,"recovered":19240,"visible":39932,"signs":27284,"wrong":7967,"numexact":62,"numeligible":533,"omitted":2554,"refs":6688,"n":301,"ser":0.5333316638285085,"line_recall":0.13148887621220764,"f1":0.5734105373406326},"mb":{"edits":21229,"exact":148,"eligible":2608,"recovered":15620,"visible":35798,"signs":25036,"wrong":9361,"numexact":40,"numeligible":1203,"omitted":1107,"refs":4701,"n":237,"ser":0.5930219565338846,"line_recall":0.05674846625766871,"f1":0.5142712376739002},"na":{"edits":19468,"exact":23,"eligible":884,"recovered":11301,"visible":29094,"signs":22186,"wrong":10763,"numexact":5,"numeligible":102,"omitted":2288,"refs":5417,"n":422,"ser":0.6691414037258542,"line_recall":0.026018099547511313,"f1":0.4428027022480872},"nb":{"edits":21029,"exact":326,"eligible":2331,"recovered":23820,"visible":43064,"signs":34474,"wrong":10517,"numexact":49,"numeligible":753,"omitted":2578,"refs":7586,"n":538,"ser":0.4883197101987739,"line_recall":0.13985413985413986,"f1":0.6159745497354989},"ach":{"edits":6783,"exact":136,"eligible":1061,"recovered":10872,"visible":17455,"signs":13631,"wrong":2735,"numexact":14,"numeligible":301,"omitted":335,"refs":1522,"n":75,"ser":0.3885992552277284,"line_recall":0.1281809613572102,"f1":0.7001551057480194},"oa":{"edits":12984,"exact":143,"eligible":2424,"recovered":9102,"visible":21666,"signs":14885,"wrong":5741,"numexact":20,"numeligible":556,"omitted":759,"refs":3353,"n":150,"ser":0.5992799778454722,"line_recall":0.05899339933993399,"f1":0.49897717658723334},"oakk":{"edits":4904,"exact":29,"eligible":836,"recovered":2417,"visible":7254,"signs":4555,"wrong":2127,"numexact":6,"numeligible":535,"omitted":853,"refs":2043,"n":150,"ser":0.6760408050730632,"line_recall":0.034688995215311005,"f1":0.4100653944653418},"lb":{"edits":14904,"exact":71,"eligible":868,"recovered":8837,"visible":23471,"signs":13484,"wrong":4620,"numexact":11,"numeligible":517,"omitted":1063,"refs":2798,"n":149,"ser":0.6349963785096502,"line_recall":0.08179723502304148,"f1":0.47878947785928433},"ed3":{"edits":13541,"exact":1,"eligible":1902,"recovered":1490,"visible":15222,"signs":5007,"wrong":3484,"numexact":0,"numeligible":1328,"omitted":3200,"refs":4223,"n":149,"ser":0.8895677309157798,"line_recall":0.0005257623554153522,"f1":0.14810758131829174},"explorer9":{"edits":134658,"exact":2211,"eligible":18250,"recovered":118235,"visible":247060,"signs":177292,"wrong":58515,"numexact":404,"numeligible":6236,"omitted":13071,"refs":40188,"n":2480,"ser":0.5450416902776654,"line_recall":0.12115068493150685,"f1":0.5583140504141831},"all10":{"edits":148199,"exact":2212,"eligible":20152,"recovered":119725,"visible":262282,"signs":182299,"wrong":61999,"numexact":404,"numeligible":7564,"omitted":16271,"refs":44411,"n":2629,"ser":0.5650368687138271,"line_recall":0.10976578007145693,"f1":0.5396546894142525}},"mp-face-01n":{"ur3":{"edits":12683,"exact":818,"eligible":3732,"recovered":16299,"visible":29326,"signs":20279,"wrong":3941,"numexact":178,"numeligible":1736,"omitted":1674,"refs":6080,"n":458,"ser":0.4324831207801951,"line_recall":0.21918542336548769,"f1":0.657793410037378},"ob":{"edits":23053,"exact":326,"eligible":3506,"recovered":17052,"visible":39932,"signs":24486,"wrong":7387,"numexact":48,"numeligible":533,"omitted":2734,"refs":6688,"n":301,"ser":0.5773064209155564,"line_recall":0.09298345693097547,"f1":0.5299709631417426},"mb":{"edits":21488,"exact":154,"eligible":2608,"recovered":15091,"visible":35798,"signs":23556,"wrong":8430,"numexact":45,"numeligible":1203,"omitted":1167,"refs":4701,"n":237,"ser":0.6002569975976312,"line_recall":0.059049079754601226,"f1":0.5089756765126611},"na":{"edits":18961,"exact":28,"eligible":884,"recovered":11683,"visible":29094,"signs":21911,"wrong":10083,"numexact":6,"numeligible":102,"omitted":2251,"refs":5417,"n":422,"ser":0.6517151302674091,"line_recall":0.03167420814479638,"f1":0.46053728029165053},"nb":{"edits":19737,"exact":373,"eligible":2331,"recovered":25291,"visible":43064,"signs":35404,"wrong":9953,"numexact":57,"numeligible":753,"omitted":2481,"refs":7586,"n":538,"ser":0.45831785249860674,"line_recall":0.16001716001716002,"f1":0.6464530935240692},"ach":{"edits":6290,"exact":170,"eligible":1061,"recovered":11412,"visible":17455,"signs":13975,"wrong":2544,"numexact":18,"numeligible":301,"omitted":329,"refs":1522,"n":75,"ser":0.3603551990833572,"line_recall":0.16022620169651272,"f1":0.7267222611865402},"oa":{"edits":14000,"exact":108,"eligible":2424,"recovered":7746,"visible":21666,"signs":12278,"wrong":4504,"numexact":13,"numeligible":556,"omitted":956,"refs":3353,"n":150,"ser":0.646173728422413,"line_recall":0.04455445544554455,"f1":0.45699414691390894},"oakk":{"edits":5132,"exact":28,"eligible":836,"recovered":2120,"visible":7254,"signs":3773,"wrong":1640,"numexact":6,"numeligible":535,"omitted":958,"refs":2043,"n":150,"ser":0.7074717397298043,"line_recall":0.03349282296650718,"f1":0.38531426695357296},"lb":{"edits":14218,"exact":80,"eligible":868,"recovered":9616,"visible":23471,"signs":13995,"wrong":4351,"numexact":10,"numeligible":517,"omitted":1026,"refs":2798,"n":149,"ser":0.6057688210983767,"line_recall":0.09216589861751152,"f1":0.5138760496889808},"ed3":{"edits":13730,"exact":0,"eligible":1902,"recovered":1229,"visible":15222,"signs":3760,"wrong":2501,"numexact":0,"numeligible":1328,"omitted":3328,"refs":4223,"n":149,"ser":0.9019839705689134,"line_recall":0.0,"f1":0.13010519249133654},"explorer9":{"edits":135562,"exact":2085,"eligible":18250,"recovered":116310,"visible":247060,"signs":169657,"wrong":52833,"numexact":381,"numeligible":6236,"omitted":13576,"refs":40188,"n":2480,"ser":0.5487007204727596,"line_recall":0.11424657534246575,"f1":0.5592222863512981},"all10":{"edits":149292,"exact":2085,"eligible":20152,"recovered":117539,"visible":262282,"signs":173417,"wrong":55334,"numexact":381,"numeligible":7564,"omitted":16904,"refs":44411,"n":2629,"ser":0.5692041390564354,"line_recall":0.10346367606192934,"f1":0.540533356300246}},"mp-face-30":{"ur3":{"edits":9334,"exact":1379,"eligible":3732,"recovered":20142,"visible":29326,"signs":23880,"wrong":3661,"numexact":360,"numeligible":1736,"omitted":1376,"refs":6080,"n":458,"ser":0.3182841164836664,"line_recall":0.3695069667738478,"f1":0.7584289965166683},"ob":{"edits":18393,"exact":686,"eligible":3506,"recovered":22388,"visible":39932,"signs":30270,"wrong":7775,"numexact":111,"numeligible":533,"omitted":2376,"refs":6688,"n":301,"ser":0.46060803365721725,"line_recall":0.19566457501426127,"f1":0.6391274218408888},"mb":{"edits":17488,"exact":307,"eligible":2608,"recovered":19996,"visible":35798,"signs":29593,"wrong":9527,"numexact":101,"numeligible":1203,"omitted":915,"refs":4701,"n":237,"ser":0.48851891167104305,"line_recall":0.11771472392638037,"f1":0.6125496851186608},"na":{"edits":10488,"exact":242,"eligible":884,"recovered":20691,"visible":29094,"signs":26552,"wrong":5748,"numexact":26,"numeligible":102,"omitted":1469,"refs":5417,"n":422,"ser":0.3604866982883069,"line_recall":0.2737556561085973,"f1":0.745597723687442},"nb":{"edits":16677,"exact":675,"eligible":2331,"recovered":28934,"visible":43064,"signs":38443,"wrong":9350,"numexact":143,"numeligible":753,"omitted":2251,"refs":7586,"n":538,"ser":0.3872608211034739,"line_recall":0.28957528957528955,"f1":0.7118106587548421},"ach":{"edits":5063,"exact":244,"eligible":1061,"recovered":12664,"visible":17455,"signs":14909,"wrong":2218,"numexact":31,"numeligible":301,"omitted":310,"refs":1522,"n":75,"ser":0.2900601546834718,"line_recall":0.2299717247879359,"f1":0.7833656965116973},"oa":{"edits":10838,"exact":289,"eligible":2424,"recovered":11501,"visible":21666,"signs":17107,"wrong":5570,"numexact":55,"numeligible":556,"omitted":641,"refs":3353,"n":150,"ser":0.5002307763315794,"line_recall":0.11922442244224422,"f1":0.5940657567754026},"oakk":{"edits":4193,"exact":71,"eligible":836,"recovered":3125,"visible":7254,"signs":4988,"wrong":1854,"numexact":11,"numeligible":535,"omitted":713,"refs":2043,"n":150,"ser":0.5780259167355941,"line_recall":0.08492822966507177,"f1":0.5111355661735479},"lb":{"edits":13055,"exact":129,"eligible":868,"recovered":10951,"visible":23471,"signs":15078,"wrong":4104,"numexact":24,"numeligible":517,"omitted":970,"refs":2798,"n":149,"ser":0.5562183119594393,"line_recall":0.14861751152073732,"f1":0.5686261483985381},"ed3":{"edits":14073,"exact":10,"eligible":1902,"recovered":1065,"visible":15222,"signs":2114,"wrong":1045,"numexact":0,"numeligible":1328,"omitted":3598,"refs":4223,"n":149,"ser":0.9245171462357115,"line_recall":0.005257623554153523,"f1":0.12292180062242329},"explorer9":{"edits":105529,"exact":4022,"eligible":18250,"recovered":150392,"visible":247060,"signs":200820,"wrong":49807,"numexact":862,"numeligible":6236,"omitted":11021,"refs":40188,"n":2480,"ser":0.4271391564802072,"line_recall":0.22038356164383563,"f1":0.6728133008498494},"all10":{"edits":119602,"exact":4032,"eligible":20152,"recovered":151457,"visible":262282,"signs":202934,"wrong":50852,"numexact":862,"numeligible":7564,"omitted":14619,"refs":44411,"n":2629,"ser":0.45600536826774235,"line_recall":0.2000793965859468,"f1":0.6522948535588269}},"mp-face-472b79":{"ur3":{"edits":9276,"exact":1598,"eligible":3732,"recovered":20343,"visible":29326,"signs":24692,"wrong":4281,"numexact":696,"numeligible":1736,"omitted":1364,"refs":6080,"n":458,"ser":0.3163063493146014,"line_recall":0.42818863879957125,"f1":0.7543421438582761},"ob":{"edits":20587,"exact":487,"eligible":3506,"recovered":19996,"visible":39932,"signs":29015,"wrong":8956,"numexact":94,"numeligible":533,"omitted":2433,"refs":6688,"n":301,"ser":0.5155514374436542,"line_recall":0.13890473474044496,"f1":0.580807403682455},"mb":{"edits":18538,"exact":268,"eligible":2608,"recovered":18980,"visible":35798,"signs":28924,"wrong":9882,"numexact":110,"numeligible":1203,"omitted":915,"refs":4701,"n":237,"ser":0.5178501592267725,"line_recall":0.10276073619631902,"f1":0.5873631092485213},"na":{"edits":12102,"exact":152,"eligible":884,"recovered":19139,"visible":29094,"signs":25700,"wrong":6442,"numexact":23,"numeligible":102,"omitted":1576,"refs":5417,"n":422,"ser":0.4159620540317591,"line_recall":0.17194570135746606,"f1":0.7006106816645539},"nb":{"edits":18542,"exact":525,"eligible":2331,"recovered":27275,"visible":43064,"signs":38174,"wrong":10749,"numexact":154,"numeligible":753,"omitted":2363,"refs":7586,"n":538,"ser":0.4305684562511611,"line_recall":0.22522522522522523,"f1":0.673214027888837},"ach":{"edits":4866,"exact":262,"eligible":1061,"recovered":12897,"visible":17455,"signs":15061,"wrong":2145,"numexact":40,"numeligible":301,"omitted":299,"refs":1522,"n":75,"ser":0.2787739902606703,"line_recall":0.2469368520263902,"f1":0.7938118837129637},"oa":{"edits":7844,"exact":724,"eligible":2424,"recovered":15040,"visible":21666,"signs":19618,"wrong":4503,"numexact":145,"numeligible":556,"omitted":446,"refs":3353,"n":150,"ser":0.3620419089818148,"line_recall":0.2986798679867987,"f1":0.7303336250378714},"oakk":{"edits":3767,"exact":132,"eligible":836,"recovered":3683,"visible":7254,"signs":5724,"wrong":2022,"numexact":68,"numeligible":535,"omitted":626,"refs":2043,"n":150,"ser":0.5192996967190515,"line_recall":0.15789473684210525,"f1":0.5688636050717836},"lb":{"edits":11045,"exact":166,"eligible":868,"recovered":13441,"visible":23471,"signs":18063,"wrong":4581,"numexact":75,"numeligible":517,"omitted":883,"refs":2798,"n":149,"ser":0.47058071662903156,"line_recall":0.1912442396313364,"f1":0.6480859094646881},"ed3":{"edits":12686,"exact":23,"eligible":1902,"recovered":2395,"visible":15222,"signs":6354,"wrong":3934,"numexact":9,"numeligible":1328,"omitted":2980,"refs":4223,"n":149,"ser":0.8333990277230324,"line_recall":0.012092534174553101,"f1":0.2226834004833727},"explorer9":{"edits":106567,"exact":4314,"eligible":18250,"recovered":150794,"visible":247060,"signs":204971,"wrong":53561,"numexact":1405,"numeligible":6236,"omitted":10905,"refs":40188,"n":2480,"ser":0.43134056504492835,"line_recall":0.23638356164383562,"f1":0.6684174297714797},"all10":{"edits":119253,"exact":4337,"eligible":20152,"recovered":153189,"visible":262282,"signs":211325,"wrong":57495,"numexact":1414,"numeligible":7564,"omitted":13885,"refs":44411,"n":2629,"ser":0.4546747394026277,"line_recall":0.21521437078205638,"f1":0.6481084741386426}},"mp-face-713b79e4":{"ur3":{"edits":8995,"exact":1696,"eligible":3732,"recovered":20693,"visible":29326,"signs":24971,"wrong":4209,"numexact":739,"numeligible":1736,"omitted":1335,"refs":6080,"n":458,"ser":0.30672440837482096,"line_recall":0.45444801714898175,"f1":0.7633819846948624},"ob":{"edits":20031,"exact":518,"eligible":3506,"recovered":20609,"visible":39932,"signs":29413,"wrong":8730,"numexact":108,"numeligible":533,"omitted":2388,"refs":6688,"n":301,"ser":0.5016277672042472,"line_recall":0.1477467199087279,"f1":0.5952937536876668},"mb":{"edits":17894,"exact":288,"eligible":2608,"recovered":19663,"visible":35798,"signs":29488,"wrong":9770,"numexact":121,"numeligible":1203,"omitted":899,"refs":4701,"n":237,"ser":0.4998603273925918,"line_recall":0.11042944785276074,"f1":0.603124836459094},"na":{"edits":11795,"exact":174,"eligible":884,"recovered":19502,"visible":29094,"signs":25968,"wrong":6350,"numexact":21,"numeligible":102,"omitted":1569,"refs":5417,"n":422,"ser":0.40541005018216814,"line_recall":0.19683257918552036,"f1":0.7103460027723065},"nb":{"edits":18045,"exact":554,"eligible":2331,"recovered":27809,"visible":43064,"signs":38477,"wrong":10504,"numexact":160,"numeligible":753,"omitted":2338,"refs":7586,"n":538,"ser":0.41902749396247446,"line_recall":0.23766623766623768,"f1":0.6839785359695096},"ach":{"edits":4576,"exact":300,"eligible":1061,"recovered":13180,"visible":17455,"signs":15205,"wrong":1996,"numexact":53,"numeligible":301,"omitted":301,"refs":1522,"n":75,"ser":0.26215983958751077,"line_recall":0.2827521206409048,"f1":0.8079292843726207},"oa":{"edits":7282,"exact":807,"eligible":2424,"recovered":15592,"visible":21666,"signs":19786,"wrong":4110,"numexact":155,"numeligible":556,"omitted":434,"refs":3353,"n":150,"ser":0.3361026493122865,"line_recall":0.33292079207920794,"f1":0.7542209090509289},"oakk":{"edits":3481,"exact":157,"eligible":836,"recovered":4001,"visible":7254,"signs":5894,"wrong":1882,"numexact":84,"numeligible":535,"omitted":594,"refs":2043,"n":150,"ser":0.4798731734215605,"line_recall":0.18779904306220097,"f1":0.6093586285052758},"lb":{"edits":10586,"exact":172,"eligible":868,"recovered":13937,"visible":23471,"signs":18538,"wrong":4544,"numexact":77,"numeligible":517,"omitted":852,"refs":2798,"n":149,"ser":0.4510246687401474,"line_recall":0.19815668202764977,"f1":0.664719273433802},"ed3":{"edits":12683,"exact":41,"eligible":1902,"recovered":2408,"visible":15222,"signs":5253,"wrong":2821,"numexact":16,"numeligible":1328,"omitted":3007,"refs":4223,"n":149,"ser":0.8332019445539351,"line_recall":0.021556256572029444,"f1":0.23581070317964914},"explorer9":{"edits":102685,"exact":4666,"eligible":18250,"recovered":154986,"visible":247060,"signs":207740,"wrong":52095,"numexact":1518,"numeligible":6236,"omitted":10710,"refs":40188,"n":2480,"ser":0.4156277827248442,"line_recall":0.25567123287671234,"f1":0.682877393168885},"all10":{"edits":115368,"exact":4707,"eligible":20152,"recovered":157394,"visible":262282,"signs":212993,"wrong":54916,"numexact":1534,"numeligible":7564,"omitted":13717,"refs":44411,"n":2629,"ser":0.4398624381391022,"line_recall":0.23357483128225487,"f1":0.6636130790370981}},"mp-face-717s79e24":{"ur3":{"edits":8483,"exact":1806,"eligible":3732,"recovered":20941,"visible":29326,"signs":24201,"wrong":3172,"numexact":762,"numeligible":1736,"omitted":1379,"refs":6080,"n":458,"ser":0.28926549819273,"line_recall":0.48392282958199356,"f1":0.7839294479625332},"ob":{"edits":19363,"exact":615,"eligible":3506,"recovered":21593,"visible":39932,"signs":30092,"wrong":8398,"numexact":132,"numeligible":533,"omitted":2391,"refs":6688,"n":301,"ser":0.4848993288590604,"line_recall":0.17541357672561322,"f1":0.617967785636413},"mb":{"edits":17101,"exact":376,"eligible":2608,"recovered":20777,"visible":35798,"signs":30635,"wrong":9782,"numexact":151,"numeligible":1203,"omitted":878,"refs":4701,"n":237,"ser":0.4777082518576457,"line_recall":0.1441717791411043,"f1":0.626555410550961},"na":{"edits":11128,"exact":199,"eligible":884,"recovered":20047,"visible":29094,"signs":26244,"wrong":6058,"numexact":23,"numeligible":102,"omitted":1553,"refs":5417,"n":422,"ser":0.38248436103663985,"line_recall":0.2251131221719457,"f1":0.7269030756026312},"nb":{"edits":17537,"exact":666,"eligible":2331,"recovered":28463,"visible":43064,"signs":38808,"wrong":10150,"numexact":204,"numeligible":753,"omitted":2326,"refs":7586,"n":538,"ser":0.4072310979007988,"line_recall":0.2857142857142857,"f1":0.6975547125471121},"ach":{"edits":4166,"exact":370,"eligible":1061,"recovered":13596,"visible":17455,"signs":15320,"wrong":1682,"numexact":67,"numeligible":301,"omitted":312,"refs":1522,"n":75,"ser":0.23867086794614722,"line_recall":0.34872761545711595,"f1":0.8308527713983274},"oa":{"edits":7025,"exact":979,"eligible":2424,"recovered":16404,"visible":21666,"signs":20977,"wrong":4474,"numexact":206,"numeligible":556,"omitted":409,"refs":3353,"n":150,"ser":0.3242407458691037,"line_recall":0.40387788778877887,"f1":0.7716413636536176},"oakk":{"edits":3046,"exact":222,"eligible":836,"recovered":4334,"visible":7254,"signs":5735,"wrong":1387,"numexact":123,"numeligible":535,"omitted":585,"refs":2043,"n":150,"ser":0.41990625861593606,"line_recall":0.26555023923444976,"f1":0.6682839715140904},"lb":{"edits":10004,"exact":216,"eligible":868,"recovered":14589,"visible":23471,"signs":19008,"wrong":4348,"numexact":103,"numeligible":517,"omitted":876,"refs":2798,"n":149,"ser":0.42622811128626814,"line_recall":0.2488479262672811,"f1":0.6883723740424756},"ed3":{"edits":12893,"exact":71,"eligible":1902,"recovered":2257,"visible":15222,"signs":3346,"wrong":1076,"numexact":28,"numeligible":1328,"omitted":3173,"refs":4223,"n":149,"ser":0.8469977663907502,"line_recall":0.03732912723449001,"f1":0.24335756384704818},"explorer9":{"edits":97853,"exact":5449,"eligible":18250,"recovered":160744,"visible":247060,"signs":211020,"wrong":49451,"numexact":1771,"numeligible":6236,"omitted":10709,"refs":40188,"n":2480,"ser":0.3960697806200923,"line_recall":0.2985753424657534,"f1":0.7034709961750375},"all10":{"edits":110746,"exact":5520,"eligible":20152,"recovered":163001,"visible":262282,"signs":214366,"wrong":50527,"numexact":1799,"numeligible":7564,"omitted":13882,"refs":44411,"n":2629,"ser":0.4222401842291884,"line_recall":0.27391822151647477,"f1":0.6855239758418805}}}},"progress":true,"dates":{"ob-face-05":"2026-11-24","nb-face-02":"2026-11-26","ur3-face-12d":"2026-11-27","mb-face-09":"2026-11-28","na-face-01":"2026-11-29","mp-face-01o":"2026-11-30","mp-face-01m":"2026-11-30","mp-face-01n":"2026-11-30","mp-face-30":"2026-12-07","mp-face-472b79":"2026-12-15","mp-face-713b79e4":"2026-12-18","mp-face-717s79e24":"2026-12-21"},"vocabulary":{"ob-face-05":[37,934],"mb-face-09":[38,945],"nb-face-02":[73,1055],"ur3-face-12d":[1,739],"na-face-01":[85,1169],"mp-face-01m":[92,1154],"mp-face-01o":[92,1154],"mp-face-01n":[92,1154],"mp-face-30":[103,1223],"mp-face-472b79":[3,1355],"mp-face-713b79e4":[3,1355],"mp-face-717s79e24":[3,1355]},"controls":{"ur3":{"E24":0.11624418624101701,"eBL DETR + DBSCAN":0.08593719238495418,"NabuOCR":0.14500545711585933,"mb-face-09":0.10054806332132757,"mp-face-01m":0.10885013703281511,"mp-face-01n":0.1081010843711399,"mp-face-01o":0.10821986257698753,"mp-face-30":0.11188288530935776,"mp-face-472b79":0.11475352693136986,"mp-face-713b79e4":0.11497541807009466,"na-face-01":0.09068224330600479,"nb-face-02":0.09551996878466196,"ob-face-05":0.10726800303111308,"ur3-face-12d":0.11131171129899949,"TRACCERR v4 Q6_K (T2)":0.11074536922055583,"TRACCERR v4 Q6_K (custom)":0.10868134121094708},"ob":{"E24":0.10046770037472577,"eBL DETR + DBSCAN":0.08318737049666707,"NabuOCR":0.058002612508977716,"mb-face-09":0.09884940067397191,"mp-face-01m":0.09926133330556933,"mp-face-01n":0.09898745968951284,"mp-face-01o":0.09881210855450388,"mp-face-30":0.09876086651230674,"mp-face-472b79":0.09950349185923486,"mp-face-713b79e4":0.10109623534400018,"na-face-01":0.09393792544955838,"nb-face-02":0.09564963699847616,"ob-face-05":0.09951923840257278,"ur3-face-12d":0.08399136615293684,"TRACCERR v4 Q6_K (T2)":0.05589612131585332,"TRACCERR v4 Q6_K (custom)":0.053436627961656984},"mb":{"E24":0.11049618651850424,"eBL DETR + DBSCAN":0.08996864222238331,"NabuOCR":0.0657482172917029,"mb-face-09":0.107010326304787,"mp-face-01m":0.10944910341562,"mp-face-01n":0.10823085682441833,"mp-face-01o":0.10677642524742552,"mp-face-30":0.10689662820515751,"mp-face-472b79":0.11280559908553424,"mp-face-713b79e4":0.11213403445750962,"na-face-01":0.10326066810212575,"nb-face-02":0.10669329101332631,"ob-face-05":0.10422467347899841,"ur3-face-12d":0.0807076525664576,"TRACCERR v4 Q6_K (T2)":0.05452480376289537,"TRACCERR v4 Q6_K (custom)":0.050776486401322145},"na":{"E24":0.07671763246314799,"eBL DETR + DBSCAN":0.07806706890268514,"NabuOCR":0.05337994342984109,"mb-face-09":0.08166355258754932,"mp-face-01m":0.08261177039727552,"mp-face-01n":0.08285744771208903,"mp-face-01o":0.08442346525879915,"mp-face-30":0.07731746980933031,"mp-face-472b79":0.07730315448849978,"mp-face-713b79e4":0.0779363789233184,"na-face-01":0.07895314318557263,"nb-face-02":0.08336935302631579,"ob-face-05":0.08071787066405915,"ur3-face-12d":0.06434681863470057,"TRACCERR v4 Q6_K (T2)":0.042332382328232665,"TRACCERR v4 Q6_K (custom)":0.04528986405233683},"nb":{"E24":0.09696862087399907,"eBL DETR + DBSCAN":0.08897839837954832,"NabuOCR":0.06758029480607282,"mb-face-09":0.09405103380678555,"mp-face-01m":0.09690754505076936,"mp-face-01n":0.09682253717663938,"mp-face-01o":0.09644848615939343,"mp-face-30":0.09433304990616505,"mp-face-472b79":0.09733318507771764,"mp-face-713b79e4":0.09723675462164112,"na-face-01":0.09830476698293271,"nb-face-02":0.09959847552011929,"ob-face-05":0.09070936219049577,"ur3-face-12d":0.08037025422609513,"TRACCERR v4 Q6_K (T2)":0.05034970680475374,"TRACCERR v4 Q6_K (custom)":0.04771660230692306},"ach":{"E24":0.1703012193925921,"eBL DETR + DBSCAN":0.14559242951595058,"NabuOCR":0.06322337422168589,"mb-face-09":0.12267384886328415,"mp-face-01m":0.1613730615639625,"mp-face-01n":0.16513464149859275,"mp-face-01o":0.16180513616365033,"mp-face-30":0.16230679196925893,"mp-face-472b79":0.16791521349181973,"mp-face-713b79e4":0.16782269990625673,"na-face-01":0.1632040927323942,"nb-face-02":0.16414978953683126,"ob-face-05":0.12137063137989629,"ur3-face-12d":0.10008764456135451,"TRACCERR v4 Q6_K (T2)":0.05496982708061385,"TRACCERR v4 Q6_K (custom)":0.050623184170660904},"oa":{"E24":0.1565262468715749,"eBL DETR + DBSCAN":0.12997984183247388,"NabuOCR":0.08006106927781809,"mb-face-09":0.16187358795364976,"mp-face-01m":0.15504146173982453,"mp-face-01n":0.14525368538787475,"mp-face-01o":0.15060256041333442,"mp-face-30":0.14794188667613858,"mp-face-472b79":0.1556919197838708,"mp-face-713b79e4":0.15553132721368135,"na-face-01":0.13713992732325408,"nb-face-02":0.13863294545769347,"ob-face-05":0.1460049763693278,"ur3-face-12d":0.14716281034973297,"TRACCERR v4 Q6_K (T2)":0.06233373843148549,"TRACCERR v4 Q6_K (custom)":0.045743822059651815},"oakk":{"E24":0.08599599289436227,"eBL DETR + DBSCAN":0.05171893807040948,"NabuOCR":0.06397195829304092,"mb-face-09":0.07151571019695106,"mp-face-01m":0.07602263872211491,"mp-face-01n":0.07406472772195612,"mp-face-01o":0.07520300067733075,"mp-face-30":0.07654909167141177,"mp-face-472b79":0.08467978885300573,"mp-face-713b79e4":0.08556536566147169,"na-face-01":0.06465547866369203,"nb-face-02":0.0658006397284418,"ob-face-05":0.07842191252097062,"ur3-face-12d":0.07725685423266676,"TRACCERR v4 Q6_K (T2)":0.07173695250030956,"TRACCERR v4 Q6_K (custom)":0.05544317074998127},"lb":{"E24":0.11475515703319501,"eBL DETR + DBSCAN":0.09591125292679555,"NabuOCR":0.043468350243499265,"mb-face-09":0.08674035054886263,"mp-face-01m":0.10156885256547253,"mp-face-01n":0.10517665179015212,"mp-face-01o":0.09985139190337809,"mp-face-30":0.10109387577164186,"mp-face-472b79":0.11487386824455977,"mp-face-713b79e4":0.11427994464637038,"na-face-01":0.10200140316445401,"nb-face-02":0.10371824328791937,"ob-face-05":0.08408129381614071,"ur3-face-12d":0.05955102577216947,"TRACCERR v4 Q6_K (T2)":0.042017537576765886,"TRACCERR v4 Q6_K (custom)":0.042943422569624405},"ed3":{"E24":0.06478623490781926,"eBL DETR + DBSCAN":0.05465042697332648,"NabuOCR":0.04412344473926326,"mb-face-09":0.07008341253494652,"mp-face-01m":0.0728891637442118,"mp-face-01n":0.07230512337989345,"mp-face-01o":0.07756318658386853,"mp-face-30":0.04396344330538949,"mp-face-472b79":0.08571593057911261,"mp-face-713b79e4":0.0838555332320237,"na-face-01":0.06337150986984726,"nb-face-02":0.0634256336542544,"ob-face-05":0.07098598741615214,"ur3-face-12d":0.07503101389616107,"TRACCERR v4 Q6_K (T2)":0.07015264030415816,"TRACCERR v4 Q6_K (custom)":0.05287138462678251},"explorer9":{"E24":0.11142047470456132,"eBL DETR + DBSCAN":0.09414820530201032,"NabuOCR":0.0714420790936127,"mb-face-09":0.1027118870285883,"mp-face-01m":0.1082859624317333,"mp-face-01n":0.10764500491781684,"mp-face-01o":0.10743637320929607,"mp-face-30":0.10647980994163676,"mp-face-472b79":0.11120815727096059,"mp-face-713b79e4":0.11138503272620426,"na-face-01":0.1025465422516605,"nb-face-02":0.1051759020206127,"ob-face-05":0.10121230435974213,"ur3-face-12d":0.09010252442186767,"TRACCERR v4 Q6_K (T2)":0.058279198422138884,"TRACCERR v4 Q6_K (custom)":0.055445036758256544},"all10":{"E24":0.10954573431940016,"eBL DETR + DBSCAN":0.0922434570624658,"NabuOCR":0.0697518217562935,"mb-face-09":0.10114599018196277,"mp-face-01m":0.10667947704024723,"mp-face-01n":0.10606617355080634,"mp-face-01o":0.10604787543394803,"mp-face-30":0.10408361225370726,"mp-face-472b79":0.11002541898548521,"mp-face-713b79e4":0.1101678304936459,"na-face-01":0.10075236931333222,"nb-face-02":0.10324673847664687,"ob-face-05":0.09973327525865319,"ur3-face-12d":0.08927043233378622,"TRACCERR v4 Q6_K (T2)":0.058934850481103015,"TRACCERR v4 Q6_K (custom)":0.055276131676462094}}},
+      H = D.history,
+      P = D.periods,
+      S = D.systems,
+      $ = (id) => document.getElementById(id);
+    const fmt = (n) => n.toLocaleString("en-US"),
+      pct = (n) => (100 * n).toFixed(1) + "%",
+      diff = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x));
+    const fine = (n) => (100 * n).toFixed(2) + "%",
+      ser = (r) => r.edits / r.visible,
+      shortName = "Reader 1.0";
+    let progressScope = "explorer9",
+      series = "matched";
+    const namesById = {
+      "ur3-face-12d":"Ur III specialist", "nb-face-02":"NB specialist", "mb-face-09":"MB specialist",
+      "na-face-01":"NA specialist", "ob-face-05":"OB specialist", "mp-face-01m":"MB fine-tune",
+      "mp-face-01n":"NB fine-tune", "mp-face-01o":"OB fine-tune", "mp-face-30":"W",
+      "mp-face-472b79":"Ten-period pilot", "mp-face-713b79e4":"Extended pilot",
+      "mp-face-717s79e24":shortName, E24:shortName, "eBL DETR + DBSCAN":"eBL detector"
+    };
+    const labelOf = k => namesById[k] ?? k;
+    let view = "Results",
+      metric = "ser",
+      scope = "original5",
+      sample = "full",
+      csv = [];
+    const views = ["Results"];
+    if (D.unified) {
+      document.title = $("brand").textContent = "Cuneiform reading benchmark";
+    }
+    if (!D.unified || D.progress) views.push("Progress");
+    if (Object.keys(D.matrix.full).length > 1) views.push("Transfer");
+    if (views.length === 1) $("views").style.display = "none";
+    const early = {
+      ur3: "ur3-face-12d",
+      ob: "mp-face-01o",
+      mb: "mp-face-01m",
+      na: "na-face-01",
+      nb: "mp-face-01n",
+    };
+    const old = { ob: "ob-face-05", mb: "mb-face-09", nb: "nb-face-02" };
+    function buttons(list, current, attr) {
+      return list
+        .map(
+          ([k, v]) =>
+            '<button type="button" data-' + attr + '="' + k + '" aria-pressed="' + (current === k) + '">' + v + "</button>",
+        )
+        .join("");
+    }
+    function toggle() {
+      return (
+        '<div class="seg">' +
+        buttons(
+          [
+            ["ser", "SER"],
+            ["sign", "Sign F1"],
+            ["lines", "Exact lines"],
+          ],
+          metric,
+          "metric",
+        ) +
+        "</div>"
+      );
+    }
+    function select(list, current, id, label) {
+      return (
+        '<select aria-label="' +
+        label +
+        '" id="' +
+        id +
+        '">' +
+        Object.entries(list)
+          .map(
+            ([k, v]) => '<option value="' + k + '" ' + (k === current ? "selected" : "") + ">" + v + "</option>",
+          )
+          .join("") +
+        "</select>"
+      );
+    }
+    function table(head, rows, cls = "") {
+      return (
+        '<div class="scroll" tabindex="0" role="region" aria-label="Results table"><table class="' +
+        cls +
+        '"><thead><tr>' +
+        head.map((t) => '<th scope="col">' + t + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        rows
+          .map(
+            ([a, ...cells]) =>
+              '<tr><th scope="row">' + a + "</th>" + cells.map((t) => "<td>" + t + "</td>").join("") + "</tr>",
+          )
+          .join("") +
+        "</tbody></table></div>"
+      );
+    }
+    function val(r) {
+      return metric === "lines" ? r.exact / r.eligible : metric === "ser" ? ser(r) : r.f1;
+    }
+    function count(r) {
+      return metric === "lines" ? fmt(r.exact) : fine(val(r));
+    }
+    function delta(a, b) {
+      let d = metric === "lines" ? b.exact - a.exact : Math.round(10000 * (val(b) - val(a))) / 100;
+      return (
+        '<b class="' +
+        ((metric === "ser" ? d > 0 : d < 0) ? "down" : "up") +
+        '">' +
+        diff(d) +
+        (metric !== "lines" ? " pp" : "") +
+        "</b>"
+      );
+    }
+    function intro(top, title, lead) {
+      return '<div class="kicker">' + top + "</div><h1>" + title + '</h1><p class="intro">' + lead + "</p>";
+    }
+    function flagged(model, p) {
+      if (view === "Transfer" && sample !== "full") return 0;
+      if (p === "original5" || p === "explorer9" || p === "all10") {
+        const periods = p === "original5" ? Object.keys(early) : p === "explorer9" ? NINE : Object.keys(P);
+        return periods.reduce((n, k) => n + flagged(model === "before_W" ? early[k] : model, k), 0);
+      }
+      return D.flags[model + "/" + p] || 0;
+    }
+    function mark(m, p) {
+      const n = flagged(m, p);
+      return n ? '<sup title="' + n + ' tablets with possible training links">*</sup>' : "";
+    }
+    function links(label, p) {
+      if (!D.unified) return [];
+      const key = label === "E24" ? "mp-face-717s79e24" : label;
+      const codes = p === "explorer9" ? NINE : p === "all10" ? Object.keys(P) : [p];
+      const rows = codes.map((c) => D.exposure[key + "/" + c]);
+      if (rows.some((r) => !r)) return ["", "", "", "", ""];
+      return rows[0].map((_, i) => rows.reduce((sum, r) => sum + r[i], 0));
+    }
+    function add(label, p, r) {
+      csv.push([
+        view,
+        view === "Transfer" ? sample : "full",
+        D.unified ? (D.models.includes(label) || label === "E24" ? "shared period decoder" : "external baseline")
+          : view === "Transfer" || (view === "Progress" && series === "matched" && completePeriod("explorer9"))
+          ? "shared target-period decoding"
+          : "archived pipeline",
+        label === "E24" || label === "mp-face-717s79e24" ? D.reader : labelOf(label),
+        label === "mp-face-717s79e24" ? "E24" : label,
+        p,
+        r.n,
+        r.edits,
+        ser(r),
+        r.exact,
+        r.eligible,
+        r.f1,
+        r.recovered,
+        r.visible,
+        r.signs,
+        r.wrong,
+        r.numexact,
+        r.numeligible,
+        r.omitted,
+        r.refs,
+        r.control ?? "",
+        ...(D.vocabulary[label === "E24" ? "mp-face-717s79e24" : label] || ["", ""]),
+        ...links(label, p),
+        D.unified && links(label, p)[0] === "" ? "" : view === "Results" && !D.unified ? "" : flagged(label, p),
+      ]);
+    }
+    function historyView() {
+      const h = H[scope],
+        e = h.E24,
+        w = h.W,
+        all = scope === "original5",
+        lines = metric === "lines";
+      const stages = [
+        ["before_W", all ? "Earlier readers" : early[scope]],
+        ["W", "W"],
+        ["E24", shortName],
+      ];
+      if (h.single) stages.unshift(["single", old[scope]]);
+      const hi = Math.max(...stages.map(([k]) => val(h[k]))),
+        scale = Math.max(0.1, Math.ceil(hi * 10) / 10);
+      const bars = stages
+        .map(
+          ([k, name]) =>
+            '<div class="bar"><strong>' +
+            name + mark(all ? k : name, scope) +
+            '</strong><div class="track"><div class="fill ' +
+            k +
+            '" style="width:' +
+            (100 * val(h[k])) / scale +
+            '%"></div></div><div class="val"><b>' +
+            count(h[k]) +
+            "</b>" +
+            (lines ? "<small>" + pct(val(h[k])) + "</small>" : "") +
+            "</div></div>",
+        )
+        .join("");
+      const rows = Object.keys(early).map((p) => {
+        const a = H[p];
+        for (const k of ["before_W", "W", "E24"]) add(k === "before_W" ? early[p] : k, p, a[k]);
+        if (a.single) add(old[p], p, a.single);
+        return [
+          P[p],
+          early[p] + mark(early[p], p),
+          fmt(lines ? a.E24.eligible : a.E24.n),
+          count(a.before_W),
+          count(a.W),
+          "<b>" + count(a.E24) + "</b>",
+          delta(a.W, a.E24),
+        ];
+      });
+      for (const k of ["before_W", "W", "E24"]) add(k, "original5", H.original5[k]);
+      const options = {
+        original5: "Original five periods",
+        ...Object.fromEntries(Object.keys(early).map((k) => [k, P[k]])),
+      };
+      return (
+        '<div class="lead"><div class="kicker">Archived runs · ' +
+        fmt(e.n) +
+        " objects</div>" +
+        chooser(scope, options, "scope") +
+        "</div>" +
+        '<section class="fig"><div class="row"><h2>' +
+        title() +
+        "</h2>" +
+        toggle() +
+        "</div>" +
+        '<div class="chart">' +
+        bars +
+        '</div><p class="small">' +
+        (lines ? fmt(e.eligible) + " eligible lines · " : "") +
+        "Scale 0–" +
+        pct(scale) +
+        "</p>" +
+        '<p class="note space">W and ' +
+        shortName +
+        " both read <strong>" +
+        fmt(w.both) +
+        "</strong> lines exactly. " +
+        shortName +
+        ' alone got <strong class="up">' +
+        fmt(e.exact - w.both) +
+        '</strong> and W alone got <strong class="down">' +
+        fmt(w.exact - w.both) +
+        "</strong>.</p></section>" +
+        '<div class="section"><h2>Change by period</h2></div>' +
+        table(
+          [
+            "Period",
+            "Earlier reader",
+            lines ? "Eligible lines" : "Tablets",
+            "Earlier",
+            "W",
+            shortName,
+            "Change vs W",
+          ],
+          rows,
+          "history",
+        )
+      );
+    }
+    const title = () =>
+      metric === "ser" ? "Sign error rate ↓" : metric === "sign" ? "Sign F1 ↑" : "Exact lines ↑";
+    function chooser(id, options, key) {
+      return (
+        '<h1 class="chooser"><span>' +
+        options[id] +
+        ' <i aria-hidden="true">⌄</i></span>' +
+        select(options, id, key, "Choose periods") +
+        "</h1>"
+      );
+    }
+    const stages = ["mp-face-30", "mp-face-472b79", "mp-face-713b79e4", "mp-face-717s79e24"];
+    const stageNames = stages.map(labelOf);
+    function completePeriod(p) {
+      return stages.every((m) => D.matrix.full[m]?.[p]);
+    }
+    function timeline() {
+      const codes = Object.keys(choices).filter(completePeriod);
+      if (!completePeriod("explorer9") || series === "archived") return historyView();
+      const code = codes.includes(progressScope) ? progressScope : codes[0],
+        data = D.matrix.full;
+      const options = Object.fromEntries(codes.map((p) => [p, choices[p]]));
+      const results = stages.map((m) => data[m][code]);
+      const scale = Math.max(0.1, Math.ceil(Math.max(...results.map(val)) * 10) / 10);
+      const bars = results
+        .map((r, i) => {
+          const name = stages[i],
+            date = D.dates[name],
+            stamp = new Date(date + "T12:00:00").toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            });
+          add(name, code, r);
+          return (
+            '<div class="bar"><strong>' +
+            stageNames[i] + mark(name, code) +
+            '<small style="display:block;font-weight:400">' +
+            stamp +
+            '</small></strong><div class="track"><div class="fill ' +
+            (i === 3 ? "E24" : "W") +
+            '" style="width:' +
+            (100 * val(r)) / scale +
+            '%"></div></div><div class="val"><b>' +
+            count(r) +
+            "</b>" +
+            (i ? "<small>" + delta(results[i - 1], r) + "</small>" : "") +
+            "</div></div>"
+          );
+        })
+        .join("");
+      return (
+        '<div class="lead"><div class="kicker">Matched reads · ' +
+        fmt(results[0].n) +
+        " tablets</div>" +
+        chooser(code, options, "progressScope") +
+        "</div>" +
+        '<section class="fig"><div class="row"><h2>' +
+        title() +
+        "</h2>" +
+        toggle() +
+        '</div><div class="chart">' +
+        bars +
+        '</div><p class="small">Scale 0–' +
+        pct(scale) +
+        " · Change from previous reader</p></section>" +
+        '<div class="section"><h2>Results by generation</h2></div>' +
+        chartRows(
+          "Reader",
+          results.map((r, i) => scoreRow(stageNames[i] + mark(stages[i], code), r)),
+        )
+      );
+    }
+    const NINE = Object.keys(P).filter((k) => k !== "ed3");
+    const choices = { explorer9: "Nine Explorer periods", ...P, all10: "All ten periods" };
+    let period = "explorer9",
+      mode = "scores";
+    const rate = (n, d) => (d ? pct(n / d) : "—");
+    function swatch(value, tone = "") {
+      return (
+        '<span class="swatch ' +
+        tone +
+        '"><i style="width:' +
+        pct(Math.min(1, value)) +
+        '"></i></span><b>' +
+        pct(value) +
+        "</b>"
+      );
+    }
+    for(const [p,models] of Object.entries(D.controls)) {
+      for(const [key,value] of Object.entries(models)) {
+        S[p][key].control=value;
+        for(const rows of Object.values(D.matrix)) {
+          const row=rows[key==="E24"?"mp-face-717s79e24":key]?.[p];
+          if(row) row.control=value;
+        }
+      }
+    }
+    function scoreRow(label, r) {
+      if (mode === "details")
+        return [
+          label,
+          fmt(r.n),
+          fmt(r.edits),
+          rate(r.signs - r.wrong, r.signs),
+          rate(r.recovered, r.visible),
+          fmt(r.numexact) + " / " + fmt(r.numeligible),
+          rate(r.omitted, r.refs),
+        ];
+      return [
+        label,
+        swatch(ser(r), "brick"),
+        swatch(r.f1),
+        "<b>" + fmt(r.exact) + "</b> / " + fmt(r.eligible),
+        pct(r.control),
+      ];
+    }
+    function chartRows(title, rows) {
+      const head =
+        mode === "details"
+          ? [title, "Tablets", "Edits", "Precision", "Recall", "Exact with numerals", "Omitted"]
+          : [title, "SER ↓", "Sign F1 ↑", "Exact / eligible", "Wrong-tablet F1"];
+      return table(head, rows, "readings " + mode);
+    }
+    function stat(label, v, note) {
+      return "<div><span>" + label + "</span><strong>" + v + "</strong><small>" + note + "</small></div>";
+    }
+const outside = ["eBL DETR + DBSCAN", "NabuOCR", "TRACCERR v4 Q6_K (T2)", "TRACCERR v4 Q6_K (custom)"];
+    const outsideNames = ["eBL detector + DBSCAN", "NabuOCR", "TRACCERR · published prompt", "TRACCERR · custom prompt"];
+    let comparing = null;
+    function comparePeriods(group,historyKeys) {
+      if (comparing === null) return "";
+      const key = comparing < outside.length ? outside[comparing] : historyKeys[comparing-outside.length];
+      const periods = period === "explorer9" ? NINE : Object.keys(P);
+      if (comparing === -1) {
+        const rows = group.length ? group : periods.map(p => {
+          const x = S[p].E24;
+          if (period !== p) add("E24",p,x);
+          return scoreRow('<button type="button" class="pick" data-period="'+p+'">'+choices[p]+(comparing>=outside.length ? mark(key,p) : '')+' <span>›</span></button>',x);
+        });
+        return '<section id="paired" aria-label="Reader 1.0 by period"><div class="row"><h3>Reader 1.0 by period</h3><button type="button" data-close-pair="yes">Close ×</button></div>' + chartRows("Period",rows) + '</section>';
+      }
+      const head = mode === "scores" ? ["SER ↓", "Sign F1 ↑", "Exact lines", "Wrong-tablet F1"] : ["Precision", "Recall", "Exact with numerals", "Omitted"];
+      function cells(x) {
+        return mode === "scores" ? [rate(x.edits, x.visible), pct(x.f1), fmt(x.exact), pct(x.control)] :
+          [rate(x.signs-x.wrong,x.signs),rate(x.recovered,x.visible),fmt(x.numexact),rate(x.omitted,x.refs)];
+      }
+      const rows = periods.map(p => {
+        const x = S[p][key], y = S[p].E24;
+        if (p !== period) add(key,p,x);
+        if (p !== period && period !== "explorer9" && period !== "all10") add("E24",p,y);
+        const other = cells(x);
+        return ['<button type="button" class="pick" data-period="'+p+'">'+choices[p]+(comparing>=outside.length ? mark(key,p) : '')+' <span>›</span></button>', ...cells(y).map((v,i) =>
+          '<span class="pair"><span class="ours">'+v+'</span><span>'+other[i]+'</span></span>')];
+      });
+      return '<section id="paired" aria-label="Comparison by period"><div class="row"><h3>By period</h3><button type="button" data-close-pair="yes">Close ×</button></div>' +
+        '<p class="legend"><span class="ours">Reader 1.0</span> <span>' + (outsideNames[comparing] ?? labelOf(key)) + '</span></p>' +
+        table(["Period", ...head], rows, "readings pairs") + '</section>';
+    }
+    function overview() {
+      const r = S[period].E24,
+        pool = period === "explorer9" || period === "all10",
+        list = period === "all10" ? Object.keys(P) : NINE;
+      const group = pool
+        ? list.map((p) => {
+            let x = S[p].E24;
+            add("E24", p, x);
+            return scoreRow(
+              '<button type="button" class="pick" data-period="' + p + '">' + choices[p] + " <span>›</span></button>",
+              x,
+            );
+          })
+        : [];
+      const order = ["E24", "mp-face-713b79e4", "mp-face-472b79", "mp-face-30", "eBL DETR + DBSCAN", "NabuOCR", "TRACCERR v4 Q6_K (T2)", "TRACCERR v4 Q6_K (custom)", ...D.models];
+      const external = ["E24", ...outside].map(k => {
+        const x = S[period][k];
+        add(k,period,x);
+        const i = outside.indexOf(k);
+        const name = i < 0 ? "Reader 1.0" : outsideNames[i];
+        return scoreRow(
+          '<button type="button" class="compare" data-compare="'+i+'" aria-expanded="'+(comparing===i)+'" aria-label="'+name+' by period"><span aria-hidden="true">'+(comparing===i?"−":"+")+'</span>'+name+'</button>', x);
+      });
+      const historyKeys = [];
+      const systems = Object.entries(S[period]).filter(([k])=>k!=="E24" && !outside.includes(k)).sort(([a],[b]) => order.indexOf(a)-order.indexOf(b)).map(([k, x]) => {
+        add(k, period, x);
+        const i = outside.length + historyKeys.length;
+        historyKeys.push(k);
+        return scoreRow('<button type="button" class="compare" data-compare="'+i+'" aria-expanded="'+(comparing===i)+'"><span aria-hidden="true">'+(comparing===i?"−":"+")+'</span>'+labelOf(k)+(D.unified ? mark(k, period) : "")+'</button>', x);
+      });
+      const top =
+        '<div class="lead"><div class="kicker">' +
+        D.reader +
+        " · " +
+        fmt(r.n) +
+        ' objects</div><h1 class="chooser"><span>' +
+        choices[period] +
+        ' <i aria-hidden="true">⌄</i></span>' +
+        select(choices, period, "period", "Choose periods") +
+        "</h1></div>";
+      return (
+        top +
+        '<div class="stats">' +
+        stat("Sign error rate ↓", fine(ser(r)), fmt(r.edits) + " edits / " + fmt(r.visible) + " visible signs") +
+        stat(
+          "Sign F1 ↑",
+          fine(r.f1),
+          rate(r.signs - r.wrong, r.signs) + " precision · " + rate(r.recovered, r.visible) + " recall",
+        ) +
+        stat(
+          "Exact lines",
+          fmt(r.exact) + " <em>/ " + fmt(r.eligible) + "</em>",
+          rate(r.exact, r.eligible) + " of eligible lines",
+        ) +
+        "</div>" +
+        '<div class="section row"><h2>' +
+        "Reader 1.0 by period" +
+        '</h2><div class="seg">' +
+        buttons(
+          [
+            ["scores", "Scores"],
+            ["details", "Details"],
+          ],
+          mode,
+          "mode",
+        ) +
+        "</div></div>" +
+        (mode==="scores"?'<p class="small">Wrong-tablet F1 scores each reading against a different tablet from the same period, paired by text length.</p>':"") +
+        chartRows("Period",pool ? group : [[choices[period], ...scoreRow("",r).slice(1)]]) +
+        '<div class="section"><h2>Reader 1.0 vs external approaches</h2></div>' +
+        chartRows("Approach",external) +
+        (comparing !== null && comparing < outside.length ? comparePeriods(group,historyKeys) : "") +
+        '<div class="section"><h2>Earlier readers</h2></div>' + chartRows("Reader",systems) +
+        (comparing >= outside.length ? comparePeriods(group,historyKeys) : "") +
+        (period === "ed3" ? '<p class="small space">Experimental period in the downloadable reader.</p>' : "") +
+        (period === "na" && !D.unified ? '<p class="small space">' + naNote() + "</p>" : "")
+      );
+    }
+    function naNote() {
+      return (
+        "Excluding 20 flagged Neo-Assyrian tablets changes the exact-line lead. W gets " +
+        H.na130.W.exact +
+        " lines right and Reader 1.0 gets " +
+        H.na130.E24.exact +
+        " on the remaining 130 tablets."
+      );
+    }
+    function intervalNote() {
+      const h = H[scope].E24;
+      const bounds = ["exact_lo", "exact_hi"].map((k) => (100 * h[k]).toFixed(2)).join(" to ");
+      return (
+        "<p>Reader 1.0 minus W, exact-line rate. The 95% paired interval is " +
+        bounds +
+        " percentage points, resampling tablets within each period.</p>"
+      );
+    }
+    function methods() {
+      if (D.unified)
+        return (
+          '<details class="space"><summary>How to read the scores</summary>' +
+          "<p>Sign error rate counts insertions, deletions and substitutions per visible reference sign. Sign F1 balances precision and recall. Totals pool counts across objects.</p>" +
+          "<p>Exact lines match the complete sign sequence of an intact reference line with at least four signs. A match does not verify its location on the photograph.</p>" +
+          "<p>Results include blank readings. The Middle Babylonian sample includes 200 previously drafted tablets matched to new CDLI editions. Of these, 198 come from Nippur.</p>" +
+          "<p>Systems start from the same primary photos. Specialist names indicate the final training focus. See systems.tsv for prior training. Our readers share a decoder for each period and can read edge strips. We grouped eBL detections into lines on the two main faces using DBSCAN.</p>" +
+          (D.systems.all10.NabuOCR
+            ? "<p>NabuOCR resized each whole photo and generated up to 3,072 tokens. Its public dataset lists 421 benchmark objects across ten periods, without training assignments.</p><p>TRACCERR v4 used Q6_K weights and a BF16 projector on the primary photo. T2 uses the published whole-tablet prompt 0. Both prompts used greedy decoding with a 2,048-token limit.</p>"
+            : "<p>Training overlap for the detector is unknown.</p>") +
+          "<p>Our readers also used envelope photos on 34 objects. For scores on the other 2,595 objects, see primary_only.json in the download.</p>" +
+          "</details>"
+        );
+      return (
+        "<details><summary>Scoring and coverage</summary>" +
+        "<p>These comparisons use existing period test sets. The separate four-period holdout shares no tablet IDs with them. W trained on part of that holdout and was ineligible there.</p>" +
+        "<p>Sign error rate (SER) divides sign edits by visible reference signs. Lower is better and values can exceed 100%. Exact lines match every sign in a reference line with at least four visible signs and no unknown sign. “With numerals” uses only eligible lines containing an explicit numeral. Omission counts all reference rows without a paired prediction.</p>" +
+        "<p>Sign F1 balances precision and recall. Precision measures how often emitted signs are correct. Recall measures how many visible reference signs were recovered. Counts pool across tablets before rates are calculated.</p>" +
+        (view === "Transfer"
+          ? "<p>Filtering removes 47 flagged tablets across all ten periods.</p>"
+          : "<p>Historical runs used different crops, detection and decoding. Reader 1.0 had reverse views for 161 more tablets than W. The eBL detector used Reader 1.0 main-face boxes with DBSCAN line grouping. NabuOCR used the primary image with a 3,072-token limit. Reader 1.0 also read envelope views on 22 tablets.</p>") +
+        (view === "Progress" && (!completePeriod("explorer9") || series === "archived")
+          ? intervalNote() + "<p>" + naNote() + "</p>"
+          : "") +
+        "<p>The nine-period result excludes experimental Early Dynastic III.</p></details>"
+      );
+    }
+    function transferView() {
+      const data = D.matrix[sample],
+        labels = ["explorer9", ...NINE, "ed3", "all10"],
+        names = {
+          explorer9: "Nine", all10: "Ten",
+          ur3: "Ur III",
+          ob: "OB",
+          mb: "MB",
+          na: "NA",
+          nb: "NB",
+          ach: "Ach",
+          oa: "OA",
+          oakk: "OAk",
+          lb: "LB",
+          ed3: "ED III",
+        };
+      const rows = D.models.map((m) => [
+        labelOf(m),
+        ...labels.map((p) => {
+          const r = data[m]?.[p];
+          if (!r) return "—";
+          add(m, p, r);
+          const v = val(r),
+            a = Math.max(0, Math.min(1, metric === "ser" ? 1 - v : v * (metric === "lines" ? 1.8 : 1)));
+          return (
+            '<span style="display:block;margin:-10px -8px;padding:10px 8px;color:' +
+            (a > 0.62 ? "white" : "#102523") +
+            ";background:rgba(0,91,78," +
+            a +
+            ')" title="' +
+            choices[p] +
+            " · " +
+            r.exact +
+            " / " +
+            r.eligible +
+            ' exact">' +
+            (metric === "lines" ? fmt(r.exact) : pct(v)) + mark(m, p) +
+            "</span>"
+          );
+        }),
+      ]);
+      return (
+        intro(
+          "Controlled comparison",
+          "What transfers across periods?",
+          "Readers share the photos and language model for each period. Darker cells show better scores.",
+        ) +
+        '<div class="row section">' +
+        (D.unified && !D.sensitivity ? "" : select(
+          { full: "All objects", sensitivity: "Exclude flagged objects" },
+          sample,
+          "sample",
+          "Tablet coverage",
+        )) +
+        toggle() +
+        "</div>" +
+        table(
+          ["Visual reader", ...labels.map((k) => '<abbr title="' + choices[k] + '">' + names[k] + "</abbr>" + (metric === "lines" ? "<br><small>of " + fmt(S[k].E24.eligible) + "</small>" : ""))],
+          rows,
+          "heat",
+        ) +
+        '<p class="small space">' +
+        labels.filter(k => names[k] !== choices[k]).map((k) => names[k] + " = " + choices[k]).join(" · ") +
+        "</p>" +
+        '<details><summary>How vocabulary affects transfer</summary><p>The language model treats a class that splits into multiple signs under its parsing rules as unknown. This affects ' +
+        D.vocabulary["mp-face-30"][0] +
+        " entries for W and " +
+        D.vocabulary["mp-face-717s79e24"][0] +
+        " for Reader 1.0. Counts describe the vocabulary, not how often those signs occur.</p>" +
+        table(
+          ["Reader", "Split entries", "Total entries"],
+          D.models.map((m) => [labelOf(m), ...D.vocabulary[m]]),
+        ) +
+        "</details>"
+      );
+    }
+    function draw() {
+      $("views").innerHTML = buttons(
+        views.map((k) => [k, k]),
+        view,
+        "view",
+      );
+      csv = [
+        [
+          "view",
+          "sample",
+          "settings",
+          "reader",
+          "system_id",
+          "period",
+          "tablets",
+          "sign_edits",
+          "ser",
+          "exact_lines",
+          "eligible_lines",
+          "sign_f1",
+          "recovered_signs",
+          "visible_signs",
+          "output_signs",
+          "wrong_signs",
+          "exact_numeral_lines",
+          "eligible_numeral_lines",
+          "omitted_rows",
+          "reference_rows",
+          "wrong_tablet_sign_f1",
+          "split_classes_v7",
+          "vocab_classes",
+          ...(D.unified ? ["direct_id", "same_object_alias", "related_record", "possible_only", "selection_only"] : []),
+          "possible_visual_training_links",
+        ],
+      ];
+      const switcher =
+        view === "Progress" && !D.unified && completePeriod("explorer9")
+          ? '<div class="seg space" style="width:fit-content">' +
+            buttons(
+              [
+                ["matched", "Matched reads"],
+                ["archived", "Archived runs"],
+              ],
+              series,
+              "series",
+            ) +
+            "</div>"
+          : "";
+      $("content").innerHTML =
+        switcher +
+        (view === "Progress" ? timeline() : view === "Results" ? overview() : transferView()) +
+        (csv.slice(1).some((row) => row.at(-1) > 0)
+          ? '<p class="small">* Known or possible training overlap. See counts in the CSV.</p>'
+          : "") +
+        (view === "Results" && (D.systems.all10.NabuOCR || D.systems.all10["eBL DETR + DBSCAN"])
+          ? '<p class="small">Training overlap for eBL, NabuOCR and TRACCERR is unknown.</p>'
+          : "") +
+        methods();
+    }
+    document.addEventListener("click", (ev) => {
+      let d = ev.target.closest("button")?.dataset;
+      if (!d) return;
+      if (d.compare !== undefined || d.closePair) {
+        const i = d.closePair ? comparing : Number(d.compare);
+        comparing = comparing === i ? null : i;
+        draw();
+        document.querySelector('[data-compare="'+i+'"]').focus({preventScroll:true});
+        if (comparing !== null) $("paired").scrollIntoView({block:"nearest"});
+        return;
+      }
+      if (d.period) {
+        comparing=null;
+        period = d.period;
+        draw();
+        window.scrollTo(0, 0);
+        $("period").focus({ preventScroll: true });
+        return;
+      }
+      if (d.series) {
+        series = d.series;
+        draw();
+        document.querySelector('[data-series="' + series + '"]').focus({ preventScroll: true });
+        return;
+      }
+      if (d.mode) {
+        mode = d.mode;
+        draw();
+        document.querySelector('[data-mode="' + mode + '"]').focus({ preventScroll: true });
+        return;
+      }
+      if (d.view) {
+        view = d.view;
+        if (view === "Progress") {
+          series = completePeriod(period) || !early[period] ? "matched" : "archived";
+          progressScope = period;
+          scope = early[period] ? period : "original5";
+        }
+      } else if (d.metric) metric = d.metric;
+      else return;
+      draw();
+      document
+        .querySelector("[data-" + (d.view ? "view" : "metric") + "][aria-pressed=true]")
+        .focus({ preventScroll: true });
+    });
+    document.addEventListener("change", (ev) => {
+      const t = ev.target;
+      if (t.id === "progressScope") period = progressScope = t.value;
+      else if (t.id === "period") period = t.value;
+      else if (t.id === "scope") scope = t.value;
+      else if (t.id === "sample") sample = t.value;
+      else return;
+      draw();
+      $(t.id).focus({ preventScroll: true });
+    });
+    $("export").onclick = () => {
+      const a = document.createElement("a");
+      a.download = "benchmark-" + view + (view === "Transfer" ? "-" + sample : "") + ".csv";
+      a.href = URL.createObjectURL(
+        new Blob(
+          [csv.map((r) => r.map((x) => '"' + String(x).replaceAll('"', '""') + '"').join(",")).join("\r\n")],
+          { type: "text/csv" },
+        ),
+      );
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    };
+    draw();
+  </script>
+  </body>
+</html>

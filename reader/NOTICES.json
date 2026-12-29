@@ -1,0 +1,246 @@
+{
+ "format": "cuneiform-notices-1",
+ "scopes": [
+  "source"
+ ],
+ "statement": "This notice lists the sources, credits and terms for this release. Source quotations reflect the dates shown. Consult each source for its current terms. The project's licences cover only its own contributions.",
+ "file": "NOTICE.md",
+ "terms": [
+  {
+   "key": "cdli-photos",
+   "source": "Cuneiform Digital Library Initiative (CDLI): photographs",
+   "url": "https://cdli.earth",
+   "credit": null,
+   "licence": null,
+   "quotes": [
+    {
+     "text": "Images presented online by the research project Cuneiform Digital Library Initiative (Oxford/Berlin/Los Angeles) are for the non-commercial use of students, scholars, and the public.",
+     "url": "https://cdli.earth/terms-of-use",
+     "retrieved": "2026-12-16",
+     "via": null
+    },
+    {
+     "text": "Digitized images of photographs and original cuneiform text artifacts are subject to copyright laws and, except where noted otherwise, are the property of the institutions that own the artifacts.",
+     "url": "https://cdli.earth/terms-of-use",
+     "retrieved": "2026-12-16",
+     "via": null
+    },
+    {
+     "text": "Commercial use or publication of these images is prohibited without prior written permission from the project and/or the institutions/authors named in conjunction with particular texts.",
+     "url": "https://cdli.earth/terms-of-use",
+     "retrieved": "2026-12-16",
+     "via": null
+    }
+   ],
+   "ships": [
+    {
+     "scope": "source",
+     "what": "Given a CDLI number, the reader downloads that photograph from cdli.earth to the user's computer.",
+     "open": [],
+     "display": null
+    }
+   ],
+   "changes": null,
+   "open": [],
+   "licence_text": null
+  },
+  {
+   "key": "cdli-texts",
+   "source": "Cuneiform Digital Library Initiative (CDLI): catalogue and transliterations",
+   "url": "https://cdli.earth",
+   "credit": "Cuneiform Digital Library Initiative (CDLI), https://cdli.earth",
+   "licence": null,
+   "quotes": [
+    {
+     "text": "Text in the pages of CDLI may be freely copied, aggregated and re-used according to common and fair academic practice; we request, in the case of re-use of considerable textual data, that mention be made of the source of such material, with reference to CDLI and its web address https://cdli.earth .",
+     "url": "https://cdli.earth/terms-of-use",
+     "retrieved": "2026-12-16",
+     "via": null
+    }
+   ],
+   "ships": [
+    {
+     "scope": "source",
+     "what": "A list of the tablets whose CDLI asset records name an envelope photograph, taken from a CDLI snapshot of 2026 (benchmark/cdli_envelope_assets_2026.json).",
+     "open": [],
+     "display": null
+    }
+   ],
+   "changes": null,
+   "open": [],
+   "licence_text": null
+  },
+  {
+   "key": "ebl-photos",
+   "source": "electronic Babylonian Library (eBL): photographs",
+   "url": "https://www.ebl.lmu.de",
+   "credit": null,
+   "licence": null,
+   "quotes": [
+    {
+     "text": "The images cannot be reproduced without the explicit consent of the funding projects and institutions, as well as the institutions in which the cuneiform tablets are kept. Users are referred to the conditions for reproducing the images in the links shown in the captions under the images.",
+     "url": "https://www.ebl.lmu.de/about",
+     "retrieved": "2026-12-16",
+     "via": "the site's public front-end source, github.com/ElectronicBabylonianLiterature/ebl-frontend, master branch, src/about/ui/fragmentarium.tsx, as the rendered page returned only an application shell"
+    }
+   ],
+   "ships": [
+    {
+     "scope": "source",
+     "what": "Given an eBL museum number, the reader downloads that fragment's photograph from ebl.lmu.de to the user's computer, reduced to at most 2,400 pixels on its longer side.",
+     "open": [],
+     "display": null
+    }
+   ],
+   "changes": null,
+   "open": [],
+   "licence_text": null
+  },
+  {
+   "key": "ogsl",
+   "source": "Oracc Global Sign List (OGSL)",
+   "url": "http://oracc.org/ogsl",
+   "credit": "Oracc Global Sign List (OGSL), http://oracc.org/ogsl. \"Managed by Niek Veldhuis at UC Berkeley and Steve Tinney and the University of Pennsylvania.\"",
+   "licence": {
+    "name": "This data is released under the CC0 license",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "of": "the sign list data, in the file's own license field"
+   },
+   "quotes": [
+    {
+     "text": "This data is released under the CC0 license",
+     "url": "http://oracc.org/ogsl",
+     "retrieved": "2026-12-18",
+     "via": "the license field of the sign list file ogsl-sl.json, UTC-timestamp 2024-02-14T02:09:21"
+    }
+   ],
+   "ships": [
+    {
+     "scope": "source",
+     "what": "A table mapping the reader's sign classes to OGSL sign names (benchmark/sign_names_v2.json).",
+     "open": [],
+     "display": null
+    }
+   ],
+   "changes": null,
+   "open": [],
+   "licence_text": null
+  },
+  {
+   "key": "detector",
+   "source": "Sign Detection for Cuneiform Tablets - Trained models (Zenodo)",
+   "url": "https://doi.org/10.5281/zenodo.17395154",
+   "credit": "Che, Wentao (2025). Sign Detection for Cuneiform Tablets - Trained models. Zenodo. https://doi.org/10.5281/zenodo.17395154",
+   "licence": {
+    "name": "Creative Commons Attribution 4.0 International",
+    "url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+    "of": "the deposited record, in its DataCite metadata (rightsList, SPDX cc-by-4.0)"
+   },
+   "quotes": [
+    {
+     "text": "Creative Commons Attribution 4.0 International",
+     "url": "https://api.datacite.org/dois/10.5281/zenodo.17395154",
+     "retrieved": "2026-12-18",
+     "via": "the record's DataCite metadata, rightsList"
+    },
+    {
+     "text": "Models for the Paper: Sign Detection for Cuneiform Tablets, recently trained in October 2025",
+     "url": "https://api.datacite.org/dois/10.5281/zenodo.17395154",
+     "retrieved": "2026-12-18",
+     "via": "the record's DataCite metadata, descriptions"
+    }
+   ],
+   "ships": [
+    {
+     "scope": "source",
+     "what": "Code that maps the detector's parameters to the transformers library, and a table mapping its 173 sign classes to ABZ sign codes, made from the class list in eBL's cuneiform-ocr code repository (github.com/ElectronicBabylonianLiterature/cuneiform-ocr).",
+     "open": [],
+     "display": null
+    }
+   ],
+   "changes": "The file epoch_1000.pth from the record's detr-173-classes-10-2025.tar.gz was used. Its optimizer state was removed, its parameters were mapped to the transformers library's model for reading, and it was exported to ONNX.",
+   "open": [],
+   "licence_text": null
+  },
+  {
+   "key": "python-packages",
+   "source": "Python packages",
+   "url": "https://pypi.org",
+   "credit": null,
+   "licence": null,
+   "quotes": [],
+   "ships": [
+    {
+     "scope": "source",
+     "what": "uv.lock pins the Python packages the reader runs on; `uv sync` installs them from PyPI on the user's computer. They are not included in this archive. THIRD_PARTY.md lists each package's version and the licence its own metadata declares, and apart from them PyTorch, which the optional PyTorch pack needs and that `uv sync` leaves out, as uv.lock pins it in each of its dependency groups.",
+     "open": [],
+     "display": null
+    }
+   ],
+   "changes": null,
+   "open": [],
+   "licence_text": null
+  }
+ ],
+ "own": [
+  {
+   "key": "code",
+   "what": "The project's own source code in this archive",
+   "scopes": [
+    "source"
+   ],
+   "spdx": "MIT",
+   "name": "MIT License",
+   "url": "https://spdx.org/licenses/MIT.html",
+   "status": "chosen",
+   "condition": null,
+   "not_covered": "Data from the sources listed above held in this archive's tables (the detector's sign class table, the OGSL sign name table and the CDLI envelope list); each keeps the terms recorded in its own entry above.",
+   "holder": "The Cuneiform Explorer authors",
+   "holder_unset": null,
+   "licence_text": "MIT.txt",
+   "text_unset": null
+  },
+  {
+   "key": "guide",
+   "what": "The project's own guide in this archive (README.md)",
+   "scopes": [
+    "source"
+   ],
+   "spdx": "CC-BY-4.0",
+   "name": "Creative Commons Attribution 4.0 International",
+   "url": "https://creativecommons.org/licenses/by/4.0/",
+   "status": "chosen",
+   "condition": null,
+   "not_covered": "Any material from the sources listed above; each keeps the terms recorded in its own entry above.",
+   "holder": "The Cuneiform Explorer authors",
+   "holder_unset": null,
+   "licence_text": "CC-BY-4.0.txt",
+   "text_unset": null
+  },
+  {
+   "key": "source-facts",
+   "what": "This archive's manifest, portable-source.json, and the project's evaluation-set catalogue (benchmark/set_catalogue_v0.json). Also the project's original factual annotations in benchmark/sign_names_v2.json and benchmark/cdli_envelope_assets_2026.json",
+   "scopes": [
+    "source"
+   ],
+   "spdx": "CC0-1.0",
+   "name": "Creative Commons Zero v1.0 Universal",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "status": "chosen",
+   "condition": "Where applicable, as far as these files are the project's original factual data.",
+   "not_covered": "Imported OGSL and CDLI data retain their respective terms. Material from the sources listed above named in these files; each keeps the terms recorded in its own entry above.",
+   "holder": "The Cuneiform Explorer authors",
+   "holder_unset": null,
+   "licence_text": "CC0-1.0.txt",
+   "text_unset": null
+  }
+ ],
+ "open": [],
+ "contact": "The project's author on GitHub: matt-hendrick, https://github.com/matt-hendrick",
+ "contact_unset": null,
+ "licence_texts": {
+  "CC-BY-4.0.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+  "CC0-1.0.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+  "MIT.txt": "269c8bec614c763ff63a249faae044c1079d61948c58c2c63d14356ad03d149b"
+ }
+}

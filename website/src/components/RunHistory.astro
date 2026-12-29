@@ -1,0 +1,89 @@
+---
+import { readFileSync } from "node:fs";
+const tsv = readFileSync("../notebook/history.tsv", "utf8").trimEnd();
+const groups = new Map<string,string>();
+const periods = new Map([["ur3","Ur III"],["nb","Neo-Babylonian"],["na","Neo-Assyrian"],["ob","Old Babylonian"],["mb","Middle Babylonian"]]);
+const roles = new Map([["dev","development"],["val","validation"],["test","test"]]);
+const names = new Map([["ur3-dev","Ur III photos"],["ur3-p5","Ur III photos and copies"],["ur3-p5m","Ur III paired copies"],["tierb-akk","Old and Neo-Babylonian"]]);
+const lines = tsv.split("\n").slice(1);
+for (const line of lines) {
+  const [,period,code,role] = line.split("\t");
+  if (!code || !period || !role || !periods.has(period) || !roles.has(role)) throw new Error("Unknown historical set");
+  groups.set(code, [names.get(code) ?? periods.get(period), roles.get(role), code].join(" · "));
+}
+---
+<details id="run-log" class="mt-2">
+  <summary class="cursor-pointer py-2 text-sm font-semibold">Inspect {lines.length.toLocaleString("en-US")} experimental runs</summary>
+  <form class="flex flex-wrap items-end gap-4" id="runs">
+    <label>Evaluation set
+      <select name="set"><option value="">All sets</option>{[...groups].map(([code,label]) => <option value={code}>{label}</option>)}</select>
+    </label>
+    <label>Reader
+      <select name="reader">
+        <option value="">All approaches</option><option value="claude">Claude and hybrids</option>
+        <option value="own">Trained readers</option><option value="outside">Other systems</option>
+        <option value="gold">Reference-assisted</option>
+      </select>
+    </label>
+    <button type="submit" class="sr-only focus:not-sr-only">Show runs</button>
+  </form>
+  <p class="mt-5 text-sm text-muted" id="total" role="status"></p>
+  <div class="overflow-auto max-h-96">
+    <table class="w-full text-sm tabular-nums">
+      <thead class="sticky top-0 bg-paper"><tr><th>Date</th><th>Set</th><th>Run</th><th>Tablets</th><th>Sign F1</th><th>Precision</th><th>Recall</th><th>SER</th></tr></thead>
+      <tbody id="scores"></tbody>
+    </table>
+  </div>
+  <p class="my-4 max-w-2xl text-sm text-muted">Higher sign F1 means more correct signs with fewer errors. Lower sign error rate (SER) is better. “By” marks the earliest surviving record. Reference-assisted runs used information from the answer key.</p>
+  <a href="https://github.com/matt-hendrick/cuneiform-explorer/blob/main/notebook/history.tsv">View all {lines.length.toLocaleString("en-US")} runs (TSV)</a>
+  <template id="history">{tsv}</template>
+</details>
+<script>
+  const form = document.querySelector<HTMLFormElement>("#runs")!;
+  const body = document.querySelector("#scores")!;
+  const rows = document.querySelector<HTMLTemplateElement>("#history")!.content.textContent!.trim().split("\n").slice(1).map(row => row.split("\t"));
+  const pct = (value: string) => value ? (Number(value)*100).toFixed(2)+"%" : "—";
+  function showRuns() {
+    const choices = new FormData(form);
+    const set = choices.get("set");
+    const kind = choices.get("reader");
+    const selected = rows.filter(row => (!set || row[2]===set) && (!kind || row[4]===kind));
+    document.querySelector("#total")!.textContent = selected.length ? String(selected.length)+(selected.length===1 ? " run" : " runs in chronological order") : "No runs for this approach on this set.";
+    body.replaceChildren();
+    for (const row of selected) {
+      const tr = document.createElement("tr");
+      const name = row[6]!.replace(row[2]!+".","");
+      const run = row[4]==="claude" ? "Claude · "+name : row[4]==="gold" ? "Reference-assisted · "+name : name;
+      const stamp = (row[11]==="by" ? "By " : "") + row[0]!;
+      for (const text of [stamp,row[2]!,run,row[5]!,pct(row[9]!),pct(row[7]!),pct(row[8]!),pct(row[10]!)]) {
+        const cell = document.createElement("td");
+        cell.textContent = text;
+        tr.append(cell);
+      }
+      const meter = document.createElement("meter");
+      meter.value = Number(row[9]);
+      meter.setAttribute("aria-label","Sign F1");
+      tr.children[4]!.prepend(meter);
+      body.append(tr);
+    }
+  }
+  form.addEventListener("change",showRuns);
+  form.addEventListener("submit",e=>{ e.preventDefault(); showRuns(); });
+  const log = document.querySelector<HTMLDetailsElement>("#run-log")!;
+  log.addEventListener("toggle", () => { if (log.open) showRuns(); });
+  document.querySelector("#claude-runs")!.addEventListener("click", () => {
+    form.querySelector<HTMLSelectElement>("[name=reader]")!.value="claude";
+    form.querySelector<HTMLSelectElement>("[name=set]")!.value="";
+    log.open=true;
+    showRuns();
+    log.scrollIntoView({block:"nearest"});
+  });
+</script>
+<style>
+  label {min-width:0;max-width:100%;font-size:.875rem}
+  select {display:block;max-width:100%;margin-top:.25rem;padding:.55rem;border:1px solid var(--color-rule);border-radius:.3rem;background:white}
+  table :global(:is(td,th)) {padding:.65rem .5rem;border-bottom:1px solid var(--color-rule);white-space:nowrap;text-align:right}
+  table :global(:is(td,th):nth-child(-n+2)) {text-align:left}
+  table :global(td:nth-child(3)) {white-space:normal;overflow-wrap:anywhere;min-width:10rem}
+  table :global(meter) {width:clamp(3rem,10vw,10rem);margin-right:.6rem;vertical-align:middle}
+</style>

@@ -1,0 +1,1109 @@
+date	period	set	role	kind	tablets	run	precision	recall	sign_f1	ser	date_source
+2026-11-21	ur3	ur3-dev	dev	claude	20	ur3-dev.vlm.p1-direct	0.5	0.0247	0.0472	0.9753	by
+2026-11-21	ur3	ur3-dev	dev	claude	20	ur3-dev.vlm.p1b-bestguess	0.2803	0.1564	0.2007	0.8785	by
+2026-11-21	ur3	ur3-p5	dev	claude	20	ur3-p5.vlm.p5-lineart	0.3508	0.0751	0.1237	0.9236	by
+2026-11-21	ur3	ur3-p5	dev	claude	16	ur3-p5.vlm.p5-photo	0.2714	0.0611	0.0997	0.9365	by
+2026-11-21	ur3	ur3-p5m	dev	claude	15	ur3-p5m.vlm.p5-lineart	0.3398	0.1521	0.2101	0.8457	by
+2026-11-21	ur3	ur3-p5m	dev	claude	15	ur3-p5m.vlm.p5-photo	0.3228	0.0874	0.1375	0.9072	by
+2026-11-21	ur3	ur3-dev	dev	claude	20	ur3-dev.vlm.p3-signchart	0.3208	0.1249	0.1798	0.8763	by
+2026-11-21	ur3	ur3-dev	dev	claude	20	ur3-dev.vlm.p4b-lookup	0.3488	0.135	0.1946	0.8774	by
+2026-11-21	ur3	ur3-p5	dev	claude	19	ur3-p5.vlm.p9-first	0.3431	0.1417	0.2006	0.8559	by
+2026-11-21	ur3	ur3-p5	dev	claude	19	ur3-p5.vlm.p9-review	0.3712	0.1409	0.2043	0.8567	by
+2026-11-21	ob	tierb-akk	dev	claude	20	tierb-akk.vlm.p12-lineart	0.2378	0.1325	0.1701	0.87	by
+2026-11-21	ur3	ur3-p5	dev	claude	19	ur3-p5.vlm.p5plus-lineart	0.3727	0.2484	0.2981	0.7907	by
+2026-11-21	ur3	ur3-p5	dev	claude	19	ur3-p5.vlm.p9b-review	0.381	0.2443	0.2977	0.7956	by
+2026-11-21	ur3	ur3-dev	dev	own	20	ur3-dev.ur3-crnn-00.greedy	0.2371	0.1609	0.1917	0.9055	by
+2026-11-21	ur3	ur3-dev	dev	own	20	ur3-dev.ur3-crnn-00.lm	0.2376	0.1597	0.191	0.9021	by
+2026-11-21	ur3	ur3-dev	dev	own	20	ur3-dev.ur3-crnn-00.lm-nP1b	0.28	0.1642	0.207	0.8774	by
+2026-11-21	ur3	ur3-dev	dev	gold	20	ur3-dev.ur3-crnn-00.lm-nora	0.2821	0.1474	0.1936	0.8875	by
+2026-11-21	ur3	ur3-dev	dev	claude	20	ur3-dev.vlm-crnn.p13-combo	0.4369	0.144	0.2166	0.8538	by
+2026-11-21	ur3	ur3-dev	dev	own	20	ur3-dev.ur3-crnn-02.lm-nP1b	0.4192	0.2362	0.3022	0.802	by
+2026-11-21	ur3	ur3-p5	dev	own	15	ur3-p5.ur3-crnn-02.lm	0.3636	0.1586	0.2208	0.8436	by
+2026-11-21	ur3	ur3-dev	dev	own	20	ur3-dev.ur3-crnn-02.lm-alpha0.0	0.3607	0.2362	0.2855	0.8155	by
+2026-11-21	ur3	ur3-dev	dev	own	20	ur3-dev.ur3-crnn-02.lm-alpha0.3	0.413	0.2418	0.3051	0.7987	by
+2026-11-21	ur3	ur3-dev	dev	own	20	ur3-dev.ur3-crnn-02.lm-alpha0.8	0.4385	0.2193	0.2924	0.8076	by
+2026-11-21	ur3	ur3-dev	dev	claude	20	ur3-dev.vlm-crnn.p14-combo	0.4371	0.2306	0.3019	0.793	by
+2026-11-21	ur3	ur3-t150	test	gold	140	ur3-t150.ur3-crnn-02.oracle	0.3862	0.1851	0.2502	0.8163	by
+2026-11-21	ur3	ur3-t150	test	own	149	ur3-t150.ur3-crnn-02.own	0.3282	0.1675	0.2218	0.8482	by
+2026-11-21	ur3	ur3-t150	test	own	149	ur3-t150.ur3-crnn-02.own-cleanLM	0.3282	0.1675	0.2218	0.8482	by
+2026-11-21	ur3	ur3-t150	test	gold	140	ur3-t150.ur3-crnn-03.oracle	0.5032	0.2771	0.3574	0.7316	by
+2026-11-21	ur3	ur3-t150	test	own	149	ur3-t150.ur3-crnn-03.own	0.413	0.2397	0.3034	0.7927	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ob-crnn-00.default	0.3311	0.0642	0.1075	0.9186	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ur3-crnn-03.default	0.221	0.041	0.0692	0.9503	by
+2026-11-22	ur3	ur3-t150	test	gold	149	ur3-t150.ur3-crnn-04b.oracle	0.5381	0.3266	0.4065	0.6915	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-crnn-04b.own	0.4297	0.2822	0.3407	0.7762	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-crnn-04b.nsel	0.5713	0.3223	0.4121	0.6892	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ob-crnn-01.default	0.3404	0.0606	0.1029	0.9226	by
+2026-11-22	ur3	ur3-dev	dev	claude	20	ur3-dev.vlm.p7a-snap0.25	0.2114	0.1687	0.1877	0.8943	by
+2026-11-22	ur3	ur3-dev	dev	claude	20	ur3-dev.vlm.p7a-snap0.4	0.2114	0.1687	0.1877	0.8943	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-crnn-02.constrained	0.3329	0.1674	0.2228	0.8457	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ob-crnn-02.default	0.3479	0.0643	0.1085	0.9198	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ob-crnn-02.nsel	0.3231	0.025	0.0463	0.9704	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-crnn-05b.nsel	0.5872	0.3583	0.4451	0.6589	by
+2026-11-22	ob	ob-tierb	test	outside	75	ob-tierb.ebl-detr.t0.3	0.6387	0.2545	0.364	0.7394	by
+2026-11-22	ob	ob-tierb	test	outside	75	ob-tierb.ebl-detr.t0.5	0.7517	0.1965	0.3115	0.7945	by
+2026-11-22	ob	ob-tierb	test	outside	75	ob-tierb.ebl-detr.t0.8	0.8673	0.1039	0.1856	0.8898	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-crnn-05b.nsel-greedy	0.5635	0.319	0.4074	0.691	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-00-ep3.est	0.6862	0.3975	0.5034	0.5924	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-00-ep3.nsel	0.7349	0.4773	0.5787	0.5165	by
+2026-11-22	ur3	ur3-t150	test	gold	149	ur3-t150.ur3-face-00-ep3.oracle	0.7552	0.5267	0.6206	0.4792	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-00.nsel	0.7838	0.514	0.6208	0.4768	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ob-face-00-ep3.est	0.6172	0.1937	0.2948	0.7966	by
+2026-11-22	ob	ob-tierb	test	gold	75	ob-tierb.ob-face-00-ep3.oracle	0.6207	0.2867	0.3923	0.7032	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-00.nsel-lm	0.8512	0.5646	0.6789	0.4251	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ob-face-00.est	0.6369	0.247	0.356	0.7387	by
+2026-11-22	ob	ob-tierb	test	gold	75	ob-tierb.ob-face-00.oracle	0.6769	0.3888	0.4939	0.6068	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-00.self	0.8001	0.5272	0.6356	0.4584	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-00.self-lm	0.857	0.5795	0.6914	0.4075	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ob-face-00.detr	0.682	0.4109	0.5128	0.5843	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-00.detr	0.796	0.6111	0.6914	0.3775	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-00.detr-lm	0.8683	0.6685	0.7554	0.3202	by
+2026-11-22	ob	ob-tierb	test	own	75	ob-tierb.ob-face-00.detr-lm	0.7632	0.4421	0.5599	0.5492	by
+2026-11-22	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-01.detr-lm	0.8825	0.6982	0.7796	0.2901	by
+2026-11-22	mb	mb-test	test	outside	73	mb-test.ebl-detr.t0.3	0.4075	0.1549	0.2245	0.834	by
+2026-11-22	mb	mb-test	test	outside	73	mb-test.ebl-detr.t0.5	0.5665	0.1177	0.1948	0.8729	by
+2026-11-22	mb	mb-test	test	own	73	mb-test.mb-face-01.detr	0.6304	0.3174	0.4222	0.6747	by
+2026-11-22	mb	mb-test	test	own	73	mb-test.mb-face-01.detr-mblm	0.6991	0.3344	0.4524	0.655	by
+2026-11-22	mb	mb-test	test	own	73	mb-test.ob-face-00.detr	0.433	0.1662	0.2402	0.8249	by
+2026-11-22	mb	mb-test	test	own	73	mb-test.ob-face-00.detr-mblm	0.5306	0.1733	0.2612	0.8117	by
+2026-11-22	mb	mb-test	test	own	73	mb-test.ob-face-00.detr-oblm	0.4847	0.1628	0.2437	0.8248	by
+2026-11-22	mb	mb-test	test	own	73	mb-test.ob-face-00.est	0.4119	0.0995	0.1603	0.8884	by
+2026-11-22	mb	mb-test	test	gold	73	mb-test.ob-face-00.oracle	0.4323	0.1447	0.2169	0.8455	by
+2026-11-22	mb	mb-test	test	own	73	mb-test.ur3-face-01.detr	0.2606	0.0508	0.0851	0.937	by
+2026-11-22	mb	mb-val	val	outside	30	mb-val.ebl-detr.t0.3	0.4461	0.2263	0.3003	0.783	by
+2026-11-22	mb	mb-val	val	outside	30	mb-val.ebl-detr.t0.5	0.6011	0.1681	0.2628	0.8271	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-01.detr	0.6271	0.389	0.4802	0.6079	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-01.detr-mblm	0.6777	0.3999	0.503	0.5927	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-01.detr-mblm-ds	0.6646	0.3925	0.4935	0.6016	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-02.detr	0.5757	0.3354	0.4238	0.655	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-02.detr-mblm	0.6363	0.3378	0.4413	0.6491	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.detr-k0.8	0.5379	0.2839	0.3716	0.7209	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.detr-k0.9	0.5272	0.2924	0.3762	0.7054	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.detr-k1.0	0.5307	0.2948	0.3791	0.698	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.detr-k1.1	0.5105	0.2846	0.3654	0.6995	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.detr-k1.25	0.4872	0.2569	0.3364	0.7194	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.detr-lm-mb-4g-minus-mbeval	0.6009	0.299	0.3993	0.6893	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.detr-lm-ob-4g	0.5673	0.2802	0.3751	0.7102	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.detr-lm-obmb-4g-minus-mbeval	0.5786	0.2887	0.3852	0.7013	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.ob-face-00.est	0.4312	0.0922	0.152	0.8866	by
+2026-11-22	mb	mb-val	val	gold	30	mb-val.ob-face-00.oracle	0.512	0.2728	0.3559	0.7205	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-01.fill1	0.678	0.4065	0.5082	0.5872	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-01.fill2	0.6709	0.4115	0.5101	0.5835	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-01.fill2-s03	0.6597	0.4167	0.5108	0.5783	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-01.fill3	0.6614	0.4115	0.5073	0.584	by
+2026-11-22	mb	mb-val	val	own	30	mb-val.mb-face-01.fill5	0.6579	0.4169	0.5104	0.5816	by
+2026-11-22	ob	ob-val	val	own	230	ob-val.ob-face-00.detr-lm	0.7474	0.4365	0.5512	0.5545	by
+2026-11-22	ob	ob-val	val	own	230	ob-val.ob-face-00.fill2-s03	0.7342	0.4447	0.5539	0.5456	by
+2026-11-23	mb	mb-val	val	own	30	mb-val.mb-face-03.detr-mblm	0.6728	0.4067	0.5069	0.5925	by
+2026-11-23	ob	ob-tierb	test	own	75	ob-tierb.ob-face-01.detr-lm	0.7634	0.458	0.5725	0.5342	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-01.detr-lm	0.7498	0.4521	0.5641	0.5389	by
+2026-11-23	ob	mc-ob-val	val	own	30	mc-ob-val.ob-face-01.cols	0.426	0.0421	0.0767	0.9585	by
+2026-11-23	ob	mc-ob-val	val	gold	30	mc-ob-val.ob-face-01.oracle	0.4708	0.0574	0.1023	0.9372	by
+2026-11-23	ob	mc-ob-val	val	own	30	mc-ob-val.ob-face-01.whole	0.422	0.0413	0.0752	0.9586	by
+2026-11-23	ob	mc-ob-val	val	own	30	mc-ob-val.ob-face-01.width	0.3804	0.0461	0.0822	0.9546	by
+2026-11-23	ur3	mc-ur3-test	test	own	100	mc-ur3-test.ur3-face-01.whole	0.5703	0.3334	0.4208	0.6931	by
+2026-11-23	ur3	mc-ur3-test	test	own	100	mc-ur3-test.ur3-face-01.width	0.7335	0.5061	0.5989	0.4662	by
+2026-11-23	ur3	mc-ur3-test	test	own	100	mc-ur3-test.ur3-face-02.width	0.7123	0.4999	0.5875	0.4558	by
+2026-11-23	ur3	mc-ur3-val	val	own	30	mc-ur3-val.ur3-face-01.cols	0.5544	0.2416	0.3365	0.7816	by
+2026-11-23	ur3	mc-ur3-val	val	gold	30	mc-ur3-val.ur3-face-01.oracle	0.7161	0.3751	0.4923	0.6003	by
+2026-11-23	ur3	mc-ur3-val	val	own	30	mc-ur3-val.ur3-face-01.whole	0.5499	0.2396	0.3338	0.7813	by
+2026-11-23	ur3	mc-ur3-val	val	own	30	mc-ur3-val.ur3-face-01.width	0.7153	0.3676	0.4856	0.6072	by
+2026-11-23	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-02.detr-lm	0.8854	0.7109	0.7886	0.2781	by
+2026-11-23	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-02.detr-lm-width	0.8756	0.7041	0.7806	0.2894	by
+2026-11-23	mb	mb-test	test	own	73	mb-test.mb-face-01.detr-mblm-blank1	0.6421	0.3666	0.4667	0.631	by
+2026-11-23	mb	mb-val	val	own	30	mb-val.mb-face-01.b0-beta1.0	0.6777	0.3999	0.503	0.5927	by
+2026-11-23	mb	mb-val	val	own	30	mb-val.mb-face-01.b0-beta2.0	0.6286	0.4326	0.5125	0.5667	by
+2026-11-23	mb	mb-val	val	own	30	mb-val.mb-face-01.b0.5-beta1.0	0.6607	0.423	0.5158	0.5759	by
+2026-11-23	mb	mb-val	val	own	30	mb-val.mb-face-01.b1-beta1.0	0.6346	0.4376	0.518	0.5661	by
+2026-11-23	mb	mb-val	val	own	30	mb-val.mb-face-01.b1-beta2.0	0.5815	0.459	0.513	0.5615	by
+2026-11-23	mb	mb-val	val	own	30	mb-val.mb-face-01.b2-beta1.0	0.5824	0.4601	0.5141	0.5619	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-01.b0-beta1.0	0.7498	0.4521	0.5641	0.5389	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-01.b0-beta2.0	0.7032	0.4779	0.569	0.5191	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-01.b0.5-beta1.0	0.7286	0.4664	0.5688	0.5267	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-01.b1-beta1.0	0.7016	0.4764	0.5675	0.5199	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-01.b1-beta2.0	0.6445	0.4969	0.5611	0.521	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-01.b2-beta1.0	0.6411	0.4949	0.5586	0.5214	by
+2026-11-23	ob	mc-ob-val	val	gold	30	mc-ob-val.ob-face-02.oracle	0.4671	0.057	0.1015	0.937	by
+2026-11-23	ob	mc-ob-val	val	gold	30	mc-ob-val.ob-face-03.oracle	0.5329	0.0561	0.1016	0.9362	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-02.detr-lm	0.752	0.4545	0.5666	0.5363	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-03.detr-lm	0.762	0.4517	0.5672	0.5376	by
+2026-11-23	ob	mc-ob-val	val	gold	30	mc-ob-val.ob-face-04.oracle	0.4979	0.0592	0.1058	0.9353	by
+2026-11-23	ob	ob-tierb	test	own	75	ob-tierb.ob-face-04.detr-lm	0.773	0.4602	0.5769	0.531	by
+2026-11-23	ob	ob-tierb	test	own	75	ob-tierb.ob-face-04.detr-lm-minusval	0.7732	0.4604	0.5771	0.5307	by
+2026-11-23	ob	ob-val	val	own	230	ob-val.ob-face-04.detr-lm	0.7592	0.4582	0.5715	0.5328	by
+2026-11-23	ob	ob-genres	test	own	157	ob-genres.ob-face-02.detr-lm	0.631	0.2624	0.3706	0.7473	recorded
+2026-11-23	ob	ob-genres	test	own	157	ob-genres.ob-face-04.detr-lm	0.6334	0.2602	0.3688	0.741	recorded
+2026-11-23	ob	ob-genres	test	gold	157	ob-genres.ob-face-04.oracle-lm	0.6263	0.1906	0.2923	0.8156	recorded
+2026-11-23	ob	ob-tierb	test	outside	75	ob-tierb.nabuocr.default	0.172	0.0434	0.0693	0.9347	by
+2026-11-23	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-04.detr-lm-x1	0.5701	0.1866	0.2812	0.8306	recorded
+2026-11-23	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-04.detr-lm-x0.7	0.3921	0.1315	0.197	0.8256	recorded
+2026-11-23	mb	mb-test	test	outside	73	mb-test.nabuocr.default	0.1341	0.0464	0.069	0.9467	by
+2026-11-23	ob	ob-genres	test	outside	157	ob-genres.nabuocr.default	0.0686	0.0352	0.0465	1.0847	by
+2026-11-23	ur3	ur3-t150	test	outside	149	ur3-t150.nabuocr.default	0.2346	0.15	0.183	0.8575	by
+2026-11-23	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-04.detr-lm-x0.85	0.5341	0.1747	0.2633	0.8235	recorded
+2026-11-23	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-04.detr-lm-x1.18	0.6201	0.1809	0.2801	0.841	recorded
+2026-11-23	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-04.detr-lm-x1.4	0.6147	0.1526	0.2445	0.8661	recorded
+2026-11-23	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-04.par-t0.4-m3	0.568	0.1887	0.2833	0.8293	by
+2026-11-23	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-04.par-tab-t0.5	0.5738	0.1888	0.2841	0.8344	by
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-05.detr-lm	0.7646	0.4615	0.5756	0.5284	recorded
+2026-11-24	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-05.detr-lm	0.5681	0.1897	0.2845	0.8283	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-06.detr-lm	0.7566	0.4528	0.5665	0.5377	recorded
+2026-11-24	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-06.detr-lm	0.5705	0.1895	0.2845	0.8242	recorded
+2026-11-24	mb	mb-val	val	own	30	mb-val.mb-face-04.detr-mblm-blank1	0.6459	0.4464	0.5279	0.5611	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-2.5	0.7592	0.4582	0.5715	0.5328	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-0	0.7493	0.4425	0.5564	0.5471	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-1.5	0.7611	0.4613	0.5744	0.5301	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-4	0.7561	0.4529	0.5665	0.5363	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-avg3	0.7728	0.4446	0.5645	0.5453	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-avg-raw	0.783	0.4263	0.5521	0.562	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-avg3-b0.5	0.747	0.4644	0.5727	0.526	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-avg3-b1	0.7191	0.4814	0.5767	0.5135	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-04.clahe-2.5-b0.5	0.7368	0.4736	0.5766	0.5188	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-00.detr-lm	0.6856	0.3882	0.4957	0.6223	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val.ob-face-04.detr-lm	0.4537	0.1772	0.2549	0.8076	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-00.a0-b0	0.5433	0.4283	0.479	0.6192	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-00.a0.6-b0	0.7509	0.2997	0.4284	0.6909	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-00.a0.3-b1	0.6232	0.4386	0.5149	0.5923	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-00.a0.6-b1	0.7019	0.3758	0.4895	0.6291	recorded
+2026-11-24	mb	mb-test	test	own	73	mb-test.mb-face-04.detr-mblm-blank1	0.6284	0.3606	0.4583	0.6346	recorded
+2026-11-24	ob	ob-tierb	test	own	75	ob-tierb.ob-face-04.detr-lm-minusval-b0.5	0.7514	0.4812	0.5867	0.5113	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val-sel.nb-face-00.a0.3-b1	0.6242	0.3955	0.4842	0.6219	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val-seld.nb-face-00.a0.3-b1	0.6148	0.4527	0.5214	0.5809	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-08.detr-lm	0.7592	0.4639	0.5759	0.5253	recorded
+2026-11-24	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-08.detr-lm	0.5675	0.192	0.2869	0.8261	recorded
+2026-11-24	ob	ob-val	val	outside	230	ob-val.ebl-detr.t0.3	0.5836	0.239	0.3391	0.746	by
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-07.detr-lm	0.7648	0.4514	0.5677	0.5365	recorded
+2026-11-24	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-07.detr-lm	0.6038	0.1905	0.2896	0.8292	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-05.detr-lm.rerun	0.7646	0.4615	0.5756	0.5284	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-05.detr-lm.minus_obval	0.7623	0.46	0.5738	0.5291	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-05.detr-lm.minus_obval_twins	0.7592	0.4574	0.5709	0.5314	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-00.a0.3-b1.est	0.5901	0.2414	0.3426	0.7522	recorded
+2026-11-24	nb	nb-ebl-val	val	gold	150	nb-ebl-val.nb-face-00.a0.3-b1.oracle	0.6121	0.3834	0.4715	0.6336	recorded
+2026-11-24	mb	mb-val	val	own	30	mb-val.mb-face-04.detr-mblm1-blank1	0.6452	0.4453	0.5269	0.5602	recorded
+2026-11-24	mb	mb-val2	val	own	52	mb-val2.mb-face-04.detr-mblm1-blank1	0.595	0.244	0.3461	0.7481	recorded
+2026-11-24	mb	mb-val2	val	own	52	mb-val2.mb-face-04.detr-mblm1-blank1-bands	0.5589	0.2634	0.358	0.7271	recorded
+2026-11-24	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-05.detr-lm-bands	0.5115	0.2118	0.2996	0.7957	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-05r1.detr-lm	0.7598	0.4592	0.5724	0.529	recorded
+2026-11-24	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-05r1.detr-lm	0.5147	0.211	0.2993	0.7941	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-05.detr-lm-fbnsel	0.7644	0.461	0.5751	0.5289	recorded
+2026-11-24	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-05.detr-lm-bands-fbnsel	0.5118	0.2114	0.2992	0.7962	recorded
+2026-11-24	ob	ob-val	val	own	230	ob-val.ob-face-05r2.detr-lm	0.7626	0.4613	0.5749	0.5285	recorded
+2026-11-24	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-05r2.detr-lm	0.5031	0.2083	0.2946	0.793	recorded
+2026-11-24	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-00r1.a0.3-b1	0.6329	0.4296	0.5118	0.5938	recorded
+2026-11-25	mb	mb-val	val	own	30	mb-val.mb-face-04r1.detr-mblm-blank1	0.6559	0.447	0.5317	0.56	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-10.detr-lm	0.738	0.3974	0.5166	0.5929	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-10.detr-lm	0.5408	0.1916	0.283	0.8201	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-11.detr-lm	0.7588	0.4472	0.5627	0.5419	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-11.detr-lm	0.5217	0.2143	0.3038	0.7955	recorded
+2026-11-25	nb	nb-ebl-val	val	own	150	nb-ebl-val-seld.nb-face-01.a0.3-b1	0.6808	0.5263	0.5937	0.5153	recorded
+2026-11-25	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-01.a0.3-b1	0.6896	0.5098	0.5862	0.5297	recorded
+2026-11-25	mb	mb-val2	val	own	52	mb-val2.mb-face-04.detr-mblm1-blank1-bands-fbnsel	0.5595	0.2633	0.3581	0.7272	recorded
+2026-11-25	mb	mb-val2	val	own	52	mb-val2.mb-face-04.detr-mblm1-blank1-bl24	0.5555	0.2621	0.3562	0.7266	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-05.detr-lm-bl24	0.5227	0.2179	0.3075	0.7923	recorded
+2026-11-25	ob	ob-genres-val	val	gold	101	ob-genres-val.ob-face-05.allviews-goldnamed	0.4472	0.2299	0.3036	0.8053	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-allviews-b0-d0	0.4451	0.2352	0.3078	0.802	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-allviews-b0-d1	0.4621	0.2342	0.3108	0.7851	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-allviews-b1-d0	0.446	0.235	0.3078	0.8023	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-allviews-b3-d0	0.4474	0.2341	0.3073	0.8014	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-allviews-b5-d0	0.4472	0.2299	0.3036	0.8053	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-allviews-b5-d1	0.4636	0.2289	0.3064	0.7889	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-12.detr-lm	0.7638	0.4633	0.5768	0.527	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-12.detr-lm	0.5025	0.2095	0.2957	0.7908	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-12r1.detr-lm	0.7651	0.4644	0.578	0.5263	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-12r1.detr-lm	0.5298	0.2244	0.3153	0.7874	recorded
+2026-11-25	ob	ob-val	val	gold	230	ob-val.ob-face-05.allviews-goldnamed	0.7283	0.4985	0.5919	0.5177	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-allviews-d1	0.73	0.4985	0.5924	0.5169	recorded
+2026-11-25	mb	mb-val2	val	gold	52	mb-val2.mb-face-04.allviews-goldnamed	0.5427	0.2699	0.3605	0.726	recorded
+2026-11-25	mb	mb-val2	val	own	52	_diag_mbv2-allviews-d1	0.5428	0.2699	0.3605	0.726	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-union-b0-p0	0.7481	0.481	0.5855	0.5141	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-union-b0-p0.3	0.7592	0.4806	0.5886	0.5098	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-union-b3-p0	0.7519	0.4807	0.5865	0.5128	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-union-b3-p0.3	0.7607	0.4804	0.5889	0.5095	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-union-b5-p0	0.7597	0.4785	0.5872	0.5135	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-union-b5-p0.3	0.7663	0.4783	0.589	0.5108	recorded
+2026-11-25	mb	mb-val2	val	own	52	_diag_mbv2-union-b0-p0	0.5612	0.2662	0.3611	0.7248	recorded
+2026-11-25	mb	mb-val2	val	own	52	_diag_mbv2-union-b0-p0.3	0.5618	0.2662	0.3612	0.7248	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-12r2.detr-lm	0.7605	0.4651	0.5772	0.5256	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-12r2.detr-lm	0.5217	0.2226	0.312	0.7876	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-union-b0-p0	0.5008	0.2153	0.3011	0.7989	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-union-b0-p0.3	0.5092	0.2151	0.3024	0.7936	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-union-b5-p0	0.5021	0.2144	0.3005	0.7992	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-union-b5-p0.3	0.5091	0.2142	0.3016	0.794	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-geo-b0-p0	0.4459	0.2351	0.3079	0.7986	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-geo-b0-p0.3	0.4609	0.2336	0.3101	0.7924	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-geo-b5-p0	0.4486	0.2336	0.3072	0.7986	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	_diag_obgv-geo-b5-p0.3	0.4627	0.232	0.309	0.7927	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-05.detr-lm-crops2	0.7607	0.4843	0.5918	0.5084	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-geo-b0-p0	0.7178	0.496	0.5866	0.5191	recorded
+2026-11-25	mb	mb-val2	val	own	52	_diag_mbv2-geo-b0-p0	0.533	0.2753	0.363	0.721	recorded
+2026-11-25	mb	mb-val2	val	own	52	_diag_mbv2-geo-b0-p0.3	0.5347	0.2751	0.3633	0.7207	recorded
+2026-11-25	ob	ob-val	val	own	230	_diag_obval-geo-b0-p0.3	0.7259	0.4957	0.5891	0.5161	recorded
+2026-11-25	nb	nb-ebl-val	val	own	150	_diag_nbval-naming-i189	0.6808	0.5263	0.5937	0.5153	by
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-13.detr-lm	0.7956	0.4471	0.5725	0.5415	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-13.detr-lm	0.5825	0.2189	0.3182	0.7956	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-13c.detr-lm	0.7611	0.4668	0.5787	0.5246	recorded
+2026-11-25	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-13c.detr-lm	0.5322	0.2294	0.3206	0.7881	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-05r1.detr-lm-crops2	0.7564	0.4824	0.5891	0.5087	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-05r2.detr-lm-crops2	0.7592	0.4844	0.5915	0.5085	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-12.detr-lm-crops2	0.7602	0.4865	0.5933	0.5066	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-12r1.detr-lm-crops2	0.7617	0.4879	0.5948	0.5059	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-12r2.detr-lm-crops2	0.7564	0.4879	0.5932	0.5059	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-13.detr-lm-crops2	0.7921	0.4693	0.5894	0.5215	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-13c.detr-lm-crops2	0.7583	0.4911	0.5961	0.5039	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-04.detr-lm-crops2	0.7557	0.4809	0.5878	0.5129	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-06.detr-lm-crops2	0.7537	0.4761	0.5836	0.5172	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-07.detr-lm-crops2	0.7618	0.4741	0.5845	0.5169	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-08.detr-lm-crops2	0.7561	0.4874	0.5927	0.5047	recorded
+2026-11-25	ob	ob-val	val	own	230	ob-val.ob-face-11.detr-lm-crops2	0.7553	0.4705	0.5799	0.5211	recorded
+2026-11-26	mb	mb-val2	val	own	52	_diag_i119-oof-mb-val2	0.5542	0.2679	0.3612	0.7236	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	_diag_i119-oof-ob-genres-val	0.4862	0.2196	0.3025	0.7963	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i119-oof-ob-val	0.7445	0.5041	0.6012	0.4976	recorded
+2026-11-26	nb	nb-ebl-val	val	own	150	nb-ebl-val-seld.nb-face-02.a0.3-b1	0.6861	0.5367	0.6022	0.5065	recorded
+2026-11-26	nb	nb-ebl-val	val	own	150	nb-ebl-val.nb-face-02.a0.3-b1	0.6953	0.5201	0.5951	0.5201	recorded
+2026-11-26	mb	mb-val2	val	own	52	mb-val2.mb-face-05.detr-mblm1-blank1-bands	0.5577	0.2658	0.36	0.727	recorded
+2026-11-26	mb	mb-val2	val	own	52	mb-val2.mb-face-05r1.detr-mblm1-blank1-bands	0.5636	0.2566	0.3526	0.7337	recorded
+2026-11-26	mb	mb-kassite-val	val	own	56	mb-kassite-val.mb-face-05.detr-mblmk-blank1-bands	0.5214	0.3313	0.4051	0.6768	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i196-obval-r0	0.7607	0.4843	0.5918	0.5084	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i196-obval-r1	0.7615	0.4873	0.5943	0.5062	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i196-obval-r2	0.7621	0.4892	0.5959	0.5048	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i196-obval-r4	0.7606	0.489	0.5953	0.5049	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i196-obval-lr2	0.7693	0.4746	0.587	0.5167	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	_diag_i196-obgenres-r0	0.5115	0.2118	0.2996	0.7957	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	_diag_i196-obgenres-r2	0.5155	0.2142	0.3026	0.7954	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i023-obvalu-none	0.7572	0.4824	0.5893	0.5098	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i023-obvalu-width	0.6161	0.4053	0.4889	0.6151	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i113-obval-lmv2	0.7571	0.4824	0.5893	0.5094	recorded
+2026-11-26	ob	ob-valv2	val	own	228	_diag_i340-obvalv2-L	0.755	0.4923	0.596	0.4998	recorded
+2026-11-26	ob	ob-valv2	val	own	228	_diag_i340-obvalv2-LBT	0.7402	0.5054	0.6007	0.4882	recorded
+2026-11-26	ob	ob-valv2	val	own	228	_diag_i340-obvalv2-LBTR	0.7059	0.5066	0.5899	0.5053	recorded
+2026-11-26	ob	ob-valv2	val	own	228	_diag_i340-obvalv2-r0	0.7561	0.4892	0.594	0.5023	recorded
+2026-11-26	ob	ob-valv2	val	own	228	_diag_i366-obvalv2g-L	0.755	0.4923	0.596	0.4998	recorded
+2026-11-26	ob	ob-valv2	val	own	228	_diag_i366-obvalv2g-LBT	0.7406	0.5054	0.6008	0.488	recorded
+2026-11-26	ob	ob-valv2	val	own	228	_diag_i366-obvalv2g-LBTR	0.7063	0.5066	0.59	0.5051	recorded
+2026-11-26	ob	ob-valv2	val	own	228	_diag_i366-obvalv2g-r0	0.7561	0.4892	0.594	0.5023	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i023-obgv3-none	0.5536	0.2396	0.3345	0.7392	recorded
+2026-11-26	ob	ob-genres-valv3	val	gold	88	_diag_i023-obgv3-oracle	0.587	0.2751	0.3746	0.7152	recorded
+2026-11-26	ob	ob-genres-valv3	val	gold	88	_diag_i023-obgv3-oracle-gap	0.5732	0.2656	0.363	0.7177	recorded
+2026-11-26	ob	ob-genres-valv3	val	gold	88	_diag_i023-obgv3-oracle-prop	0.5831	0.2694	0.3685	0.7182	recorded
+2026-11-26	ob	ob-genres-valv3	val	gold	88	_diag_i023-obgv3-oraclebest	0.5896	0.2773	0.3772	0.7121	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i023-obgv3-record	0.5559	0.2408	0.3361	0.7391	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i023-obgv3-width	0.5673	0.2666	0.3627	0.7269	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i023-obgv3u-none	0.5503	0.2379	0.3322	0.7401	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i023-obgv3u-width	0.4078	0.2253	0.2902	0.8091	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	_diag_i113-obgv-lmv2	0.5148	0.2128	0.3011	0.7963	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i340-obgvv3-L	0.5552	0.2419	0.337	0.7384	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i340-obgvv3-LBT	0.5455	0.2496	0.3425	0.733	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i340-obgvv3-LBTR	0.5035	0.2533	0.337	0.741	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i340-obgvv3-r0	0.5559	0.2408	0.3361	0.7391	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i366-obgvv3g-L	0.5552	0.2419	0.337	0.7384	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i366-obgvv3g-LBT	0.5466	0.2493	0.3425	0.7327	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i366-obgvv3g-LBTR	0.5214	0.2512	0.339	0.7406	recorded
+2026-11-26	ob	ob-genres-valv3	val	own	88	_diag_i366-obgvv3g-r0	0.5559	0.2408	0.3361	0.7391	recorded
+2026-11-26	mb	mb-val2	val	own	52	_diag_i113-mbv2-lmv2	0.5604	0.2672	0.3618	0.7261	recorded
+2026-11-26	nb	nb-ebl-val	val	own	150	_diag_i113-nbval-lmv2	0.6944	0.5199	0.5946	0.5199	recorded
+2026-11-26	nb	nb-ebl-val	val	own	150	_diag_i113-nbvals-lmv2	0.6853	0.5365	0.6018	0.5063	recorded
+2026-11-26	ob	ob-val	val	own	230	ob-val.ob-face-15.detr-lm-crops2	0.3584	0.4877	0.4132	0.9862	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i194-obval-ob-face-15-b05	0.4377	0.4801	0.4579	0.7907	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i194-obval-ob-face-15-b20	0.2108	0.5138	0.299	1.9393	recorded
+2026-11-26	ob	ob-val	val	own	230	ob-val.ob-face-15c.detr-lm-crops2	0.7539	0.4799	0.5865	0.5142	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i194-obval-ob-face-15c-b05	0.7764	0.4619	0.5792	0.5309	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i194-obval-ob-face-15c-b20	0.708	0.5074	0.5912	0.4948	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-15.detr-lm-b05	0.3279	0.26	0.2901	0.9262	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-15c.detr-lm-b20	0.4862	0.2532	0.333	0.774	recorded
+2026-11-26	ob	ob-val	val	own	230	ob-val.ob-face-15.detr-lm-crops2-raw	0.4096	0.4589	0.4329	0.8474	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-15.detr-lm-b20-raw	0.1873	0.2445	0.2121	1.3018	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i183-obval-blank05-b1	0.7338	0.4989	0.594	0.4969	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i183-obval-blank05-b2	0.6854	0.5246	0.5943	0.4842	recorded
+2026-11-26	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-03t.detr-lm	0.8789	0.7234	0.7936	0.2826	recorded
+2026-11-26	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-03c.detr-lm	0.8753	0.7212	0.7908	0.2872	recorded
+2026-11-26	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-02.detr-lm	0.8757	0.7163	0.788	0.2917	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i166-obval-fill0	0.7338	0.4989	0.594	0.4969	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i166-obval-fill1	0.7294	0.5043	0.5963	0.4924	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i166-obval-fill2	0.7247	0.509	0.598	0.4901	recorded
+2026-11-26	mb	mb-val2	val	own	52	_diag_i166-mbval2-fill0	0.5604	0.2672	0.3618	0.7261	recorded
+2026-11-26	mb	mb-val2	val	own	52	_diag_i166-mbval2-fill1	0.5418	0.2701	0.3604	0.7244	recorded
+2026-11-26	mb	mb-val2	val	own	52	_diag_i166-mbval2-fill2	0.5262	0.2745	0.3608	0.7224	recorded
+2026-11-26	ob	ob-val	val	own	230	ob-val.ob-face-16.detr-lmv2-crops2	0.8018	0.4378	0.5663	0.5542	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i195-obval-ob-face-16-lmv2-b05	0.8192	0.415	0.5509	0.5754	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i195-obval-ob-face-16-lmv2-b20	0.7406	0.4725	0.5769	0.5229	recorded
+2026-11-26	ob	ob-val	val	own	230	ob-val.ob-face-16.detr-lmv2-crops2-b20	0.7406	0.4725	0.5769	0.5229	recorded
+2026-11-26	ob	ob-val	val	own	230	ob-val.ob-face-15c.detr-lmv2-crops2	0.7534	0.479	0.5856	0.5148	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i195-obval-ob-face-15c-lmv2-b05	0.7756	0.4617	0.5788	0.5314	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i195-obval-ob-face-15c-lmv2-b20	0.7074	0.5073	0.5909	0.4942	recorded
+2026-11-26	ob	ob-val	val	own	230	ob-val.ob-face-15c.detr-lmv2-crops2-b20	0.7074	0.5073	0.5909	0.4942	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-16.detr-lmv2-b20	0.5151	0.2185	0.3068	0.7898	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-15c.detr-lmv2-b20	0.4837	0.2524	0.3317	0.7751	recorded
+2026-11-26	ob	ob-val	val	own	230	ob-val.ob-face-17.detr-lmv2-crops2	0.7639	0.4889	0.5963	0.5065	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i209-obval-ob-face-17-lmv2-b05	0.7877	0.4702	0.5889	0.5228	recorded
+2026-11-26	ob	ob-val	val	own	230	_diag_i209-obval-ob-face-17-lmv2-b20	0.722	0.517	0.6026	0.486	recorded
+2026-11-26	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17.detr-lmv2-b20	0.4936	0.2571	0.3381	0.7768	recorded
+2026-11-27	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-03d.detr-lm	0.8788	0.7236	0.7937	0.2835	recorded
+2026-11-27	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-03t2.detr-lm	0.879	0.7221	0.7929	0.286	recorded
+2026-11-27	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-03d2.detr-lm	0.8817	0.726	0.7963	0.2824	recorded
+2026-11-27	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-12c.detr-lm	0.8717	0.7161	0.7863	0.2903	recorded
+2026-11-27	ur3	ur3-val-read	val	own	250	_diag_i100-ur3-val-read-base	0.8864	0.7434	0.8086	0.2664	recorded
+2026-11-27	ur3	ur3-val-read	val	own	250	_diag_i100-ur3-val-read-seal	0.8791	0.7489	0.8088	0.2677	recorded
+2026-11-27	ur3	ur3-val-read	val	own	250	_diag_i100-ur3-val-read-sealfz	0.8771	0.7492	0.8081	0.2694	recorded
+2026-11-27	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-12d.detr-lm	0.8864	0.7434	0.8086	0.2664	recorded
+2026-11-27	ob	ob-val	val	own	230	ob-val.ob-face-17c.detr-lmv2-crops2	0.761	0.4905	0.5965	0.5029	recorded
+2026-11-27	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17c.detr-lmv2-b20	0.4849	0.2569	0.3359	0.7723	recorded
+2026-11-27	ob	ob-val	val	own	230	ob-val.ob-face-17r1.detr-lmv2-crops2	0.7603	0.4882	0.5946	0.5059	recorded
+2026-11-27	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17r1.detr-lmv2-b20	0.4958	0.2619	0.3427	0.775	recorded
+2026-11-27	ob	ob-val	val	own	230	ob-val.ob-face-17cr1.detr-lmv2-crops2	0.7584	0.4874	0.5934	0.5061	recorded
+2026-11-27	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17cr1.detr-lmv2-b20	0.4976	0.2652	0.346	0.7759	recorded
+2026-11-27	ob	ob-val	val	own	230	ob-val.ob-face-17-avg3.detr-lmv2-crops2	0.7646	0.4919	0.5987	0.5035	recorded
+2026-11-27	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17-avg3.detr-lmv2-b20	0.5012	0.2632	0.3452	0.7755	recorded
+2026-11-27	ob	ob-val	val	own	230	ob-val.ob-face-17-avg2.detr-lmv2-crops2	0.7653	0.4901	0.5975	0.506	recorded
+2026-11-27	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17-avg2.detr-lmv2-b20	0.5	0.2615	0.3434	0.7767	recorded
+2026-11-27	ob	ob-val	val	own	230	ob-val.ob-face-17r1-avg3.detr-lmv2-crops2	0.7609	0.4898	0.596	0.5041	recorded
+2026-11-27	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17r1-avg3.detr-lmv2-b20	0.4977	0.2644	0.3453	0.7744	recorded
+2026-11-27	ob	ob-val	val	own	230	ob-val.ob-face-17r1-avg2.detr-lmv2-crops2	0.7624	0.4915	0.5977	0.5036	recorded
+2026-11-27	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17r1-avg2.detr-lmv2-b20	0.4979	0.2631	0.3443	0.7759	recorded
+2026-11-28	nb	nb-ebl-val	val	own	150	_diag_i126-nbvals-gate	0.6853	0.5365	0.6018	0.5063	recorded
+2026-11-28	nb	nb-ebl-test	test	own	250	nb-ebl-test-seld.nb-face-02.a0.3-b1	0.6771	0.5136	0.5841	0.5113	recorded
+2026-11-28	nb	nb-cdli-test	test	own	105	nb-cdli-test.nb-face-02.a0.3-b1	0.556	0.236	0.3313	0.7722	recorded
+2026-11-28	ob	ob-val	val	own	230	ob-val.ob-face-22.detr-lmv2-crops2	0.7597	0.4888	0.5949	0.506	recorded
+2026-11-28	ob	ob-val	val	own	230	ob-val.ob-face-22r1.detr-lmv2-crops2	0.7572	0.4857	0.5918	0.5067	recorded
+2026-11-28	ur3	ur3-val-read	val	own	250	ur3-val-read.ur3-face-12d3.detr-lm	0.8843	0.7375	0.8043	0.2683	recorded
+2026-11-28	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-12d.detr-lmv2	0.8941	0.7337	0.806	0.2514	recorded
+2026-11-28	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-02.detr-lmv2	0.8857	0.7106	0.7886	0.2788	recorded
+2026-11-28	ob	ob-val	val	own	230	_diag_i211-obval-lmv3	0.7592	0.4837	0.5909	0.5087	recorded
+2026-11-28	ob	ob-genres-val	val	own	101	_diag_i211-obgv-lmv3	0.515	0.2131	0.3014	0.7957	recorded
+2026-11-28	mb	mb-val2	val	own	52	_diag_i211-mbv2-lmv3b	0.5601	0.2677	0.3622	0.7258	recorded
+2026-11-28	nb	nb-ebl-val	val	own	150	_diag_i211-nbval-lmv3	0.6936	0.5194	0.594	0.5205	recorded
+2026-11-28	nb	nb-ebl-val	val	own	150	_diag_i211-nbvals-lmv3	0.6845	0.536	0.6013	0.5069	recorded
+2026-11-28	ur3	ur3-val-read	val	own	250	_diag_i211-ur3vr-lmv3	0.8787	0.7233	0.7935	0.2825	recorded
+2026-11-28	mb	mb-val3	val	own	70	mb-val3.mb-face-05.detr-mblm2b-blank1-bands	0.6115	0.3472	0.4429	0.65	recorded
+2026-11-28	mb	mb-val3	val	own	70	mb-val3.mb-face-05r1.detr-mblm2b-blank1-bands	0.6184	0.339	0.4379	0.6572	recorded
+2026-11-28	mb	mb-val3	val	own	70	mb-val3.mb-face-05.detr-mblm3b-blank1-bands	0.6124	0.3484	0.4442	0.6488	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-05r1.detr-mblm3b-blank1-bands	0.62	0.3395	0.4388	0.6561	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-07.detr-mblm3b-blank1-bands	0.6384	0.3703	0.4687	0.6284	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-07r1.detr-mblm3b-blank1-bands	0.6353	0.3628	0.4619	0.6347	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-08.detr-mblm3b-blank1-bands	0.6451	0.3877	0.4843	0.6129	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-08r1.detr-mblm3b-blank1-bands	0.6381	0.3762	0.4734	0.6225	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09.detr-mblm3b-blank1-bands	0.6471	0.3862	0.4837	0.6123	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09r1.detr-mblm3b-blank1-bands	0.6543	0.376	0.4775	0.6232	recorded
+2026-11-29	ur3	ur3-val-read	val	own	250	_diag_i071-ur3val-r0	0.8862	0.7433	0.8085	0.2661	recorded
+2026-11-29	ur3	ur3-val-read	val	own	250	_diag_i071-ur3val-L	0.8822	0.7526	0.8123	0.2587	recorded
+2026-11-29	ur3	ur3-val-read	val	own	250	_diag_i071-ur3val-LBT	0.8373	0.7679	0.8011	0.276	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.ob-face-17c-avg3.detr-lmv2-crops2	0.7615	0.4902	0.5965	0.504	recorded
+2026-11-29	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17c-avg3.detr-lmv2-b20	0.4861	0.2582	0.3373	0.775	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.ob-face-17cr1-avg3.detr-lmv2-crops2	0.7595	0.4862	0.5929	0.5075	recorded
+2026-11-29	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-17cr1-avg3.detr-lmv2-b20	0.4933	0.2622	0.3424	0.776	recorded
+2026-11-29	mb	mb-test2v2	test	own	40	mb-test2v2.mb-face-09.detr-mblm3b-blank1-bands-up2	0.6167	0.2534	0.3592	0.7559	recorded
+2026-11-29	mb	mb-test2v2	test	own	40	mb-test2v2.mb-face-09r1.detr-mblm3b-blank1-bands-up2	0.6188	0.245	0.351	0.7614	recorded
+2026-11-29	mb	mb-test2v2	test	own	40	mb-test2v2.mb-face-05.detr-mblm3b-blank1-bands-up2	0.5633	0.2237	0.3202	0.7809	recorded
+2026-11-29	mb	mb-test2v2	test	own	40	mb-test2v2.mb-face-05r1.detr-mblm3b-blank1-bands-up2	0.5666	0.2198	0.3167	0.785	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09.detr-mblm3b-blank1-bands-up2	0.6469	0.3861	0.4836	0.6124	recorded
+2026-11-29	nb	nb-ebl-val	val	own	150	_diag_i075-nbval-swap	0.6906	0.5378	0.6047	0.5042	recorded
+2026-11-29	ob	ob-val	val	own	230	_diag_i075-obval-swap	0.7577	0.4913	0.5961	0.5022	recorded
+2026-11-29	nb	nb-ebl-val	val	own	150	_diag_i242-nbvals-lmv2	0.6853	0.5365	0.6018	0.5063	recorded
+2026-11-29	nb	nb-ebl-val	val	own	150	_diag_i242-nbvals-lmv2c	0.6859	0.537	0.6024	0.5063	recorded
+2026-11-29	nb	nb-cdli-val	val	own	118	nb-cdli-val.nb-face-02.a0.3-b1-lmv2c	0.6466	0.414	0.5048	0.6205	recorded
+2026-11-29	na	na-val	val	own	150	na-val-seld.nb-face-02.detr-lmna2-a0.3-b1	0.4673	0.3269	0.3847	0.7266	recorded
+2026-11-29	na	na-val	val	own	150	na-val-seld.nb-face-02.detr-lmnb2c-a0.3-b1	0.4619	0.3227	0.3799	0.7327	recorded
+2026-11-29	na	na-val	val	own	150	na-val-seld.nb-face-02.detr-greedy	0.4472	0.2855	0.3485	0.7555	recorded
+2026-11-29	na	na-val	val	own	150	na-val-seld.ob-face-04.detr-lmna2-a0.3-b1	0.2995	0.1669	0.2143	0.8492	recorded
+2026-11-29	na	na-val	val	own	150	na-val-seld.ob-face-04.detr-greedy	0.2748	0.1313	0.1777	0.8715	recorded
+2026-11-29	na	na-val	val	own	150	na-val-seld.na-face-00.detr-lmna2-a0.3-b1	0.6485	0.4978	0.5632	0.5678	recorded
+2026-11-29	nb	nb-ebl-val	val	own	150	nb-ebl-val-seld.nb-face-02.lm3-up2-i276	0.6845	0.536	0.6013	0.5069	recorded
+2026-11-29	nb	nb-cdli-val	val	own	118	nb-cdli-val.nb-face-02.lmv2c-up2-i276	0.6466	0.414	0.5048	0.6205	recorded
+2026-11-29	nb	nb-ebl-val	val	own	150	nb-ebl-val-seld.nb-face-02c.lm3-up2-i276	0.6873	0.5426	0.6064	0.5025	recorded
+2026-11-29	nb	nb-cdli-val	val	own	118	nb-cdli-val.nb-face-02c.lmv2c-up2-i276	0.6539	0.4153	0.508	0.6176	recorded
+2026-11-29	nb	nb-ebl-val	val	own	150	nb-ebl-val-seld.nb-face-03.lm3-up2-i276	0.6953	0.5397	0.6077	0.501	recorded
+2026-11-29	nb	nb-cdli-val	val	own	118	nb-cdli-val.nb-face-03.lmv2c-up2-i276	0.6695	0.4354	0.5277	0.6002	recorded
+2026-11-29	na	na-val	val	own	150	_diag_i366-navalg-L	0.7058	0.5673	0.629	0.5086	recorded
+2026-11-29	na	na-val	val	own	150	_diag_i366-navalg-LBT	0.7011	0.5697	0.6286	0.5103	recorded
+2026-11-29	na	na-val	val	own	150	_diag_i366-navalg-LBTR	0.6873	0.5702	0.6233	0.5223	recorded
+2026-11-29	na	na-val	val	own	150	_diag_i366-navalg-r0	0.7061	0.5672	0.6291	0.5087	recorded
+2026-11-29	na	na-val	val	own	150	_diag_i366-navals-L	0.7058	0.5673	0.629	0.5086	recorded
+2026-11-29	na	na-val	val	own	150	_diag_i366-navals-LBT	0.7005	0.5702	0.6287	0.5098	recorded
+2026-11-29	na	na-val	val	own	150	_diag_i366-navals-LBTR	0.6861	0.5706	0.6231	0.5224	recorded
+2026-11-29	na	na-val	val	own	150	_diag_i366-navals-r0	0.7061	0.5672	0.6291	0.5087	recorded
+2026-11-29	na	na-val	val	own	150	na-val-seld.na-face-01.detr-lmna2-a0.3-b1	0.7061	0.5672	0.6291	0.5084	recorded
+2026-11-29	ob	ob-genres-val	val	own	101	ob-genres-val.rover-ob-face-17c-17cr1.vote	0.5231	0.2463	0.3349	0.7819	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.rover-ob-face-17c-17cr1.union-t0	0.7398	0.5023	0.5983	0.4978	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.rover-ob-face-17c-17cr1.vote	0.776	0.4719	0.5869	0.5203	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.rover-mb-face-09-09r1.union-t0	0.6203	0.397	0.4842	0.6109	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.rover-mb-face-09-09r1.vote	0.684	0.3637	0.4749	0.632	recorded
+2026-11-29	nb	nb-ebl-val	val	own	150	nb-ebl-val.rover-nb-face-00-00r1.union-t0	0.5956	0.4577	0.5176	0.5879	recorded
+2026-11-29	nb	nb-ebl-val	val	own	150	nb-ebl-val.rover-nb-face-00-00r1.vote	0.6716	0.4125	0.5111	0.6067	recorded
+2026-11-29	ob	ob-genres-val	val	own	101	ob-genres-val.rover-ob-face-17c-17cr1.union-t0	0.4646	0.2752	0.3456	0.7786	recorded
+2026-11-29	ur3	ur3-val-read	val	own	250	ur3-val-read.rover-ur3-face-12d-12d3.union-t0	0.8637	0.7595	0.8082	0.2665	recorded
+2026-11-29	ur3	ur3-val-read	val	own	250	ur3-val-read.rover-ur3-face-12d-12d3.vote	0.9082	0.7206	0.8036	0.288	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.ob-face-05.detr-lmv3-b05-up2	0.7344	0.5033	0.5973	0.4938	recorded
+2026-11-29	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-05.detr-lmv3-b05-up2	0.5161	0.2406	0.3282	0.7862	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.ob-face-24.detr-lmv3-b05-up2	0.7389	0.5153	0.6072	0.483	recorded
+2026-11-29	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-24.detr-lmv3-b05-up2	0.5269	0.2579	0.3463	0.7745	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.ob-face-25.detr-lmv3-b05-up2	0.7412	0.509	0.6035	0.4855	recorded
+2026-11-29	ob	ob-genres-val	val	own	101	ob-genres-val.ob-face-25.detr-lmv3-b05-up2	0.5342	0.2562	0.3463	0.7738	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09.detr-mblm3b-blank1-bands-up2-rep	0.6469	0.3861	0.4836	0.6124	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09-w50.detr-mblm3b-blank1-bands-up2	0.6136	0.3467	0.443	0.6532	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09-w70.detr-mblm3b-blank1-bands-up2	0.6372	0.3718	0.4696	0.6273	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09-w85.detr-mblm3b-blank1-bands-up2	0.6444	0.3839	0.4812	0.6159	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09-w100.detr-mblm3b-blank1-bands-up2	0.6487	0.3892	0.4865	0.6105	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09-ta50.detr-mblm3b-blank1-bands-up2	0.6255	0.3552	0.4531	0.6447	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.ob-face-04.detr-mblm3b-blank1-bands-up2	0.5188	0.244	0.3319	0.7467	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09r1.detr-mblm3b-blank1-bands-up2	0.6541	0.3759	0.4774	0.6233	recorded
+2026-11-29	mb	mb-val3	val	own	70	mb-val3.mb-face-09r1-w85.detr-mblm3b-blank1-bands-up2	0.6525	0.3785	0.4791	0.6204	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.ob-face-04.detr-lmv3-b05-v2faces	0.7309	0.4962	0.5911	0.5004	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.mb-face-09-w50.detr-lmv3-b05-v2faces	0.7004	0.4588	0.5544	0.5356	recorded
+2026-11-29	ob	ob-val	val	own	230	ob-val.mb-face-09-w70.detr-lmv3-b05-v2faces	0.6712	0.428	0.5227	0.5647	recorded
+2026-11-30	ob	ob-val	val	own	230	ob-val.mb-face-09-w85.detr-lmv3-b05-v2faces	0.6397	0.395	0.4884	0.5962	recorded
+2026-11-30	ob	ob-val	val	own	230	ob-val.mb-face-09-ta50.detr-lmv3-b05-v2faces	0.6148	0.3733	0.4645	0.62	recorded
+2026-11-30	ob	ob-val	val	own	230	ob-val.mb-face-09.detr-lmv3-b05-v2faces	0.6003	0.3547	0.4459	0.6384	recorded
+2026-11-30	na	na-val	val	own	150	_diag_i323-naval-route	0.7046	0.5696	0.63	0.5075	recorded
+2026-11-30	na	na-val	val	own	150	_diag_i323-naval-cpu0	0.706	0.5672	0.629	0.5088	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i323-obgv-cpu0	0.514	0.2124	0.3006	0.7964	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i323-obgv-route	0.4899	0.2229	0.3064	0.7908	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i323-obgv-route-seal	0.5146	0.2128	0.3011	0.7963	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i323-obgv-route-sides	0.4901	0.2229	0.3064	0.7908	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i323-obgv-route-05r1-lmg2	0.4934	0.2217	0.3059	0.7892	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i323-obgv-route-05-lmg2	0.5327	0.202	0.2929	0.8199	recorded
+2026-11-30	mb	mb-val2	val	own	52	_diag_i323-mbv2-cpu0	0.5603	0.2672	0.3618	0.7261	recorded
+2026-11-30	mb	mb-val2	val	own	52	_diag_i323-mbv2-route	0.5468	0.2679	0.3596	0.7292	recorded
+2026-11-30	ur3	mc-ur3-val	val	own	30	_diag_i100-mc-ur3-val-sealfz	0.7109	0.3682	0.4851	0.6083	by
+2026-11-30	ur3	mc-ur3-val	val	own	30	_diag_i100-mc-ur3-val-base	0.7153	0.3676	0.4856	0.6072	by
+2026-11-30	ur3	mc-ur3-val	val	own	30	_diag_i100-mc-ur3-val-seal	0.712	0.3676	0.4849	0.6088	by
+2026-11-30	na	na-val	val	own	150	_diag_i330-na-val-ctl	0.706	0.5672	0.629	0.5087	recorded
+2026-11-30	na	na-val	val	own	150	_diag_i330-na-val-v0	0.706	0.5672	0.629	0.5087	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i330-ob-genres-val-ctl	0.5149	0.2128	0.3011	0.7964	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i330-ob-genres-val-v0	0.5143	0.214	0.3022	0.7951	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i330-ob-val-ctl	0.757	0.4824	0.5893	0.5094	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i330-ob-val-v0	0.7596	0.4926	0.5977	0.4992	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i329-ob-genres-val-ctl-splice	0.5148	0.2127	0.301	0.7964	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i329-ob-genres-val-env-splice	0.5185	0.2207	0.3096	0.7912	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i329-ob-val-ctl-splice	0.757	0.4824	0.5892	0.5093	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i329-ob-val-env-splice	0.7581	0.4914	0.5963	0.5002	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i329-ur3-val-read-ctl-splice	0.8865	0.7434	0.8087	0.2664	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i329-ur3-val-read-env-splice	0.8844	0.7487	0.8109	0.2628	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i339-mbval3-greedy-cpu	0.6391	0.3432	0.4466	0.6541	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i339-mbval3-lm-cpu	0.6491	0.3876	0.4853	0.6115	recorded
+2026-11-30	ob	ob-val	val	own	228	_diag_i340-obvalv2-cpu	0.7565	0.4895	0.5944	0.5028	recorded
+2026-11-30	ob	ob-val	val	own	228	_diag_i366-obvalv2g-cpu	0.7565	0.4895	0.5944	0.5028	recorded
+2026-11-30	ob	mc-ob-val1	val	own	27	_diag_i023-mcob1s-none	0.3471	0.1454	0.2049	0.8558	recorded
+2026-11-30	ob	mc-ob-val1	val	gold	27	_diag_i023-mcob1s-oracle	0.4413	0.2448	0.3149	0.7246	recorded
+2026-11-30	ob	mc-ob-val1	val	gold	27	_diag_i023-mcob1s-oracle-gap	0.4145	0.2117	0.2803	0.7534	recorded
+2026-11-30	ob	mc-ob-val1	val	gold	27	_diag_i023-mcob1s-oracle-prop	0.4186	0.224	0.2918	0.7471	recorded
+2026-11-30	ob	mc-ob-val1	val	gold	27	_diag_i023-mcob1s-oraclebest	0.488	0.267	0.3451	0.6997	recorded
+2026-11-30	ob	mc-ob-val1	val	own	27	_diag_i023-mcob1s-width	0.3727	0.1981	0.2587	0.7905	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i079-ur3vr-ur3-face-12d	0.8822	0.7532	0.8126	0.2586	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i079-ur3vr-mp-face-00	0.877	0.7331	0.7986	0.2737	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i079-ur3vr-mp-face-01u	0.8739	0.7447	0.8041	0.2582	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i079-ur3vr-mp-face-02u5	0.8779	0.7507	0.8094	0.2571	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i079-ur3vr-mp-face-02u7	0.8762	0.7489	0.8075	0.2576	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i079-ur3vr-mp-face-02u10	0.8773	0.7495	0.8084	0.2574	recorded
+2026-11-30	ur3	ur3-val-read	val	own	250	_diag_i079-ur3vr-mp-face-03	0.8756	0.7281	0.795	0.2768	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i079-obval-ob-face-25	0.7412	0.509	0.6035	0.4855	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i079-obval-mp-face-00	0.7596	0.5405	0.6316	0.4585	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i079-obval-mp-face-01o	0.763	0.557	0.644	0.4443	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i079-obval-mp-face-02o5	0.7639	0.5575	0.6445	0.4444	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i079-obval-mp-face-02o7	0.7642	0.5598	0.6462	0.4421	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i079-obval-mp-face-02o10	0.7643	0.5607	0.6469	0.4418	recorded
+2026-11-30	ob	ob-val	val	own	230	_diag_i079-obval-mp-face-03	0.7605	0.5256	0.6216	0.4717	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i079-obgv-ob-face-25	0.5342	0.2562	0.3463	0.7738	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i079-obgv-mp-face-00	0.5383	0.2718	0.3612	0.7429	recorded
+2026-11-30	ob	ob-genres-val	val	own	101	_diag_i079-obgv-mp-face-01o	0.5709	0.3055	0.398	0.7306	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i079-mbv3-mb-face-09	0.6469	0.3861	0.4836	0.6124	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i079-mbv3-mp-face-00	0.6751	0.4172	0.5157	0.5775	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i079-mbv3-mp-face-01m	0.6884	0.4593	0.551	0.5464	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i079-mbv3-mp-face-01mx	0.6875	0.4534	0.5464	0.5499	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i079-mbv3-mp-face-02m5	0.6906	0.4526	0.5468	0.5523	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i079-mbv3-mp-face-02m7	0.686	0.4534	0.546	0.5519	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i079-mbv3-mp-face-02m10	0.6918	0.4597	0.5524	0.5471	recorded
+2026-11-30	mb	mb-val3	val	own	70	_diag_i079-mbv3-mp-face-03	0.6824	0.39	0.4963	0.6011	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i079-nbval-nb-face-03	0.6953	0.5397	0.6077	0.501	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i079-nbval-mp-face-00	0.7083	0.57	0.6317	0.4734	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i079-nbval-mp-face-01n	0.7169	0.5887	0.6465	0.4602	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i361-nbvals-L	0.7166	0.5889	0.6465	0.4602	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i361-nbvals-LBT	0.6983	0.5993	0.645	0.4694	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i361-nbvals-LBTR	0.6852	0.5997	0.6396	0.4803	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i361-nbvals-r0	0.7169	0.5887	0.6465	0.4602	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalg-L	0.7167	0.5889	0.6466	0.4601	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalg-LBT	0.7068	0.5984	0.6481	0.4615	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalg-LBTR	0.6934	0.5989	0.6427	0.4724	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalg-r0	0.7169	0.5887	0.6465	0.4602	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalt-L	0.7168	0.5889	0.6466	0.4601	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalt-LBT	0.7054	0.5985	0.6476	0.4623	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalt-LBTR	0.692	0.599	0.6421	0.4732	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalt-r0	0.7169	0.5887	0.6465	0.4602	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i079-nbval-mp-face-01nx	0.7065	0.5793	0.6366	0.4683	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i079-nbval-mp-face-02n5	0.7128	0.5878	0.6443	0.4634	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i079-nbval-mp-face-02n7	0.7143	0.5879	0.645	0.4616	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i079-nbval-mp-face-02n10	0.7154	0.5884	0.6457	0.4602	recorded
+2026-11-30	nb	nb-ebl-val	val	own	150	_diag_i079-nbval-mp-face-03	0.7067	0.5253	0.6027	0.504	recorded
+2026-12-01	ob	ob-val	val	own	230	ob-val.ob-face-28.detr-lmv3-b05-up2	0.7443	0.5305	0.6195	0.4643	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.ob-face-28.detr-lmv3-b05-up2	0.5793	0.304	0.3987	0.7012	recorded
+2026-12-01	ob	ob-val	val	own	230	ob-val.ob-face-29.detr-lmv3-b05-up2	0.7469	0.5347	0.6232	0.4625	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.ob-face-29.detr-lmv3-b05-up2	0.5834	0.3109	0.4056	0.7011	recorded
+2026-12-01	ob	ob-tierb	test	own	75	ob-tierb.ob-face-05.detr-lmv3-a0.3-bt1.0-bk0.5-up2-edgeLBT-i079t	0.7454	0.5393	0.6258	0.4604	recorded
+2026-12-01	ob	ob-tierb	test	own	75	ob-tierb.mp-face-01o.detr-lmv3-a0.3-bt1.0-bk0.5-up2-edgeLBT-i079t	0.7597	0.5876	0.6627	0.4166	recorded
+2026-12-01	ob	ob-genres	test	own	157	ob-genres.ob-face-05.detr-lmv3-a0.3-bt1.0-bk0.5-up2-edgeLBT-i079t	0.6251	0.3501	0.4489	0.6669	recorded
+2026-12-01	ob	ob-genres	test	own	157	ob-genres.mp-face-01o.detr-lmv3-a0.3-bt1.0-bk0.5-up2-edgeLBT-i079t	0.662	0.426	0.5184	0.6065	recorded
+2026-12-01	mb	mb-test2v3	test	own	37	mb-test2v3.mb-face-09.detr-mblm3b-a0.3-bt1.0-bk1.0-up2-i079t	0.616	0.3793	0.4695	0.6374	recorded
+2026-12-01	mb	mb-test2v3	test	own	37	mb-test2v3.mp-face-01m.detr-mblm3b-a0.3-bt1.0-bk1.0-up2-i079t	0.6569	0.4521	0.5356	0.5726	recorded
+2026-12-01	nb	nb-ebl-test	test	own	250	nb-ebl-test-seld.nb-face-02.detr-lmv3c-a0.3-bt1.0-bk1-up2-i079t	0.6775	0.5139	0.5844	0.5113	recorded
+2026-12-01	nb	nb-ebl-test	test	own	250	nb-ebl-test-seld.mp-face-01n.detr-lmv3c-a0.3-bt1.0-bk1-up2-i079t	0.7085	0.5615	0.6265	0.4674	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i361-mbv3-r0	0.6872	0.4736	0.5607	0.5331	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i361-mbv3s-L	0.6837	0.4762	0.5614	0.5314	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i361-mbv3s-LBT	0.667	0.4914	0.5659	0.5287	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i361-mbv3s-LBTR	0.6392	0.4928	0.5566	0.5491	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i361-mbv3s-r0	0.6872	0.4736	0.5607	0.5331	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i366-mbv3g-L	0.6837	0.4762	0.5614	0.5314	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i366-mbv3g-LBT	0.6698	0.4914	0.5669	0.5267	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i366-mbv3g-LBTR	0.6418	0.4928	0.5575	0.547	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i366-mbv3g-r0	0.6872	0.4736	0.5607	0.5331	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-01m.detr-mblm3b-blank1-bands-up2	0.6872	0.4736	0.5607	0.533	recorded
+2026-12-01	ob	ob-val	val	own	230	ob-val.ob-face-28.detr-lmv3-b05-up2-edgeLBT	0.7267	0.5495	0.6258	0.4486	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.ob-face-28.detr-lmv3-b05-up2-edgeLBT	0.5635	0.3156	0.4046	0.6932	recorded
+2026-12-01	ob	ob-val	val	own	228	_diag_i366-obval29-asread	0.7284	0.5559	0.6306	0.4444	recorded
+2026-12-01	ob	ob-val	val	own	228	_diag_i366-obval29-guarded	0.7288	0.5559	0.6307	0.4442	recorded
+2026-12-01	ob	ob-val	val	own	228	_diag_i366-obval29-none	0.7454	0.5373	0.6244	0.46	recorded
+2026-12-01	ob	ob-val	val	own	230	ob-val.ob-face-29.detr-lmv3-b05-up2-edgeLBT	0.7301	0.5538	0.6298	0.4463	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	_diag_i366-obgv29-asread	0.5666	0.3222	0.4108	0.694	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	_diag_i366-obgv29-guarded	0.5696	0.3214	0.4109	0.6944	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	_diag_i366-obgv29-none	0.5834	0.3109	0.4056	0.7011	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.ob-face-29.detr-lmv3-b05-up2-edgeLBT	0.5666	0.3222	0.4108	0.694	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-04m.detr-mblm3b-blank1-bands-up2	0.6911	0.4721	0.561	0.5312	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-05m.detr-mblm3b-blank1-bands-up2	0.6839	0.47	0.5571	0.5358	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-04mr1.detr-mblm3b-blank1-bands-up2	0.6908	0.4727	0.5613	0.5327	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-05mr1.detr-mblm3b-blank1-bands-up2	0.6929	0.4802	0.5672	0.5265	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-06m.detr-mblm3b-blank1-bands-up2	0.6906	0.4694	0.5589	0.5319	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-07m.detr-mblm3b-blank1-bands-up2	0.6778	0.4452	0.5374	0.5609	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-06mr1.detr-mblm3b-blank1-bands-up2	0.6923	0.4751	0.5635	0.5306	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-07mr1.detr-mblm3b-blank1-bands-up2	0.672	0.442	0.5333	0.5642	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	_diag_i349-obgv3-none	0.5962	0.3706	0.457	0.6419	recorded
+2026-12-01	ob	ob-genres-valv3	val	gold	88	_diag_i349-obgv3-oracle	0.6142	0.4105	0.4921	0.6101	recorded
+2026-12-01	ob	ob-genres-valv3	val	gold	88	_diag_i349-obgv3-oracle-gap	0.6128	0.405	0.4877	0.6175	recorded
+2026-12-01	ob	ob-genres-valv3	val	gold	88	_diag_i349-obgv3-oracle-prop	0.6095	0.4053	0.4868	0.6145	recorded
+2026-12-01	ob	ob-genres-valv3	val	gold	88	_diag_i349-obgv3-oraclebest	0.6261	0.418	0.5013	0.6005	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	_diag_i349-obgv3-width	0.5951	0.3974	0.4765	0.6285	recorded
+2026-12-01	ob	mc-ob-val1	val	own	27	_diag_i349-mcob1-none	0.3686	0.1886	0.2496	0.8433	recorded
+2026-12-01	ob	mc-ob-val1	val	own	27	_diag_i349-mcob1s-none	0.3686	0.1886	0.2496	0.8433	recorded
+2026-12-01	ob	mc-ob-val1	val	gold	27	_diag_i349-mcob1s-oracle	0.4239	0.2867	0.3421	0.7088	recorded
+2026-12-01	ob	mc-ob-val1	val	gold	27	_diag_i349-mcob1s-oracle-gap	0.4041	0.2595	0.3161	0.7326	recorded
+2026-12-01	ob	mc-ob-val1	val	gold	27	_diag_i349-mcob1s-oracle-prop	0.3997	0.2692	0.3217	0.724	recorded
+2026-12-01	ob	mc-ob-val1	val	gold	27	_diag_i349-mcob1s-oraclebest	0.4834	0.3202	0.3852	0.6662	recorded
+2026-12-01	ob	mc-ob-val1	val	own	27	_diag_i349-mcob1s-width	0.4053	0.2636	0.3194	0.7659	recorded
+2026-12-01	ob	mc-ob-val1	val	own	27	_diag_i349-mcob1-width	0.4028	0.2629	0.3182	0.7677	recorded
+2026-12-01	ob	mc-ob-val1	val	gold	27	_diag_i349-mcob1-oracle	0.4239	0.2867	0.3421	0.7088	recorded
+2026-12-01	ob	mc-ob-val1	val	gold	27	_diag_i349-mcob1-oracle-prop	0.3997	0.2692	0.3217	0.724	recorded
+2026-12-01	ob	mc-ob-val1	val	gold	27	_diag_i349-mcob1-oracle-gap	0.4041	0.2595	0.3161	0.7326	recorded
+2026-12-01	na	na-val	val	own	150	_diag_i317-naval-na-face-01	0.7061	0.5672	0.6291	0.5087	recorded
+2026-12-01	ur3	ur3-val-read	val	own	250	_diag_i330v1-ur3vr-v0-splice	0.8865	0.7436	0.8088	0.2662	recorded
+2026-12-01	ur3	ur3-val-read	val	own	250	_diag_i330v1-ur3vr-v1-splice	0.8865	0.7436	0.8088	0.2662	recorded
+2026-12-01	ob	ob-val	val	own	230	_diag_i330v1-obval-v0-splice	0.763	0.557	0.6439	0.4443	recorded
+2026-12-01	ob	ob-val	val	own	230	_diag_i330v1-obval-v1-splice	0.7666	0.5585	0.6462	0.4428	recorded
+2026-12-01	mb	mb-val2	val	own	52	_diag_i330v1-mbv2-v0-splice	0.5605	0.2672	0.3619	0.7262	recorded
+2026-12-01	mb	mb-val2	val	own	52	_diag_i330v1-mbv2-v1-splice	0.5603	0.2673	0.362	0.7261	recorded
+2026-12-01	mb	mb-val3	val	own	70	_diag_i330v1-mbv3-v0-splice	0.6469	0.3861	0.4836	0.6124	recorded
+2026-12-01	mb	mb-val3	val	own	70	_diag_i330v1-mbv3-v1-splice	0.6468	0.3861	0.4836	0.6124	recorded
+2026-12-01	ob	ob-genres-val	val	own	101	_diag_i330v1-obgv-v0-splice	0.5118	0.2159	0.3037	0.7936	recorded
+2026-12-01	ob	ob-genres-val	val	own	101	_diag_i330v1-obgv-v1-splice	0.5108	0.2128	0.3004	0.7979	recorded
+2026-12-01	mb	mb-val2	val	own	52	_diag_i330v1s-mb-val2-v0	0.5605	0.2672	0.3619	0.7262	recorded
+2026-12-01	mb	mb-val2	val	own	52	_diag_i330v1s-mb-val2-v1	0.5603	0.2673	0.362	0.7261	recorded
+2026-12-01	mb	mb-val3	val	own	70	_diag_i330v1s-mb-val3-v0	0.6469	0.3861	0.4836	0.6124	recorded
+2026-12-01	mb	mb-val3	val	own	70	_diag_i330v1s-mb-val3-v1	0.6468	0.3861	0.4836	0.6124	recorded
+2026-12-01	ob	ob-genres-val	val	own	101	_diag_i330v1s-ob-genres-val-v0	0.5118	0.2159	0.3037	0.7936	recorded
+2026-12-01	ob	ob-genres-val	val	own	101	_diag_i330v1s-ob-genres-val-v1	0.5106	0.2133	0.3009	0.7973	recorded
+2026-12-01	ob	ob-val	val	own	230	_diag_i330v1s-ob-val-v0	0.763	0.557	0.6439	0.4443	recorded
+2026-12-01	ob	ob-val	val	own	230	_diag_i330v1s-ob-val-v1	0.7666	0.5585	0.6462	0.4428	recorded
+2026-12-01	ur3	ur3-val-read	val	own	250	_diag_i330v1s-ur3-val-read-v0	0.8865	0.7436	0.8088	0.2662	recorded
+2026-12-01	ur3	ur3-val-read	val	own	250	_diag_i330v1s-ur3-val-read-v1	0.8865	0.7436	0.8088	0.2662	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.3-b1.0	0.6868	0.474	0.5609	0.5326	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.2-b0.5	0.6738	0.4688	0.5529	0.54	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.2-b1.0	0.6454	0.4788	0.5498	0.5395	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.2-b1.5	0.6159	0.4886	0.5449	0.5429	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.2-b2.0	0.5824	0.4964	0.5359	0.5566	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.3-b0.5	0.6967	0.4623	0.5558	0.542	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.3-b1.0	0.6718	0.4748	0.5564	0.5346	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.3-b1.5	0.6449	0.4856	0.554	0.5346	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i337a5-ur3vr-ur3-face-12d	0.8947	0.7585	0.821	0.2411	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.3-b2.0	0.6126	0.4932	0.5464	0.5408	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i337a5-ur3vr-mp-face-01u	0.8863	0.7507	0.8129	0.2402	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.45-b0.5	0.7315	0.4474	0.5552	0.55	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i337a5-ur3vr-mp-face-08u	0.8934	0.7627	0.8228	0.2329	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.45-b1.0	0.705	0.4645	0.56	0.5379	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.45-b1.5	0.6759	0.4765	0.559	0.5309	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.45-b2.0	0.6515	0.49	0.5593	0.5281	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.6-b0.5	0.7615	0.4249	0.5454	0.5703	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.6-b1.0	0.7295	0.4437	0.5518	0.5514	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.6-b1.5	0.7034	0.462	0.5577	0.538	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.6-b2.0	0.6764	0.475	0.5581	0.5327	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.8-b0.5	0.7787	0.3843	0.5146	0.605	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.8-b1.0	0.7505	0.4063	0.5272	0.5825	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.8-b1.5	0.7236	0.4256	0.5359	0.5641	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn6-a0.8-b2.0	0.6977	0.4471	0.545	0.5472	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.2-b0.5	0.6878	0.4704	0.5587	0.5364	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.2-b1.0	0.6608	0.4805	0.5564	0.533	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.2-b1.5	0.632	0.491	0.5526	0.5366	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.2-b2.0	0.5985	0.5017	0.5458	0.5456	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.3-b0.5	0.7134	0.4596	0.559	0.5429	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.3-b1.5	0.6615	0.4863	0.5605	0.5286	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i361-mbv3s-cpu	0.6878	0.4742	0.5613	0.5326	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i366-mbv3g-cpu	0.6878	0.4742	0.5613	0.5326	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.3-b2.0	0.6267	0.4952	0.5533	0.5334	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.45-b0.5	0.7431	0.4354	0.5491	0.5602	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.45-b1.0	0.716	0.4542	0.5558	0.5439	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.45-b1.5	0.6851	0.47	0.5575	0.5348	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.45-b2.0	0.6571	0.4831	0.5568	0.5297	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.6-b0.5	0.7603	0.4052	0.5286	0.586	recorded
+2026-12-01	nb	nb-ebl-val	val	own	150	_diag_i361-nbvals-cpu	0.7192	0.5895	0.6479	0.4585	recorded
+2026-12-01	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalg-cpu	0.7192	0.5895	0.6479	0.4585	recorded
+2026-12-01	nb	nb-ebl-val	val	own	150	_diag_i366-nbvalt-cpu	0.7192	0.5895	0.6479	0.4585	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.6-b1.0	0.7337	0.4283	0.5408	0.5659	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.6-b1.5	0.7034	0.4478	0.5472	0.5487	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.6-b2.0	0.6689	0.4588	0.5442	0.542	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.8-b0.5	0.7688	0.3598	0.4902	0.6273	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.8-b1.0	0.7477	0.3855	0.5087	0.6035	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.8-b1.5	0.7142	0.4073	0.5188	0.5809	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-v3-a0.8-b2.0	0.6864	0.4295	0.5284	0.563	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.2-b0.5	0.6724	0.4691	0.5526	0.54	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.2-b1.0	0.644	0.4783	0.5489	0.5397	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.2-b1.5	0.6152	0.4876	0.544	0.5439	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.2-b2.0	0.5821	0.4962	0.5357	0.557	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.3-b0.5	0.6965	0.4615	0.5551	0.5418	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.3-b1.0	0.6714	0.4758	0.5569	0.5346	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.3-b1.5	0.6447	0.4853	0.5538	0.5353	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.3-b2.0	0.6109	0.4928	0.5455	0.5416	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.45-b0.5	0.731	0.447	0.5547	0.5505	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.45-b1.0	0.7045	0.4647	0.56	0.538	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.45-b1.5	0.6768	0.4773	0.5598	0.5311	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.45-b2.0	0.6478	0.4873	0.5562	0.5301	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.6-b0.5	0.7575	0.4239	0.5436	0.5703	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.6-b1.0	0.7319	0.4447	0.5533	0.551	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.6-b1.5	0.7027	0.463	0.5582	0.5369	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.6-b2.0	0.6749	0.4769	0.5588	0.5303	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.8-b0.5	0.774	0.3828	0.5122	0.6062	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.8-b1.0	0.7582	0.4096	0.5319	0.5816	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.8-b1.5	0.7262	0.4284	0.5389	0.5623	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4mix-a0.8-b2.0	0.7029	0.4511	0.5496	0.544	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.2-b0.5	0.6743	0.4686	0.5529	0.5391	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.2-b1.0	0.6473	0.4789	0.5505	0.5385	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.2-b1.5	0.6177	0.4887	0.5457	0.5422	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.2-b2.0	0.5832	0.497	0.5367	0.5562	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.3-b0.5	0.6979	0.462	0.556	0.54	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.3-b1.0	0.6717	0.4744	0.5561	0.5346	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.3-b1.5	0.647	0.487	0.5557	0.5329	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.3-b2.0	0.6136	0.495	0.548	0.5397	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.45-b0.5	0.7312	0.4468	0.5547	0.5501	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.45-b1.0	0.7048	0.4637	0.5594	0.5379	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.45-b1.5	0.679	0.4793	0.5619	0.5295	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.45-b2.0	0.647	0.4885	0.5567	0.5289	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.6-b0.5	0.7578	0.4233	0.5432	0.5711	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.6-b1.0	0.7292	0.445	0.5527	0.5507	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.6-b1.5	0.7021	0.4629	0.5579	0.538	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.6-b2.0	0.6721	0.4774	0.5582	0.5308	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.8-b0.5	0.7702	0.3803	0.5092	0.608	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.8-b1.0	0.7493	0.4072	0.5277	0.5827	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.8-b1.5	0.7207	0.4297	0.5384	0.5626	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3-kn4x-a0.8-b2.0	0.6947	0.4496	0.5459	0.5477	recorded
+2026-12-01	na	na-val	val	own	150	_diag_i317-naval-na-face-02	0.7078	0.5755	0.6348	0.5097	recorded
+2026-12-01	na	na-val	val	own	150	_diag_i317-naval-mp-face-00	0.5191	0.372	0.4334	0.6816	recorded
+2026-12-01	na	na-val	val	own	150	_diag_i366-navalg-cpu	0.7078	0.5666	0.6293	0.5075	recorded
+2026-12-01	na	na-val	val	own	150	_diag_i366-navals-cpu	0.7078	0.5666	0.6293	0.5075	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3e1-v3-a0.3-b1.0	0.6677	0.4918	0.5664	0.5283	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3e1-kn4x-a0.45-b1.5	0.6528	0.4997	0.5661	0.529	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3e1-kn4x-a0.45-b1.0	0.6831	0.4822	0.5653	0.5333	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3e1-kn6-a0.45-b2.0	0.6226	0.5109	0.5612	0.532	recorded
+2026-12-01	mb	mb-val3v3	val	own	68	_diag_i360-mbv3e1-kn4mix-a0.6-b2.0	0.6462	0.4972	0.562	0.5299	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.mp-face-01o.cols-none-i349h	0.6007	0.3697	0.4577	0.6419	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-mp-face-08u-cpu	0.8942	0.7631	0.8235	0.2322	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-ur3-face-12d-cpu	0.8947	0.7584	0.8209	0.2411	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.mp-face-01o.cols-width-i349h	0.395	0.299	0.3404	0.7991	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-logmean-w0.3	0.8204	0.2416	0.3733	0.7128	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-logmean-w0.5	0.784	0.0085	0.0168	0.9898	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-logmean-w0.7	0.9124	0.1268	0.2227	0.8637	recorded
+2026-12-01	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.mp-face-01o.cols-detector-i349h	0.6431	0.4342	0.5184	0.5958	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-probmean-w0.3	0.9168	0.7059	0.7977	0.2772	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-probmean-w0.5	0.7723	0.6284	0.6929	0.4385	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-probmean-w0.7	0.9026	0.6819	0.7769	0.2923	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-selfcheck-logmean-w0.5	0.8947	0.7584	0.8209	0.2411	recorded
+2026-12-01	ob	mc-ob-val1	val	own	27	mc-ob-val1.mp-face-01o.cols-none-i349h	0.37	0.1895	0.2507	0.8435	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-greedy-a	0.8479	0.7167	0.7768	0.2788	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-greedy-logmean-w0.5	0.7467	0.0114	0.0225	0.9864	recorded
+2026-12-01	ob	mc-ob-val1	val	own	27	mc-ob-val1.mp-face-01o.cols-width-i349h	0.4011	0.2636	0.3181	0.7704	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i359-ur3vr-greedy-b	0.8394	0.7183	0.7742	0.2656	recorded
+2026-12-01	ob	mc-ob-val1	val	own	27	mc-ob-val1.mp-face-01o.cols-detector-i349h	0.4967	0.2989	0.3732	0.7108	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i303-ur3-val-readv3-a0.3-bt1.0-bk0	0.8947	0.7585	0.821	0.2411	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i303-ur3-val-readv3-a0.3-bt2.0-bk0	0.8571	0.7738	0.8133	0.2418	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i303-ur3-val-readv3-a0.3-bt1.0-bk0.5	0.8743	0.7658	0.8164	0.2397	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i303-ur3-val-readv3-a0.3-bt2.0-bk0.5	0.8302	0.7776	0.8031	0.2513	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i303-ur3-val-readv3-a0.3-bt1.0-bk1	0.8502	0.769	0.8075	0.2431	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i303-ur3-val-readv3-a0.3-bt2.0-bk1	0.7926	0.7795	0.786	0.273	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i303-ur3-val-readv3-a0.2-bt1.0-bk0	0.8748	0.7568	0.8116	0.2447	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i303-ur3-val-readv3-a0.45-bt1.0-bk0	0.9077	0.7525	0.8229	0.2447	recorded
+2026-12-01	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-12d.detr-lmv3-a0.3-bt1.0-bk0-up2-edgeL	0.8862	0.7551	0.8154	0.2355	recorded
+2026-12-01	nb	nb-cdli-val	val	own	118	_diag_i380-nbcdli-nb-face-02	0.6396	0.4305	0.5146	0.6124	recorded
+2026-12-01	nb	nb-cdli-val	val	own	118	_diag_i380-nbcdli-mp-face-01n	0.6914	0.5136	0.5894	0.5367	recorded
+2026-12-01	ur3	ur3-val-readv3	val	own	248	_diag_i363-ur3vr-ur3-face-12d	0.8947	0.7585	0.821	0.2411	recorded
+2026-12-01	ob	ob-val	val	own	230	_diag_i363-obval-mp-face-01o	0.7468	0.6013	0.6662	0.4095	recorded
+2026-12-01	nb	nb-ebl-val	val	own	150	_diag_i363-nbvalfs-mp-face-01n	0.7065	0.5997	0.6487	0.4573	recorded
+2026-12-01	na	na-val	val	own	150	_diag_i363-navalfs-na-face-01	0.708	0.5673	0.6299	0.5071	recorded
+2026-12-02	nb	nb-ebl-val	val	own	150	_diag_i337a6-nbval-mp-face-01n	0.7069	0.5984	0.6482	0.4611	recorded
+2026-12-02	nb	nb-ebl-val	val	own	150	_diag_i337a6-nbval-mp-face-08n	0.7123	0.6015	0.6522	0.4563	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-base-a	0.8947	0.7584	0.8209	0.2411	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-base-b	0.8942	0.7631	0.8235	0.2322	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-a-w0.1	0.8965	0.7597	0.8224	0.2393	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-b-w0.1	0.8957	0.7624	0.8237	0.2312	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-self-a-w0.1	0.8932	0.7573	0.8196	0.2419	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-union-w0.1	0.8975	0.7606	0.8234	0.2388	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-a-w0.2	0.8987	0.7602	0.8237	0.2382	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-b-w0.2	0.8974	0.7635	0.825	0.2304	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-union-w0.2	0.8994	0.7615	0.8247	0.2372	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-self-a-w0.2	0.8919	0.7563	0.8186	0.2426	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-a-w0.3	0.8993	0.7599	0.8238	0.238	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-b-w0.3	0.8974	0.7625	0.8245	0.2308	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-self-a-w0.3	0.8899	0.7553	0.8171	0.2434	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-union-w0.3	0.8999	0.7619	0.8252	0.2363	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-a-w0.5	0.8991	0.7585	0.8228	0.2382	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-b-w0.5	0.8969	0.7608	0.8233	0.2317	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-union-w0.5	0.9019	0.762	0.826	0.2352	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-self-a-w0.5	0.8873	0.753	0.8146	0.2451	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-a-w0.7	0.8972	0.7563	0.8208	0.2393	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-b-w0.7	0.8963	0.7599	0.8225	0.2328	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-self-a-w0.7	0.8854	0.7502	0.8122	0.2471	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-union-w0.7	0.8999	0.761	0.8247	0.2346	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-a-w1.0	0.8965	0.7554	0.8199	0.2399	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-b-w1.0	0.8947	0.7587	0.8211	0.2334	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-union-w1.0	0.8981	0.7591	0.8228	0.2347	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-self-a-w1.0	0.8842	0.7492	0.8111	0.2485	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-a-w1.5	0.8952	0.7541	0.8186	0.2408	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-own-b-w1.5	0.8935	0.7565	0.8193	0.2348	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-self-a-w1.5	0.8816	0.7454	0.8078	0.2504	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-union-w1.5	0.8918	0.7541	0.8172	0.237	recorded
+2026-12-02	ur3	ur3-val-readv3	val	own	248	_diag_i386-ur3vr-union-w0	0.895	0.7599	0.822	0.2406	recorded
+2026-12-02	na	na-valv2	val	own	147	_diag_i396-navalv2-na-face-01	0.7321	0.5793	0.6468	0.4718	recorded
+2026-12-02	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-01n.detr-lm3-a0.3-b1-bl1-vf0fs-e2-up2	0.7065	0.6034	0.6509	0.4546	recorded
+2026-12-02	ob	mc-ob-val2	val	own	24	mc-ob-val2.mp-face-01o.cols-none-i385	0.3978	0.2282	0.29	0.8223	recorded
+2026-12-02	ob	mc-ob-val2	val	own	24	mc-ob-val2.mp-face-01o.cols-width-i385	0.4221	0.3094	0.3571	0.7518	recorded
+2026-12-02	ob	mc-ob-val2	val	own	24	mc-ob-val2.mp-face-01o.cols-gated-s0-i385	0.5043	0.3392	0.4056	0.722	recorded
+2026-12-02	ob	mc-ob-val2	val	own	24	mc-ob-val2.mp-face-01o.cols-gated-s1-i385	0.3959	0.2496	0.3062	0.8221	recorded
+2026-12-02	ob	ob-val	val	own	230	ob-val.mp-face-01o.cols-none-i385	0.7468	0.6013	0.6662	0.4094	recorded
+2026-12-02	ob	ob-val	val	own	230	ob-val.mp-face-01o.cols-gated-s0-i385	0.7411	0.5967	0.6611	0.4141	recorded
+2026-12-02	ob	ob-val	val	own	230	ob-val.mp-face-01o.cols-gated-s1-i385	0.7467	0.6013	0.6661	0.4094	recorded
+2026-12-03	ur3	ur3-val-readv3	val	own	248	_diag_i428-ur3vr-ur3-face-12d	0.8947	0.7585	0.821	0.2411	recorded
+2026-12-03	ur3	ur3-val-readv3	val	own	248	_diag_i428-ur3vr-mp-face-00	0.8899	0.7388	0.8073	0.2557	recorded
+2026-12-03	ur3	ur3-val-readv3	val	own	248	_diag_i428-ur3vr-mp-face-20e12	0.9014	0.781	0.8369	0.2158	recorded
+2026-12-03	ob	ob-val	val	own	230	_diag_i428-obval-mp-face-01o	0.7468	0.6013	0.6662	0.4094	recorded
+2026-12-03	ob	ob-val	val	own	230	_diag_i428-obval-mp-face-00	0.7446	0.5847	0.655	0.4239	recorded
+2026-12-03	ob	ob-val	val	own	230	_diag_i428-obval-mp-face-20e12	0.7617	0.6481	0.7003	0.3664	recorded
+2026-12-03	mb	mb-val3v3	val	own	68	_diag_i428-mbv3-mp-face-01m	0.6709	0.4916	0.5674	0.5266	recorded
+2026-12-03	mb	mb-val3v3	val	own	68	_diag_i428-mbv3-mp-face-00	0.6631	0.4468	0.5339	0.556	recorded
+2026-12-03	mb	mb-val3v3	val	own	68	_diag_i428-mbv3-mp-face-20e12	0.7223	0.5462	0.622	0.4733	recorded
+2026-12-03	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-00.detr-lm3-a0.3-b1-bl1-vf0fs-e2-up2	0.6981	0.5834	0.6356	0.4713	recorded
+2026-12-03	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-20e12.detr-lm3-a0.3-b1-bl1-vf0fs-e2-up2	0.7184	0.638	0.6758	0.4358	recorded
+2026-12-03	ur3	ur3-val-readv3	val	own	248	_diag_i436-ur3vr-ctl	0.8947	0.7585	0.821	0.2411	recorded
+2026-12-03	ur3	ur3-val-readv3	val	own	248	_diag_i436-ur3vr-nc6	0.8947	0.7585	0.821	0.2411	recorded
+2026-12-03	ob	ob-val	val	own	230	_diag_i436-obval-ctl	0.7468	0.6013	0.6662	0.4094	recorded
+2026-12-03	ob	ob-val	val	own	230	_diag_i436-obval-nc6	0.7441	0.5983	0.6633	0.4113	recorded
+2026-12-03	ob	ob-genres-valv3	val	own	88	_diag_i436-obgv-ctl	0.6007	0.3697	0.4577	0.6419	recorded
+2026-12-03	ob	ob-genres-valv3	val	own	88	_diag_i436-obgv-nc6	0.5965	0.3633	0.4516	0.6491	recorded
+2026-12-03	mb	mb-val3v3	val	own	68	_diag_i436-mbv3-ctl	0.6709	0.4916	0.5674	0.5266	recorded
+2026-12-03	mb	mb-val3v3	val	own	68	_diag_i436-mbv3-nc6	0.6711	0.4925	0.5681	0.5257	recorded
+2026-12-05	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-01n.diag_i436-nbval-ctl	0.7065	0.6034	0.6509	0.4578	recorded
+2026-12-05	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-01n.diag_i436-nbval-nc6	0.7061	0.603	0.6505	0.4578	recorded
+2026-12-05	nb	nb-cdli-val	val	own	118	_diag_i436-nbcdli-ctl	0.6914	0.5136	0.5894	0.5402	recorded
+2026-12-05	nb	nb-cdli-val	val	own	118	_diag_i436-nbcdli-nc6	0.6925	0.5133	0.5896	0.5402	recorded
+2026-12-05	na	na-valv2	val	own	147	_diag_i436-navalv2-ctl	0.7321	0.5793	0.6468	0.472	recorded
+2026-12-05	na	na-valv2	val	own	147	_diag_i436-navalv2-nc6	0.7299	0.5762	0.644	0.4751	recorded
+2026-12-05	mb	mb-kassite-val	val	own	56	_diag_i404-mbkas-mp-face-01m	0.6094	0.4649	0.5275		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i404-ur3vr-ur3-face-12d	0.8947	0.7585	0.821		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i404-ur3vr-mp-face-30	0.9109	0.8047	0.8545	0.1932	recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i404-ur3vr-mp-face-31u	0.9108	0.8083	0.8565		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i404-obval-mp-face-01o	0.7468	0.6013	0.6662		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i404-obval-mp-face-30	0.7787	0.6853	0.729	0.3348	recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i404-obval-mp-face-31o	0.7744	0.685	0.727		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i404-obgv-mp-face-01o	0.6006	0.3696	0.4576		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i404-obgv-mp-face-30	0.6811	0.43	0.5272		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i404-obgv-mp-face-31o	0.6852	0.4265	0.5258		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i404-mbv3-mp-face-01m	0.6708	0.4915	0.5673		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i404-mbv3-mp-face-30	0.73	0.6089	0.664	0.4184	recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i404-mbv3-mp-face-31m	0.7269	0.6135	0.6654		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i404-mbkas-mp-face-30	0.6685	0.5396	0.5972		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i404-mbkas-mp-face-31m	0.6564	0.5403	0.5927		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-01n.i404-nb-recipe	0.7043	0.6017	0.649		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.i404-nb-recipe	0.7195	0.6685	0.6931	0.4068	recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-31n.i404-nb-recipe	0.704	0.6656	0.6842		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i404-navalv2-na-face-01	0.7323	0.5796	0.6471		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i404-navalv2-mp-face-30	0.7682	0.6712	0.7164	0.3899	recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i404-navalv2-mp-face-31a	0.7714	0.6677	0.7158		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i497-obval-ctl	0.7441	0.5983	0.6633		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i497-obval-fr4	0.7445	0.599	0.6638		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i497-obgv-ctl	0.5965	0.3633	0.4516		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i497-obgv-fr4	0.5951	0.3624	0.4505		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-50n.i537-nb-recipe	0.7098	0.601	0.6509		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-51n.i537-nb-recipe	0.7004	0.6063	0.6499		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-50nr1.i537-nb-recipe	0.7061	0.5981	0.6476		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-51nr1.i537-nb-recipe	0.6988	0.602	0.6468		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-fill	0.9109	0.8047	0.8545		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-fill	0.7787	0.6853	0.729		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.2-bt1-bk0	0.9008	0.8039	0.8496		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.2-bt1-bk0.5	0.8888	0.8078	0.8464		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.2-bt1-bk1	0.8737	0.8112	0.8413		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.2-bt1-bk1.5	0.853	0.8152	0.8337		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.3-bt1-bk0	0.9109	0.8047	0.8545		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.3-bt1-bk0.5	0.901	0.8107	0.8535		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i453-obgv-mp-face-30-fill	0.6811	0.43	0.5272		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.3-bt1-bk1	0.8876	0.8141	0.8493		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.3-bt1-bk1.5	0.8709	0.8163	0.8427		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.45-bt1-bk0	0.92	0.8009	0.8564		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.45-bt1-bk0.5	0.9119	0.8092	0.8575		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.45-bt1-bk1	0.9031	0.8154	0.857		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.45-bt1-bk1.5	0.8912	0.8203	0.8542		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-fill	0.73	0.6089	0.664		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.2-bt1-bk0	0.7739	0.6772	0.7223		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.2-bt1-bk0.5	0.7542	0.6843	0.7175		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.2-bt1-bk1	0.7284	0.6868	0.707		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.2-bt1-bk1.5	0.6971	0.6901	0.6935		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.3-bt1-bk0	0.7947	0.6768	0.731		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.3-bt1-bk0.5	0.7787	0.6853	0.729		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i453-mbkas-mp-face-30-fill	0.6735	0.542	0.6006		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-fill	0.7195	0.6685	0.6931		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-fill	0.7682	0.6712	0.7164		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.3-bt1-bk1	0.7568	0.6915	0.7227		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.3-bt1-bk1.5	0.729	0.6953	0.7117		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.45-bt1-bk0	0.8138	0.6662	0.7327		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.45-bt1-bk0.5	0.8018	0.6782	0.7349		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.45-bt1-bk1	0.7842	0.6878	0.7328		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.45-bt1-bk1.5	0.7636	0.6965	0.7285		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.2-bt1-bk0.5	0.7232	0.601	0.6565		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.2-bt1-bk1	0.7085	0.6099	0.6555		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.2-bt1-bk1.5	0.6854	0.616	0.6489		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.2-bt1-bk2	0.6576	0.6221	0.6393		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.3-bt1-bk0.5	0.748	0.5995	0.6655		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i453-obgv-mp-face-30-a0.3-bt1-bk0.5	0.6811	0.43	0.5272		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.3-bt1-bk1	0.73	0.6089	0.664		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.3-bt1-bk1.5	0.7113	0.617	0.6608		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.3-bt1-bk2	0.6858	0.6231	0.653		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.45-bt1-bk0.5	0.7731	0.5893	0.6688		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.45-bt1-bk1	0.7584	0.6016	0.671		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.45-bt1-bk1.5	0.738	0.6102	0.668		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i453-mbkas-mp-face-30-a0.3-bt1-bk1	0.6735	0.542	0.6006		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.45-bt1-bk2	0.7154	0.6187	0.6635		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.2-bt1-bk0.5	0.7199	0.6656	0.6917		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.2-bt1-bk1	0.6931	0.6713	0.682		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.2-bt1-bk1.5	0.6646	0.6775	0.671		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.2-bt1-bk2	0.6314	0.6843	0.6568		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.3-bt1-bk0.5	0.7451	0.6609	0.7005		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.3-bt1-bk1	0.7195	0.6685	0.6931		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.3-bt1-bk1.5	0.6932	0.6772	0.6851		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.3-bt1-bk2	0.6631	0.6843	0.6735		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.45-bt1-bk0.5	0.7708	0.6447	0.7021		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.45-bt1-bk1	0.7523	0.6586	0.7023		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.45-bt1-bk1.5	0.7291	0.6704	0.6986		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.2-bt1-bk0.5	0.765	0.6693	0.7139		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.2-bt1-bk1	0.7497	0.6735	0.7095		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.2-bt1-bk1.5	0.7379	0.6794	0.7074		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.2-bt1-bk2	0.7199	0.6822	0.7006		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.45-bt1-bk2	0.6989	0.6781	0.6883		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.3-bt1-bk0.5	0.782	0.6653	0.7189		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.3-bt1-bk1	0.7682	0.6712	0.7164		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.3-bt1-bk1.5	0.7542	0.6767	0.7134		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.3-bt1-bk2	0.7396	0.682	0.7096		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.45-bt1-bk0.5	0.8009	0.6543	0.7202		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.45-bt1-bk1	0.7889	0.6632	0.7206		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.45-bt1-bk1.5	0.7751	0.6704	0.7189		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.45-bt1-bk2	0.7624	0.6766	0.7169		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.45-bt0.5-bk1	0.7735	0.5897	0.6692		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i453-mbv3-mp-face-30-a0.45-bt1.5-bk1	0.7384	0.6109	0.6686		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.45-bt0.5-bk0.5	0.8131	0.6658	0.7322		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i453-obval-mp-face-30-a0.45-bt1.5-bk0.5	0.784	0.6882	0.733		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.45-bt0.5-bk0	0.9255	0.7923	0.8537		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i453-ur3vr-mp-face-30-a0.45-bt1.5-bk0	0.9135	0.8098	0.8585		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.45-bt0.5-bk1	0.7705	0.645	0.7022		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.diag_i453-nbvalv2-a0.45-bt1.5-bk1	0.7282	0.6695	0.6976		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.45-bt0.5-bk1	0.8011	0.6549	0.7207		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i453-navalv2-mp-face-30-a0.45-bt1.5-bk1	0.7741	0.6686	0.7175		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i453-mbkas-mp-face-30-a0.45-bt1-bk1	0.7011	0.5147	0.5936		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i453-obgv-mp-face-30-a0.45-bt1.5-bk0.5	0.6952	0.4286	0.5303		recorded
+2026-12-08	ur3	ur3-t150	test	own	149	ur3-t150.ur3-face-12d.detr-lmv3nc6-a0.3-bt1.0-bk0-up2-edgeL-i404t	0.8862	0.7551	0.8154		recorded
+2026-12-08	ur3	ur3-t150	test	own	149	ur3-t150.mp-face-30.detr-lmv3nc6-a0.3-bt1.0-bk0-up2-edgeL-i404t	0.9064	0.8127	0.857	0.178	recorded
+2026-12-08	ur3	ur3-test2	test	own	186	_diag_i404t-ur3t2-mp-face-30	0.7055	0.5317	0.6064		recorded
+2026-12-08	ob	ob-tierb	test	own	75	ob-tierb.mp-face-01o.detr-lmv3nc6fr4-a0.3-bt1.0-bk0.5-up2-edgeLBT-i404t	0.7604	0.5882	0.6633		recorded
+2026-12-08	ob	ob-tierb	test	own	75	ob-tierb.mp-face-30.detr-lmv3nc6fr4-a0.3-bt1.0-bk0.5-up2-edgeLBT-i404t	0.7803	0.6718	0.722	0.3372	recorded
+2026-12-08	ob	ob-genres	test	own	157	ob-genres.mp-face-01o.detr-lmv3nc6fr4-a0.3-bt1.0-bk0.5-up2-edgeLBT-i404t	0.6709	0.4135	0.5116		recorded
+2026-12-08	ob	ob-genres	test	own	157	ob-genres.mp-face-30.detr-lmv3nc6fr4-a0.3-bt1.0-bk0.5-up2-edgeLBT-i404t	0.6884	0.4822	0.5671	0.5567	recorded
+2026-12-08	mb	mb-test2v3	test	own	37	mb-test2v3.mp-face-01m.detr-lmv3bnc6-a0.3-bt1.0-bk1.0-up2-edgeLBT-i404t	0.6459	0.472	0.5455		recorded
+2026-12-08	mb	mb-test2v3	test	own	37	mb-test2v3.mp-face-30.detr-lmv3bnc6-a0.3-bt1.0-bk1.0-up2-edgeLBT-i404t	0.6805	0.5694	0.62	0.4744	recorded
+2026-12-08	na	na-test	test	own	150	na-test-seld.na-face-01.detr-lmv2nc6-a0.3-b1-i404t	0.7093	0.5534	0.6217		recorded
+2026-12-08	na	na-test	test	own	150	na-test-seld.mp-face-30.detr-lmv2nc6-a0.3-b1-i404t	0.7487	0.6501	0.6959	0.4165	recorded
+2026-12-08	nb	nb-ebl-test	test	own	250	nb-ebl-test-seld.mp-face-01n.detr-lmv3nc6fr4-a0.3-bt1.0-bk1-up2-edgeLBT-i404t	0.6982	0.5763	0.6314		recorded
+2026-12-08	nb	nb-ebl-test	test	own	250	nb-ebl-test-seld.mp-face-30.detr-lmv3nc6fr4-a0.3-bt1.0-bk1-up2-edgeLBT-i404t	0.7207	0.6415	0.6788	0.4119	recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i334-ur3vr-ctl	0.8947	0.7585	0.821		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i334-obval-ctl	0.7468	0.6013	0.6662		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i334-mbv3-ctl	0.6709	0.4916	0.5674		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-01n.diag_i334-nbval-ctl	0.7065	0.6034	0.6509		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i334-navalv2-ctl	0.7321	0.5793	0.6468		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i334-ur3vr-hf	0.8946	0.7584	0.8209		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i334-obval-hf	0.7469	0.6014	0.6663		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i334-mbv3-hf	0.6707	0.492	0.5676		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-01n.diag_i334-nbval-hf	0.7064	0.6033	0.6508		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i334-navalv2-hf	0.7321	0.5794	0.6468		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i462-ur3vr-mp-face-31u	0.9108	0.8083	0.8565		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i462-ur3vr-mp-face-31u-avg4	0.9116	0.8077	0.8565		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i462-ur3vr-mp-face-30	0.911	0.8046	0.8545		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i462-ur3vr-mp-face-30-avg4	0.9104	0.8042	0.854		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i462-obval-mp-face-31o	0.7733	0.6839	0.7259		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i462-obval-mp-face-31o-avg4	0.7734	0.6824	0.725		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i462-obval-mp-face-30	0.7773	0.6834	0.7273		recorded
+2026-12-08	ob	ob-val	val	own	230	_diag_i462-obval-mp-face-30-avg4	0.7759	0.6838	0.7269		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i462-obgv-mp-face-31o	0.6791	0.4201	0.5191		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i462-obgv-mp-face-31o-avg4	0.6813	0.4194	0.5192		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i462-obgv-mp-face-30	0.677	0.424	0.5214		recorded
+2026-12-08	ob	ob-genres-valv3	val	own	88	_diag_i462-obgv-mp-face-30-avg4	0.6747	0.4255	0.5219		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i462-mbv3-mp-face-31m	0.7261	0.6127	0.6646		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i462-mbv3-mp-face-31m-avg4	0.7265	0.6122	0.6645		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i462-mbv3-mp-face-30	0.7279	0.6078	0.6625		recorded
+2026-12-08	mb	mb-val3v3	val	own	68	_diag_i462-mbv3-mp-face-30-avg4	0.7296	0.6103	0.6646		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i462-mbkas-mp-face-31m	0.662	0.5435	0.5969		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i462-mbkas-mp-face-31m-avg4	0.6617	0.5428	0.5964		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i462-mbkas-mp-face-30	0.6748	0.5431	0.6018		recorded
+2026-12-08	mb	mb-kassite-val	val	own	56	_diag_i462-mbkas-mp-face-30-avg4	0.6747	0.543	0.6017		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-31n.i462-nb-recipe	0.7059	0.6677	0.6863		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-31n-avg4.i462-nb-recipe	0.7072	0.6674	0.6867		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.i462-nb-recipe	0.7195	0.668	0.6928		recorded
+2026-12-08	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30-avg4.i462-nb-recipe	0.7222	0.6707	0.6955		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i462-navalv2-mp-face-31a	0.7725	0.6681	0.7165		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i462-navalv2-mp-face-31a-avg4	0.7692	0.667	0.7144		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i462-navalv2-mp-face-30	0.7675	0.6701	0.7155		recorded
+2026-12-08	na	na-valv2	val	own	147	_diag_i462-navalv2-mp-face-30-avg4	0.768	0.6712	0.7163		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i391-ur3vr-ctl	0.911	0.8046	0.8545		recorded
+2026-12-08	ur3	ur3-val-readv3	val	own	248	_diag_i391-ur3vr-plain	0.9109	0.8047	0.8545		recorded
+2026-12-09	ur3	ur3-val-readv3	val	own	248	_diag_i423-ur3vr-mp-face-30	0.911	0.8046	0.8545		recorded
+2026-12-09	ur3	ur3-val-readv3	val	own	248	_diag_i423-ur3vr-mp-face-31u	0.9108	0.8083	0.8565		recorded
+2026-12-09	ur3	ur3-val-readv3	val	own	248	_diag_i423-ur3vr-mp-face-42	0.9118	0.8107	0.8583		recorded
+2026-12-09	ob	ob-val	val	own	230	_diag_i423-obval-mp-face-30	0.7773	0.6834	0.7273		recorded
+2026-12-09	ob	ob-val	val	own	230	_diag_i423-obval-mp-face-31o	0.7733	0.6839	0.7259		recorded
+2026-12-09	ob	ob-val	val	own	230	_diag_i423-obval-mp-face-42	0.7728	0.6849	0.7262		recorded
+2026-12-09	ob	ob-genres-valv3	val	own	88	_diag_i423-obgv-mp-face-30	0.677	0.424	0.5214		recorded
+2026-12-09	ob	ob-genres-valv3	val	own	88	_diag_i423-obgv-mp-face-31o	0.6791	0.4201	0.5191		recorded
+2026-12-09	ob	ob-genres-valv3	val	own	88	_diag_i423-obgv-mp-face-42	0.683	0.4193	0.5196		recorded
+2026-12-09	mb	mb-val3v3	val	own	68	_diag_i423-mbv3-mp-face-30	0.7279	0.6078	0.6625		recorded
+2026-12-09	mb	mb-val3v3	val	own	68	_diag_i423-mbv3-mp-face-31m	0.7261	0.6127	0.6646		recorded
+2026-12-09	mb	mb-val3v3	val	own	68	_diag_i423-mbv3-mp-face-42	0.7314	0.6115	0.6661		recorded
+2026-12-09	mb	mb-kassite-val	val	own	56	_diag_i423-mbkas-mp-face-30	0.6748	0.5431	0.6018		recorded
+2026-12-09	mb	mb-kassite-val	val	own	56	_diag_i423-mbkas-mp-face-31m	0.662	0.5435	0.5969		recorded
+2026-12-09	mb	mb-kassite-val	val	own	56	_diag_i423-mbkas-mp-face-42	0.6645	0.5396	0.5956		recorded
+2026-12-09	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-30.i423-nb-recipe	0.7195	0.668	0.6928		recorded
+2026-12-09	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-31n.i423-nb-recipe	0.7059	0.6677	0.6863		recorded
+2026-12-09	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-42.i423-nb-recipe	0.7196	0.6723	0.6951		recorded
+2026-12-09	na	na-valv2	val	own	147	_diag_i423-navalv2-mp-face-30	0.7675	0.6701	0.7155		recorded
+2026-12-09	na	na-valv2	val	own	147	_diag_i423-navalv2-mp-face-31a	0.7725	0.6681	0.7165		recorded
+2026-12-09	na	na-valv2	val	own	147	_diag_i423-navalv2-mp-face-42	0.7715	0.6744	0.7197		recorded
+2026-12-10	ur3	ur3-val-readv3	val	own	248	_diag_i423-ur3vr-mp-face-43	0.9103	0.8078	0.856		recorded
+2026-12-10	ob	ob-val	val	own	230	_diag_i423-obval-mp-face-43	0.7738	0.6865	0.7276		recorded
+2026-12-10	ob	ob-genres-valv3	val	own	88	_diag_i423-obgv-mp-face-43	0.6763	0.4275	0.5239		recorded
+2026-12-10	mb	mb-val3v3	val	own	68	_diag_i423-mbv3-mp-face-43	0.7333	0.6163	0.6697		recorded
+2026-12-10	mb	mb-kassite-val	val	own	56	_diag_i423-mbkas-mp-face-43	0.6632	0.5495	0.601		recorded
+2026-12-10	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-43.i423-nb-recipe	0.7177	0.6735	0.6949		recorded
+2026-12-10	na	na-valv2	val	own	147	_diag_i423-navalv2-mp-face-43	0.7706	0.6739	0.719		recorded
+2026-12-10	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-31m.detr-mblm3bnc6-blank1-bands-up2	0.7261	0.6127	0.6646		recorded
+2026-12-10	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-34m.detr-mblm3bnc6-blank1-bands-up2	0.7206	0.618	0.6654		recorded
+2026-12-10	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-35m.detr-mblm3bnc6-blank1-bands-up2	0.7275	0.6265	0.6732		recorded
+2026-12-10	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-34mr1.detr-mblm3bnc6-blank1-bands-up2	0.7172	0.6159	0.6627		recorded
+2026-12-10	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-35mr1.detr-mblm3bnc6-blank1-bands-up2	0.7274	0.6271	0.6735		recorded
+2026-12-11	ur3	ur3-val-readv3	val	own	248	_diag_i421t-ur3vr-mp-face-43	0.9103	0.8078	0.856		recorded
+2026-12-11	ur3	ur3-val-readv3	val	own	248	_diag_i421t-ur3vr-mp-face-45	0.9054	0.8007	0.8498		recorded
+2026-12-11	ob	ob-val	val	own	230	_diag_i421t-obval-mp-face-43	0.7738	0.6865	0.7276		recorded
+2026-12-11	ob	ob-val	val	own	230	_diag_i421t-obval-mp-face-45	0.7652	0.6816	0.721		recorded
+2026-12-11	ob	ob-genres-valv3	val	own	88	_diag_i421t-obgv-mp-face-43	0.6763	0.4275	0.5239		recorded
+2026-12-11	ob	ob-genres-valv3	val	own	88	_diag_i421t-obgv-mp-face-45	0.6269	0.4518	0.5251		recorded
+2026-12-11	mb	mb-val3v3	val	own	68	_diag_i421t-mbv3-mp-face-43	0.7333	0.6163	0.6697		recorded
+2026-12-11	mb	mb-val3v3	val	own	68	_diag_i421t-mbv3-mp-face-45	0.7293	0.6169	0.6684		recorded
+2026-12-11	mb	mb-kassite-val	val	own	56	_diag_i421t-mbkas-mp-face-43	0.6632	0.5495	0.601		recorded
+2026-12-11	mb	mb-kassite-val	val	own	56	_diag_i421t-mbkas-mp-face-45	0.6722	0.5657	0.6143		recorded
+2026-12-11	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-43.i421t-nb-recipe	0.7177	0.6735	0.6949		recorded
+2026-12-11	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-45.i421t-nb-recipe	0.7271	0.6741	0.6996		recorded
+2026-12-11	na	na-valv2	val	own	147	_diag_i421t-navalv2-mp-face-43	0.7706	0.6739	0.719		recorded
+2026-12-11	na	na-valv2	val	own	147	_diag_i421t-navalv2-mp-face-45	0.7501	0.6682	0.7068		recorded
+2026-12-12	nb	nb-cdli-val	val	own	118	_diag_i473-nbcdli-ctl	0.6948	0.5897	0.638		recorded
+2026-12-12	nb	nb-cdli-val	val	gold	118	_diag_i473-nbcdli-oracle	0.7026	0.5666	0.6273		recorded
+2026-12-12	ob	ob-genres-valv3	val	own	88	_diag_i473-obgv-ctl	0.677	0.424	0.5214		recorded
+2026-12-12	ob	ob-genres-valv3	val	gold	88	_diag_i473-obgv-oracle	0.6967	0.3801	0.4918		recorded
+2026-12-12	ob	ob-val	val	own	230	_diag_i310-obval-up2-cuda	0.7773	0.6834	0.7273		recorded
+2026-12-12	ob	ob-val	val	own	230	_diag_i310-obval-up2-cpu	0.7773	0.6834	0.7273		recorded
+2026-12-12	ur3	ur3-val-readv3	val	own	248	_diag_i573-ur3vr-ctl	0.9108	0.8045	0.8543		recorded
+2026-12-12	ur3	ur3-val-readv3	val	own	248	_diag_i573-ur3vr-lossless	0.9105	0.8045	0.8542		recorded
+2026-12-13	ob	ob-genres-valv3	val	own	88	_diag_i323v1-obgv3-ctl-splice	0.6778	0.4247	0.5222		recorded
+2026-12-13	na	na-valv2	val	own	147	_diag_i323v1-navalv2-ctl-splice	0.7675	0.6701	0.7155		recorded
+2026-12-13	na	na-valv2	val	own	147	_diag_i323v1-navalv2-v1-splice	0.7679	0.6735	0.7176		recorded
+2026-12-13	ob	ob-genres-valv3	val	own	88	_diag_i323v1-obgv3-v1-splice	0.6579	0.4369	0.5251		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i569-ur3vr-mp-face-43	0.9103	0.8078	0.856		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i569-ur3vr-mp-face-43r1	0.9089	0.8023	0.8523		recorded
+2026-12-13	ob	ob-val	val	own	230	_diag_i569-obval-mp-face-43	0.7738	0.6865	0.7276		recorded
+2026-12-13	ob	ob-val	val	own	230	_diag_i569-obval-mp-face-43r1	0.7703	0.6802	0.7225		recorded
+2026-12-13	ob	ob-genres-valv3	val	own	88	_diag_i569-obgv-mp-face-43	0.6763	0.4275	0.5239		recorded
+2026-12-13	ob	ob-genres-valv3	val	own	88	_diag_i569-obgv-mp-face-43r1	0.6731	0.4187	0.5162		recorded
+2026-12-13	mb	mb-val3v3	val	own	68	_diag_i569-mbv3-mp-face-43	0.7333	0.6163	0.6697		recorded
+2026-12-13	mb	mb-val3v3	val	own	68	_diag_i569-mbv3-mp-face-43r1	0.7306	0.6122	0.6662		recorded
+2026-12-13	mb	mb-kassite-val	val	own	56	_diag_i569-mbkas-mp-face-43	0.6632	0.5495	0.601		recorded
+2026-12-13	mb	mb-kassite-val	val	own	56	_diag_i569-mbkas-mp-face-43r1	0.6635	0.5403	0.5956		recorded
+2026-12-13	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-43.i569-nb-recipe	0.7177	0.6735	0.6949		recorded
+2026-12-13	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-43r1.i569-nb-recipe	0.7155	0.6738	0.694		recorded
+2026-12-13	na	na-valv2	val	own	147	_diag_i569-navalv2-mp-face-43	0.7706	0.6739	0.719		recorded
+2026-12-13	na	na-valv2	val	own	147	_diag_i569-navalv2-mp-face-43r1	0.7692	0.6712	0.7169		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i573-trf-ur3vr-ctl	0.9108	0.8045	0.8543		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i573-trf-ur3vr-lossless	0.9105	0.8045	0.8542		recorded
+2026-12-13	nb	nb-cdli-val	val	own	118	_diag_i573-trf-nbcdli-ctl	0.6948	0.5899	0.638		recorded
+2026-12-13	nb	nb-cdli-val	val	own	118	_diag_i573-trf-nbcdli-lossless	0.6962	0.5898	0.6386		recorded
+2026-12-13	ob	ob-val	val	own	230	_diag_i592-obval-ctl	0.7777	0.6835	0.7276		recorded
+2026-12-13	ob	ob-val	val	own	230	_diag_i592-obval-cut	0.7781	0.6846	0.7284		recorded
+2026-12-13	nb	nb-cdli-val	val	own	118	_diag_i592-nbcdli-ctl	0.6948	0.5899	0.638		recorded
+2026-12-13	nb	nb-cdli-val	val	own	118	_diag_i592-nbcdli-cut	0.6962	0.5924	0.6401		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i592-ur3vr-ctl	0.9108	0.8045	0.8543		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i592-ur3vr-cut	0.9108	0.8036	0.8538		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i451a-ur3vr-mp-face-43	0.9104	0.8079	0.8561		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i451a-ur3vr-mp-face-43r1	0.9087	0.8021	0.8521		recorded
+2026-12-13	ur3	ur3-val-readv3	val	own	248	_diag_i451a-ur3vr-mp-face-43bk	0.9057	0.8006	0.8499		recorded
+2026-12-13	ob	ob-val	val	own	230	_diag_i451a-obval-mp-face-43	0.774	0.6865	0.7276		recorded
+2026-12-13	ob	ob-val	val	own	230	_diag_i451a-obval-mp-face-43r1	0.7707	0.6803	0.7227		recorded
+2026-12-13	ob	ob-val	val	own	230	_diag_i451a-obval-mp-face-43bk	0.7703	0.6794	0.722		recorded
+2026-12-13	ob	ob-genres-valv3	val	own	88	_diag_i451a-obgv-mp-face-43	0.6763	0.4275	0.5239		recorded
+2026-12-13	ob	ob-genres-valv3	val	own	88	_diag_i451a-obgv-mp-face-43r1	0.6731	0.4187	0.5162		recorded
+2026-12-13	ob	ob-genres-valv3	val	own	88	_diag_i451a-obgv-mp-face-43bk	0.6774	0.4182	0.5171		recorded
+2026-12-13	mb	mb-val3v3	val	own	68	_diag_i451a-mbv3-mp-face-43	0.7331	0.616	0.6695		recorded
+2026-12-13	mb	mb-val3v3	val	own	68	_diag_i451a-mbv3-mp-face-43r1	0.7301	0.612	0.6658		recorded
+2026-12-13	mb	mb-val3v3	val	own	68	_diag_i451a-mbv3-mp-face-43bk	0.7263	0.6084	0.6622		recorded
+2026-12-13	mb	mb-kassite-val	val	own	56	_diag_i451a-mbkas-mp-face-43	0.6632	0.5495	0.601		recorded
+2026-12-13	mb	mb-kassite-val	val	own	56	_diag_i451a-mbkas-mp-face-43r1	0.6635	0.5403	0.5956		recorded
+2026-12-13	mb	mb-kassite-val	val	own	56	_diag_i451a-mbkas-mp-face-43bk	0.6679	0.5431	0.5991		recorded
+2026-12-13	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-43.i451-nb-recipe	0.718	0.6737	0.6952		recorded
+2026-12-13	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-43r1.i451-nb-recipe	0.7155	0.6738	0.694		recorded
+2026-12-13	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-43bk.i451-nb-recipe	0.7142	0.6691	0.6909		recorded
+2026-12-13	na	na-valv2	val	own	147	_diag_i451a-navalv2-mp-face-43	0.7703	0.6737	0.7188		recorded
+2026-12-13	na	na-valv2	val	own	147	_diag_i451a-navalv2-mp-face-43r1	0.7689	0.6711	0.7167		recorded
+2026-12-13	na	na-valv2	val	own	147	_diag_i451a-navalv2-mp-face-43bk	0.7681	0.6717	0.7167		recorded
+2026-12-14	ob	ob-val	val	own	230	_diag_i471-obval-mp-face-30	0.7777	0.6835	0.7276		recorded
+2026-12-14	ob	ob-val	val	own	230	_diag_i471-obval-mp-face-52o	0.7734	0.6849	0.7265		recorded
+2026-12-14	ob	ob-val	val	own	230	_diag_i471-obval-mp-face-53o	0.775	0.6832	0.7263		recorded
+2026-12-14	ob	ob-genres-valv3	val	own	88	_diag_i471-obgv-mp-face-30	0.677	0.424	0.5214		recorded
+2026-12-14	ob	ob-genres-valv3	val	own	88	_diag_i471-obgv-mp-face-52o	0.6763	0.4236	0.5209		recorded
+2026-12-14	ob	ob-genres-valv3	val	own	88	_diag_i471-obgv-mp-face-53o	0.6868	0.4285	0.5277		recorded
+2026-12-14	mb	mb-val3v3	val	own	68	_diag_i554-mbv3-mp-face-30	0.7274	0.6076	0.6622		recorded
+2026-12-14	mb	mb-val3v3	val	own	68	_diag_i554-mbv3-mp-face-54m	0.726	0.6117	0.664		recorded
+2026-12-14	mb	mb-val3v3	val	own	68	_diag_i554-mbv3-mp-face-55m	0.7247	0.6124	0.6639		recorded
+2026-12-14	mb	mb-val3v3	val	own	68	_diag_i554-mbv3-mp-face-54mr1	0.7253	0.6103	0.6629		recorded
+2026-12-14	mb	mb-val3v3	val	own	68	_diag_i554-mbv3-mp-face-55mr1	0.7302	0.617	0.6688		recorded
+2026-12-14	ur3	ur3-val-readv3	val	own	248	ur3-val-readv3.mp-face-46e3.i454-ep3	0.8465	0.6964	0.7641		recorded
+2026-12-14	ur3	ur3-val-readv3	val	own	248	ur3-val-readv3.mp-face-47e3.i454-ep3	0.86	0.7146	0.7806		recorded
+2026-12-14	ob	ob-val	val	own	230	ob-val.mp-face-46e3.i454-ep3	0.6981	0.5394	0.6086		recorded
+2026-12-14	ob	ob-val	val	own	230	ob-val.mp-face-47e3.i454-ep3	0.6995	0.551	0.6164		recorded
+2026-12-14	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.mp-face-46e3.i454-ep3	0.5211	0.3404	0.4118		recorded
+2026-12-14	ob	ob-genres-valv3	val	own	88	ob-genres-valv3.mp-face-47e3.i454-ep3	0.5228	0.3332	0.407		recorded
+2026-12-14	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-46e3.i454-ep3	0.646	0.4422	0.525		recorded
+2026-12-14	mb	mb-val3v3	val	own	68	mb-val3v3.mp-face-47e3.i454-ep3	0.6264	0.4435	0.5193		recorded
+2026-12-14	mb	mb-kassite-val	val	own	56	mb-kassite-val.mp-face-46e3.i454-ep3	0.5971	0.4498	0.5131		recorded
+2026-12-14	mb	mb-kassite-val	val	own	56	mb-kassite-val.mp-face-47e3.i454-ep3	0.5867	0.4572	0.5139		recorded
+2026-12-14	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-46e3.i454-ep3	0.6606	0.5595	0.6058		recorded
+2026-12-14	nb	nb-ebl-valv2	val	own	150	nb-ebl-valv2.mp-face-47e3.i454-ep3	0.653	0.5759	0.612		recorded
+2026-12-14	na	na-valv2	val	own	147	na-valv2.mp-face-46e3.i454-ep3	0.7159	0.5984	0.6519		recorded
+2026-12-14	na	na-valv2	val	own	147	na-valv2.mp-face-47e3.i454-ep3	0.7082	0.6075	0.654		recorded
+2026-12-14	nb	nb-cdli-val	val	own	118	nb-cdli-val.mp-face-46e3.i454-ep3	0.6436	0.4828	0.5517		recorded
+2026-12-14	nb	nb-cdli-val	val	own	118	nb-cdli-val.mp-face-47e3.i454-ep3	0.6373	0.4991	0.5598		recorded
+2026-12-15	ob	ob-val	val	own	230	_diag_i471s-obval-mp-face-30	0.7777	0.6835	0.7276		recorded
+2026-12-15	ob	ob-val	val	own	230	_diag_i471s-obval-mp-face-54o	0.7764	0.686	0.7284		recorded
+2026-12-15	ob	ob-val	val	own	230	_diag_i471s-obval-mp-face-55o	0.7792	0.6884	0.731		recorded
+2026-12-15	ob	ob-genres-valv3	val	own	88	_diag_i471s-obgv-mp-face-30	0.677	0.424	0.5214		recorded
+2026-12-15	ob	ob-genres-valv3	val	own	88	_diag_i471s-obgv-mp-face-54o	0.6794	0.4253	0.5231		recorded
+2026-12-15	ob	ob-genres-valv3	val	own	88	_diag_i471s-obgv-mp-face-55o	0.694	0.4314	0.5321		recorded

@@ -1,0 +1,84 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { bytes } from "../lib/format";
+import { getSite } from "../lib/release/model";
+import { BENCHMARK, readerDownloadRoot, readerDownloads, SUMS } from "../lib/reader-downloads";
+
+const { info } = (await getSite()).release;
+const bundle = readerDownloads(info.periods);
+const archives = bundle?.zips.filter(z => z.file !== BENCHMARK);
+const root = readerDownloadRoot(info.release);
+const setup = [
+  "uv sync --locked --python 3.12 --no-default-groups --group portable",
+  'uv run --no-sync cuneiform setup --from "../models"',
+  "uv run --no-sync cuneiform setup --verify",
+].join("\n");
+const run = [
+  'uv run --no-sync cuneiform read "../tablet.jpg" --local-only --period ob --name first-read --engine onnx --device cpu --threads 1',
+  'uv run --no-sync cuneiform viewer',
+].join("\n");
+---
+<Layout title="Cuneiform Reader" description="Transcribe a tablet photograph on your computer with Cuneiform Reader 1.0. Download the software and models and run a first reading.">
+  <section class="my-9 max-w-3xl">
+    <h1>Cuneiform Reader 1.0</h1>
+    <p class="mt-3 text-lg">Turn a JPEG of a tablet into a sign transcription on your own computer. Choose the period, then check the reading against the photograph. No GPU or photo upload is needed.</p>
+    <p class="mt-3"><a href="/benchmark/">Compare accuracy by period</a></p>
+  </section>
+  {archives ? (
+    <section class="border-y border-rule py-5">
+      <h2>Download both files</h2>
+      <p class="text-sm">Tested on 64-bit Windows. The portable setup does not support Intel Macs or Linux with musl.</p>
+      <div class="my-4 grid gap-3 sm:grid-cols-2">
+        {archives.slice(0, 2).map(z => (
+          <a class="flex items-center justify-between gap-3 bg-ink px-5 py-4 font-semibold text-white no-underline hover:underline" href={root + z.file} download>
+            {z.label}<span class="text-sm font-normal">ZIP · {bytes(z.size)} ↓</span>
+          </a>
+        ))}
+      </div>
+      <p class="text-sm">Verify the files against <a href={root + SUMS} download>SHA256SUMS</a>. The optional <a href="/release/#reader">PyTorch files</a> are for development.</p>
+    </section>
+  ) : <p>This local build has no model downloads.</p>}
+  <section class="my-8 max-w-3xl">
+    <h2>Set up the reader</h2>
+    <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. Extract the two archives into sibling folders named <code>reader</code> and <code>models</code>. Run these commands from <code>reader</code>. The first setup downloads Python and its dependencies.</p>
+    {setup.split("\n").map(command => <pre><code>{command}</code></pre>)}
+    <h2>Read a photograph</h2>
+    <p>Save <code>tablet.jpg</code> next to those folders. This example uses Old Babylonian. For another period, replace <code>ob</code> with its code.</p>
+    {run.split("\n").map(command => <pre><code>{command}</code></pre>)}
+    <details>
+      <summary class="cursor-pointer py-3 font-semibold">Period codes and outputs</summary>
+      <dl class="grid grid-cols-[5rem_1fr] gap-y-2">
+        {Object.entries(info.periods).map(([key, p]) => <><dt><code>{key}</code></dt><dd>{p.period}</dd></>)}
+        <dt><code>ed3</code></dt><dd>Early Dynastic III · experimental signs only</dd>
+      </dl>
+      <p>All nine Explorer periods include word readings and ATF export. Check names, numbers and missing lines against the clay before citing a reading.</p>
+    </details>
+    <p class="text-sm"><a href="/guide/">How to interpret a reading</a> · <a href="/release/#downloads">Sources and terms</a></p>
+  </section>
+</Layout>
+<style>
+  section p {margin-top: .75rem}
+  pre {white-space: pre; overflow-x: auto; background: var(--color-shade); padding: 1rem; margin: .5rem 0; font-size: .9rem}
+</style>
+<script>
+  for (const pre of document.querySelectorAll("pre")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Copy command";
+    button.className = "text-sm text-link underline";
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent.trim());
+        button.textContent = "Copied";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        button.textContent = "Selected for copying";
+      }
+      setTimeout(() => { button.textContent = "Copy command"; }, 2000);
+    };
+    pre.before(button);
+  }
+</script>
