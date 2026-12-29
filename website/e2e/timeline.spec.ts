@@ -40,3 +40,19 @@ test("turning points lead to evidence and fit on a phone", async ({page})=>{
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test("a highlighted branch opens the related finding within its day", async ({ page }) => {
+  await page.setViewportSize({width:1360,height:850});
+  await page.goto("/research/#timeline");
+  const chart = page.locator("#timeline");
+  const source = chart.locator('[data-cell][aria-label^="30 Nov"][aria-label*="Sign recognition"]');
+  await source.focus();
+  await page.keyboard.press("Enter");
+  await expect(chart.locator(".results a").first()).toHaveAttribute("href", "#F-0153");
+  const title = "The last two signs of a line were particularly vulnerable";
+  const label = chart.getByRole("button", {name:title, exact:true});
+  await expect(label).toBeVisible();
+  await label.click();
+  await expect(chart.locator(".results a").first()).toHaveAttribute("href", "#F-0197");
+  await expect(chart.locator(".reading a:visible")).toHaveAttribute("href", "#F-0197");
+});
