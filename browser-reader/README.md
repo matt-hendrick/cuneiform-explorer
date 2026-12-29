@@ -1,24 +1,26 @@
 # Browser Reader
 
-Read signs on one tablet surface at a time. A photograph with two main faces can be split into selectable views. The photograph stays in the browser. Only the sign models for the selected period and the two shared networks are fetched when needed.
+Read signs on one tablet surface at a time. A photograph with two main faces can be split into selectable views. The photograph stays in the browser. Select a sign to see its estimated location on the photograph. The confidence colours describe the reading of the sign. Its position can be off by a line or more.
 
-The browser experiment omits word readings, edge strips, alternate column layouts and high-resolution retries. It can miss lines or add signs. Check the photograph alongside the output.
+Choose **Suggest words** to download the word model for the selected period. Check names and quantities against the photograph. An ellipsis marks a gap in the word reading. You can copy the signs and suggested words separately. Use the [desktop Reader](../reader/) for ATF export, edge strips, alternate column layouts and high-resolution retries.
 
 ## Build
 
-Use Node.js 24 and Python 3.11 or newer. Place the Reader 1.0 ONNX model archive beside this directory. From this directory run
+Use Node.js 24, uv and Python 3.12. Place the Reader 1.0 ONNX model archive beside this directory. From this directory run
 
 ```sh
 npm ci --ignore-scripts
 npm test
-python export_periods.py ../cuneiform-release-1.0.zip assets
+uv sync --directory ../reader --locked --python 3.12 --no-default-groups --group portable
+uv run --project ../reader --no-sync python export_periods.py ../cuneiform-release-1.0.zip assets
+uv run --project ../reader --no-sync python export_words.py ../cuneiform-release-1.0.zip assets
 npm run build -- --periods=ach,lb,mb,na,nb,oa,oakk,ob,ur3
 python -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
 Open http://127.0.0.1:8080/ in a recent desktop browser. For an Ur III-only trial omit the periods argument. Use a fresh output directory if changing the set of periods. Keep the model archive and generated assets out of source control.
 
-The first reading needs roughly 350–370 MB of downloads and several GB of free memory. A photograph must be a still JPEG, PNG or WebP, up to 16 megapixels and 32 MB. Use a close crop if the layout is ambiguous.
+The first sign reading needs roughly 350–370 MB of downloads and several GB of free memory. Word suggestions add up to 19 MB per period. A photograph must be a still JPEG, PNG or WebP, up to 16 megapixels and 32 MB. Use a close crop if the layout is ambiguous.
 
 ## Integration
 

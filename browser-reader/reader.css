@@ -47,7 +47,25 @@
 #browser-reader button { border: none; background: none; padding: 0; min-height: 2.75rem; color: var(--link); text-decoration: underline; }
 #browser-reader button:focus-visible, #browser-reader .choose:focus-within { outline: 3px solid var(--clay); outline-offset: 4px; }
 #browser-reader .image { background: var(--shade); display: grid; place-items: center; min-height: 20rem; }
+#browser-reader .stage { position: relative; line-height: 0; max-width: 100%; }
 #browser-reader #photo { max-height: 65vh; max-width: 100%; display: block; }
+/* Marks are drawn over the photograph in its own pixels; the stage is exactly the image box. */
+#browser-reader .overlay { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; cursor: pointer; touch-action: manipulation; }
+#browser-reader .no-marks .overlay { display: none; }
+/* A line's approximate region appears only while its line is chosen; regions of neighbouring lines overlap. */
+#browser-reader .band { fill: transparent; stroke: none; }
+#browser-reader .band.lit { fill: rgb(255 255 255 / .14); stroke: #fff; stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+#browser-reader .mark .dot { fill: var(--mark); stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
+#browser-reader .mark.unscored .dot { fill: #20313a; }
+#browser-reader .mark .halo { fill: var(--mark, #20313a); opacity: 0; }
+#browser-reader .mark.lit .halo { opacity: .35; }
+#browser-reader .mark.lit .dot { stroke: #000; stroke-width: 3; }
+#browser-reader .overlay.focused .mark:not(.lit), #browser-reader .overlay.focused .band:not(.lit) { opacity: .45; }
+#browser-reader .tools { display: flex; align-items: center; gap: 1rem; }
+#browser-reader #marks { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; font-size: .9rem; cursor: pointer; }
+#browser-reader #marks input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--link); }
+#browser-reader #marks:focus-within { outline: 3px solid var(--clay); outline-offset: 2px; }
+#browser-reader #selection { margin-top: .5rem; min-height: 1.55em; font-size: .89rem; font-weight: 600; overflow-wrap: anywhere; }
 #browser-reader #empty { display: flex; align-items: center; flex-direction: column; gap: 1.1rem; padding: .5rem; }
 #browser-reader .choose, #browser-reader #run { position: relative; display: inline-block; border: 1px solid var(--ink); padding: .6rem 1.1rem; font-weight: 600; }
 #browser-reader .choose { overflow: hidden; }
@@ -63,9 +81,38 @@
 #browser-reader ol { padding: 0 0 0 2rem; margin: 0; font: 1.1rem/1.6 Georgia,serif; overflow-wrap: anywhere; list-style: decimal; }
 #browser-reader li { padding: .35rem 0; border-bottom: 1px solid var(--rule); }
 #browser-reader li::marker { color: var(--muted); font: small system-ui; }
+#browser-reader li.lit { background: var(--shade); box-shadow: -2rem 0 0 var(--shade); }
+/* The viewer's confidence colours (website/src/styles/global.css), used here when the page stands alone. */
+#browser-reader .c4 { --mark: var(--conf-c4, #1f4f8f); --tint: var(--conf-c4-tint, #d7e4f4); }
+#browser-reader .c3 { --mark: var(--conf-c3, #7d8898); --tint: var(--conf-c3-tint, #eceef1); }
+#browser-reader .c2 { --mark: var(--conf-c2, #c98712); --tint: var(--conf-c2-tint, #fbe5bd); }
+#browser-reader .c1 { --mark: var(--conf-c1, #c2391b); --tint: var(--conf-c1-tint, #f8cdc0); }
+#browser-reader button.sign { display: inline-block; min-height: 1.85rem; min-width: 1.85rem; margin: .12rem 0; padding: .1rem .35rem; font: .9rem/1.6 ui-monospace,"Cascadia Mono",Consolas,monospace; color: #162f34; text-decoration: none; background: var(--tint, transparent); border-bottom: 2px solid var(--mark, transparent); vertical-align: middle; overflow-wrap: anywhere; max-width: 100%; }
+#browser-reader button.sign.unscored { color: var(--ink); border: 1px dashed var(--rule); }
+#browser-reader button.sign:hover, #browser-reader button.sign.lit { box-shadow: 0 0 0 2px var(--ink); }
+#browser-reader button.sign[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+#browser-reader button.sign:focus-visible { outline-offset: 2px; }
+#browser-reader #legend { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; margin-top: 1rem; font-size: .89rem; }
+#browser-reader .legend-title { font-weight: 650; }
+#browser-reader #legend ul { display: contents; }
+#browser-reader #legend li { display: inline-flex; align-items: center; gap: .35rem; padding: 0; border: 0; }
+#browser-reader #legend .swatch { display: inline-block; width: 1.1rem; height: .8rem; background: var(--tint); border-bottom: 2px solid var(--mark); }
+#browser-reader #legend .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+#browser-reader #where { margin-top: .4rem; font-size: .89rem; color: var(--muted); }
 #browser-reader progress { width: 100%; margin-top: 1rem; accent-color: var(--link); }
 @media (max-width: 42rem) {
   #browser-reader .workbench { grid-template-columns: 1fr; gap: 1.4rem; margin-top: 1.3rem; }
   #browser-reader .image { min-height: 12rem; }
   #browser-reader #photo { max-height: 44vh; }
+  /* Keep the photograph in view while checking the lines below it. */
+  #browser-reader .workbench:has(.overlay) .input { position: sticky; top: 0; z-index: 1; background: var(--paper); padding-bottom: .4rem; border-bottom: 1px solid var(--rule); }
+  #browser-reader .workbench:has(.overlay) #photo { max-height: 30vh; }
+  #browser-reader .workbench:has(.overlay) .image { min-height: 0; }
+  #browser-reader .workbench:has(.no-marks) .input { position: static; }
+  #browser-reader .workbench:has(.overlay) #copy { margin-inline-end: .5rem; }
 }
+
+#browser-reader .word-actions:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:0 1rem; margin-bottom:.4rem; }
+#browser-reader #word-status { font-size:.88rem; color:var(--muted); }
+#browser-reader .words { margin-bottom:.25rem; overflow-wrap:anywhere; }
+#browser-reader .words .lit { text-decoration:underline; text-underline-offset:.15em; text-decoration-color:var(--link); }

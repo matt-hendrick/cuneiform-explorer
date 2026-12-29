@@ -37,7 +37,7 @@ function copy(dir,name,sha){
 for(const [name,r] of Object.entries(shared))copy(assets,name,r.sha256);
 for(const p of Object.values(release.periods))copy(assets,p.file,p.sha256);
 for(const name of ['NOTICE.md','NOTICES.json'])copy(assets,name);
-for(const name of ['reader.css','page.js','image-check.js','cv-static.js','preprocess.js','decoder.js','surfaces.js','layout.js','logo.js'])put(name,text(name));
+for(const name of ['reader.css','page.js','result-view.js','image-check.js','cv-static.js','preprocess.js','decoder.js','surfaces.js','layout.js','logo.js'])put(name,text(name));
 put('reader.js','const release='+JSON.stringify(release)+';\n'+text('reader.js'));
 const options=chosen.map(k=>{
   if(!/^[a-z0-9]+$/.test(k)||!/^[-A-Za-z ]+$/.test(periods[k].name))throw Error('Invalid period');
@@ -46,9 +46,11 @@ const options=chosen.map(k=>{
 const head=chosen.length===1
   ?text('index.html').replace('Read a tablet photograph','Read '+periods[chosen[0]].name+' signs').replace(/<label class="period">.*?<\/label>/,'<input type="hidden" id="period" value="'+chosen[0]+'">')
   :text('index.html').replace('<!--periods-->','<option value="">Choose a period</option>'+options);
+require('./stage-words.cjs')({chosen,assets,put,copy,text});
 put('index.html',head);
 for(const name of ['ort.wasm.min.js','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm'])copy('node_modules/onnxruntime-web/dist',name);
 put('libraries.txt',[
+  'Browser word tables adapt the Cuneiform Reader 1.0 word models for local lookup. Project contributions are licensed CC BY-NC-SA 4.0. See NOTICE.md for credits and terms.',
   'Cuneiform browser reader\n'+text('LICENSE'),
   'ONNX Runtime Web 1.31.1 (WebAssembly, CPU). Microsoft Corporation.\n'+text('licenses/onnxruntime-MIT.txt'),
   'OpenCV.js (@techstark/opencv-js 5.0.0-release.1)\nModified to precompile Emscripten JavaScript wrappers.\n'+text('licenses/opencv-apache.txt'),

@@ -84,6 +84,7 @@ function facePixels(rgba,n){
     cv.resize(gray,scaled,new cv.Size(w,h),0,0,cv.INTER_AREA);
     const vh=h-h%16,vw=w-w%4,x=new Float32Array(vh*vw),src=scaled.data;
     for(let i=0;i<vh;i++)for(let j=0;j<vw;j++)x[i*vw+j]=(Math.fround(src[i*w+j]/255)-.5)/.25;
-    return {x,dims:[1,1,vh,vw],a};
+    // Keep the actual resize dimensions. Cropping the grid's trailing pixels does not change its scale.
+    return {x,dims:[1,1,vh,vw],a,scaledWidth:w,scaledHeight:h};
   }finally{gray.delete();scaled.delete();eq.delete()}
 }

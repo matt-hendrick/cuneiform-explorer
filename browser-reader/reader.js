@@ -31,7 +31,53 @@ function linesOfSigns(out,h){
   const ratio=h/median;
   const n=Math.max(1,ratio%1===.5?2*Math.round(ratio/2):Math.round(ratio));
   if(!Number.isFinite(n))throw Error('Cannot estimate sign height for this image.');
-  return {n,count:heights.length};
+  return {n,count:heights.length,pitch:median};
+}
+// Reader 1.0 photo navigation offsets in median sign heights, as used on tablet pages.
+// The detector sets the scale only. A CTC emission is an approximate location, not a box.
+const offsets={
+  ach:[0.6057203301076614,-2.107470065280283],
+  lb:[0.6607369758576869,-2.1458333722895],
+  mb:[0.7585727327287092,-2.162846661064063],
+  na:[0.6805555555555538,-2.053945249597423],
+  nb:[0.6417798994974879,-2.016936154371689],
+  oa:[0.7632531617490157,-2.0473837132167594],
+  oakk:[0.7407282587683248,-2.0425676292449513],
+  ob:[0.6021183033765716,-1.9154574628744019],
+  ur3:[0.5650074171157147,-1.5827047497506026]
+};
+function positions(reading,pixels,width,height,period,pitch){
+  const {a,scaledWidth,scaledHeight}=pixels;
+  const {gridWidth,cell}=reading;
+  const offset=offsets[period];
+  const angle=a*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
+  const tenth=value=>Math.round(value*10)/10;
+  // At an edge use at most half the remaining distance, as in the photo overlays.
+  function shift(raw,delta,limit){
+    const v=tenth(raw);
+    return tenth(v+Math.max(-v/2,Math.min(delta,(limit-v)/2)));
+  }
+  function point(t){
+    if(!offset||!Number.isFinite(pitch)||pitch<=0||pitch>height||!Number.isInteger(t)||t<0||
+       t>=gridWidth*Math.floor(scaledHeight/16))return null;
+    // Center of the 4 x 16 sample cell. Undo resize then rotate around the image center.
+    const u=(t%gridWidth+.5)*4*width/scaledWidth-width/2;
+    const v=(Math.floor(t/gridWidth)+.5)*16*height/scaledHeight-height/2;
+    const x=shift(width/2+cos*u-sin*v,offset[0]*pitch,width);
+    const y=shift(height/2+sin*u+cos*v,offset[1]*pitch,height);
+    return x>=0&&x<width&&y>=0&&y<height?[x,y]:null;
+  }
+  const points=cell.map(row=>row.map(point));
+  // Context for navigation spans the surface. These strips can include adjacent rows.
+  const bounds=points.map(row=>{
+    const ys=row.filter(p=>p!==null).map(p=>p[1]).sort((a,b)=>a-b);
+    if(!ys.length)return null;
+    const y=(ys[(ys.length-1)>>1]+ys[ys.length>>1])/2;
+    const size=Math.min(height,3*pitch);
+    const top=Math.max(0,Math.min(height-size,y-size/2));
+    return [0,top,width,Math.min(height,top+size)];
+  });
+  return {width,height,points,bounds};
 }
 async function readSigns(cells,period){
   importScripts('decoder.js');
@@ -40,13 +86,13 @@ async function readSigns(cells,period){
   const lm=SignDecoder.loadSignLM(await bytes(file));
   return SignDecoder.decodeFace(cells.data,cells.dims,vocab,lm,settings);
 }
-async function predict(key,photo,n,period,report=()=>{}){
+async function predict(key,photo,n,period,report=()=>{},pitch){
   if(!Object.hasOwn(release.periods,period))throw Error('Unknown period.');
   self.cv=await self.cv;
   const started=performance.now();
   const img=await loadImage(photo);
   let pixels;
-  const height=img.rows;
+  const height=img.rows,width=img.cols;
   try{pixels=key==='det'?detPixels(img):facePixels(img,n)}finally{img.delete()}
   report('loading');
   const session=await ort.InferenceSession.create(await bytes(key+'.onnx'),{executionProviders:['wasm'],enableCpuMemArena:false,enableMemPattern:false});
@@ -59,11 +105,12 @@ async function predict(key,photo,n,period,report=()=>{}){
     try{
       if(key==='face')report('decoding');
       const data=key==='det'?linesOfSigns(result,height):await readSigns(result.cells,period);
+      if(key==='face')Object.assign(data,positions(data,pixels,width,height,period,pitch));
       return {...data,ms,total:performance.now()-started,a:pixels.a};
     }finally{for(const value of Object.values(result))value.dispose()}
   }finally{await session.release()}
 }
-onmessage=async({data:{key,photo,n,period}})=>{
-  try{postMessage({event:'done',result:await predict(key,photo,n,period,event=>postMessage({event}))})}
+onmessage=async({data:{key,photo,n,period,pitch}})=>{
+  try{postMessage({event:'done',result:await predict(key,photo,n,period,event=>postMessage({event}),pitch)})}
   catch(e){postMessage({event:'error',message:e.message||'Unable to read this surface.'})}
 };
