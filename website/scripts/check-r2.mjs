@@ -65,7 +65,7 @@ try {
   await page.goto(origin + "/tablets/P100001/");
   assert.equal(await page.locator("a[download][href$='.atf']").getAttribute("href"), `/assets/${a}/tablets/P100001.atf`);
   await page.goto(origin + "/release/");
-  await page.getByRole("link", { name: "THIRD-PARTY-NOTICES.txt" }).click();
+  await page.locator('a[href="/THIRD-PARTY-NOTICES.txt"]').click();
   await page.waitForURL(origin + "/THIRD-PARTY-NOTICES.txt");
   assert.equal(requests.at(-1), "THIRD-PARTY-NOTICES.txt");
   assert.equal(objects.get("THIRD-PARTY-NOTICES.txt").cacheControl, "no-store");
