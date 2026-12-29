@@ -30,4 +30,6 @@ Serve the contents of dist together on the same origin under HTTPS or localhost.
 
 Serve .mjs as JavaScript and .wasm as application/wasm. A restrictive content policy can allow same-origin scripts, styles, workers and connections, blob images and WebAssembly compilation. The OpenCV build precompiles generated JavaScript wrappers, so it needs no dynamic JavaScript evaluation at runtime. A single WebAssembly thread avoids cross-origin isolation requirements.
 
+The sign colours use the validation estimates in `calibration-1.0.json`. To regenerate this small extract, run `node calibration.cjs path/to/release.json` with the Explorer 1.0 corpus manifest.
+
 The exporter checks the release manifest and its file hashes. The worker verifies each model before use. Its sign decoder accepts only data from the release's language models and rejects executable pickle opcodes. The release notices and library licenses accompany the generated files.

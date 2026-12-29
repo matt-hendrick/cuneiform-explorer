@@ -23,7 +23,7 @@ export function readingView(result){
   const sized=finite(w)&&finite(h)&&w>0&&h>0;
   const lines=result.lines.map((tokens,i)=>{
     // A list that does not match its line's signs cannot be assigned to them.
-    const ps=sameLength(result.confidence?.[i],tokens.length)?result.confidence[i]:[];
+    const ps=sameLength(result.signP?.[i],tokens.length)?result.signP[i]:[];
     const points=sized&&sameLength(result.points?.[i],tokens.length)?result.points[i]:[];
     const signs=tokens.map((token,j)=>{
       const p=finite(ps[j])&&ps[j]>=0&&ps[j]<=1?ps[j]:null;

@@ -10,7 +10,8 @@ const {version,periods,shared}=JSON.parse(fs.readFileSync(path.join(assets,'peri
 if(version!=='1.0')throw Error('Requires Reader 1.0');
 for(const p of chosen)if(!Object.hasOwn(periods,p)||periods[p].experimental)throw Error('Unsupported period '+p);
 if(new Set(chosen).size!==chosen.length)throw Error('Duplicate period');
-const release={version,shared,periods:Object.fromEntries(chosen.map(k=>[k,periods[k]]))};
+const tables=require('./calibration.cjs')(require('./calibration-1.0.json'),chosen);
+const release={version,shared,periods:Object.fromEntries(chosen.map(k=>[k,{...periods[k],...tables[k]}]))};
 const text=name=>fs.readFileSync(name,'utf8').replace(/\r\n/g,'\n');
 function digest(p){
   const file=fs.openSync(p,'r'),hash=crypto.createHash('sha256'),buf=Buffer.alloc(1<<20);
