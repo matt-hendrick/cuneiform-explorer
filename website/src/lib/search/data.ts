@@ -125,7 +125,7 @@ export function periodNote(cat: Catalog, period: string | undefined, draftsOnly:
   const parent = cat.periodParents[index];
   if (parent !== undefined) {
     if (cat.period.some((p, row) => p === index && cat.kind[row] === KIND.drafted)) return;
-    return `${period} covers text records only. For photo readings, choose ${labels[parent]!}.`;
+    return `${period} covers text records only.`;
   }
   if (draftsOnly) return;
   const included = labels.filter((_, i) => cat.periodParents![i] === index);

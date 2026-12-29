@@ -221,7 +221,7 @@ test("a stale link waits for explicit recovery and preserves the surviving scope
   await expect(results).toHaveCount(1);
   await page.locator("select[name=texts]").selectOption("drafts");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.locator("[data-status]")).toHaveText("No match");
+  await expect(page.locator("[data-status]")).toHaveText("No photo readings are catalogued as Old Babylonian. Choose Text records only under Match source.");
   await expect(warning).toBeHidden();
   await expect(panel).toBeHidden();
 });

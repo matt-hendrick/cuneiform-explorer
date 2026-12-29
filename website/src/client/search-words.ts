@@ -1,5 +1,5 @@
-import type { Request } from "../lib/search/engine";
-import { normaliseReading } from "../lib/search/query";
+import type { Outcome, Request } from "../lib/search/engine";
+import { normaliseReading, type SignKeys } from "../lib/search/query";
 import { h } from "./result-header";
 
 /** A blank query browses the catalogue. An actual word search needs photo readings. */
@@ -8,6 +8,9 @@ export function wordFilters(form: HTMLFormElement) {
   const mode = form.querySelector<HTMLInputElement>('input[name=mode][value=words]');
   const input = form.querySelector<HTMLInputElement>("#q")!;
   const periods = form.querySelectorAll<HTMLOptionElement>("option[data-record-only], option[data-sign-only]");
+  for (const option of periods) {
+    if (option.hasAttribute("data-record-only")) option.label = option.value + " (text records only)";
+  }
   let prior: string | undefined;
   function sync(restoring = false) {
     const words = !!mode?.checked && !!input.value.trim();
@@ -21,7 +24,10 @@ export function wordFilters(form: HTMLFormElement) {
     }
     source.disabled = words;
     // Selected periods must still reach scopeConflict, even if incompatible.
-    for (const option of periods) option.disabled = words && !option.selected;
+    for (const option of periods) {
+      const unavailable = source.value === "drafts" && option.hasAttribute("data-record-only");
+      option.disabled = !option.selected && (words || unavailable);
+    }
   }
   form.addEventListener("reset", () => {
     prior = undefined;
@@ -36,6 +42,20 @@ export function wordFilters(form: HTMLFormElement) {
 export function selectedPeriod(form: HTMLFormElement, req: Request) {
   return Array.from(form.querySelectorAll<HTMLOptionElement>("select[name=period] option"))
     .find(o => o.value === req.facets.period);
+}
+
+/** The search can switch to photos for isolated signs even with both sources selected. */
+export function photoGap(form: HTMLFormElement, req: Request, keys: SignKeys, out: Outcome) {
+  const period = req.facets.period;
+  if (!period || !selectedPeriod(form, req)?.hasAttribute("data-record-only")) return;
+  const single = req.mode === "signs" && keys.resolve(req.text);
+  if (!single && (!out.ok || out.sources !== "drafts")) return;
+  const message = `No photo readings are catalogued as ${period}.`;
+  const pair = single ? " To search editions, enter at least two adjacent signs."
+    : req.mode === "signs" && req.text.includes("*") ? " In editions, each sign needs an adjacent sign name." : "";
+  const filters = req.edited === "unedited" ? " Set Edition coverage to Any." : "";
+  const source = req.texts === "drafts" ? " Choose Text records only under Match source." : "";
+  return message + source + filters + pair;
 }
 
 export function wordLink(query: string, label: string) {

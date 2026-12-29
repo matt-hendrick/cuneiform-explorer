@@ -11,7 +11,7 @@ import { pairEligibility } from "../lib/search/pair";
 import { lineReference } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import type { Matches, Request, Result, Source } from "../lib/search/engine";
-import { readingHint, wordFilters } from "./search-words";
+import { photoGap, readingHint, wordFilters } from "./search-words";
 import { relatedMeasure } from "./search-measure";
 import { suggestSigns } from "../lib/search/suggestion";
 import { SignKeys, type QueryError } from "../lib/search/query";
@@ -324,11 +324,10 @@ export function initSearch(): void {
       if (signal.aborted) return;
       const [out, notices] = await Promise.all([search(req, k, source, scope.signOnly, scope.ceilings), lookupWithheld(req, downloads.dataset.manifest!)]);
       if (signal.aborted) return;
+      const gap = photoGap(form, req, k, out);
+      if (gap) { status.textContent = gap; return; }
       notes.replaceChildren(...(out.ok ? out.notes : []).map((n) => h("li", {}, n)));
-      if (!out.ok) {
-        showQueryError(form, req, k, out, status, notes);
-        return;
-      }
+      if (!out.ok) { showQueryError(form, req, k, out, status, notes); return; }
       const related = relatedMeasure(req, k, out.results, cat, form);
       const currentPage = showRecovery(req, out.results.length, notes, related);
       // Keep the supporting lines together when the query can match across lines.

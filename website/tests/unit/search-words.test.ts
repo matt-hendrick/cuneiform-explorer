@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { expect, test } from "vitest";
 import { searchData, urlParams } from "../../src/client/search-history";
-import { readingHint, wordFilters } from "../../src/client/search-words";
-import type { Request } from "../../src/lib/search/engine";
+import { photoGap, readingHint, wordFilters } from "../../src/client/search-words";
+import { SignKeys } from "../../src/lib/search/query";
+import type { Matches, Request } from "../../src/lib/search/engine";
 
 function setup() {
   const form = document.createElement("form");
@@ -41,6 +42,28 @@ test("a conflicting saved link still reaches the existing explicit correction", 
   expect(urlParams(form).get("texts")).toBe("drafts");
   form.reset();
   expect(source.disabled).toBe(false);
+});
+
+test("text-only periods preserve the filter value and distinguish missing photos from no matches", () => {
+  const { form, source, restore } = setup();
+  const option = form.querySelector<HTMLOptionElement>("[data-record-only]")!;
+  expect(option.label).toBe("Texts (text records only)");
+  source.value = "drafts";
+  restore();
+  expect(option.disabled).toBe(true);
+  option.selected = true;
+  restore();
+  expect(option.disabled).toBe(false);
+  expect(urlParams(form).get("period")).toBe("Texts");
+  const keys = new SignKeys(["AN", "MU"]);
+  const req: Request = { mode:"signs", text:"AN MU", scope:"line", floor:0, texts:"all", edited:"any", facets:{period:"Texts"}, facts:{} };
+  const photos: Matches = { ok:true, sources:"drafts", results:[], notes:[] };
+  expect(photoGap(form, { ...req, texts:"drafts" }, keys, photos)).toContain("Choose Text records only");
+  expect(photoGap(form, { ...req, text:"AN * AN MU" }, keys, photos)).toContain("adjacent sign");
+  expect(photoGap(form, { ...req, text:"AN" }, keys, {ok:false, error:"needs two signs"})).toContain("two adjacent signs");
+  expect(photoGap(form, { ...req, text:"typo" }, keys, {ok:false, error:"unknown", unknownSign:true})).toBeUndefined();
+  expect(photoGap(form, req, keys, { ...photos, sources:"all" })).toBeUndefined();
+  expect(photoGap(form, { ...req, facets:{period:"Ur III"} }, keys, photos)).toBeUndefined();
 });
 
 test("suggest a word search only for a compatible source and plausible readings", () => {
