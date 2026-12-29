@@ -14,7 +14,7 @@ Explorer brings together **44,695 OCR readings** from nine periods and **160,739
 
 | Task | Where to start |
 | --- | --- |
-| Transcribe a photograph | [Read signs in your browser](https://cuneiformexplorer.org/read/) without uploading the photo. For words and ATF export, [install Reader 1.0](reader/README.md). |
+| Transcribe a photograph | [Read signs and suggest words in your browser](https://cuneiformexplorer.org/read/) without uploading the photo. For ATF export, [install Reader 1.0](reader/README.md). |
 | Compare readers | [Explore benchmark results](https://cuneiformexplorer.org/benchmark/) across 2,629 tablets or [score your own reader](benchmark/EVALUATE.md). The benchmark includes experimental Early Dynastic III as a tenth period. |
 | Trace an experiment | [Browse the timeline](https://cuneiformexplorer.org/research/), [search the literature](https://cuneiformexplorer.org/research/literature/) or inspect the [findings and measurements](notebook/README.md). |
 | Study the model | Read the [training methods](docs/reader-methods.md) or [assemble and test the research code](research/README.md). |

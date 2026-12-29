@@ -19,7 +19,10 @@
     <section class="workbench" aria-label="Photograph and transcription">
       <section class="input">
         <div class="bar"><h2>Photograph</h2>
-          <button id="clear" type="button" hidden>Clear</button>
+          <span class="tools">
+            <label id="marks" hidden><input type="checkbox" checked> Show locations</label>
+            <button id="clear" type="button" hidden>Clear</button>
+          </span>
         </div>
         <div id="surfaces" role="group" aria-label="Photograph views" hidden></div>
         <div class="image">
@@ -34,6 +37,7 @@
             <p>JPEG, PNG or WebP · Up to 16 megapixels</p>
           </div>
         </div>
+        <p id="selection" hidden></p>
       </section>
       <section class="output">
         <div class="bar"><h2>Signs</h2>
@@ -44,7 +48,14 @@
           <p class="subtle">The first reading downloads about 370 MB. Use a computer with several GB of free memory.</p>
         </div>
         <label class="period">Period <select id="period"><!--periods--></select></label>
-        <ol hidden id="result"></ol>
+        <div class="word-actions" hidden>
+          <button type="button" id="suggest">Suggest words</button>
+          <button type="button" id="copy-words" hidden>Copy words</button>
+          <span role="status" id="word-status"></span>
+        </div>
+        <ol hidden id="result" aria-label="Signs by line"></ol>
+        <div id="legend" hidden></div>
+        <p id="where" hidden></p>
         <div class="progress" hidden><progress aria-label="Reading"></progress></div>
         <p id="status" role="status" aria-live="polite"></p>
         <button id="run" type="button" disabled>Read signs</button>
