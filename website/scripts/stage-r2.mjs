@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { assetPrefix, objectOf } from "./r2.mjs";
 
 const [, , id, output, assets = id, downloads = id] = process.argv;
-if (!id || !output || process.argv.length > 6) throw new Error("Usage: npm run stage:r2 -- PAGE_ID NEW_DIRECTORY [ASSET_ID [DOWNLOAD_ID]]");
+if (!id || !output || process.argv.length > 6) throw new Error("Usage: npm run stage:r2 -- STAGE_ID NEW_DIRECTORY [ASSET_ID [DOWNLOAD_ID]]");
 for (const version of [id, assets, downloads]) assetPrefix(version);
 const root = resolve(output, "site");
 mkdirSync(output); // Never let Astro clean a previous stage.
