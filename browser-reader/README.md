@@ -18,13 +18,15 @@ npm run build -- --periods=ach,lb,mb,na,nb,oa,oakk,ob,ur3
 python -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
+The photograph panel (zoom, line navigation, marks and layer switches) is the Explorer tablet page's own code. The build and tests bundle it from `../website/src/client/photo-panel.ts` with `build-photo.mjs`, so keep this directory beside `website/`.
+
 Open http://127.0.0.1:8080/ in a recent desktop browser. For an Ur III-only trial omit the periods argument. Use a fresh output directory if changing the set of periods. Keep the model archive and generated assets out of source control.
 
 The first sign reading needs roughly 350–370 MB of downloads and several GB of free memory. Word suggestions add up to 19 MB per period. A photograph must be a still JPEG, PNG or WebP, up to 16 megapixels and 32 MB. Use a close crop if the layout is ambiguous.
 
 ## Integration
 
-Serve the contents of dist together on the same origin under HTTPS or localhost. For an embedded page, include the contents of the generated main element and load reader.css and page.js (a module) from that directory. Scripts resolve model files, workers and notices relative to their own location. Publish the same files listed in SHA256SUMS. Use a new directory name when any files change so returning users get consistent assets.
+Serve the contents of dist together on the same origin under HTTPS or localhost. For an embedded page, include the contents of the generated main element and load reader.css and page.js (a module) from that directory. reader.css imports photo-panel.css from beside it. Scripts resolve model files, workers and notices relative to their own location. Publish the same files listed in SHA256SUMS. Use a new directory name when any files change so returning users get consistent assets.
 
 Serve .mjs as JavaScript and .wasm as application/wasm. A restrictive content policy can allow same-origin scripts, styles, workers and connections, blob images and WebAssembly compilation. The OpenCV build precompiles generated JavaScript wrappers, so it needs no dynamic JavaScript evaluation at runtime. A single WebAssembly thread avoids cross-origin isolation requirements.
 

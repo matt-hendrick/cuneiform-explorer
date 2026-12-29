@@ -1,0 +1,132 @@
+/* The shared photo panel (src/client/photo-tools.ts, photo-view.ts, photo-overlay.ts): layer switches, the zoom and
+   line toolbar, and the photo with its marks. Used by the tablet page (PhotoPanel.astro) and the browser Reader, which
+   copies this file beside its own styles. Colours fall back to the site's palette where a page lacks it. */
+[data-photo] [data-layers] {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  min-width: 0;
+  margin: 0 0 0.375rem;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+  line-height: calc(1.25 / 0.875);
+}
+[data-photo] [data-layers] > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+[data-photo] [data-tools] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  line-height: calc(1.25 / 0.875);
+}
+[data-photo] [data-tools][hidden] { display: none; }
+[data-photo] [data-lines]:not([hidden]) { display: inline-flex; gap: 0.2rem; }
+[data-photo] [data-tools] button {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--color-rule, #c7ceca);
+  border-radius: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+[data-photo] [data-tools] button:hover {
+  background: var(--color-shade, #eef1ec);
+}
+[data-photo] [data-tools] button:disabled { color: var(--color-muted, #506165); cursor: default; }
+/* Once loading starts, the photo's box: as wide as the column, but never taller than the window. */
+[data-photo] .stage[data-sized] {
+  width: min(100%, calc(64vh * var(--ar)));
+}
+[data-photo] .stage[data-sized]:not([data-ready]) > div {
+  position: absolute;
+  inset: 0 0 auto 0;
+}
+[data-photo] .stage[data-ready] {
+  overflow: auto;
+  scrollbar-width: thin;
+  display: grid;
+  align-items: safe center;
+  user-select: none;
+}
+[data-photo] .stage[data-zoom] { cursor: grab; }
+[data-photo] .stage[data-zoom]:active { cursor: grabbing; }
+[data-photo] .stage .plane { position: relative; margin: auto; }
+[data-photo] .stage .dot, [data-photo] .stage .path { cursor: pointer; }
+[data-photo] .stage img,
+[data-photo] .stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* A sign the reading placed just past the photo's edge is cut at the edge, not drawn over the page around it. */
+[data-photo] .stage svg {
+  overflow: hidden;
+}
+[data-photo] .stage .dot {
+  stroke: #fff;
+  stroke-width: 1;
+  r: calc(var(--radius) * 0.72px);
+  vector-effect: non-scaling-stroke;
+}
+[data-photo] .stage .path {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+[data-photo] .stage .face {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+[data-photo] .stage .face-name {
+  /* Keep surface names readable at every photo zoom without intercepting sign selection. */
+  font-size: calc(var(--radius) * 2.8px);
+  font-weight: 600;
+  fill: white;
+  stroke: #132d31;
+  stroke-width: 0.32em;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+}
+[data-photo] .stage .overlay.focused .dot:not(.lit),
+[data-photo] .stage .overlay.focused .path:not(.lit) {
+  opacity: 0.3;
+}
+/* A sign without a score, or every sign while the confidence layer is off. */
+[data-photo] .stage .dot.unscored,
+[data-photo] .stage .overlay.no-confidence .dot { fill: #20313a; }
+[data-photo] .stage .dot.lit {
+  stroke: #000;
+  stroke-width: 3;
+}
+[data-photo] .stage .path.lit {
+  stroke: #fff;
+  stroke-width: 3;
+}
+[data-photo] .stage .overlay.no-dots .dot,
+[data-photo] .stage .overlay.no-paths .path,
+[data-photo] .stage .overlay.no-faces .face,
+[data-photo] .stage .overlay.no-faces .face-name {
+  display: none;
+}
