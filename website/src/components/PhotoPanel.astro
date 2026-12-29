@@ -10,6 +10,8 @@ import { CONFIDENCE_CLASSES } from "../lib/confidence";
 import { bytes } from "../lib/format";
 import { coverageCue, coverageEntry } from "../lib/photo-coverage";
 import { photoDetail, photoLink } from "../lib/photo-check";
+import { photoToolsHtml } from "../client/photo-tools";
+import "../styles/photo-panel.css";
 
 interface Props {
   row: TabletRow;
@@ -28,9 +30,8 @@ const coverage = row.surface_coverage;
 const cue = coverageCue(coverage, row.advisories);
 const link = photoLink(row.photo_page_url, row.photo_url);
 const detail = photoDetail(row.photo_url, row.positions_withheld);
-const layers = [
-  ["dots", "Sign positions"], ["paths", "Line traces"], ["confidence", "Confidence"], ["faces", "Inferred faces"],
-];
+// The controls are the shared photo panel's (src/client/photo-tools.ts), as in the browser Reader.
+const tools = photoToolsHtml(["dots", "paths", "confidence", "faces"], true);
 ---
 
 <figure
@@ -78,21 +79,7 @@ const layers = [
   )}
   {inline ? <>
     <p data-photo-status aria-live="polite" class="text-sm not-empty:mb-2"></p>
-    <fieldset class="mb-1.5 flex flex-wrap gap-x-3 text-sm" data-layers disabled>
-      <legend class="sr-only">Photo overlays</legend>
-      {layers.map(([key, label]) => <label><input type="checkbox" data-layer={key} checked /> {label}</label>)}
-    </fieldset>
-    <div data-tools class="mb-2 flex flex-wrap items-center gap-1 text-sm" hidden>
-      <button type="button" data-out aria-label="Zoom out">−</button>
-      <button type="button" data-in aria-label="Zoom in">+</button>
-      <button type="button" data-fit>Full photo</button>
-      <span data-lines hidden>
-        <button type="button" data-prev aria-label="Previous linked line">↑</button>
-        <button type="button" data-strip>Line strip</button>
-        <button type="button" data-next aria-label="Next linked line">↓</button>
-      </span>
-      <button type="button" data-to-text hidden>Go to line</button>
-    </div>
+    <Fragment set:html={tools} />
     <div class="stage relative bg-shade" style={`--ar: ${row.photo_read_width / row.photo_read_height}`}>
       <div class="p-4">
         <button type="button" class="border border-ink bg-white px-3 py-1" data-load-photo>Load photo</button>
@@ -126,96 +113,4 @@ const layers = [
   .coverage summary { padding-block: 0.35rem; }
   .coverage dl { margin-block: 0.35rem; }
   .coverage dl > div { border-color: var(--color-rule); }
-  [data-tools][hidden] { display: none; }
-  [data-lines]:not([hidden]) { display: inline-flex; gap: 0.2rem; }
-  [data-tools] button {
-    min-width: 2.25rem;
-    min-height: 2.25rem;
-    padding: 0.25rem 0.65rem;
-    border: 1px solid var(--color-rule);
-    cursor: pointer;
-  }
-  [data-tools] button:hover {
-    background: var(--color-shade);
-  }
-  [data-tools] button:disabled { color: var(--color-muted); cursor: default; }
-  /* Once loading starts, the photo's box: as wide as the column, but never taller than the window. */
-  .stage[data-sized] {
-    width: min(100%, calc(64vh * var(--ar)));
-  }
-  .stage[data-sized]:not([data-ready]) > div {
-    position: absolute;
-    inset: 0 0 auto 0;
-  }
-  .stage[data-ready] {
-    overflow: auto;
-    scrollbar-width: thin;
-    display: grid;
-    align-items: safe center;
-    user-select: none;
-  }
-  .stage[data-zoom] { cursor: grab; }
-  .stage[data-zoom]:active { cursor: grabbing; }
-  .stage :global(.plane) { position: relative; margin: auto; }
-  .stage :global(.dot), .stage :global(.path) { cursor: pointer; }
-  .stage :global(img),
-  .stage :global(svg) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  /* A sign the reading placed just past the photo's edge is cut at the edge, not drawn over the page around it. */
-  .stage :global(svg) {
-    overflow: hidden;
-  }
-  .stage :global(.dot) {
-    stroke: #fff;
-    stroke-width: 1;
-    r: calc(var(--radius) * 0.72px);
-    vector-effect: non-scaling-stroke;
-  }
-  .stage :global(.path) {
-    fill: none;
-    stroke: rgb(255 255 255 / 0.7);
-    stroke-width: 1.5;
-    vector-effect: non-scaling-stroke;
-  }
-  .stage :global(.face) {
-    fill: none;
-    stroke: #fff;
-    stroke-width: 2;
-    stroke-dasharray: 6 4;
-    vector-effect: non-scaling-stroke;
-  }
-  .stage :global(.face-name) {
-    /* Keep surface names readable at every photo zoom without intercepting sign selection. */
-    font-size: calc(var(--radius) * 2.8px);
-    font-weight: 600;
-    fill: white;
-    stroke: #132d31;
-    stroke-width: 0.32em;
-    stroke-linejoin: round;
-    paint-order: stroke;
-    pointer-events: none;
-  }
-  .stage :global(.overlay.focused .dot:not(.lit)),
-  .stage :global(.overlay.focused .path:not(.lit)) {
-    opacity: 0.3;
-  }
-  .stage :global(.overlay.no-confidence .dot) { fill: #20313a; }
-  .stage :global(.dot.lit) {
-    stroke: #000;
-    stroke-width: 3;
-  }
-  .stage :global(.path.lit) {
-    stroke: #fff;
-    stroke-width: 3;
-  }
-  .stage :global(.overlay.no-dots .dot),
-  .stage :global(.overlay.no-paths .path),
-  .stage :global(.overlay.no-faces .face),
-  .stage :global(.overlay.no-faces .face-name) {
-    display: none;
-  }
 </style>

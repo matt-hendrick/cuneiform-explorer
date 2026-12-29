@@ -1,59 +1,10 @@
+// The tablet page's link between its text and the shared photo panel (photo-view.ts, photo-marks.ts,
+// line-navigation.ts): passage citations, deep links and the "Go to line" return are this page's own.
 import { linkedOccurrence, select } from "./highlight";
 import type { photoView, Region } from "./photo-view";
+import { groupPositions, markSigns, onMarkClick } from "./photo-marks";
+import { lineNavigation } from "./line-navigation";
 import { lineBounds } from "../lib/line-bounds";
-
-// Coordinates can be shared when one reading expands into multiple signs.
-// Keep each text index independently selectable, but never pick an arbitrary
-// topmost sign when the pointer identifies only the shared position.
-export function markSigns(mark: SVGElement): number[] | null {
-  if (mark.dataset.i === undefined) return null;
-  return (mark.dataset.shared ?? mark.dataset.i).split(",").map(Number);
-}
-
-export function groupPositions(dots: Iterable<SVGCircleElement>) {
-  const groups = new Map<string, SVGCircleElement[]>();
-  for (const dot of dots) {
-    const key = [dot.getAttribute("cx"), dot.getAttribute("cy")].join(",");
-    const group = groups.get(key);
-    if (group) group.push(dot);
-    else groups.set(key, [dot]);
-  }
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    const indices = group.map((dot) => dot.dataset.i).join(",");
-    for (const dot of group) dot.dataset.shared = indices;
-  }
-}
-
-function samePosition(a: SVGCircleElement, b: SVGCircleElement) {
-  return a.dataset.line === b.dataset.line && a.dataset.shared !== undefined && a.dataset.shared === b.dataset.shared;
-}
-
-// A later line can paint over the center of another sign. Only consider marks
-// actually under the pointer, in this overlay, with the current zoom and layers.
-export function photoMark(event: MouseEvent): SVGElement | null {
-  const target = event.target;
-  if (!(target instanceof SVGElement) || !target.matches(".dot, .path")) return null;
-  const svg = target.ownerSVGElement;
-  let best: SVGCircleElement | null = null;
-  let distance = Infinity;
-  let tied = false;
-  for (const hit of document.elementsFromPoint(event.clientX, event.clientY)) {
-    if (!(hit instanceof SVGCircleElement) || hit.ownerSVGElement !== svg || !hit.matches(".dot")) continue;
-    const box = hit.getBoundingClientRect();
-    const dx = box.x + box.width / 2 - event.clientX;
-    const dy = box.y + box.height / 2 - event.clientY;
-    const d = dx * dx + dy * dy;
-    if (d < distance) {
-      best = hit;
-      distance = d;
-      tied = false;
-    } else if (d === distance && best && !samePosition(hit, best)) {
-      tied = true;
-    }
-  }
-  return tied ? null : best ?? target;
-}
 
 export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>, natural: [number, number],
                             areas: Map<number, Region>) {
@@ -89,35 +40,26 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   fig.dataset.linked = "";
 
   const rows = [...text.querySelectorAll<HTMLElement>(".line")].filter(row => regions.has(row));
-  const prev = fig.querySelector<HTMLButtonElement>("[data-prev]")!;
-  const next = fig.querySelector<HTMLButtonElement>("[data-next]")!;
-  const strip = fig.querySelector<HTMLButtonElement>("[data-strip]")!;
-  strip.textContent = "Zoom to line";
-  fig.querySelector<HTMLElement>("[data-lines]")!.hidden = false;
-  prev.disabled = true;
-  let current = -1;
   let chosen: number[] | null = null;
-  let previous = -1;
-  let following = 0;
-  prev.onclick = () => { inspect(rows[previous]!, null, "controls"); };
-  next.onclick = () => { inspect(rows[following]!, null, "controls"); };
-  strip.onclick = () => {
-    const row = rows[Math.max(0, current)]!;
+  const nav = lineNavigation(fig, rows.length, (index, source) => {
+    const row = rows[index]!;
+    if (source === "controls") {
+      inspect(row, null, "controls");
+      return;
+    }
     const occurrence = linkedOccurrence();
     const hit = occurrence?.line === Number(row.dataset.line) ? occurrence.hit : undefined;
     inspect(row, chosen, "zoom", hit);
-  };
+  });
 
   function resetNavigation(row: HTMLElement | null, requested: boolean) {
-    strip.disabled = requested;
     if (row) {
       const after = rows.findIndex((r) => Number(r.dataset.line) > Number(row.dataset.line));
-      following = after < 0 ? rows.length : after;
-      previous = following - 1;
+      const following = after < 0 ? rows.length : after;
+      nav.away(following - 1, following, requested);
     } else {
       // For an invalid link there is no safe starting line in either direction.
-      previous = -1;
-      following = requested ? rows.length : 0;
+      nav.away(-1, requested ? rows.length : 0, requested);
     }
   }
 
@@ -130,13 +72,10 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     if (row && regions.has(row)) {
       inspect(row, occurrence?.signs ?? null, "controls", occurrence?.hit);
     } else {
-      if (current !== -1) view.full();
-      current = -1;
+      if (nav.current() !== -1) view.full();
       chosen = null;
       // An unlocated text selection must never silently redirect its citation to the first photo line.
       resetNavigation(row, stale || id.startsWith("line-"));
-      prev.disabled = previous < 0;
-      next.disabled = following >= rows.length;
       toText.hidden = true;
       toText.onclick = null;
       summary.textContent = row ? "No photo position for this line." : "";
@@ -158,23 +97,11 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     }
   }
 
-  function focusControl() {
-    (strip.disabled ? toText : strip).focus();
-  }
-
   function inspect(row: HTMLElement, signs: number[] | null, source: "mark" | "text" | "controls" | "zoom", hit?: string) {
     const region = regions.get(row);
     if (!region) return;
-    current = rows.indexOf(row);
-    strip.disabled = false;
-    previous = current - 1;
-    following = current + 1;
     chosen = signs;
-    const end = (current === 0 && document.activeElement === prev) ||
-      (current === rows.length - 1 && document.activeElement === next);
-    if (end) focusControl();
-    prev.disabled = current === 0;
-    next.disabled = current === rows.length - 1;
+    nav.at(rows.indexOf(row));
     const label = row.querySelector<HTMLElement>("[data-line-label]")!;
     const word = signs && row.querySelector<HTMLElement>(`.sign[data-i="${signs[0]!}"]`)?.closest<HTMLElement>(".tok");
     const target = word ?? label;
@@ -192,6 +119,8 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
       // A short label may already be visible while its reading is clipped.
       const destination = row.offsetHeight > window.innerHeight * 0.8 ? target : row;
       destination.scrollIntoView({ block: "center" });
+      // Pinch zoom can leave the requested token horizontally clipped within the row.
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
     };
     if (source === "mark") {
       showText();
@@ -202,18 +131,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
     }
   }
 
-  // Click coordinates may be rounded to whole pixels. Keep the matching
-  // release point, but let the browser decide whether the gesture was a click.
-  let release: PointerEvent | null = null;
-  view.plane.addEventListener("pointerdown", () => { release = null; });
-  view.plane.addEventListener("pointerup", (event) => { release = event; });
-  view.plane.addEventListener("click", (event) => {
-    const up = release;
-    release = null;
-    const samePointer = up && event instanceof PointerEvent && event.pointerId === up.pointerId &&
-      event.target === up.target && Math.abs(event.clientX - up.clientX) < 1 && Math.abs(event.clientY - up.clientY) < 1;
-    const mark = photoMark(samePointer ? up : event);
-    if (!mark) return;
+  onMarkClick(view.plane, (mark) => {
     const row = document.getElementById(`line-${mark.dataset.line!}`)!;
     inspect(row, markSigns(mark), "mark");
   });
@@ -231,7 +149,7 @@ export function linkReading(fig: HTMLElement, view: ReturnType<typeof photoView>
   function cycle(tok: HTMLElement, step: number) {
     const row = tok.closest<HTMLElement>(".line")!;
     const signs = tok.dataset.signs!.split(",").map(Number);
-    const at = rows[current] === row && chosen?.length === 1 ? signs.indexOf(chosen[0]!) : -1;
+    const at = rows[nav.current()] === row && chosen?.length === 1 ? signs.indexOf(chosen[0]!) : -1;
     const index = at < 0 ? (step > 0 ? 0 : signs.length - 1) : (at + step + signs.length) % signs.length;
     inspect(row, [signs[index]!], "controls");
   }

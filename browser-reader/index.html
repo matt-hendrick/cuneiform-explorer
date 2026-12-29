@@ -12,19 +12,17 @@
   <main>
    <div id="browser-reader">
     <header>
-      <p class="eyebrow">Cuneiform Reader · Browser experiment</p>
+      <p class="eyebrow">Cuneiform Reader</p>
       <h1>Read a tablet photograph</h1>
       <p>Choose a photograph of one upright surface or a tablet with both faces visible. Your photograph stays in this browser.</p>
     </header>
     <section class="workbench" aria-label="Photograph and transcription">
-      <section class="input">
+      <section class="input" data-photo>
         <div class="bar"><h2>Photograph</h2>
-          <span class="tools">
-            <label id="marks" hidden><input type="checkbox" checked> Show locations</label>
-            <button id="clear" type="button" hidden>Clear</button>
-          </span>
+          <button id="clear" type="button" hidden>Clear</button>
         </div>
         <div id="surfaces" role="group" aria-label="Photograph views" hidden></div>
+        <div id="photo-tools"></div>
         <div class="image">
           <div id="empty">
             <svg aria-hidden="true" width="54" height="60" viewBox="0 0 54 60" fill="none" stroke="currentColor" stroke-width="1.6">

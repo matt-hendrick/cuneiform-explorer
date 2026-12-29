@@ -2,6 +2,7 @@
 
 import { comparisonPath } from "../lib/passage-link";
 import { isWholeLine, occurrenceKey, resolveOccurrence, wholeLineKey } from "../lib/occurrence";
+import { lightMarks, onHover as hover } from "./photo-marks";
 
 const textLine = (line: number) => document.querySelector<HTMLElement>(`.line[data-line="${line}"]`);
 
@@ -54,29 +55,13 @@ export function light(line: number, signs: number[] | null): void {
       });
     }
   });
-  document.querySelectorAll<SVGElement>(`.dot[data-line="${line}"]`).forEach((dot) => {
-    if (all || want.has(Number(dot.dataset.i))) dot.classList.add("lit");
-  });
-  document.querySelectorAll(`.path[data-line="${line}"]`).forEach((p) => { p.classList.add("lit"); });
+  lightMarks(document, line, signs);
   if (row?.hasAttribute("data-linked")) document.querySelector(".overlay")?.classList.add("focused");
 }
 
-// Zooming or scrolling a sign under a stationary pointer also fires pointerover.
-// Only intentional pointer movement should override a keyboard selection.
+/** The shared hover (photo-marks.ts); leaving returns to the selection. */
 export function onHover<T extends Element | null>(root: Element, resolve: (e: PointerEvent) => T, show: (target: T) => void): void {
-  let last: T | null = null;
-  root.addEventListener("pointermove", (e) => {
-    if (!(e instanceof PointerEvent)) return;
-    if (e.pointerType === "touch") return;
-    const target = resolve(e);
-    if (last === target) return;
-    last = target;
-    show(target);
-  });
-  root.addEventListener("pointerleave", () => {
-    last = null;
-    clear();
-  });
+  hover(root, resolve, show, clear);
 }
 
 export function linkedOccurrence() {

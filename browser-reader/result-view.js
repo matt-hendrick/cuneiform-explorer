@@ -1,15 +1,15 @@
 // The result of one reading: lines of signs linked to approximate places on the photograph.
 // readingView is the only place that reads the worker's face result; everything else uses its view.
-const SVG='http://www.w3.org/2000/svg';
+// The photograph, its marks, zoom and line navigation are the Explorer tablet page's shared photo panel
+// (photo-panel.js, bundled from website/src/client by build-photo.mjs); this module adapts a reading to it.
+import {
+  CONFIDENCE_CLASSES,applyLayers,confidenceClass,drawOverlay,lightMarks,lineBounds,lineNavigation,markSigns,onHover,
+  onMarkClick,photoMark,photoView
+} from './photo-panel.js';
 
 // The Explorer viewer's confidence classes and legend words (website/src/lib/confidence.ts).
-export const CLASSES=[
-  {key:'c4',min:.95,label:'95% or more'},
-  {key:'c3',min:.9,label:'90–95%'},
-  {key:'c2',min:.8,label:'80–90%'},
-  {key:'c1',min:0,label:'under 80%'}
-];
-export const confidenceClass=p=>CLASSES.find(c=>p>=c.min);
+export const CLASSES=CONFIDENCE_CLASSES;
+export {confidenceClass};
 
 export const signText=token=>token==='<unk>'?'x':token;
 export const lineText=tokens=>tokens.map(signText).join(' ')||'—';
@@ -43,32 +43,6 @@ export function readingView(result){
   return {lines,width:sized?w:null,height:sized?h:null,located};
 }
 
-// A context strip can overlap several rows and be shifted inward at the edge of
-// the photo. Use the same row center for the selection and the visual highlight.
-function rowCenter(line){
-  const ys=line.signs.filter(s=>s.point).map(s=>s.point[1]).sort((a,b)=>a-b);
-  return ys.length ? (ys[(ys.length-1)>>1]+ys[ys.length>>1])/2 : (line.band[1]+line.band[3])/2;
-}
-
-/** Prefer a nearby sign. Between signs, choose the closest row inside the context strips. */
-export function markAt(view,x,y,radius){
-  let best=null,dist=radius*radius;
-  for(const line of view.lines)line.signs.forEach((s,j)=>{
-    if(!s.point)return;
-    const d=(s.point[0]-x)**2+(s.point[1]-y)**2;
-    if(d<=dist){dist=d;best={line:line.n,sign:j}}
-  });
-  if(best)return best;
-  let nearest=Infinity;
-  for(const line of view.lines){
-    const b=line.band;
-    if(!b||x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;
-    const distance=Math.abs(y-rowCenter(line));
-    if(distance<nearest){nearest=distance;best={line:line.n,sign:null}}
-  }
-  return best;
-}
-
 export function describe(view,target){
   const line=view.lines[target.line-1];
   if(target.sign===null){
@@ -86,13 +60,7 @@ function signLabel(line,s,j){
     (s.cls?'confidence '+s.cls.label:'confidence unavailable')+(s.point?'':', no location');
 }
 
-function svgEl(doc,name,attrs){
-  const e=doc.createElementNS(SVG,name);
-  for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));
-  return e;
-}
-
-/** Fills LIST with the lines, LEGEND with the class counts, and returns the photo overlay (null without locations). */
+/** Fills LIST with the lines and LEGEND with the class counts. */
 export function renderReading(view,{list,legend}){
   const doc=list.ownerDocument;
   list.replaceChildren();
@@ -146,38 +114,67 @@ export function renderReading(view,{list,legend}){
     }
     legend.append(title,ul);
   }
-  if(!view.located)return null;
-  const {width:w,height:h}=view;
-  const svg=svgEl(doc,'svg',{class:'overlay',viewBox:'0 0 '+w+' '+h,preserveAspectRatio:'none','aria-hidden':'true'});
-  const r=Math.max(w,h)/75;
-  const fade=svgEl(doc,'linearGradient',{id:'reader-row',x1:0,y1:0,x2:0,y2:1});
-  for(const [offset,opacity] of [[0,0],[.5,.24],[1,0]]){
-    fade.append(svgEl(doc,'stop',{offset,'stop-color':'white','stop-opacity':opacity}));
-  }
-  svg.append(fade);
+}
+
+/** The shared overlay's lines: each line's located signs, in the pixels of the reading, with their text indices. */
+export function overlayLines(view){
+  return view.lines.map(line=>{
+    const signs=[],xs=[],ys=[],ps=[];
+    line.signs.forEach((s,j)=>{
+      if(!s.point)return;
+      signs.push(j);xs.push(s.point[0]);ys.push(s.point[1]);ps.push(s.p);
+    });
+    return {line:line.n,xs,ys,ps,signs};
+  }).filter(l=>l.xs.length);
+}
+
+/** Where "Zoom to line" goes for each located line, in photo pixels: around its signs, else its region. */
+export function lineRegions(view,natural,[sx,sy]){
+  const regions=new Map();
   for(const line of view.lines){
-    if(line.band){
-      const [l,t,rt,b]=line.band;
-      svg.append(svgEl(doc,'rect',{class:'band','data-line':line.n,x:l,y:rowCenter(line)-(b-t)/2,width:rt-l,height:b-t}));
-    }
+    const points=line.signs.filter(s=>s.point).map(s=>[s.point[0]*sx,s.point[1]*sy]);
+    const b=line.band;
+    const region=lineBounds(points,natural)??(b&&{x:(b[0]+b[2])/2*sx,y:(b[1]+b[3])/2*sy,width:(b[2]-b[0])*sx,height:(b[3]-b[1])*sy});
+    if(region)regions.set(line.n,region);
   }
-  for(const line of view.lines)line.signs.forEach((s,j)=>{
-    if(!s.point)return;
-    const g=svgEl(doc,'g',{class:'mark '+(s.cls?s.cls.key:'unscored'),'data-line':line.n,'data-i':j});
-    g.append(
-      svgEl(doc,'circle',{class:'halo',cx:s.point[0],cy:s.point[1],r:r*2.6}),
-      svgEl(doc,'circle',{class:'dot',cx:s.point[0],cy:s.point[1],r})
-    );
-    svg.append(g);
+  return regions;
+}
+
+/** Shows the decoded PHOTO in FIG's shared panel with the reading's marks. FIG holds the panel's controls and stage. */
+export function mountPhoto(view,{fig,photo}){
+  const doc=fig.ownerDocument,stage=fig.querySelector('.stage');
+  const natural=[photo.naturalWidth,photo.naturalHeight],scale=[natural[0]/view.width,natural[1]/view.height];
+  // As the tablet page reserves the photo's box (src/client/photo.ts).
+  stage.style.aspectRatio=natural[0]+' / '+natural[1];
+  stage.style.setProperty('--ar',String(natural[0]/natural[1]));
+  stage.dataset.sized='';
+  const pv=photoView(fig,photo);
+  const svg=drawOverlay(doc,natural,scale,overlayLines(view),[],(line,i)=>view.lines[line-1].signs[i].text);
+  pv.plane.append(svg);
+  const layers=fig.querySelector('[data-layers]');
+  layers.disabled=false;
+  layers.hidden=false;
+  for(const box of layers.querySelectorAll('[data-layer="confidence"]'))box.disabled=!view.lines.some(l=>l.signs.some(s=>s.cls));
+  applyLayers(fig);
+  // Pinning the panel on phones resizes the stage without a window resize.
+  let size=null;
+  const resized=new doc.defaultView.ResizeObserver(()=>{
+    const next=stage.offsetWidth+'x'+stage.offsetHeight;
+    if(size!==null&&next!==size)pv.refit();
+    size=next;
   });
-  return svg;
+  resized.observe(stage);
+  return {fig,stage,view:pv,svg,regions:lineRegions(view,natural,scale),dispose(){resized.disconnect();pv.dispose()}};
 }
 
 // Surface choices and a wrapped caption change how much space the sticky photo takes.
 export function revealBelowPhoto(b,caption){
   const panel=caption.closest('.input'),win=caption.ownerDocument.defaultView;
   if(!b||!panel||win.getComputedStyle(panel).position!=='sticky')return;
-  const box=b.getBoundingClientRect(),top=panel.getBoundingClientRect().bottom+8,bottom=win.innerHeight-8;
+  // Pinch zoom can reduce the visible page without changing innerHeight.
+  const viewport=win.visualViewport,offset=viewport?.offsetTop??0;
+  const box=b.getBoundingClientRect(),top=Math.max(offset,panel.getBoundingClientRect().bottom)+8;
+  const bottom=offset+(viewport?.height??win.innerHeight)-8;
   const words=b.closest('li')?.querySelector('.words:not([hidden])');
   const start=words?.getBoundingClientRect().top??box.top;
   // Keep the whole suggestion with its signs if it fits. Otherwise prioritize the focused sign.
@@ -186,18 +183,21 @@ export function revealBelowPhoto(b,caption){
   if(dy)win.scrollBy({top:dy,behavior:'instant'});
 }
 
-/** Links the lines in LIST with the marks in SVG (may be null) both ways; CAPTION describes the selection. */
-export function linkReading(view,{list,svg,caption}){
+/** Links the lines in LIST with the PHOTO panel's marks (from mountPhoto; null without one) both ways; CAPTION
+ * describes the selection. */
+export function linkReading(view,{list,photo,caption}){
   let selected=null;
+  const svg=photo?.svg??null;
   const hint=view.located?'Choose a sign or a line on the photograph or in the list. Arrow keys move between signs.':'';
   const same=(a,b)=>a&&b&&a.line===b.line&&a.sign===b.sign;
+  const chipOf=t=>list.querySelector('.sign[data-line="'+t.line+'"][data-i="'+t.sign+'"]');
   function light(target){
     for(const e of list.querySelectorAll('.lit'))e.classList.remove('lit');
     for(const e of list.querySelectorAll('[aria-pressed="true"]'))e.setAttribute('aria-pressed','false');
     for(const e of list.querySelectorAll('li[aria-current]'))e.removeAttribute('aria-current');
     // A chosen sign is a pressed button; a chosen line is the current item of the list.
     if(selected?.sign===null)list.querySelector('li[data-line="'+selected.line+'"]')?.setAttribute('aria-current','true');
-    else if(selected)list.querySelector('.sign[data-line="'+selected.line+'"][data-i="'+selected.sign+'"]')?.setAttribute('aria-pressed','true');
+    else if(selected)chipOf(selected)?.setAttribute('aria-pressed','true');
     if(svg){
       for(const e of svg.querySelectorAll('.lit'))e.classList.remove('lit');
       svg.classList.toggle('focused',Boolean(target));
@@ -209,20 +209,36 @@ export function linkReading(view,{list,svg,caption}){
       for(const word of row?.querySelectorAll('[data-slots~="'+target.sign+'"]')??[])word.classList.add('lit');
     }
     if(target.sign===null)row?.classList.add('lit');
-    else list.querySelector('.sign[data-line="'+target.line+'"][data-i="'+target.sign+'"]')?.classList.add('lit');
-    if(svg){
-      svg.querySelector('.band[data-line="'+target.line+'"]')?.classList.add('lit');
-      for(const m of svg.querySelectorAll('.mark[data-line="'+target.line+'"]')){
-        if(target.sign===null||Number(m.dataset.i)===target.sign)m.classList.add('lit');
-      }
-    }
+    else chipOf(target)?.classList.add('lit');
+    if(svg)lightMarks(svg,target.line,target.sign===null?null:[target.sign]);
   }
+  // The photo follows a chosen line or sign as on the tablet page: the line toolbar moves to it, a zoomed photo pans
+  // to it, and the line strip follows it.
+  const rows=photo?[...photo.regions.keys()]:[];
+  function follow(target,zoom=false){
+    const region=photo?.regions.get(target.line);
+    if(!region)return;
+    photo.view.select(region,zoom);
+    nav.at(rows.indexOf(target.line));
+  }
+  const nav=photo&&rows.length?lineNavigation(photo.fig,rows.length,(index,source)=>{
+    // As on the tablet page, zooming to the line keeps a chosen sign.
+    const target=source==='zoom'&&selected?.line===rows[index]?selected:{line:rows[index],sign:null};
+    selected=target;
+    light(target);
+    follow(target,source==='zoom');
+    // Keep keyboard users where the list would continue, and the line in view below a pinned photo.
+    const b=list.querySelector('.sign[data-line="'+target.line+'"]');
+    if(b){stop(b);revealBelowPhoto(b,caption)}
+  }):null;
+  if(!nav)photo?.fig.querySelector('[data-lines]')?.setAttribute('hidden','');
   // After clearing a choice, the focused sign stays lit.
   const focused=()=>{const b=list.ownerDocument.activeElement;return list.contains(b)&&b.matches('.sign')?targetOf(b):null};
   const restore=()=>light(focused()??selected);
   function choose(target){
     selected=same(selected,target)?null:target;
     light(selected??focused());
+    if(selected)follow(selected);
   }
   const chip=e=>e.target.closest?.('.sign');
   const targetOf=b=>({line:Number(b.dataset.line),sign:Number(b.dataset.i)});
@@ -234,11 +250,15 @@ export function linkReading(view,{list,svg,caption}){
     const b=e.currentTarget;
     stop(b);
     light(targetOf(b));
+    follow(targetOf(b));
     revealBelowPhoto(b,caption);
   }
   list.onclick=e=>{
     const b=chip(e);
-    if(b)choose(targetOf(b));
+    if(!b)return;
+    choose(targetOf(b));
+    // iOS Safari does not focus a tapped button, so a tap reveals the sign itself.
+    revealBelowPhoto(b,caption);
   };
   const blurSign=e=>{if(!list.contains(e.relatedTarget))light(selected)};
   for(const b of list.querySelectorAll('.sign')){
@@ -274,24 +294,18 @@ export function linkReading(view,{list,svg,caption}){
     if(next)next.focus();
   };
   if(svg){
-    const at=e=>{
-      const box=svg.getBoundingClientRect();
-      if(!box.width||!box.height)return null;
-      const scale=view.width/box.width;
-      // About a fingertip: an approximate location is easier to hit than a precise one.
-      return markAt(view,(e.clientX-box.left)*scale,(e.clientY-box.top)*(view.height/box.height),22*scale);
-    };
-    svg.onpointermove=e=>{if(e.pointerType!=='touch')light(at(e)??selected)};
-    svg.onpointerleave=restore;
-    svg.onclick=e=>{
-      const target=at(e);
-      if(target)choose(target);
-      else{selected=null;light(null)}
-      // Keep keyboard users where the list would continue.
-      const b=target&&target.sign!==null&&list.querySelector('.sign[data-line="'+target.line+'"][data-i="'+target.sign+'"]');
+    // A mark is a sign; a trace away from its marks is the whole line (photo-marks.ts, as on the tablet page).
+    const targetOfMark=mark=>({line:Number(mark.dataset.line),sign:markSigns(mark)?.[0]??null});
+    onHover(svg,photoMark,mark=>light(mark?targetOfMark(mark):focused()??selected),restore);
+    onMarkClick(photo.view.plane,mark=>{
+      const target=targetOfMark(mark);
+      selected=target;
+      light(target);
+      follow(target);
+      const b=target.sign!==null&&chipOf(target);
       if(b)stop(b);
-      if(selected)revealBelowPhoto(b||list.querySelector('li[aria-current] .sign'),caption);
-    };
+      revealBelowPhoto(b||list.querySelector('li[aria-current] .sign'),caption);
+    });
   }
   light(null);
   return {selected:()=>selected,light};
