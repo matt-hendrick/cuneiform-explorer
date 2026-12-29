@@ -4,18 +4,18 @@ import { getConcordance } from "../lib/release/concordance";
 import { getSite } from "../lib/release/model";
 import { passageIdentity } from "../lib/release/passage";
 
-const { references } = await getConcordance();
+const { references, tabletsById, lookup } = await getConcordance();
 const { info } = (await getSite()).release;
 const { release, source } = passageIdentity(info);
 ---
 
 <Layout title="My collection" description="Collect tablet readings, citations and private notes in a portable file.">
   <h1 class="mt-6">My collection</h1>
-  <div data-collection data-index={references} data-release={release} data-source={source}
+  <div data-collection data-ids={tabletsById} data-lookup={lookup} data-index={references} data-release={release} data-source={source}
     data-site={Astro.site!.origin} data-built={info.built} class="mt-5 text-sm">
     <p class="mb-4">Notes are never submitted. <a class="inline-block" href="#backups" data-backups-link>Import or restore</a></p>
     <div data-pending hidden class="mb-3 border-l-4 border-ink pl-3 wrap-anywhere"></div>
-    <p data-status role="status" tabindex="-1" class="my-2 font-semibold">Loading tablet references…</p>
+    <p data-status role="status" tabindex="-1" class="my-2 font-semibold">Loading tablet IDs…</p>
     <section data-preview hidden aria-labelledby="preview-h" class="my-4 border border-muted p-4">
       <h2 id="preview-h">Import preview</h2>
       <p class="mb-3">Exact duplicates are skipped. If notes or citations differ for the same reference,
@@ -56,7 +56,9 @@ const { release, source } = passageIdentity(info);
         <ol data-entries class="divide-y divide-rule"></ol>
       </fieldset>
       <aside aria-label="Import and recovery" id="backups">
-        <label class="block min-w-0 border-t border-rule pt-3 text-base font-semibold">Preview a collection file
+        <button type="button" data-import disabled>Import a collection file</button>
+        <p data-import-status role="status"></p>
+        <label hidden data-picker class="min-w-0 text-base font-semibold">Preview a collection file
           <input class="block max-w-full file:mr-2 file:border file:border-muted file:px-2 file:py-1 mt-1 text-sm font-normal"
             type="file" accept=".json,application/json" data-file disabled />
         </label>
