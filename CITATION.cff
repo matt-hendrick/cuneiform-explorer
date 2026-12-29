@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Cite this software and credit the sources of any photographs and editions you use."
+type: software
+title: Cuneiform Explorer
+authors:
+  - name: The Cuneiform Explorer authors
+url: https://cuneiformexplorer.org/
+repository-code: https://github.com/matt-hendrick/cuneiform-explorer
+version: "1.0"

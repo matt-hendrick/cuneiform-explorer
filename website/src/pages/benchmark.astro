@@ -1,0 +1,51 @@
+---
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import Layout from "../layouts/Layout.astro";
+import { getSite } from "../lib/release/model";
+import { readerDownloadRoot, readerDownloads, BENCHMARK, RESULTS } from "../lib/reader-downloads";
+
+const { info } = (await getSite()).release;
+const bundle = readerDownloads(info.periods);
+const html = readFileSync("../benchmark/results.html", "utf8");
+if (bundle?.resultsHash && createHash("sha256").update(html).digest("hex") !== bundle.resultsHash) {
+  throw new Error("Benchmark results differ from the downloadable report.");
+}
+const root = readerDownloadRoot(info.release);
+---
+<Layout wide title="Benchmark" description="Compare Cuneiform Reader with other approaches on the same tablet photographs. Inspect sign errors, exact lines and results by period.">
+  <h1 class="sr-only">Cuneiform reading benchmark</h1>
+  <div class="my-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+    <span>2,629 tablets · 10 periods</span>
+    <div class="flex flex-wrap gap-x-5 gap-y-3">
+      {bundle?.resultsHash && <a download href={root + RESULTS}>Offline report ↓</a>}
+      {bundle?.zips.some(z => z.file === BENCHMARK) && <a download href={root + BENCHMARK}>Benchmark and scorer ↓</a>}
+      <a href="https://github.com/matt-hendrick/cuneiform-explorer/tree/main/benchmark">Scoring method</a>
+    </div>
+  </div>
+  <iframe id="results" class="block w-full border-0" height="900" title="Interactive benchmark results" srcdoc={html}></iframe>
+</Layout>
+<script>
+  const frame = document.querySelector<HTMLIFrameElement>("#results");
+  if (frame) {
+    let observer: ResizeObserver | undefined;
+    const fit = () => {
+      const body = frame.contentDocument?.body;
+      if (!body) return;
+      body.onclick = (event) => {
+        const target = event.target as Element | null;
+        if (target?.closest(".pick[data-period]") && frame.getBoundingClientRect().top < 0) {
+          frame.scrollIntoView({ block: "start" });
+        }
+      };
+      observer?.disconnect();
+      observer = new ResizeObserver(() => {
+        const height = Math.ceil(body.getBoundingClientRect().height);
+        if (height > 0) frame.height = String(height + 2);
+      });
+      observer.observe(body);
+    };
+    frame.addEventListener("load", fit);
+    fit();
+  }
+</script>

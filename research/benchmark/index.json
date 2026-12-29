@@ -1,0 +1,16 @@
+{
+  "files": {
+    "cdli_envelope_assets_2026.json": {
+      "role": "record",
+      "dir": "records"
+    },
+    "set_catalogue_v0.json": {
+      "role": "record",
+      "dir": "records"
+    },
+    "sign_names_v2.json": {
+      "role": "record",
+      "dir": "records"
+    }
+  }
+}

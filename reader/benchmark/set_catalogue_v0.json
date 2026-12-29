@@ -1,0 +1,1304 @@
+{
+ "about": "The evaluation-set catalogue (IDEAS I-441, from I-420's report): one record per set code, every frozen set (cuneiform.evalsets.frozen_sets) and every external set, in registration order (frozen_sets lists them in this order: the base sets, then the forward versions in the order of their files). Read through cuneiform.setcatalogue (typed: setcatalogue.SetCatalogue; cross-checks and command line: cuneiform.setcatalogue_checks); evalsets derives from it its frozen sets (base_frozen_sets), FORWARD_OF, FORWARD_SETS, SUBSET_OF, CARVED_OUT_SETS, RELEASED_SETS_GUARDED, LINEAGE_GUARDED and EXTERNAL_SETS, lineage_plans its PURPOSE (roles below), and `python -m cuneiform.setcatalogue_checks recipe-sets` writes the recipe's per-period set lists. tests/leakage/test_set_catalogue.py checks it against reads_of_record and lineage_plans. To add a set: freeze its file, register the file in benchmark/index.json, add one record here, run recipe-sets (and put the file in evalsets.SPLITS or its carved-out exclusion so eval_pids / training_exclusions hold it), then its reads of record as they come. Fields: period (a recipe period), role (test / val / dev: what frozen_sets says), status (statuses below; a held-out benchmark set has no read limit and stays out of all training, IDEAS I-460), history (for status history: why), superseded_by (the set that took its place), purpose, external (a set of evalsets.external_sets), source (its frozen file, the key of its id list in a JSON file, format id-list for a list with a '#' header, within: the set it must lie inside), forward_of / subset_of (the set it is a forward version or a subset of), guard (carved-out / released / guarded / none: how the lineage guard treats it), lineages (which model lineages may read it), photos, sigma (the training spread on it: scripts/metrics/paired_ci.py SIGMA_BY_SET, which the metric scripts read and the test holds equal), power (I-420's approximate smallest detectable pooled-F1 difference, 2026-12-02: head2 adopt-headline with 2 seeds per arm, cheap_r adopt-cheap for a read-time change; measured: from the set's own reference pair, else scaled from its period's), note. The file is edited in place (a record per set added, a status moved with the decision that moves it); a change of a field's meaning is a new version. Corrections (field corrections, IDEAS I-448 (a), owner 2026-12-03): measurement corrections (a tablet whose gold is not on its photo, a gold text corrected, a census's drops) are batched into ONE REVISION PER RELEASE, every period at once, instead of a forward version per finding: a correction found between releases is listed for the open revision (revisions) and frozen with the others, as one forward file, when the release's reads are prepared; a forward version frozen since then names its revision (field revision), and setcatalogue.rules stops one that names none, one revision spread over two files, or two open revisions. The 11 forward versions frozen before the policy (one per finding, 2026-11-30 to 2026-12-02) are listed in corrections.before and name none. A decision that moves a set's status, role or purpose is recorded in its record's changes (date, who, card, before: the fields' old values, why), the record holding the new values; a change recorded before a field was removed may name it (single_use, removed 2026-12-05 by I-505: no read limit; models are chosen on val only, a test set is read to report, never to choose, and every read is recorded).",
+ "version": "v0",
+ "statuses": {
+  "decision": "the period's decision val: the recipe's record_set (one per period)",
+  "stratum": "an active stratum or dev val, read for decisions its period's decision val cannot answer",
+  "training-split": "a frozen training-time split (val SER per epoch, the trunk's gates)",
+  "comparison-test": "a test already read, kept for continuity: read to report, never to choose",
+  "fresh-test": "a test with no read of record yet",
+  "held-out": "a held-out benchmark set (IDEAS I-460, owner 2026-12-05): public and versioned, carved from the corpus; its tablets and their twins and near-copies are out of every training build, LM and dev set, and a model trained on them does not read it (cuneiform.sealedsets); no read limit: models are chosen on val and each release reports on it",
+  "history": "kept frozen because runs, records and findings name it; never read for a new decision (history says why)"
+ },
+ "history": {
+  "superseded-unread": "superseded before anyone read it (no run named for it, no read of record)",
+  "superseded-read": "superseded after it was read: its reads stay as history",
+  "retired": "spent or replaced (I-230's MB reshuffle)"
+ },
+ "roles": {
+  "test": {
+   "what": "read to report a headline, never to choose",
+   "lineage_clean": true,
+   "lineage_why": "a test reports the headline: any copy in training inflates it"
+  },
+  "val": {
+   "what": "read to choose",
+   "lineage_clean": true,
+   "lineage_why": "decisions are made on a val: a copy in training inflates its scores as for a test, and favours the arm that trains on it (I-442)"
+  },
+  "dev": {
+   "what": "a development subset of a test or val",
+   "lineage_clean": true,
+   "lineage_why": "a dev set's tablets are its parent test's or val's (evalsets.SUBSET_OF): copies inflate both"
+  }
+ },
+ "corrections": {
+  "text": "Measurement corrections are batched into one revision per release, across all periods: no per-set forward version between releases. A correction found between releases is noted for the open revision (its card, the tablets, the reason) and frozen with every other period's corrections as one forward file before the release's reads; each set it corrects then gets one forward version naming that revision, superseding its base set (history, superseded_by), with its next read of record on the version. Reads made before are never re-scored; a pair across the revision leaves the corrected tablets out (EXCLUDE=, as the forward files' apart lists).",
+  "since": "2026-12-03",
+  "card": "I-448",
+  "before": [
+   "mb-test2v3",
+   "mb-val3v2",
+   "ob-genres-valv2",
+   "mc-ob-val1v2",
+   "ur3-val-readv2",
+   "ob-valv2",
+   "ob-genres-valv3",
+   "mb-val3v3",
+   "na-valv2",
+   "ur3-val-readv3",
+   "nb-ebl-valv2"
+  ]
+ },
+ "revisions": {
+  "rev1": {
+   "release": "the next release (not yet named)",
+   "status": "open",
+   "date": null,
+   "what": "every measurement correction found since 2026-12-03, all periods, frozen at once as one forward file when the release's reads are prepared"
+  },
+  "i541-periods": {
+   "release": "none: an owner decision moving tablets between periods (IDEAS I-541 6a / 6b, 2026-12-07), not a measurement correction batched for a release",
+   "status": "frozen",
+   "date": "2026-12-07",
+   "what": "nb-cdli-testv2 (benchmark/sets/forward_sets_v4.json): nb-cdli-test less its eBL Late Babylonian fragment (6a); rev1 (the next release's corrections) stays open"
+  },
+  "i553-periods": {
+   "release": "none: an owner decision moving a tablet between periods (IDEAS I-553, approved 2026-12-11), not a measurement correction batched for a release",
+   "status": "frozen",
+   "date": "2026-12-14",
+   "what": "mb-kassite-valv2 (benchmark/sets/forward_sets_v5.json): mb-kassite-val less P277428, an Old Babylonian-script fragment; rev1 (the next release's corrections) stays open"
+  }
+ },
+ "sets": {
+  "ur3-t150": {
+   "period": "ur3",
+   "role": "test",
+   "status": "comparison-test",
+   "purpose": "Ur III headline test (held out before any model; never used for choices)",
+   "source": {
+    "file": "data/test_holdout.txt"
+   },
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "sigma": 0.0042,
+   "power": {
+    "head2": 0.016,
+    "cheap_r": 0.006,
+    "measured": false
+   },
+   "note": "read once per model of record (27 named reads by 10 models)"
+  },
+  "ur3-val": {
+   "period": "ur3",
+   "role": "val",
+   "status": "training-split",
+   "purpose": "Ur III's frozen training-time split: val SER per epoch, trunk gates (the DETR scale, column split, LM weights and calibration were tuned on it)",
+   "source": {
+    "file": "benchmark/ur3_val_v0.txt"
+   },
+   "guard": "none",
+   "lineages": "any lineage whose trainer held it out (train_face FROZEN_VAL)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.012,
+    "cheap_r": 0.001,
+    "measured": false
+   }
+  },
+  "ur3-val-read": {
+   "period": "ur3",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-read",
+   "superseded_by": "ur3-val-readv3",
+   "purpose": "Ur III val read set: 250 of ur3-val read with face_infer to compare Ur III face models by tablet F1",
+   "source": {
+    "file": "benchmark/ur3_val_read_v0.txt",
+    "format": "id-list",
+    "within": "ur3-val"
+   },
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "sigma": 0.003,
+   "power": {
+    "head2": 0.014,
+    "cheap_r": 0.004,
+    "measured": true
+   },
+   "note": "its read of record stays as history"
+  },
+  "ur3-test2": {
+   "period": "ur3",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "fresh Ur III test stratified by layout (single-column, multi-column, long)",
+   "source": {
+    "file": "benchmark/ur3_test2_v0.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "no lineage of record: 131 of its 186 tablets were in faces_ur3, which every Ur III lineage of record descends from (F-0143; with HEADS=ur3-face-00 I-404 accepts it as unclean). I-404's FW_u can read it with fresh heads (the pre-flight review, 2026-12-03): W (mp-face-30) then loads no ur3-face-00 heads (whose data held its tablets), only the pretrained ConvNeXt file, and the job's lineage-plan check (plan v2, exclusion v4) stops on any of its tablets, twins, near-copies or other records in W's or FW_u's data, so FW_u would be its first clean reader. Whether it is read so (the clean Ur III chain) or demoted is decided after I-404's results (owner 2026-12-03, I-448 (c))",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.015,
+    "cheap_r": 0.005,
+    "measured": false
+   }
+  },
+  "ob-val": {
+   "period": "ob",
+   "role": "val",
+   "status": "decision",
+   "purpose": "OB decision val and OB's frozen training-time split",
+   "source": {
+    "file": "benchmark/ob_val_v0.txt"
+   },
+   "guard": "none",
+   "lineages": "any lineage whose trainer held it out (train_face FROZEN_VAL); lineage plan v2 keeps new models clean of it",
+   "photos": "CDLI",
+   "sigma": 0.003,
+   "power": {
+    "head2": 0.0125,
+    "cheap_r": 0.0018,
+    "measured": true
+   },
+   "note": "ob-valv2 gave way to it (the envelope tablets returned, I-325 v2)"
+  },
+  "ob-tierb": {
+   "period": "ob",
+   "role": "test",
+   "status": "comparison-test",
+   "purpose": "OB contamination tier B: letters first transliterated after the 2026-07-01 cutoff",
+   "source": {
+    "file": "data/tierB_ob_letters.txt"
+   },
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.015,
+    "cheap_r": 0.006,
+    "measured": false
+   },
+   "note": "21 named reads by 12 models"
+  },
+  "ob-letters-test": {
+   "period": "ob",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "fresh OB letters test (28 publications, 11 proveniences)",
+   "source": {
+    "file": "benchmark/ob_letters_test_v0.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "the multi-period lineage; not the OB specialists (faces_ob held 118 of its 120)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.014,
+    "cheap_r": 0.004,
+    "measured": false
+   }
+  },
+  "ob-genres": {
+   "period": "ob",
+   "role": "test",
+   "status": "comparison-test",
+   "purpose": "OB test stratified by genre",
+   "source": {
+    "file": "benchmark/ob_genres_v0.json",
+    "key": "test"
+   },
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.04,
+    "cheap_r": 0.002,
+    "measured": false
+   },
+   "note": "6 reads by 5 models"
+  },
+  "ob-genres-val": {
+   "period": "ob",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-read",
+   "superseded_by": "ob-genres-valv3",
+   "purpose": "OB genre val (ob-genres' validation partner)",
+   "source": {
+    "file": "benchmark/ob_genres_val_v0.json",
+    "key": "val"
+   },
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "sigma": 0.011,
+   "power": {
+    "head2": 0.04,
+    "cheap_r": 0.003,
+    "measured": false
+   },
+   "note": "its read of record stays as history"
+  },
+  "mb-test": {
+   "period": "mb",
+   "role": "test",
+   "status": "history",
+   "history": "retired",
+   "superseded_by": "mb-test2",
+   "purpose": "first MB test",
+   "source": {
+    "file": "benchmark/mb_splits_v0.json",
+    "key": "test"
+   },
+   "guard": "guarded",
+   "lineages": "lineages not trained on its released tablets (I-230); models trained before the release keep their reads",
+   "photos": "CDLI",
+   "note": "read about 12 times; I-230 released 42 tablets to training and moved 30 into mb-val3"
+  },
+  "mb-val": {
+   "period": "mb",
+   "role": "val",
+   "status": "history",
+   "history": "retired",
+   "superseded_by": "mb-val2",
+   "purpose": "first MB val (30 tablets: too small)",
+   "source": {
+    "file": "benchmark/mb_splits_v0.json",
+    "key": "val"
+   },
+   "guard": "released",
+   "lineages": "lineages not trained on its released tablets (I-230)",
+   "photos": "CDLI",
+   "sigma": 0.005,
+   "note": "I-230: 21 tablets moved into mb-val3, the rest released"
+  },
+  "mb-val2": {
+   "period": "mb",
+   "role": "val",
+   "status": "history",
+   "history": "retired",
+   "superseded_by": "mb-val3",
+   "purpose": "second MB val (a third seals, Amarna-heavy)",
+   "source": {
+    "file": "benchmark/mb_splits_v1.json",
+    "key": "val"
+   },
+   "guard": "released",
+   "lineages": "lineages not trained on its released tablets (I-230)",
+   "photos": "CDLI",
+   "sigma": 0.005,
+   "note": "I-230: 17-18 tablets moved into mb-val3, its non-seals released; its read-of-record entry stays"
+  },
+  "mb-test2": {
+   "period": "mb",
+   "role": "test",
+   "status": "history",
+   "history": "retired",
+   "superseded_by": "mb-test2v2",
+   "purpose": "second MB test (about 36% non-tablets)",
+   "source": {
+    "file": "benchmark/mb_splits_v1.json",
+    "key": "test"
+   },
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "note": "all 25 tablets are in mb-test2v2, read with it"
+  },
+  "mb-kassite-val": {
+   "period": "mb",
+   "role": "val",
+   "status": "history",
+   "purpose": "MB's eBL-photo val stratum: Kassite Nippur, 48 eBL photos and 8 CDLI (with mb-val3v3, MB val's 124 tablets; MB's decisions on the pair pooled with mb-val3v3, each set also reported apart, this one by photo source)",
+   "source": {
+    "file": "benchmark/mb_kassite_val_v0.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other; the set stays carved out of training). Trained on its tablets (lineage_hits, 2026-12-03): mb-face-01 to -03 (5-6 of them), mb-face-04 (49), mb-face-08 and mb-face-09 with their variants (42), and the OB models ob-face-04 to ob-face-29 but ob-face-23 (42, through faces_ebl); not mb-face-05 or -07, nor any multi-period model (mp-face-*): those hold only the 4 near-copies of P230010, the frozen pair of report_apart_i392, so they read it with that tablet reported apart",
+   "photos": "eBL 48, CDLI 8",
+   "power": {
+    "head2": 0.021,
+    "cheap_r": 0.006,
+    "measured": false
+   },
+   "note": "one read of record (mb-face-05, 2026-11-26) and two accepted re-reads while it was single use; a val stratum since 2026-12-03 (changes): read as MB val beside mb-val3v3, MB deciding on the two pooled (I-404 stage 4's MB_STRATUM); 1 of its 56 tablets (P277428, N 2333: eBL Old Babylonian script) is ob's (period_moves_v1.json, I-553): its next read is mb-kassite-valv2's, and its reads stay as read",
+   "changes": [
+    {
+     "date": "2026-12-03",
+     "by": "owner",
+     "card": "I-448 (b)",
+     "before": {
+      "status": "comparison-test",
+      "single_use": true,
+      "purpose": "Kassite Nippur MB val, single use (a headline row)",
+      "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)"
+     },
+     "why": "I-420's recommendation (b) adopted: its single read is spent (one read of record and two accepted re-reads), and as MB's second val stratum it gives MB val about 124 tablets with mb-val3v3 (head2 about .0195, cheap_r about .0023 by I-420's estimate); its eBL photos are another distribution, so it is reported by photo source and MB's decision stays on mb-val3v3 (the decision val). No longer read once: the test-once rules (cuneiform.testonce) no longer count it, the lineage guard still holds it (carved out)."
+    },
+    {
+     "date": "2026-12-03",
+     "by": "owner",
+     "card": "I-448 (b)",
+     "before": {
+      "purpose": "MB's eBL-photo val stratum: Kassite Nippur, 48 eBL photos and 8 CDLI (with mb-val3v3, MB val's 124 tablets; reported by photo source)"
+     },
+     "why": "owner decision of 2026-12-03, before any stage-4 read: MB's verdict in I-404 stage 4 is decided on the POOLED pair of mb-val3v3 and mb-kassite-val (cuneiform.power.pool: weights by the visible gold signs compared, spread shared, band .02), each set's pair still reported apart and this set's also by photo source, its eBL photos named as another distribution; a pooled gain counts only if neither set's own widened pair is wholly below 0, else the MB verdict is MIXED, held for the lead (jobs/specs/i404_encoder_trunk_stage4.py MB_STRATUM). This replaces the first change's 'MB's decision stays on mb-val3v3'"
+    },
+    {
+     "date": "2026-12-14",
+     "by": "owner",
+     "card": "I-553",
+     "before": {
+      "status": "stratum",
+      "history": null,
+      "superseded_by": null,
+      "note": "one read of record (mb-face-05, 2026-11-26) and two accepted re-reads while it was single use; a val stratum since 2026-12-03 (changes): read as MB val beside mb-val3v3, MB deciding on the two pooled (I-404 stage 4's MB_STRATUM)"
+     },
+     "why": "owner approval 2026-12-11 (IDEAS I-553): periods follow script (owner 6a / 6b of 2026-12-07, IDEAS I-541), and two tablets of the frozen sets are another period's by the eBL record of the same object: P349848 (BM 36361; CDLI Neo-Assyrian, Nineveh) is Neo-Babylonian script, P277428 (N 2333; CDLI Middle Babylonian) Old Babylonian script; the moves are benchmark/sets/period_moves_v1.json: P277428 leaves for ob"
+    }
+   ],
+   "history": "superseded-read",
+   "superseded_by": "mb-kassite-valv2"
+  },
+  "mb-val3": {
+   "period": "mb",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-read",
+   "superseded_by": "mb-val3v3",
+   "purpose": "MB decision val of I-230",
+   "source": {
+    "file": "benchmark/mb_splits_v2.json",
+    "key": "val"
+   },
+   "guard": "released",
+   "lineages": "lineages not trained on the MB release's guarded part (released-set guard)",
+   "photos": "CDLI",
+   "sigma": 0.005
+  },
+  "mb-test2v2": {
+   "period": "mb",
+   "role": "test",
+   "status": "history",
+   "history": "retired",
+   "superseded_by": "mb-test2v3",
+   "purpose": "MB single-use test of I-230",
+   "source": {
+    "file": "benchmark/mb_splits_v2.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "note": "spent: read by 4 models"
+  },
+  "nb-ebl-val": {
+   "period": "nb",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-read",
+   "superseded_by": "nb-ebl-valv2",
+   "purpose": "NB val on eBL photos",
+   "source": {
+    "file": "benchmark/nb_splits_v0.json",
+    "key": "ebl.val"
+   },
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "eBL",
+   "sigma": 0.003,
+   "power": {
+    "head2": 0.0156,
+    "cheap_r": 0.0062,
+    "measured": true
+   },
+   "note": "same tablets as nb-ebl-valv2 (a gold version); I-081's spec reads it (written before v2)"
+  },
+  "nb-ebl-test": {
+   "period": "nb",
+   "role": "test",
+   "status": "comparison-test",
+   "purpose": "NB test on eBL photos",
+   "source": {
+    "file": "benchmark/nb_splits_v0.json",
+    "key": "ebl.test"
+   },
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "eBL",
+   "power": {
+    "head2": 0.014,
+    "cheap_r": 0.004,
+    "measured": false
+   },
+   "note": "3 reads by 2 models"
+  },
+  "nb-cdli-test": {
+   "period": "nb",
+   "role": "test",
+   "status": "history",
+   "purpose": "NB transfer test on CDLI photos, one tablet per composition",
+   "source": {
+    "file": "benchmark/nb_cdli_test_v1.json",
+    "key": "test"
+   },
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.017,
+    "cheap_r": 0.008,
+    "measured": false
+   },
+   "note": "1 read (nb-face-02, .329 less report-apart; cited at this version); 1 of its 105 tablets (P452756, eBL Late Babylonian script) is lb's (period_moves_v0.json): its next read is nb-cdli-testv2's",
+   "changes": [
+    {
+     "date": "2026-12-07",
+     "by": "owner",
+     "card": "I-541",
+     "before": {
+      "status": "comparison-test",
+      "history": null,
+      "superseded_by": null
+     },
+     "why": "owner 6a (option 2) and 6b, 2026-12-07 (IDEAS I-541): eBL's Late Babylonian and Persian script are Late Babylonian's and Achaemenid's under D3 (cuneiform.periods), not NB gold; periods follow script, so the 4 nb-cdli-test tablets the 2026 catalogue dates NA or MB (Babylonian texts in Babylonian script) stay NB; the moves are benchmark/sets/period_moves_v0.json"
+    }
+   ],
+   "history": "superseded-read",
+   "superseded_by": "nb-cdli-testv2"
+  },
+  "nb-cdli-val": {
+   "period": "nb",
+   "role": "val",
+   "status": "stratum",
+   "purpose": "NB val on CDLI photos",
+   "source": {
+    "file": "benchmark/nb_cdli_val_v1.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.017,
+    "cheap_r": 0.008,
+    "measured": false
+   }
+  },
+  "na-val": {
+   "period": "na",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-read",
+   "superseded_by": "na-valv2",
+   "purpose": "the first NA val",
+   "source": {
+    "file": "benchmark/na_sets_v0.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "eBL 140, CDLI 10",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": true
+   },
+   "note": "power with a borrowed sigma"
+  },
+  "na-test": {
+   "period": "na",
+   "role": "test",
+   "status": "comparison-test",
+   "purpose": "NA test, read once by I-404's test step (2026-12-08)",
+   "source": {
+    "file": "benchmark/na_sets_v0.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "eBL 138, CDLI 12",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "changes": [
+    {
+     "date": "2026-12-08",
+     "by": "lead",
+     "card": "I-404",
+     "before": {
+      "status": "fresh-test",
+      "purpose": "fresh NA test"
+     },
+     "why": "read once by I-404's test step (jobs/specs/i404_test_na.py: na-face-01 and mp-face-30, 2026-12-08); mp-face-30's read is its read of record (F-0206)"
+    }
+   ]
+  },
+  "nb-cdli-test2": {
+   "period": "nb",
+   "role": "test",
+   "status": "history",
+   "purpose": "fresh NB CDLI-photo test (Late Babylonian / Persian script)",
+   "source": {
+    "file": "benchmark/nb_cdli_test2_v0.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.018,
+    "cheap_r": 0.01,
+    "measured": false
+   },
+   "changes": [
+    {
+     "date": "2026-12-07",
+     "by": "owner",
+     "card": "I-541",
+     "before": {
+      "status": "fresh-test",
+      "history": null
+     },
+     "why": "owner 6a (option 2) and 6b, 2026-12-07 (IDEAS I-541): eBL's Late Babylonian and Persian script are Late Babylonian's and Achaemenid's under D3 (cuneiform.periods), not NB gold; periods follow script, so the 4 nb-cdli-test tablets the 2026 catalogue dates NA or MB (Babylonian texts in Babylonian script) stay NB; the moves are benchmark/sets/period_moves_v0.json: all 86 tablets move (50 to lb, 36 to ach), so NB keeps no version of it"
+    }
+   ],
+   "history": "retired",
+   "note": "retired unread: its 86 tablets (eBL Late Babylonian 50, Persian 36) are Late Babylonian's and Achaemenid's and seed their frozen sets (period_moves_v0.json); its frozen file keeps them out of training (evalsets.SPLITS). A read of it by an NB model is a zero-shot read of those periods, never an NB score"
+  },
+  "mc-ur3-val": {
+   "period": "ur3",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-read",
+   "superseded_by": "mc-ur3-val-dev",
+   "purpose": "Ur III multi-column val v0 (seal and edge columns counted)",
+   "source": {
+    "file": "benchmark/multicol_splits_v0.json",
+    "key": "ur3.val"
+   },
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.027,
+    "cheap_r": 0.02,
+    "measured": false
+   }
+  },
+  "mc-ur3-test": {
+   "period": "ur3",
+   "role": "test",
+   "status": "comparison-test",
+   "purpose": "Ur III multi-column test v0 (33 really multi-column; a headline row on those)",
+   "source": {
+    "file": "benchmark/multicol_splits_v0.json",
+    "key": "ur3.test"
+   },
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.018,
+    "cheap_r": 0.009,
+    "measured": false
+   },
+   "note": "3 reads by 2 models"
+  },
+  "mc-ob-val": {
+   "period": "ob",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-read",
+   "superseded_by": "mc-ob-val1",
+   "purpose": "OB multi-column val v0 (the Hammurabi stele holds 18k of its signs)",
+   "source": {
+    "file": "benchmark/multicol_splits_v0.json",
+    "key": "ob.val"
+   },
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI"
+  },
+  "mc-ob-test": {
+   "period": "ob",
+   "role": "test",
+   "status": "history",
+   "history": "superseded-unread",
+   "superseded_by": "mc-ob-test1",
+   "purpose": "OB multi-column test v0: do not read",
+   "source": {
+    "file": "benchmark/multicol_splits_v0.json",
+    "key": "ob.test"
+   },
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI"
+  },
+  "mc-ob-val1": {
+   "period": "ob",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-read",
+   "superseded_by": "mc-ob-val1v2",
+   "purpose": "OB multi-column val v1",
+   "source": {
+    "file": "benchmark/multicol_splits_v1.json",
+    "key": "sets.mc-ob-val1"
+   },
+   "subset_of": "mc-ob-val",
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.021,
+    "cheap_r": 0.013,
+    "measured": false
+   },
+   "note": "I-349's spec reads it (written before v2); its next read of record is mc-ob-val1v2's"
+  },
+  "mc-ob-test1": {
+   "period": "ob",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "OB multi-column test v1",
+   "source": {
+    "file": "benchmark/multicol_splits_v1.json",
+    "key": "sets.mc-ob-test1"
+   },
+   "subset_of": "mc-ob-test",
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.015,
+    "cheap_r": 0.005,
+    "measured": false
+   }
+  },
+  "mc-ur3-val-dev": {
+   "period": "ur3",
+   "role": "dev",
+   "status": "stratum",
+   "purpose": "Ur III multi-column dev set (v1: mc-ur3-val's multi-column tablets)",
+   "source": {
+    "file": "benchmark/multicol_splits_v1.json",
+    "key": "sets.mc-ur3-val-dev"
+   },
+   "subset_of": "mc-ur3-val",
+   "guard": "none",
+   "lineages": "not guarded itself; its tablets are mc-ur3-val's",
+   "photos": "CDLI",
+   "note": "I-420 gives .041 / .026 for the two dev sets together"
+  },
+  "mc-ur3-test-dev": {
+   "period": "ur3",
+   "role": "dev",
+   "status": "stratum",
+   "purpose": "Ur III multi-column dev set (v1: mc-ur3-test's multi-column tablets; not a test: mc-ur3-test was read three times)",
+   "source": {
+    "file": "benchmark/multicol_splits_v1.json",
+    "key": "sets.mc-ur3-test-dev"
+   },
+   "subset_of": "mc-ur3-test",
+   "guard": "none",
+   "lineages": "not guarded itself; a read meets mc-ur3-test's guard (its tablets)",
+   "photos": "CDLI",
+   "note": "I-420 gives .041 / .026 for the two dev sets together"
+  },
+  "ur3-test2-mc": {
+   "period": "ur3",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "ur3-test2's multi-column stratum, single use",
+   "source": {
+    "file": "benchmark/multicol_splits_v1.json",
+    "key": "sets.ur3-test2-mc"
+   },
+   "subset_of": "ur3-test2",
+   "guard": "guarded",
+   "lineages": "as ur3-test2: no lineage of record; I-404's FW_u with fresh heads can read it (decided with ur3-test2 after I-404's results, I-448 (c))",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.025,
+    "cheap_r": 0.017,
+    "measured": false
+   }
+  },
+  "mc-ob-val2": {
+   "period": "ob",
+   "role": "val",
+   "status": "stratum",
+   "purpose": "fresh OB multi-column val for the column detector's held-out read (I-385)",
+   "source": {
+    "file": "benchmark/multicol_splits_v2.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.022,
+    "cheap_r": 0.014,
+    "measured": false
+   }
+  },
+  "ur3-heldout-v1": {
+   "period": "ur3",
+   "role": "test",
+   "status": "held-out",
+   "purpose": "Ur III held-out benchmark v1 (I-460, owner 2026-12-06 option (a)): 310 tablets carved from today's corpus, a forward-looking benchmark that judges only models trained after its freeze; pre-registered effect +0.02 (adopt-headline, one seed per arm)",
+   "source": {
+    "file": "benchmark/ur3_heldout_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "only lineages trained after the freeze with the set's frozen file excluded (meta.json sealed_excluded); every model before 2026-12-06 trained on most of its tablets (W included), so none of them reads it (cuneiform.sealedsets.guard)",
+   "photos": "cdli-main 298, ebl 12",
+   "note": "carve of 2026-12-06 (data/derived/sealed_i460e; relatives r4 with I-474's composition keys); its tablets and relatives are on benchmark/guards/heldout_exclude_v1.txt"
+  },
+  "ob-heldout-v1": {
+   "period": "ob",
+   "role": "test",
+   "status": "held-out",
+   "purpose": "Old Babylonian held-out benchmark v1 (I-460, owner 2026-12-06 option (a)): 150 tablets carved from today's corpus, a forward-looking benchmark that judges only models trained after its freeze; pre-registered effect +0.025 (adopt-headline, one seed per arm)",
+   "source": {
+    "file": "benchmark/ob_heldout_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "only lineages trained after the freeze with the set's frozen file excluded (meta.json sealed_excluded); every model before 2026-12-06 trained on most of its tablets (W included), so none of them reads it (cuneiform.sealedsets.guard)",
+   "photos": "cdli-main 131, ebl 19",
+   "note": "carve of 2026-12-06 (data/derived/sealed_i460e; relatives r4 with I-474's composition keys); its tablets and relatives are on benchmark/guards/heldout_exclude_v1.txt"
+  },
+  "nb-heldout-v1": {
+   "period": "nb",
+   "role": "test",
+   "status": "held-out",
+   "purpose": "Neo-Babylonian held-out benchmark v1 (I-460, owner 2026-12-06 option (a)): 290 tablets carved from today's corpus, a forward-looking benchmark that judges only models trained after its freeze; pre-registered effect +0.025 (adopt-headline, one seed per arm)",
+   "source": {
+    "file": "benchmark/nb_heldout_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "only lineages trained after the freeze with the set's frozen file excluded (meta.json sealed_excluded); every model before 2026-12-06 trained on most of its tablets (W included), so none of them reads it (cuneiform.sealedsets.guard)",
+   "photos": "cdli-main 46, ebl 244",
+   "note": "carve of 2026-12-06 (data/derived/sealed_i460e; relatives r4 with I-474's composition keys); its tablets and relatives are on benchmark/guards/heldout_exclude_v1.txt; since 2026-12-07 NB reports on nb-heldout-v1n (its 288 NB-script tablets, I-541 6a), while this file stays the held-out guard of all 290",
+   "changes": [
+    {
+     "date": "2026-12-07",
+     "by": "owner",
+     "card": "I-541",
+     "before": {
+      "note": "carve of 2026-12-06 (data/derived/sealed_i460e; relatives r4 with I-474's composition keys); its tablets and relatives are on benchmark/guards/heldout_exclude_v1.txt"
+     },
+     "why": "owner 6a (option 2) and 6b, 2026-12-07 (IDEAS I-541): eBL's Late Babylonian and Persian script are Late Babylonian's and Achaemenid's under D3 (cuneiform.periods), not NB gold; periods follow script, so the 4 nb-cdli-test tablets the 2026 catalogue dates NA or MB (Babylonian texts in Babylonian script) stay NB; the moves are benchmark/sets/period_moves_v0.json: 2 of its tablets (P293095, P304918) move to lb; it stays the carve and the guard"
+    }
+   ]
+  },
+  "nb-heldout-v1n": {
+   "period": "nb",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "Neo-Babylonian held-out benchmark v1, NB report set (I-541, owner 6a 2026-12-07): nb-heldout-v1 less its 2 eBL Late Babylonian fragments, which move to lb; the held-out guards stay those of nb-heldout-v1 (its frozen file), so its tablets and relatives are out of all training as before",
+   "source": {
+    "file": "benchmark/period_moves_v0.json",
+    "key": "sets.nb-heldout-v1n",
+    "within": "nb-heldout-v1"
+   },
+   "subset_of": "nb-heldout-v1",
+   "guard": "carved-out",
+   "lineages": "only lineages trained after the freeze with the set's frozen file excluded (meta.json sealed_excluded); every model before 2026-12-06 trained on most of its tablets (W included), so none of them reads it (cuneiform.sealedsets.guard)",
+   "photos": "cdli-main 46, ebl 244 (less 2)",
+   "note": "a subset rather than a new held-out file: a new held-out file would change what the held-out guards, the museum table, the published exclusion list and the self-training pools' recorded guards pin (sealedsets.excluded_files); the next held-out version folds the move in"
+  },
+  "na-heldout-v1": {
+   "period": "na",
+   "role": "test",
+   "status": "held-out",
+   "purpose": "Neo-Assyrian held-out benchmark v1 (I-460, owner 2026-12-06 option (a)): 275 tablets carved from today's corpus, a forward-looking benchmark that judges only models trained after its freeze; pre-registered effect +0.02 (adopt-headline, one seed per arm)",
+   "source": {
+    "file": "benchmark/na_heldout_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "only lineages trained after the freeze with the set's frozen file excluded (meta.json sealed_excluded); every model before 2026-12-06 trained on most of its tablets (W included), so none of them reads it (cuneiform.sealedsets.guard)",
+   "photos": "cdli-main 251, ebl 24",
+   "note": "carve of 2026-12-06 (data/derived/sealed_i460e; relatives r4 with I-474's composition keys); its tablets and relatives are on benchmark/guards/heldout_exclude_v1.txt; since 2026-12-14 NA reports on na-heldout-v1n (its 274 NA-script tablets, I-553), while this file stays the held-out guard of all 275",
+   "changes": [
+    {
+     "date": "2026-12-14",
+     "by": "owner",
+     "card": "I-553",
+     "before": {
+      "note": "carve of 2026-12-06 (data/derived/sealed_i460e; relatives r4 with I-474's composition keys); its tablets and relatives are on benchmark/guards/heldout_exclude_v1.txt"
+     },
+     "why": "owner approval 2026-12-11 (IDEAS I-553): periods follow script (owner 6a / 6b of 2026-12-07, IDEAS I-541), and two tablets of the frozen sets are another period's by the eBL record of the same object: P349848 (BM 36361; CDLI Neo-Assyrian, Nineveh) is Neo-Babylonian script, P277428 (N 2333; CDLI Middle Babylonian) Old Babylonian script; the moves are benchmark/sets/period_moves_v1.json: P349848 leaves for nb; it stays the carve and the guard"
+    }
+   ]
+  },
+  "na-heldout-v1n": {
+   "period": "na",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "Neo-Assyrian held-out benchmark v1, NA report set (I-553, owner 2026-12-11): na-heldout-v1 less P349848 (BM 36361), a Neo-Babylonian-script fragment (eBL BM.36361; CDLI files it as Neo-Assyrian from Nineveh, but BM 36361 is a number of the BM's Babylonian collections, not a Kuyunjik one), nb's by script; the held-out guards stay those of na-heldout-v1 (its frozen file), so its tablets and relatives are out of all training as before",
+   "source": {
+    "file": "benchmark/period_moves_v1.json",
+    "key": "sets.na-heldout-v1n",
+    "within": "na-heldout-v1"
+   },
+   "subset_of": "na-heldout-v1",
+   "guard": "carved-out",
+   "lineages": "only lineages trained after the freeze with the set's frozen file excluded (meta.json sealed_excluded); every model before 2026-12-06 trained on most of its tablets (W included), so none of them reads it (cuneiform.sealedsets.guard)",
+   "photos": "cdli-main 251, ebl 24 (less 1, a CDLI photo)",
+   "note": "a subset rather than a new held-out file, as nb-heldout-v1n (I-541): a new held-out file would change what the held-out guards, the museum table, the published exclusion list and the self-training pools' recorded guards pin (sealedsets.excluded_files); the next held-out version folds the move in"
+  },
+  "lb-val": {
+   "period": "lb",
+   "role": "val",
+   "status": "decision",
+   "purpose": "Late Babylonian decision val (I-541 D6, owner D1): 150 tablets carved with I-460's rules from the period's free pool before any of its pairs train; owner 6a's moved tablets: 26 here (benchmark/sets/period_moves_v0.json)",
+   "source": {
+    "file": "benchmark/lb_sets_v1.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 25, ebl 125",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "the period has no reader yet (cuneiform.periods: declared, not present); its first read is a zero-shot or the general trunk's (I-472); power with NA's borrowed sigma"
+  },
+  "lb-test": {
+   "period": "lb",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "Late Babylonian test (I-541 D6, owner D1): 150 tablets carved with I-460's rules from the period's free pool before any of its pairs train; owner 6a's moved tablets: 27 here (benchmark/sets/period_moves_v0.json)",
+   "source": {
+    "file": "benchmark/lb_sets_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 30, ebl 120",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "read to report, never to choose; power with NA's borrowed sigma"
+  },
+  "oakk-val": {
+   "period": "oakk",
+   "role": "val",
+   "status": "decision",
+   "purpose": "Old Akkadian decision val (I-541 D6, owner D1): 150 tablets carved with I-460's rules from the period's free pool before any of its pairs train",
+   "source": {
+    "file": "benchmark/oakk_sets_v1.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 148, ebl 2",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "the period has no reader yet (cuneiform.periods: declared, not present); its first read is a zero-shot or the general trunk's (I-472); power with NA's borrowed sigma"
+  },
+  "oakk-test": {
+   "period": "oakk",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "Old Akkadian test (I-541 D6, owner D1): 150 tablets carved with I-460's rules from the period's free pool before any of its pairs train",
+   "source": {
+    "file": "benchmark/oakk_sets_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 150",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "read to report, never to choose; power with NA's borrowed sigma"
+  },
+  "ed3-val": {
+   "period": "ed3",
+   "role": "val",
+   "status": "decision",
+   "purpose": "Early Dynastic III decision val (I-541 D6, owner D1): 150 tablets carved with I-460's rules from the period's free pool before any of its pairs train",
+   "source": {
+    "file": "benchmark/ed3_sets_v1.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 149, ebl 1",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "the period has no reader yet (cuneiform.periods: declared, not present); its first read is a zero-shot or the general trunk's (I-472); power with NA's borrowed sigma"
+  },
+  "ed3-test": {
+   "period": "ed3",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "Early Dynastic III test (I-541 D6, owner D1): 150 tablets carved with I-460's rules from the period's free pool before any of its pairs train",
+   "source": {
+    "file": "benchmark/ed3_sets_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 150",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "read to report, never to choose; power with NA's borrowed sigma"
+  },
+  "oa-val": {
+   "period": "oa",
+   "role": "val",
+   "status": "decision",
+   "purpose": "Old Assyrian decision val (I-541 D6, owner D1): 150 tablets carved with I-460's rules from the period's free pool before any of its pairs train",
+   "source": {
+    "file": "benchmark/oa_sets_v1.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 147, ebl 3",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "the period has no reader yet (cuneiform.periods: declared, not present); its first read is a zero-shot or the general trunk's (I-472); power with NA's borrowed sigma"
+  },
+  "oa-test": {
+   "period": "oa",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "Old Assyrian test (I-541 D6, owner D1): 150 tablets carved with I-460's rules from the period's free pool before any of its pairs train",
+   "source": {
+    "file": "benchmark/oa_sets_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 149, ebl 1",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "read to report, never to choose; power with NA's borrowed sigma"
+  },
+  "ach-val": {
+   "period": "ach",
+   "role": "val",
+   "status": "decision",
+   "purpose": "Achaemenid decision val (I-541 D6, owner D1): 75 tablets carved with I-460's rules from the period's free pool before any of its pairs train; owner 6a's moved tablets: 18 here (benchmark/sets/period_moves_v0.json)",
+   "source": {
+    "file": "benchmark/ach_sets_v1.json",
+    "key": "val"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 48, ebl 27",
+   "power": {
+    "head2": 0.034,
+    "cheap_r": 0.023,
+    "measured": false
+   },
+   "note": "the period has no reader yet (cuneiform.periods: declared, not present); its first read is a zero-shot or the general trunk's (I-472); power with NA's borrowed sigma"
+  },
+  "ach-test": {
+   "period": "ach",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "Achaemenid test (I-541 D6, owner D1): 75 tablets carved with I-460's rules from the period's free pool before any of its pairs train; owner 6a's moved tablets: 18 here (benchmark/sets/period_moves_v0.json)",
+   "source": {
+    "file": "benchmark/ach_sets_v1.json",
+    "key": "test"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "cdli-main 49, ebl 26",
+   "power": {
+    "head2": 0.034,
+    "cheap_r": 0.023,
+    "measured": false
+   },
+   "note": "read to report, never to choose; power with NA's borrowed sigma"
+  },
+  "mb-test2v3": {
+   "period": "mb",
+   "role": "test",
+   "status": "comparison-test",
+   "purpose": "MB headline test: mb-test2v2 less its fragment photos (I-275)",
+   "source": {
+    "file": "benchmark/forward_sets_v0.json"
+   },
+   "forward_of": "mb-test2v2",
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.022,
+    "cheap_r": 0.008,
+    "measured": false
+   },
+   "note": "the second scoring of its tablets"
+  },
+  "mb-val3v2": {
+   "period": "mb",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-unread",
+   "superseded_by": "mb-val3v3",
+   "purpose": "forward v0 of mb-val3 (fragment photos out)",
+   "source": {
+    "file": "benchmark/forward_sets_v0.json"
+   },
+   "forward_of": "mb-val3",
+   "guard": "released",
+   "lineages": "as mb-val3",
+   "photos": "CDLI",
+   "sigma": 0.005
+  },
+  "ob-genres-valv2": {
+   "period": "ob",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-unread",
+   "superseded_by": "ob-genres-valv3",
+   "purpose": "forward v0 of ob-genres-val (fragment photos out)",
+   "source": {
+    "file": "benchmark/forward_sets_v0.json"
+   },
+   "forward_of": "ob-genres-val",
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "sigma": 0.011
+  },
+  "mc-ob-val1v2": {
+   "period": "ob",
+   "role": "val",
+   "status": "stratum",
+   "purpose": "forward v0 of mc-ob-val1 (fragment photos out); pending its first read of record",
+   "source": {
+    "file": "benchmark/forward_sets_v0.json"
+   },
+   "forward_of": "mc-ob-val1",
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.021,
+    "cheap_r": 0.013,
+    "measured": false
+   }
+  },
+  "ur3-val-readv2": {
+   "period": "ur3",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-unread",
+   "superseded_by": "ur3-val-readv3",
+   "purpose": "forward v1 of ur3-val-read (census)",
+   "source": {
+    "file": "benchmark/forward_sets_v1.json"
+   },
+   "forward_of": "ur3-val-read",
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "sigma": 0.003
+  },
+  "ob-valv2": {
+   "period": "ob",
+   "role": "val",
+   "status": "history",
+   "history": "superseded-unread",
+   "superseded_by": "ob-val",
+   "purpose": "forward v1 of ob-val (census); gave way to ob-val itself when the envelope tablets returned",
+   "source": {
+    "file": "benchmark/forward_sets_v1.json"
+   },
+   "forward_of": "ob-val",
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "sigma": 0.003
+  },
+  "ob-genres-valv3": {
+   "period": "ob",
+   "role": "val",
+   "status": "stratum",
+   "purpose": "OB genre val, forward v1 (census); pending its first read of record",
+   "source": {
+    "file": "benchmark/forward_sets_v1.json"
+   },
+   "forward_of": "ob-genres-valv2",
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "sigma": 0.011,
+   "power": {
+    "head2": 0.041,
+    "cheap_r": 0.003,
+    "measured": true
+   }
+  },
+  "mb-val3v3": {
+   "period": "mb",
+   "role": "val",
+   "status": "decision",
+   "purpose": "MB decision val (mb-val3, forward v1)",
+   "source": {
+    "file": "benchmark/forward_sets_v1.json"
+   },
+   "forward_of": "mb-val3v2",
+   "guard": "released",
+   "lineages": "lineages not trained on the MB release's guarded part (released-set guard)",
+   "photos": "CDLI",
+   "sigma": 0.005,
+   "power": {
+    "head2": 0.0205,
+    "cheap_r": 0.0047,
+    "measured": true
+   }
+  },
+  "na-valv2": {
+   "period": "na",
+   "role": "val",
+   "status": "decision",
+   "purpose": "NA decision val (na-val, forward v1)",
+   "source": {
+    "file": "benchmark/forward_sets_v1.json"
+   },
+   "forward_of": "na-val",
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "eBL 140, CDLI 7",
+   "power": {
+    "head2": 0.024,
+    "cheap_r": 0.016,
+    "measured": false
+   },
+   "note": "power with a borrowed sigma"
+  },
+  "ur3-val-readv3": {
+   "period": "ur3",
+   "role": "val",
+   "status": "decision",
+   "purpose": "Ur III decision val (ur3-val-read, forward v2: envelopes back)",
+   "source": {
+    "file": "benchmark/forward_sets_v2.json"
+   },
+   "forward_of": "ur3-val-read",
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "CDLI",
+   "sigma": 0.003,
+   "power": {
+    "head2": 0.014,
+    "cheap_r": 0.004,
+    "measured": false
+   }
+  },
+  "nb-ebl-valv2": {
+   "period": "nb",
+   "role": "val",
+   "status": "decision",
+   "purpose": "NB decision val: nb-ebl-val with two gold texts corrected (a gold version, I-367)",
+   "source": {
+    "file": "benchmark/forward_sets_v3.json"
+   },
+   "forward_of": "nb-ebl-val",
+   "guard": "none",
+   "lineages": "any lineage: not lineage-guarded at read time; lineage plan v2 keeps new models' training clean of it (I-442)",
+   "photos": "eBL",
+   "sigma": 0.003,
+   "power": {
+    "head2": 0.016,
+    "cheap_r": 0.006,
+    "measured": false
+   }
+  },
+  "nb-cdli-testv2": {
+   "period": "nb",
+   "role": "test",
+   "status": "fresh-test",
+   "purpose": "NB transfer test on CDLI photos, one tablet per composition: nb-cdli-test less P452756, an eBL Late Babylonian fragment (I-541, owner 6a; 6b kept the 4 dated NA / MB)",
+   "source": {
+    "file": "benchmark/forward_sets_v4.json"
+   },
+   "forward_of": "nb-cdli-test",
+   "guard": "guarded",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other)",
+   "photos": "CDLI",
+   "power": {
+    "head2": 0.017,
+    "cheap_r": 0.008,
+    "measured": false
+   },
+   "revision": "i541-periods",
+   "note": "no read of record of its own yet, though its 104 tablets were read once as nb-cdli-test (nb-face-02): that read rescored on it is benchmark/reports/period_moves_v0_effect.json (bookkeeping, no decision); a model of that lineage is no fresh reader of it"
+  },
+  "mb-kassite-valv2": {
+   "period": "mb",
+   "role": "val",
+   "status": "stratum",
+   "purpose": "MB's eBL-photo val stratum: Kassite Nippur, mb-kassite-val less P277428 (N 2333), an Old Babylonian-script fragment (eBL N.2333: Old Babylonian script, Literature), ob's by script (I-553, owner 2026-12-11): 55 tablets, 48 eBL photos and 7 CDLI (with mb-val3v3, MB val's 123 tablets; MB's decisions on the pair pooled with mb-val3v3, each set also reported apart, this one by photo source)",
+   "source": {
+    "file": "benchmark/forward_sets_v5.json"
+   },
+   "forward_of": "mb-kassite-val",
+   "guard": "carved-out",
+   "lineages": "lineages that never trained on it, a twin, a near-copy or another record of its objects (evalsets.lineage_problem stops any other; the set stays carved out of training). Trained on its tablets (lineage_hits, 2026-12-03): mb-face-01 to -03 (5-6 of them), mb-face-04 (49), mb-face-08 and mb-face-09 with their variants (42), and the OB models ob-face-04 to ob-face-29 but ob-face-23 (42, through faces_ebl); not mb-face-05 or -07, nor any multi-period model (mp-face-*): those hold only the 4 near-copies of P230010, the frozen pair of report_apart_i392, so they read it with that tablet reported apart",
+   "photos": "eBL 48, CDLI 7",
+   "power": {
+    "head2": 0.021,
+    "cheap_r": 0.006,
+    "measured": false
+   },
+   "revision": "i553-periods",
+   "note": "no read of its own yet, though its 55 tablets were read as mb-kassite-val (its read of record, mb-face-05, and the multi-period models' _diag_*-mbkas-* reads): those reads rescored on it are benchmark/reports/period_moves_v1_effect.json (bookkeeping, no decision)"
+  },
+  "iclr34": {
+   "period": "ur3",
+   "role": "test",
+   "status": "comparison-test",
+   "purpose": "external benchmark: ICLR source-disjoint whole sides (HeiCuBeDa renderings), read once",
+   "external": true,
+   "source": {
+    "file": "benchmark/iclr34_v0.json"
+   },
+   "guard": "carved-out",
+   "lineages": "lineages clean of its texts, twins and near-copies (guarded as carved out); 10 of its 13 texts were in our reader's training (§49)",
+   "photos": "renderings"
+  }
+ }
+}

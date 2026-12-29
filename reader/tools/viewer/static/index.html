@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablet Run Viewer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Tablet Run Viewer</div>
+  <nav class="tabs" id="tabs">
+    <a href="#explore" data-group="explore" title="one tablet of one run: the model's reading against the photo and the gold; Review: decide on each line">Explorer</a>
+    <a href="#results" data-group="results" title="each evaluation set's read of record, and every run's scores">Results</a>
+    <a href="#training" data-group="training" title="a model's training: the whole chain, curves against a control, recipe difference, epochs">Training</a>
+    <span class="tabsep"></span>
+    <a href="#corpus" data-group="corpus" title="every text we know of (pivot), and one text's card">Corpus</a>
+    <a href="#work" data-group="notebook" title="the work queue and runner, the idea cards, the findings">Notebook</a>
+  </nav>
+  <span class="building hidden" id="building" role="status" aria-live="polite"></span>
+  <button class="help-btn" id="helpBtn" title="Keyboard shortcuts (?)">?</button>
+</header>
+<nav class="subnav hidden" id="subnav"></nav>
+<div class="layout">
+  <aside class="side" id="side"></aside>
+  <main class="main" id="main"><p class="muted pad">Loading…</p></main>
+</div>
+<div class="modal hidden" id="help"></div>
+<script src="/static/shared.js"></script>
+<script src="/static/dash.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,30 +1,28 @@
 # Deploying Cuneiform Explorer on R2
 
-Serve the [Explorer](../README.md) as static files on a dedicated R2 custom domain. Keep credentials, staging manifests, raw checkpoints and unpublished data outside the public bucket.
-
-Only approved reader and benchmark archives in the stage manifest belong in downloads.
+Run all commands from `website/` in a full checkout. The build reads `../notebook/index.json` and `../benchmark/results.html`. Keep release inputs and stage directories outside the checkout. Serve only the objects in the stage manifest on a dedicated R2 custom domain.
 
 ## Offer reader downloads
 
-To add **Read your own photograph** on the Release page, set `CUNEIFORM_READER_DIR` to a folder outside the checkout. Leave it unset for a data-only site.
+Set `CUNEIFORM_READER_DIR` to a folder outside the checkout to enable software downloads. Leave it unset to omit the packages.
 
-For Cuneiform Reader-1.0, include these four files.
+For Cuneiform Reader 1.0, include these four files.
 
 - `reader.zip`
 - `cuneiform-release-1.0.zip`
 - `cuneiform-release-1.0-torch.zip`
 - The publisher’s `SHA256SUMS` (one lowercase SHA-256, two spaces and the filename per ZIP)
 
-To offer the ten-period benchmark beside the scores, add `benchmark-v1-public.zip` and its entry in `SHA256SUMS`. For **View benchmark results**, also include the matching self-contained `results.html` beside the ZIP and its entry in the same checksum file. Use only a trusted publisher's reviewed HTML and checksums. The viewer runs on the site origin at `/downloads/<release>/results.html`.
+To offer the benchmark and offline report, add `benchmark-v1-public.zip` and `results.html` with a checksum entry for each. Use reviewed HTML from a trusted source. The report must match `../benchmark/results.html` byte for byte. The build checks the model name for every period and verifies the downloads. Keep the folder unchanged during the build.
 
-The build checks the model name for every period and verifies the archives before serving them under `/downloads/<release>/`. Keep the folder unchanged during the build. Use a new release ID whenever a download changes.
+R2 stages serve these files under `/downloads/<release>.<build-id>/`. Corpus files stay under `/downloads/<release>/` and require a new release ID if their contents change.
 
 ## Stage a build
 
-Configure the release folder and public HTTPS origin as in the README. Pick a fresh build ID for every deployment, including code-only changes. Use lowercase letters, digits, hyphens and underscores, starting with a letter or digit. Choose a new directory on the same volume outside the checkout.
+Follow [website setup](../website/README.md#run-locally) to install dependencies and set `CUNEIFORM_RELEASE`. Set `SITE_URL` to the public HTTPS origin. Choose a fresh build ID for each deployment, including code-only changes. Use 1–64 lowercase letters, digits, hyphens and underscores, starting with a letter or digit. The stage directory must be new and on the same volume as the checkout.
 
 ```sh
-npm run stage:r2 -- demo-a ../stage-a
+npm run stage:r2 -- demo-a ../../stage-a
 ```
 
 This runs the build and link checks locally. It writes `site/` and a separate `manifest.json` without uploading anything. On Windows, an `EPERM` while renaming a directory can mean another process holds it. Close the preview or stage from a separate checkout.
@@ -35,14 +33,14 @@ Upload versioned sign indexes (`*.bin.gz`) as `application/gzip` **without a Con
 
 ## Transfer and verify
 
-Use trusted, unchanged staging directories. The offline plan compares the new manifest with any retained manifests. Omit the previous directory for a first deployment.
+Use trusted, unchanged staging directories. The offline plan checks the manifest against any retained manifests. For a first deployment use only `../../stage-a` in all three commands. For an upgrade, list the new stage first, followed by previous stages.
 
 ```sh
-node scripts/transfer-r2.mjs plan ../stage-b ../stage-a
+node scripts/transfer-r2.mjs plan ../../stage-a
 node --test scripts/transfer-r2.test.mjs
 ```
 
-For remote operations, install the optional client in the scripts directory. Set `SITE_URL` to the site's public HTTPS origin. Supply `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` through the environment. Use bucket-scoped credentials. See [Cloudflare's S3 API compatibility notes](https://developers.cloudflare.com/r2/api/s3/api/).
+Install the optional client for remote operations. Supply `SITE_URL`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in the shell environment. The transfer script does not load `.env`. Scope credentials to the target bucket. See [Cloudflare's S3 API compatibility notes](https://developers.cloudflare.com/r2/api/s3/api/).
 
 ```sh
 npm install --prefix scripts --no-save --package-lock=false --ignore-scripts @aws-sdk/client-s3@3.1197.0
@@ -51,8 +49,8 @@ npm install --prefix scripts --no-save --package-lock=false --ignore-scripts @aw
 **Uploading to a public bucket exposes the files immediately**, even before switching the page routes. After approval, use the same stage arguments for both commands.
 
 ```sh
-node scripts/transfer-r2.mjs upload ../stage-b ../stage-a
-node scripts/transfer-r2.mjs verify ../stage-b ../stage-a
+node scripts/transfer-r2.mjs upload ../../stage-a
+node scripts/transfer-r2.mjs verify ../../stage-a
 ```
 
 Upload reads each key, creates missing objects with `If-None-Match: *` and reads them back. Rerun after interruption. A byte or header mismatch stops the transfer. Investigate the conflict and stage changed content under fresh keys. Verify reads every listed object without writing. Budget one GET per object per pass plus a PUT and readback for each new object. Neither command changes routing or deletes objects.
@@ -76,9 +74,9 @@ Bypass caching under the rewritten `/pages/` prefix. For `/assets/`, `/_astro/`,
 To rehearse locally, use the synthetic release with `SITE_URL=https://example.invalid` and Chromium installed.
 
 ```sh
-npm run stage:r2 -- a ../stage-a-test
-npm run stage:r2 -- b ../stage-b-test
-node scripts/check-r2.mjs ../stage-a-test ../stage-b-test
+npm run stage:r2 -- a ../../stage-a-test
+npm run stage:r2 -- b ../../stage-b-test
+node scripts/check-r2.mjs ../../stage-a-test ../../stage-b-test
 ```
 
 The test checks an open tab across an upgrade, a reload and an ATF link after rollback. Before switching live traffic, verify all uploaded objects. Change both rewrite expressions together. To roll back, restore both previous expressions.

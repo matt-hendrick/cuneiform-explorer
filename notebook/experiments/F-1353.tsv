@@ -1,0 +1,5 @@
+target	reference	offers	hits	offered_tablets	correct_tablets	unnamed	precision_low95	precision_high95	rotated_hits	rotated_offers
+month	208	189	150	165	138	0	0.73	0.856	6	189
+year	182	160	87	149	84	0	0.467	0.62	1	160
+commodity	365	329	269	155	138	0	0.769	0.863	37	329
+named_year	211	160	123	149	122	21	0.698	0.841	5	135

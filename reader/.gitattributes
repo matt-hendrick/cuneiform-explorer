@@ -1,0 +1,2 @@
+# Store every file's bytes as staged: some files have CRLF line endings.
+* -text

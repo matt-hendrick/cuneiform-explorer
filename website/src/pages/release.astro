@@ -1,0 +1,219 @@
+---
+import { sourceLabel } from "../lib/release/edition";
+import TableScroll from "../components/TableScroll.astro";
+import Layout from "../layouts/Layout.astro";
+import PeriodNumbers from "../components/PeriodNumbers.astro";
+import Scorecard from "../components/Scorecard.astro";
+import { getSite } from "../lib/release/model";
+import { isEvidenceCode, searchCoverage } from "../lib/guide";
+import { bytes, count, day, pct } from "../lib/format";
+import { downloadsOf, noticeHref, SITE_NOTICES } from "../lib/downloads";
+import { BENCHMARK, readerDownloadRoot, readerDownloads, SUMS } from "../lib/reader-downloads";
+import { slugify } from "../lib/slug";
+
+const site = await getSite();
+const info = site.release.info;
+const scope = searchCoverage(site.release);
+const withheld = Object.entries(info.withheld_reasons)
+  .map(([key, text]) => ({ key, text, n: site.withheld.filter((t) => t.withheld === key).length }))
+  .filter((r) => r.n > 0);
+const postings = Object.values(info.signgrams.postings).reduce((a, b) => a + b, 0);
+const alt = site.release.alt && {
+  periods: site.release.alt.info.periods,
+  postings: Object.values(site.release.alt.info.postings).reduce((a, b) => a + b, 0),
+  bytes: Object.values(site.release.alt.shardBytes).flatMap((m) => [...m.values()]).reduce((a, b) => a + b.byteLength, 0),
+};
+const notice = noticeHref(info);
+const reader = readerDownloads(info.periods);
+const root = readerDownloadRoot(info.release);
+const benchmark = reader?.zips.find((z) => z.file === BENCHMARK);
+---
+
+<Layout title={`Release ${info.release}`} description={`Release ${info.release}: coverage, the model and its measured error rates, calibration, source snapshots and files.`}>
+  <h1 class="mt-8">Release {info.release}</h1>
+  <p class="mt-1 text-muted">Built <time datetime={info.built}>{day(info.built)}</time>.</p>
+  <nav aria-label="Release sections" class="mt-4 flex flex-wrap gap-x-5 gap-y-3 border-y border-rule py-3">
+    <a href="#scorecard">Accuracy by period</a>
+    <a href="#h-withheld">Withheld tablets</a>
+    {reader && <a href="#reader">Read your own photograph</a>}
+    <a href="#downloads">Files and credits</a>
+    <a href="/guide/citing/">How to cite</a>
+    <a href="/release/notes/">Release notes</a>
+  </nav>
+  <section aria-labelledby="h-edited" class="mt-6 max-w-3xl">
+    <h2 id="h-edited" class="border-b border-ink pb-1">Search coverage</h2>
+    <TableScroll label="Search coverage by source">
+      <table class="data mt-2 w-full max-sm:text-sm">
+        <thead><tr><th scope="col">Source</th><th scope="col" class="r">Total</th><th scope="col" class="r">Sign pairs</th><th scope="col" class="r">Words</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Photo readings</th><td class="r num">{count(scope.drafts)}</td><td class="r num">{count(scope.draftPairs)}</td><td class="r num">{count(scope.draftWords)}</td></tr>
+          <tr><th scope="row">Text records</th><td class="r num">{count(scope.records)}</td><td class="r num">{count(scope.withPairs)}</td><td class="r">Excluded</td></tr>
+        </tbody>
+      </table>
+    </TableScroll>
+    <p class="mt-2">Photo readings come from OCR. A tablet may have a published edition even when this release has no link to it.{" "}
+      <a href="/guide/#search-coverage">Why a passage may be missing</a></p>
+    <details class="mt-2">
+      <summary class="cursor-pointer text-link">Which source texts were indexed?</summary>
+      <p class="mt-2">{count(scope.withSigns)} text records have at least one indexed sign.
+        {scope.withSigns < scope.records && " Records without indexed signs can include catalogue notes alone."}</p>
+      {(site.release.bdtns.size > 0 || site.release.editedBdtns.size > 0) && <p class="mt-2">Catalogue links for {count(site.release.bdtns.size)} photo readings and {count(site.release.editedBdtns.size)} text records point to the <a href="https://bdtns.cesga.es/">Database of Neo-Sumerian Texts (BDTNS)</a>. In Catalogue ID, enter BDTNS followed by the number. Some CDLI editions credit BDTNS for readings. Explorer does not index the BDTNS database separately.</p>}
+      {!!site.release.oracc?.size && <p class="mt-2">Selected editions from the <a href="https://oracc.museum.upenn.edu/">Open Richly Annotated Cuneiform Corpus (ORACC)</a> cover {count(site.release.oracc.size)} tablets. Sign matches link to the contributing project. Each tablet page lists its edition credits.</p>}
+      <p class="mt-2">Source texts before grouping by tablet: {Object.entries(info.edited.texts).map(([s, n]) => `${count(n)} ${sourceLabel(s)}`).join(", ")}.</p>
+      <ul class="mt-1 text-sm text-muted">
+        {Object.entries(info.edited.scope).map(([k, s]) => (
+          <li>{info.periods[k]?.period ?? k}: CDLI {s.cdli_periods.join(", ")} from {s.cdli_proveniences.join("; ") || "any provenience"}; eBL {s.ebl_periods.join(", ")} from {s.ebl_sites.join(", ") || "any site"}.</li>
+        ))}
+      </ul>
+    </details>
+  </section>
+
+  <Scorecard info={info}>
+    {benchmark && (
+      <p>
+        {reader?.resultsHash && <><a href="/benchmark/">View benchmark results</a>.{" "}</>}
+        <a download href={root + benchmark.file}>{benchmark.label} (ZIP, {bytes(benchmark.size)})</a>{" "}
+        includes results and a scorer. Obtain photos and editions separately.
+      </p>
+    )}
+  </Scorecard>
+
+  {
+    Object.entries(info.periods).map(([key, p]) => {
+      const c = p.coverage;
+      return (
+        <section aria-labelledby={`h-${key}`} class="mt-8">
+          <h2 id={`h-${key}`} class="border-b border-ink pb-1"><a href={`/periods/${key}/`}>{p.period}</a></h2>
+
+          <table class="data mt-3" id={`coverage-${key}`}>
+            <caption class="pb-1 text-left font-semibold">Coverage</caption>
+            <tbody>
+              <tr><th scope="row">Tablets selected for OCR</th><td class="r num">{count(c.considered)}</td><td class="text-muted">{c.sample && <>sample of {count(c.sample.n)} of {count(c.sample.of)} (seed <span class="mono">{c.sample.seed}</span>; {c.sample.proveniences.join("; ")})</>}</td></tr>
+              <tr><th scope="row">Tablets with readings</th><td class="r num">{count(c.drafted)}</td><td class="text-muted">{pct(c.drafted / c.considered, 0)}</td></tr>
+              {Object.entries(c.withheld).map(([r, n]) => <tr><th scope="row">Withheld</th><td class="r num">{count(n)}</td><td class="text-muted">{info.withheld_reasons[r]}</td></tr>)}
+              <tr><th scope="row">Linked to a <a href="#h-edited">source text record</a></th><td class="r num">{count(c.edited_since)}</td><td></td></tr>
+            </tbody>
+          </table>
+
+          <h3 class="mt-6 font-semibold" id={`measured-${key}`}>Reading accuracy</h3>
+          <p class="text-sm">
+            {p.measured.test ? <a href={`/guide/limitations/#test-${key}`}>Sign recall and limitations</a>
+              : Object.keys(p.measured).length ? <a href={`#scorecard-${key}`}>Reader, decoder and coverage</a>
+              : p.sign_only_reason && isEvidenceCode(key)
+                ? <a href={`/guide/limitations/#decoder-${key}`}>Earlier decoder study on {p.period} validation tablets</a>
+                : <a href="/guide/limitations/">Limitations</a>}
+          </p>
+          <details class="mt-1"><summary>Detailed scores for {p.period}</summary><PeriodNumbers period={p} /></details>
+
+          <h3 class="mt-6 font-semibold" id={`model-${key}`}>Model and calibration</h3>
+          <table class="data mt-1 w-full">
+            <tbody>
+              <tr><th scope="row">Model</th><td>{p.model}{p.drafts_read && `; the drafts were read on ${day(p.drafts_read)}`}</td></tr>
+              {p.words && p.calibration && p.doubt && p.line_threshold ? <>
+              <tr><th scope="row">Word model</th><td>{p.words.model} (SHA-1 <span class="mono">{p.words.model_sha1.slice(0, 12)}</span>), words written {day(p.words.written)}</td></tr>
+              <tr><th scope="row">Line threshold</th><td>{p.line_threshold.value.toFixed(2)}: {p.line_threshold.source}</td></tr>
+              <tr><th scope="row">Calibration</th><td>{p.calibration.method[0]!.toUpperCase() + p.calibration.method.slice(1)}, fitted on {count(p.calibration.n_signs)} signs. {p.calibration.why}</td></tr>
+              <tr id={`doubt-${key}`}><th scope="row">Draft editions</th><td>A sign is marked ? when the model's confidence in it is {p.doubt.below.toFixed(3)} or lower, as for the lowest {pct(p.doubt.share, 0)} of the {count(p.doubt.n_signs)} signs the calibration was fitted on.</td></tr>
+              </> : <tr><th scope="row">Sign readings only</th><td>{p.sign_only_reason}</td></tr>}
+            </tbody>
+          </table>
+          {p.calibration && <details><summary>Accuracy by confidence range</summary><TableScroll label={`${p.period} calibration bins`}>
+            <table class="data mt-3">
+              <caption class="pb-1 text-left text-sm text-muted">Each column ends at the confidence shown.</caption>
+              <tbody>
+                <tr><th scope="row">Confidence up to</th>{p.calibration.edges.map((e) => <td class="r num">{e.toFixed(3)}</td>)}</tr>
+                <tr><th scope="row">Right</th>{p.calibration.p.map((v) => <td class="r num">{pct(v, 0)}</td>)}</tr>
+              </tbody>
+            </table>
+          </TableScroll></details>}
+        </section>
+      );
+    })
+  }
+
+  <section aria-labelledby="h-sources" class="mt-8">
+    <h2 id="h-sources" class="border-b border-ink pb-1">Source snapshots</h2>
+    <TableScroll label="Source snapshot table">
+      <table class="data min-w-[32rem] mt-1 w-full">
+        <thead><tr><th scope="col">Snapshot</th><th scope="col">Taken</th><th scope="col" class="r">Texts</th><th scope="col">Files</th></tr></thead>
+        <tbody>
+          {info.sources.map((s) => (
+            <tr>
+              <td class="mono">{s.name}</td>
+              <td>{day(s.date)}</td>
+              <td class="r num">{count(s.texts)}</td>
+              <td>{s.files.length} files, {bytes(s.files.reduce((a, f) => a + f.bytes, 0))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
+  </section>
+
+  <section aria-labelledby="h-withheld" class="mt-8">
+    <h2 id="h-withheld" class="border-b border-ink pb-1">Withheld tablets</h2>
+    <table class="data mt-1 w-full">
+      <thead><tr><th scope="col">Reason</th><th scope="col" class="r">Tablets</th></tr></thead>
+      <tbody>
+        {withheld.map((r) => <tr><th scope="row"><a href={`/withheld/${slugify(r.key)}/`}>{r.text}</a></th><td class="r num">{count(r.n)}</td></tr>)}
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="h-downloads" class="mt-8" id="downloads">
+    {reader && (
+      <section id="reader" aria-labelledby="h-reader" class="mb-8 max-w-3xl">
+        <h2 id="h-reader" class="border-b border-ink pb-1">Read your own photograph</h2>
+        <p class="mt-2">
+          Cuneiform Reader-1.0 runs on your CPU. Use a local JPEG and choose its period.
+          Your photo stays on your computer. The reader covers all ten periods, including
+          experimental sign readings for Early Dynastic III, which you cannot search here.
+        </p>
+        <p class="mt-2">
+          Download the source and ONNX models. Verify both against{" "}
+          <a href={root + SUMS} download>SHA256SUMS</a>.
+          Extract them into separate <code>reader</code> and <code>models</code> folders side by side.
+          Follow <code>reader/README.md</code> for setup and your first reading.
+        </p>
+        <ul class="mt-3 space-y-3">
+          {reader.zips.filter((z) => z.file !== BENCHMARK).map((z) => (
+            <li>
+              <strong>{z.label}</strong> ({bytes(z.size)})<br />
+              <a class="mono break-all" download href={root + z.file}>{z.file}</a>
+              <p class="mt-1 text-xs text-muted">SHA-256 <span class="mono break-all">{z.hash}</span></p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <h2 id="h-downloads" class="border-b border-ink pb-1">Files</h2>
+    {notice && <p class="mt-2 text-lg font-semibold"><a href={notice}>Sources, credits and terms</a> <span class="text-base font-normal text-muted">(NOTICE.md)</span></p>}
+    <p class="mt-2 max-w-3xl text-sm text-muted">
+      <a rel="author" href="https://github.com/matt-hendrick">@matt-hendrick</a> is the site author.
+      For questions about a tablet, email <a href="mailto:contact@cuneiformexplorer.org">contact@cuneiformexplorer.org</a> with its ID and page link.
+      Site code and guide &copy; The Cuneiform Explorer authors.
+    </p>
+    <p class="mt-2 max-w-3xl text-sm text-muted">The licences of the third-party code and fonts this site ships: <a href={SITE_NOTICES}>THIRD-PARTY-NOTICES.txt</a>.</p>
+    <p class="mt-1 text-sm text-muted">SHA-256 of release.json <span class="mono break-all">{site.release.manifestSha256}</span></p>
+    <TableScroll label="Release files">
+      <table class="data min-w-[42rem] mt-1 w-full">
+        <thead><tr><th scope="col">File</th><th scope="col" class="r">Rows</th><th scope="col" class="r">Size</th><th scope="col">SHA-256</th></tr></thead>
+        <tbody>
+          {downloadsOf(info).map((f) => {
+            const e = f === "release.json" ? null : info.files[f]!;
+            return (
+              <tr>
+                <td><a class="mono" href={`/downloads/${info.release}/${f}`}>{f}</a></td>
+                <td class="r num">{e?.rows == null ? "" : count(e.rows)}</td>
+                <td class="r num">{e ? bytes(e.bytes) : ""}</td>
+                <td class="mono text-xs break-all">{e?.sha256 ?? "holds the others' SHA-256"}</td>
+              </tr>
+            );
+          })}
+          <tr><td class="mono">data/signgrams/</td><td class="r num">{count(postings)}</td><td class="r num">{bytes(info.signgrams.sizes.reduce((a, b) => a + b, 0))}</td><td class="text-muted">{info.signgrams.shards} files per sequence length. Rows count index entries.</td></tr>
+          {alt && <tr><td class="mono">data/signgrams-alt/</td><td class="r num">{count(alt.postings)}</td><td class="r num">{bytes(alt.bytes)}</td><td class="text-muted">Additional index for {alt.periods.map((c) => info.periods[c]!.period).join(", ")}. It uses the sign spellings in photo readings.</td></tr>}
+        </tbody>
+      </table>
+    </TableScroll>
+  </section>
+</Layout>

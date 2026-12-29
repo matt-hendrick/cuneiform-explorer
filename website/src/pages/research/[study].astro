@@ -1,0 +1,37 @@
+---
+import type { MarkdownInstance } from "astro";
+import Layout from "../../layouts/Layout.astro";
+import ResearchNav from "../../components/ResearchNav.astro";
+
+export function getStaticPaths() {
+  const studies = import.meta.glob<MarkdownInstance<Record<string, unknown>>>("../../../../notebook/experiments/*.md", { eager: true });
+  return Object.entries(studies).map(([path, study]) => ({
+    params: { study: path.split("/").pop()!.slice(0, -3) }, props: { study },
+  }));
+}
+const { study } = Astro.props;
+const id = Astro.params.study!;
+const title = study.rawContent().split("\n")[0]!.replace(/^# /, "");
+const repository = "https://github.com/matt-hendrick/cuneiform-explorer/";
+const html = (await study.compiledContent())
+  .replaceAll('href="../../benchmark/', 'href="' + repository + 'blob/main/benchmark/')
+  .replaceAll(/href="([FL]-[0-9]{4}\.tsv)"/g, 'href="' + repository + 'blob/main/notebook/experiments/$1"')
+  .replaceAll('style="text-align: right"', 'class="numeric"')
+  .replaceAll("<table>", '<div class="table-scroll"><table>').replaceAll("</table>", "</table></div>");
+---
+<Layout title={title} description={"Methods, controls and measurements for " + id + " in the Cuneiform Reader research notebook."}>
+  <ResearchNav />
+  <a class="text-sm" href={"/research/#" + id}>← Finding {id}</a>
+  <article class="my-6" set:html={html} />
+</Layout>
+<style>
+  article :global(p), article :global(ul), article :global(ol) {max-width: 74ch; margin: 1rem 0; line-height: 1.65}
+  article :global(h1) {font-size: 2.1rem}
+  article :global(h2) {margin: 2rem 0 .5rem; font-size: 1.45rem}
+  article :global(pre), article :global(.table-scroll) {overflow-x:auto; padding: .75rem 0}
+  article :global(.numeric) {text-align:right}
+  article :global(pre) {background:var(--color-ink);color:white;padding: 1.25rem; font-size: .875rem}
+  article :global(table) {font-size:.9rem; font-variant-numeric:tabular-nums; width:100%}
+  article :global(td), article :global(th) {padding:.6rem; border-bottom:1px solid var(--color-rule)}
+  article :global(li) {margin-left:1.5rem; list-style:disc}
+</style>

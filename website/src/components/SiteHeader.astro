@@ -1,0 +1,51 @@
+---
+const here = Astro.url.pathname;
+const tablet = /^\/tablets\/([^/]+)\/$/.exec(here)?.[1];
+const tools = [
+  { href: "/search/", label: "Search" },
+  { href: "/browse/", label: "Browse" },
+  { href: tablet ? `/collection/?tablet=${tablet}` : "/collection/", label: "My collection" },
+];
+const nav = [
+  { href: "/", label: "Explore" },
+  { href: "/reader/", label: "Reader" },
+  { href: "/benchmark/", label: "Benchmark" },
+  { href: "/research/", label: "Research" },
+  { href: "/guide/", label: "Guide" },
+];
+const section = nav.slice(1).find(({ href }) => here.startsWith(href))?.href ?? "/";
+---
+
+<header class="border-b border-ink">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 pt-1 sm:px-8 sm:py-2">
+    <a href="/" class="flex min-h-11 items-center gap-2 font-serif text-2xl tracking-tight text-ink no-underline hover:underline">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" class="fill-clay">
+        <path d="M4 7h10l-5 8zM18 7h10l-5 8zM11 18h10l-5 8z"/>
+      </svg>
+      Cuneiform Explorer
+    </a>
+    <nav aria-label="Main" class="w-full sm:w-auto">
+      <ul class="flex flex-wrap justify-between gap-x-2 text-[0.8125rem] sm:gap-x-6 sm:text-base">
+        {nav.map(({ href, label }) => (
+          <li>
+            <a href={href} aria-current={section === href ? (here === href ? "page" : "location") : undefined}
+              class="inline-flex min-h-11 items-center no-underline hover:underline aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:underline">
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+{section === "/" && (
+  <nav aria-label="Explore" class="border-b border-rule bg-shade">
+    <div class="mx-auto flex max-w-7xl items-center gap-x-6 px-4 text-sm sm:px-8">
+      {tools.map(({ href, label }) => (
+        <a href={href} aria-current={here === href ? "page" : undefined}
+          class="inline-flex min-h-11 items-center font-medium no-underline hover:underline aria-[current]:underline">{label}</a>
+      ))}
+    </div>
+  </nav>
+)}

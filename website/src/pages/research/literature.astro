@@ -1,0 +1,65 @@
+---
+import { readFileSync } from "node:fs";
+import Layout from "../../layouts/Layout.astro";
+import ResearchNav from "../../components/ResearchNav.astro";
+import type { Notebook } from "../../lib/notebook";
+const data: Notebook = JSON.parse(readFileSync("../notebook/index.json", "utf8"));
+const groups = [
+  ["Papers", ["paper"]],
+  ["Datasets and software", ["dataset", "software"]],
+  ["Catalogues and reference works", ["reference"]],
+] as const;
+function shortAuthor(names: string) {
+  return names.split(", ").length > 4 ? names.split(", ")[0]! + " et al." : names;
+}
+const papers = data.literature.map(s => ({
+  ...s, kind: s.type ?? "paper", uses: data.findings.filter(f => f.sources.includes(s.id)),
+})).sort((a,b) => a.authors.localeCompare(b.authors) || a.year-b.year);
+if (papers.some(p => !groups.some(([, types]) => types.some(t => t === p.kind)))) throw new Error("Unknown citation type");
+---
+<Layout title="Research literature" description="Find the papers, datasets and tools behind Cuneiform Reader and trace their use in the experiments.">
+  <ResearchNav />
+  <section id="literature" aria-label="Literature">
+    <label class="block max-w-3xl"><span class="sr-only">Search literature</span>
+      <input id="paper-search" class="w-full rounded border border-rule bg-white p-3" type="search" placeholder="Search by author, title or subject" />
+    </label>
+    <p role="status" id="paper-count" class="my-3 text-sm text-muted"></p>
+    {groups.map(([label, types]) => (
+      <div data-group>
+        <h2 class="mb-2 mt-8 font-serif text-3xl">{label}</h2>
+        {papers.filter(p => types.some(t => t === p.kind)).map(s => (
+          <article id={s.id} class="max-w-3xl border-t border-rule py-5 target:border-clay">
+            <h3 class="text-lg font-semibold"><a href={s.url}>{s.title}</a></h3>
+            <p class="mt-1 text-sm">{s.authors !== s.title && shortAuthor(s.authors) + " "}{s.year_kind === "consulted" ? "Consulted " + String(s.year) : "(" + String(s.year) + ")"}{s.venue && s.venue !== s.authors && <> · <cite>{s.venue}</cite></>}
+              {s.doi && <> · <a class="break-all" href={"https://doi.org/" + s.doi}>doi:{s.doi}</a></>}</p>
+            {shortAuthor(s.authors) !== s.authors && <details class="text-sm mt-1"><summary class="text-link cursor-pointer">All authors</summary>{s.authors}</details>}
+            <p class="mt-2">{s.relevance}</p>
+            {s.uses.length > 0 && <ul class="mt-3 space-y-1 text-sm">{s.uses.map(f =>
+              <li><a href={"/research/#" + f.id}>{f.title}</a></li>)}</ul>}
+          </article>
+        ))}
+      </div>
+    ))}
+  </section>
+</Layout>
+<script>
+  import { matchesTerms, searchTerms } from "../../lib/notebook";
+  const field = document.querySelector<HTMLInputElement>("#paper-search")!;
+  const groups = document.querySelectorAll<HTMLElement>("[data-group]");
+  function filter() {
+    const terms = searchTerms(field.value);
+    let count = 0;
+    for (const group of groups) {
+      let shown = 0;
+      for (const paper of group.querySelectorAll("article")) {
+        paper.hidden = !matchesTerms(searchTerms(paper.textContent ?? "").join(" "), terms);
+        if (!paper.hidden) shown++;
+      }
+      group.hidden = !shown;
+      count += shown;
+    }
+    document.getElementById("paper-count")!.textContent = count === 1 ? "1 reference" : count + " references";
+  }
+  field.addEventListener("input", filter);
+  filter();
+</script>

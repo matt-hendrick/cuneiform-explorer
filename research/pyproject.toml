@@ -1,0 +1,457 @@
+[project]
+name = "cuneiform"
+version = "0.1.0"
+description = "Machine reading of cuneiform: photo -> transliteration -> index"
+authors = [
+    { name = "matt-hendrick" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "psutil>=7.2.2",
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
+    "pillow>=13.0.0",
+    "rapidfuzz>=3.14.6",
+    "requests>=2.34.2",
+    "sacrebleu>=2.6.0",
+    "duckdb>=2.0.1",
+    "transformers==5.24.1",
+    "pydantic-settings>=2.16.3",
+    "pydantic>=2.14.4",         # cuneiform.ondisk's record models (IDEAS I-370), imported directly
+]
+
+[project.urls]
+Author = "https://github.com/matt-hendrick"
+
+[project.scripts]
+cuneiform = "cuneiform.portable.cli:main"
+
+[dependency-groups]
+reader = ["torch"]
+# the portable reader without PyTorch (IDEAS I-546): a release with the networks' ONNX files reads on onnxruntime alone
+portable = ["onnxruntime>=1.32.0"]
+research = ["torch", { include-group = "research-libs" }]
+research-libs = [
+    "pandas>=3.1.1",
+    "scikit-learn>=1.9.1",
+    "tqdm>=4.70.1",
+    "pyarrow>=26.0.1",
+]
+# the commit tier's test environment (.venv-tests, IDEAS I-751): research's libraries on the CPU build of the same
+# torch, which loads no CUDA libraries (0.7-0.9 GB less per test process that imports torch); set up and checked by
+# cuneiform.pass_steps (SETUP); the nightly and the build-pinned tests (tests/cu128_files.txt) run on .venv
+test-cpu = ["torch", { include-group = "research-libs" }]
+# the viewer's browser tests (tests/e2e/test_viewer_browser.py, -m browser; IDEAS I-413): opt-in, `uv run --group browser`;
+# Playwright drives the installed Chrome or Edge (no browser download)
+browser = [
+    "playwright>=1.50",
+]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-xdist>=3.8.0",
+    "ruff>=0.17,<0.18",
+    "ty==1.0.0",
+    "types-psutil>=7.2.2.20261206",
+]
+onnx = [
+    "onnx>=1.23.2",
+    "onnxruntime>=1.32.0",
+    "onnxscript>=0.7.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.13,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+# Pinned: an unbounded version lets two environments lint the same tree differently.
+required-version = ">=0.17,<0.18"
+target-version = "py312"
+line-length = 120
+# the top-level run, data and log folders hold outputs, never the project's code (a job's scratch script there is not
+# linted). Anchored with ./ (I-371): a bare "data" matched any folder named data, so scripts/data went unlinted
+extend-exclude = ["./runs", "./data", "./logs"]
+
+[tool.ruff.lint]
+# PLW1514 is a preview rule: preview is on only for rules selected by their full code (explicit-preview-rules).
+preview = true
+explicit-preview-rules = true
+select = [
+    "E", "F", "W",  # pycodestyle, pyflakes
+    "B",            # bugbear
+    "UP",           # pyupgrade
+    "C4",           # comprehensions
+    "PIE", "PGH",   # misc; specific codes on noqa
+    "PLE",          # pylint errors
+    "T10",          # leftover debugger calls
+    "RUF",          # ruff-specific (includes unused noqa)
+    "PLW1514",      # open()/read_text()/write_text() without encoding=: cp1252 on Windows garbled raw "×" (§86 item 75)
+    # IDEAS I-370: rules the code is clean of, so they hold from here (the wider sets: scripts/dev/ruff_strict.toml)
+    "PLW1508",      # an os.environ default that is not a string (int(os.environ.get("X", 8765)) works only unset)
+    "PLR1704",      # a local that rebinds an argument (a loop variable named like the parameter it iterates)
+    "G", "LOG",     # logging calls: format strings, the root logger
+    "ASYNC",        # blocking calls in async code (the viewer's server)
+    "SLOT",         # __slots__ on str / tuple subclasses
+    # IDEAS I-416: annotated signatures (arguments, *args and **kwargs, returns, special methods), required of the
+    # library (per-file-ignores below). ANN401 (a parameter or return typed Any) is off here and counted per file by
+    # the strict checks (scripts/dev/ruff_strict.toml, IDEAS I-732), a baseline that only shrinks: JSON rows, torch
+    # modules and samplers are Any until their record types (I-418)
+    "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204", "ANN205", "ANN206",
+    # IDEAS I-736: no argument accepted and silently ignored (a dropped setting, rule 4; an interface argument is
+    # named _x), and every file closed by a context manager; the held files are listed in per-file-ignores below
+    "ARG", "SIM115",
+]
+ignore = [
+    "E501",          # long lines: data tables, URLs and dense one-line scripts
+    "E701", "E702",  # `x = 1; y = 2` and `if c: continue` are house style in scripts
+    "E731",          # small named lambdas in scripts
+    "E741",          # `l` for a line object is used throughout
+    "C408",          # dict(a=1) reads fine
+    "RUF005",        # `a + [b]` reads fine
+    "RUF007", "RUF015",  # pairwise()/next(iter()) rewrites change nothing but style
+    "UP031",         # %-formatting in a few print lines
+    "RUF001", "RUF002", "RUF003",  # ATF and the docs use ×, –, ’ and other non-ASCII signs on purpose
+    "RUF100",        # keep `# noqa: E402` on sys.path-dependent imports (flake8 needs it; ruff does not)
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests: `V=len(ITOS)` style defaults on fixtures; a test's arguments are pytest fixtures, some used for their effect
+# (ARG)
+"tests/**" = ["B008", "ARG"]
+# Annotations are required of every module of src/cuneiform, jobs/ included (IDEAS I-416's ratchet), but facecrops: its
+# crop-set folder arguments are None in face_read_inputs' optional crop sets (FaceRead's ENVELOPE_DIR) and in
+# registry.rows' optional faces folder until those are one typed object (and the typed crop manifest of IDEAS I-418
+# merges); outside src/cuneiform the strict checks count them
+"!src/cuneiform/**/*.py" = ["ANN"]
+"src/cuneiform/facecrops.py" = ["ANN"]
+# zip() needs strict= (B905: a silent truncation becomes an error or a stated choice) in tools/ and studies/, clean
+# since IDEAS I-733 round 1; elsewhere off until its later rounds (score, CI and record paths wait for selection, the
+# held paths for I-607 and I-708)
+"!{tools,studies}/**" = ["B905"]
+# ARG and SIM115 (IDEAS I-736) in the files held until v1 selection: the pre-registered code (jobs/firstread.py
+# PREREG_CODE), the portable bundle (portable/source_build.py _MODULES; registry code keys), the job specs and steps,
+# and the guard and frozen-set builders. Their sites are classified in notebook/reports/I-736_arg_sim115.md; drop an
+# entry when its file is cleared
+"src/cuneiform/{provenance,registry/rows,mb_reshuffle_build,mb_round_build}.py" = ["ARG", "SIM115"]
+"src/cuneiform/{jobs/catchup,jobs/steps,portable/cli,registry/model_history}.py" = ["ARG"]
+"jobs/specs/i081_cnxt_trunk.py" = ["ARG"]
+"src/cuneiform/{evalsets,corpus,mb_set_inputs,na_sets_build,nb_cdli_val_build,same_object_index}.py" = ["SIM115"]
+
+# Two tiers (IDEAS I-523): the commit tier, every test without a nightly-tier marker (what `uv run pytest` selects,
+# what a commit, CI and a merge run: scripts/dev/run_tests.py); the nightly tier, the tests marked clean_machine, e2e,
+# browser or data_check, run by the nightly safety net only (run_tests.py --nightly). In parallel: -n auto --dist
+# loadgroup, as many workers as fit in free memory, at most 8 (tests/conftest.py, cuneiform.pytest_workers).
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not clean_machine and not e2e and not browser and not data_check'"
+markers = ["clean_machine: nightly tier: a fresh clone, uv sync and a CPU read (3-4 min); by hand -m clean_machine (I-378)",
+           "e2e: nightly tier: end to end in real processes (the reader on the CPU, a training killed and resumed, a loader's spawned workers); by hand -m e2e (I-413, I-523)",
+           "browser: nightly tier: the viewer in a headless browser (Playwright; uv run --group browser); by hand -m browser (I-413)",
+           "data_check: nightly tier: a check of the real data or of recorded results, not of code (IDEAS I-500); by hand -m data_check",
+           "load_sensitive: fails under machine load (timing, memory or process probes); scripts/dev/run_tests.py runs these alone, after the others (I-482)"]
+# A passing test's temporary folder is removed at its teardown, a failing one's kept: each run pays for its own files
+# (the default kept three runs' and removed the oldest at session end, ~20 s of a later run's time, IDEAS I-523)
+tmp_path_retention_policy = "failed"
+[tool.uv]
+default-groups = ["research", "dev", "onnx"]
+conflicts = [[{ group = "reader" }, { group = "research" }], [{ group = "test-cpu" }, { group = "research" }]]
+constraint-dependencies = ["torch==2.11.0"]
+
+# CUDA 12.8 build of torch (RTX 50-series needs cu128+). The reader and test-cpu groups select the CPU build.
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu128", group = "research", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-cpu", group = "reader", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-cpu", group = "test-cpu", marker = "sys_platform != 'darwin'" },
+]
+
+# The type checker (IDEAS I-370): ty, chosen over mypy and pyright by speed, memory and catch rate on this repo
+# (notebook/ideas/I-370.md, 2026-12-02). Pinned exactly in the dev group: a new release adds rules and moves the
+# baseline. Its diagnostics are held to a baseline that may only shrink (scripts/dev/strict_checks.py; the commit
+# hook checks the staged files, CI the whole tree). Scripts import their sibling scripts by sys.path: those folders
+# are search paths here.
+[tool.ty.environment]
+python-version = "3.12"
+python-platform = "win32"    # the pipeline's machine; CI's Linux runner checks as for it (15 diagnostics differ)
+extra-paths = ["scripts/data", "scripts/dev", "scripts/docs", "scripts/ext", "scripts/jobs",
+               "scripts/metrics", "scripts/recog", "scripts/release", "scripts/studies", "studies", "tools/viewer"]
+
+[tool.ty.src]
+include = ["src", "scripts", "studies", "tools", "jobs/specs", "tests"]
+
+# A module this environment does not hold, by design: score_core, the ICLR supplement's scorer that
+# cuneiform.iclr_bench loads, unmodified, from the supplement's folder.
+[tool.ty.analysis]
+allowed-unresolved-imports = ["score_core"]
+
+# Rules off by default, turned on (IDEAS I-371): a name bound on some paths only (an `if` with no `else`, a loop that
+# may not run) is a NameError waiting for the path the job did not rehearse.
+[tool.ty.rules]
+possibly-unresolved-reference = "warn"
+
+# Rules off by default (or warnings), turned on for the whole library, jobs/ included (IDEAS I-416's ratchet; src/cuneiform
+# is clean of them): an attribute that exists on some paths only, a division by a literal zero, a condition that is
+# always true or false (a dead branch), a name bound on some paths only (an error here, not a warning), a blanket
+# `# ty: ignore` with no rule named, a cast between disjoint types, a class built on a base not known statically, a
+# legacy positional-only parameter name. Left off, with their counts on 2026-12-04: missing-type-argument (1,173 bare
+# `dict` / `list`), truthiness-test-of-none-union (349), unsound-return / -assignment / -yield (258, Any flowing in from
+# json and torch), missing-override-decorator (20), possibly-missing-import (6: transformers' lazy module).
+[[tool.ty.overrides]]
+include = ["src/cuneiform/**"]
+
+[tool.ty.overrides.rules]
+possibly-missing-attribute = "error"
+division-by-zero = "error"
+redundant-condition-strict = "error"
+possibly-unresolved-reference = "error"
+blanket-ignore-comment = "error"
+disjoint-cast = "error"
+unsupported-dynamic-base = "error"
+invalid-legacy-positional-parameter = "error"
+
+# Five rules left off above, on for src/cuneiform per file as a ratchet (IDEAS I-416 round 4): each is an error in every
+# library file that is clean of it, and a file listed under its exclude may only leave the list (drop it once clean;
+# never add one). Counts on 2026-12-05 in the files excluded (158 library files): unsound-yield 2 (1 file),
+# unsound-assignment 18 (10: Any from json and torch), unsound-return 239 (91), truthiness-test-of-none-union 365 (80:
+# `if x:` on an Optional, left as written where "" and None mean the same), missing-type-argument 1,260 (136: bare
+# `dict` / `list`).
+[[tool.ty.overrides]]
+include = ["src/cuneiform/**"]
+exclude = [
+    "src/cuneiform/registry/corpus_texts.py",
+]
+
+[tool.ty.overrides.rules]
+unsound-yield = "error"
+
+[[tool.ty.overrides]]
+include = ["src/cuneiform/**"]
+exclude = [
+    "src/cuneiform/archiving/moves.py", "src/cuneiform/atf.py", "src/cuneiform/reader/convnext_trunk.py", "src/cuneiform/evalsets.py",
+    "src/cuneiform/jobs/trunk.py", "src/cuneiform/runner/pueue_client.py", "src/cuneiform/reader/resnet50_trunk.py", "src/cuneiform/runs.py",
+    "src/cuneiform/setcatalogue.py", "src/cuneiform/viewfilter.py",
+]
+
+[tool.ty.overrides.rules]
+unsound-assignment = "error"
+
+[[tool.ty.overrides]]
+include = ["src/cuneiform/**"]
+exclude = [
+    "src/cuneiform/paths/repo_files.py", "src/cuneiform/archiving/rules.py",
+    "src/cuneiform/atf.py", "src/cuneiform/reader/convnext_trunk.py", "src/cuneiform/coldet.py",
+    "src/cuneiform/corpus.py", "src/cuneiform/registry/corpus_texts.py",
+    "src/cuneiform/cropbehaviour.py", "src/cuneiform/reader/decode.py", "src/cuneiform/detr_hf.py",
+    "src/cuneiform/epochfiles.py",
+    "src/cuneiform/evalsets.py", "src/cuneiform/facecrops.py", "src/cuneiform/reader/face_ctc.py",
+    "src/cuneiform/settings/feature_flags.py", "src/cuneiform/notebook/findings.py",
+    "src/cuneiform/gpumem.py", "src/cuneiform/hostmem.py", "src/cuneiform/imaging.py",
+    "src/cuneiform/jobs/catchup.py", "src/cuneiform/jobs/coldetjob.py",
+    "src/cuneiform/jobs/decodetune_run.py",
+    "src/cuneiform/jobs/firstread.py", "src/cuneiform/jobs/job.py", "src/cuneiform/jobs/lineageplan.py",
+    "src/cuneiform/jobs/pending.py", "src/cuneiform/jobs/setinputs.py",
+    "src/cuneiform/jobs/steps.py", "src/cuneiform/jobs/testread.py",
+    "src/cuneiform/jobs/trunk.py", "src/cuneiform/jobs/trunkgates.py", "src/cuneiform/jobs/trunkstage.py",
+    "src/cuneiform/lineloss.py", "src/cuneiform/lmbuild.py",
+    "src/cuneiform/registry/model_state.py", "src/cuneiform/museumkeys.py",
+    "src/cuneiform/oracc.py",
+    "src/cuneiform/processes/pool.py", "src/cuneiform/registry/photo_measures.py",
+    "src/cuneiform/pooled.py", "src/cuneiform/portable/photos.py", "src/cuneiform/portable/release.py",
+    "src/cuneiform/portable/viewer.py", "src/cuneiform/power.py", "src/cuneiform/predstore.py",
+    "src/cuneiform/runner/queue_commands.py",
+    "src/cuneiform/reader/resnet50_trunk.py", "src/cuneiform/reading.py", "src/cuneiform/recipe.py", "src/cuneiform/recipefile.py",
+    "src/cuneiform/reader/line_crnn.py", "src/cuneiform/records.py", "src/cuneiform/registry/connection.py",
+    "src/cuneiform/registry/coverage.py", "src/cuneiform/registry/model_history.py", "src/cuneiform/registry/rows.py",
+    "src/cuneiform/registry/saved_queries.py", "src/cuneiform/runner/windows_restarts.py",
+    "src/cuneiform/runs.py", "src/cuneiform/runwords.py", "src/cuneiform/score.py", "src/cuneiform/ser.py",
+    "src/cuneiform/viewfilter.py",
+    "src/cuneiform/notebook/work_queue.py",
+    "src/cuneiform/build_benchmark_index.py", "src/cuneiform/build_runs_index.py", "src/cuneiform/layout_checks.py",
+    # I-719 B8, B9: the three above moved from scripts/ with their exclusion from its list
+]
+
+[tool.ty.overrides.rules]
+unsound-return = "error"
+
+[[tool.ty.overrides]]
+include = ["src/cuneiform/**"]
+exclude = [
+    "src/cuneiform/atf.py", "src/cuneiform/cdli.py", "src/cuneiform/paths/code_state.py", "src/cuneiform/corpus.py",
+    "src/cuneiform/registry/corpus_texts.py", "src/cuneiform/detr_inputs.py",
+    "src/cuneiform/edges.py",
+    "src/cuneiform/evalsets.py", "src/cuneiform/facecrops.py", "src/cuneiform/facefilter.py",
+    "src/cuneiform/settings/feature_flags.py", "src/cuneiform/notebook/findings.py", "src/cuneiform/runner/job_worktrees.py",
+    "src/cuneiform/jobs/catchup.py", "src/cuneiform/jobs/coldetjob.py",
+    "src/cuneiform/jobs/context.py",
+    "src/cuneiform/jobs/faceread.py", "src/cuneiform/jobs/firstread.py", "src/cuneiform/jobs/job.py",
+    "src/cuneiform/jobs/rule.py",
+    "src/cuneiform/jobs/steps.py", "src/cuneiform/jobs/testread.py", "src/cuneiform/jobs/trunk.py",
+    "src/cuneiform/jobs/trunkchecks.py", "src/cuneiform/jobs/trunkgates.py", "src/cuneiform/jobs/trunkstage.py",
+    "src/cuneiform/jobs/trunkstrata.py", "src/cuneiform/joinnotes.py", "src/cuneiform/lmbuild.py",
+    "src/cuneiform/registry/model_state.py",
+    "src/cuneiform/museumkeys.py", "src/cuneiform/objecttypes.py",
+    "src/cuneiform/processes/orphans.py",
+    "src/cuneiform/portable/cli.py", "src/cuneiform/portable/home.py",
+    "src/cuneiform/portable/release.py", "src/cuneiform/predstore.py",
+    "src/cuneiform/runner/pueue_client.py", "src/cuneiform/runner/restart_notices.py", "src/cuneiform/runner/queue_commands.py",
+    "src/cuneiform/recipe.py", "src/cuneiform/recipebehaviour.py", "src/cuneiform/recipefile.py",
+    "src/cuneiform/records.py",
+    "src/cuneiform/registry/connection.py", "src/cuneiform/registry/coverage.py",
+    "src/cuneiform/registry/model_history.py", "src/cuneiform/registry/rows.py", "src/cuneiform/registry/tables.py",
+    "src/cuneiform/runner/windows_restarts.py", "src/cuneiform/runs.py", "src/cuneiform/runwords.py",
+    "src/cuneiform/setcatalogue.py", "src/cuneiform/processes/bash.py",
+    "src/cuneiform/viewfilter.py", "src/cuneiform/notebook/work_queue.py",
+]
+
+[tool.ty.overrides.rules]
+truthiness-test-of-none-union = "error"
+
+[[tool.ty.overrides]]
+include = ["src/cuneiform/**"]
+exclude = [
+    "src/cuneiform/paths/repo_files.py",
+    "src/cuneiform/atf.py", "src/cuneiform/reader/convnext_trunk.py",
+    "src/cuneiform/registry/corpus_texts.py", "src/cuneiform/reader/decode.py",
+    "src/cuneiform/droplog.py", "src/cuneiform/edges.py",
+    "src/cuneiform/settings/edge_versions.py",
+    "src/cuneiform/evalsets.py", "src/cuneiform/facecrops.py",
+    "src/cuneiform/facefilter.py",
+    "src/cuneiform/settings/feature_flags.py", "src/cuneiform/notebook/findings.py",
+    "src/cuneiform/imaging.py",
+    "src/cuneiform/jobs/catchup.py",
+    "src/cuneiform/jobs/firstread.py",
+    "src/cuneiform/jobs/lineageplan.py",
+    "src/cuneiform/jobs/steps.py",
+    "src/cuneiform/jobs/trainrows.py",
+    "src/cuneiform/lineloss.py",
+    "src/cuneiform/registry/model_state.py",
+    "src/cuneiform/museumkeys.py", "src/cuneiform/nearcopyflip.py",
+    "src/cuneiform/ondisk.py", "src/cuneiform/ondisk_base.py",
+    "src/cuneiform/registry/photo_evidence.py",
+    "src/cuneiform/registry/photo_measures.py",
+    "src/cuneiform/plannedlineage.py",
+    "src/cuneiform/portable/photos.py",
+    "src/cuneiform/predstore.py",
+    "src/cuneiform/reader/resnet50_trunk.py",
+    "src/cuneiform/reading.py",
+    "src/cuneiform/records.py",
+    "src/cuneiform/registry/connection.py", "src/cuneiform/registry/coverage.py", "src/cuneiform/registry/line_tables.py",
+    "src/cuneiform/registry/model_history.py", "src/cuneiform/registry/rows.py",
+    "src/cuneiform/registry/tables.py",
+    "src/cuneiform/runner/run_logs.py", "src/cuneiform/runs.py",
+    "src/cuneiform/runwords.py", "src/cuneiform/score.py",
+    "src/cuneiform/statept.py", "src/cuneiform/tabletdrops.py",
+    "src/cuneiform/viewfilter.py", "src/cuneiform/wordpairs.py",
+    "src/cuneiform/notebook/work_queue.py",
+]
+
+[tool.ty.overrides.rules]
+missing-type-argument = "error"
+
+# The stricter rules for the rest of the tree: the scripts, the viewer, the job specs and the tests (IDEAS I-416 round
+# 5), each an error in every file clean of it; a file under an exclude may only leave the list. division-by-zero's
+# files sum counts read from JSON (Unknown), so ty reads `max(1, n)` as possibly 0 until those records are typed;
+# train_face.py is another branch's.
+[[tool.ty.overrides]]
+include = ["scripts/**", "studies/**", "tools/**", "tests/**", "jobs/specs/**"]
+
+[tool.ty.overrides.rules]
+possibly-missing-attribute = "error"
+possibly-unresolved-reference = "error"
+blanket-ignore-comment = "error"
+disjoint-cast = "error"
+unsupported-dynamic-base = "error"
+invalid-legacy-positional-parameter = "error"
+unsound-yield = "error"
+unsound-assignment = "error"
+redundant-condition-strict = "error"
+
+[[tool.ty.overrides]]
+include = ["scripts/**", "studies/**", "tools/**", "tests/**", "jobs/specs/**"]
+exclude = [
+    "scripts/recog/train_face.py",
+    "scripts/studies/lm_near_copies.py",
+]
+
+[tool.ty.overrides.rules]
+division-by-zero = "error"
+
+# BEGIN I-416 round 5 ratchet (lists only shrink)
+# Three rules on for scripts/, tools/, tests/ and jobs/specs/ per file, as for the library: an error in every
+# file clean of it; a listed file may only leave its list (drop it once clean; never add one). The held globs
+# are files another branch is changing this round (sealed sets, seed gate, paired CIs, train_face.py): they join
+# the ratchet when it lands. Counts on 2026-12-05 in the files listed:
+# unsound-return 337 (180 files)
+# truthiness-test-of-none-union 695 (205 files)
+# missing-type-argument 552 (161 files)
+# Round 6 (2026-12-07): tools/ and tests/ are clean of all three but for the six files listed under
+# truthiness-test-of-none-union, held for I-525 (its branch rewrites the lines flagged). scripts/: missing-type-argument
+# is left only in the twelve files I-525 rewrites; truthiness tests of a str/int/float None-union are written
+# `x not in (None, "")` (the same truth value), a tested d.get(k) as d.get(k, <falsy>), and a never-empty container as
+# `is not None`; the files left hold Any-typed values (JSON, CSV, pickles), mixed unions or I-525's lines.
+# cuneiform.structure_checks waited: an edit changes its CODE_KEY, so the hook's snapshot parses every file cold.
+# Round 7 (2026-12-07): the held globs became the files still flagged; an empty container tested beside None is
+# written `x not in (None, [])` / `(None, {})` / `(None, set())`. What is left holds values ty reads as Any and only a
+# record type can make exact (JSON, CSV and TOML reads, psutil, FF.get, modules imported by path), regex groups and
+# re.split (typeshed's str | Any), ty's own limits (max() of a loop counter as possibly 0), or I-525's lines.
+# IDEAS I-737 (2026-12-20): the three tests/ files left the truthiness exclude; what they still hold is counted per
+# file by the strict checks' baseline (scripts/dev/strict_baseline/tests.json), which only shrinks.
+[[tool.ty.overrides]]
+include = ["scripts/**", "studies/**", "tools/**", "tests/**", "jobs/specs/**"]
+exclude = [
+    "scripts/recog/train_face.py",
+    "jobs/specs/i404_encoder_trunk.py",
+    "scripts/data/new_pairs.py",
+    "scripts/data/new_pairs_fetch.py",
+    "scripts/data/view_filter_rebuild.py",
+    "scripts/docs/build_ideas.py",
+    "scripts/docs/build_script_readmes.py",
+    "scripts/docs/migrate_findings.py",
+    "scripts/studies/face_audit.py",
+    "scripts/studies/i309_flip.py",
+    "scripts/studies/i349_column_detector.py",
+    "scripts/studies/i436_rebuild.py",
+    "scripts/studies/lineage_plan.py",
+]
+
+[tool.ty.overrides.rules]
+unsound-return = "error"
+
+[[tool.ty.overrides]]
+include = ["scripts/**", "studies/**", "tools/**", "tests/**", "jobs/specs/**"]
+exclude = [
+    "scripts/recog/train_face.py",
+    "scripts/data/mb_kassite_val.py",
+    "scripts/docs/archive.py",
+    "scripts/docs/migrate_findings.py",
+    "scripts/docs/runner.py",
+    "scripts/studies/near_copies_v4.py",
+]
+
+[tool.ty.overrides.rules]
+truthiness-test-of-none-union = "error"
+
+[[tool.ty.overrides]]
+include = ["scripts/**", "studies/**", "tools/**", "tests/**", "jobs/specs/**"]
+exclude = [
+    "jobs/specs/i404_encoder_trunk.py",
+    "jobs/specs/i404_encoder_trunk_stage4.py",
+    "jobs/specs/i421_mb_selftrain_probe.py",
+    "jobs/specs/i423_trunk_continuation.py",
+    "jobs/specs/i462_ckpt_avg.py",
+]
+
+[tool.ty.overrides.rules]
+missing-type-argument = "error"
+
+# END I-416 round 5 ratchet

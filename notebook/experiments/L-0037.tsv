@@ -1,0 +1,7 @@
+sample	model	setting	scale	decoder	tablets	original_f1	rescored_precision	rescored_recall	rescored_f1	rescored_ser
+ur3-t150	ur3-crnn-05b	Line reader	Line count	Greedy	149	.408	0.5635	0.319	0.4074	0.691
+ur3-t150	ur3-crnn-05b	Line reader	Line count	Language model	149	.446	0.5872	0.3583	0.4451	0.6589
+ur3-t150	ur3-face-00-ep3	Face epoch 3	Heuristic	Greedy	149	.502	0.6862	0.3975	0.5034	0.5924
+ur3-t150	ur3-face-00-ep3	Face epoch 3	Line count	Greedy	149	.579	0.7349	0.4773	0.5787	0.5165
+ur3-t150	ur3-face-00-ep3	Face epoch 3	Reference line count	Greedy	149	.620	0.7552	0.5267	0.6206	0.4792
+ur3-t150	ur3-face-00	Face epoch 6	Line count	Greedy	149	.623	0.7838	0.514	0.6208	0.4768

@@ -1,0 +1,176 @@
+---
+import type { Finding } from "../lib/notebook";
+import { timeline, outcomes } from "../lib/timeline";
+
+const { findings } = Astro.props as { findings: Finding[] };
+const { days, height, points, marks, dates, edges, spotlight } = timeline(findings);
+const position = (x: number, y: number) => ({"--x": (100 * x / days).toFixed(3) + "%", "--y": String(y) + "px"});
+---
+<section class="investigations" aria-labelledby="paths" id="timeline">
+  <header>
+    <h2 id="paths">How the reader evolved</h2>
+    <p>AI agents explored different questions in parallel. Each mark shows a selected finding on the date it was recorded. Select one to trace related experiments.</p>
+  </header>
+  <div class="map">
+    <div class="key">
+      <span>{findings.length} findings · {spotlight.f.date.slice(0,4)}</span>
+      <label class="labels-toggle"><input type="checkbox" checked /> Labels</label>
+      {Object.entries(outcomes).map(([outcome, label]) => (
+        <button type="button" aria-pressed="false" data-show={outcome}>
+          <span class:list={["mark", outcome]}></span>{label}
+        </button>
+      ))}
+    </div>
+    <div class="viewport" style={{"--height": String(height) + "px", "--width": String(days * 20) + "px"}}>
+      <div class="labels">
+        {points.map(lane => (
+          <span style={position(0, lane.y)}>{lane.topic}</span>
+        ))}
+      </div>
+      <div class="pan">
+        <div class="graph">
+          {dates.map(({x, when}) => <span class="day" style={position(x, 0)}>{when}</span>)}
+          {points.map(lane => <span class="rail" style={position(0, lane.y)}></span>)}
+          <svg viewBox={["0", "0", days, height].join(" ")} preserveAspectRatio="none" aria-hidden="true">
+            {edges.map(({from, to, path, cross}) => (
+              <path class:list={{cross}} data-from={from} data-to={to} d={path} vector-effect="non-scaling-stroke" />
+            ))}
+          </svg>
+          {marks.map(({ f, x, y, when, peers }) => (
+            <button type="button" class="point" style={position(x, y)}
+              data-ref={f.id} data-near={[...peers].join(" ")} data-title={f.title}
+              data-date={f.date} data-when={when} data-lane={f.topic} data-kind={f.outcome}
+              aria-label={[when, f.topic, f.title, outcomes[f.outcome]].join(". ")}
+              aria-pressed={f === spotlight.f ? "true" : "false"} tabindex={f === spotlight.f ? 0 : -1}>
+              <span class:list={["mark", f.outcome]}></span>
+            </button>
+          ))}
+          <div class="caption" hidden aria-hidden="true">
+            <span></span><strong></strong>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="thread"></ol>
+    <div class="cursor">
+      <button type="button" data-step="-1" aria-label="Previous finding">← <span>Previous</span></button>
+      <a href={"#" + spotlight.f.id} data-current>{spotlight.f.title}</a>
+      <button type="button" data-step="1" aria-label="Next finding"><span>Next</span> →</button>
+    </div>
+  </div>
+  <div class="trace">
+    <div aria-live="polite" class="selected">
+      <div class="stamp"></div>
+      <h3>{spotlight.f.title}</h3>
+      <p>{spotlight.f.result}</p>
+      <a class="open" href={"#" + spotlight.f.id}>Read the experiment</a>
+    </div>
+    <div class="connections">
+      <h4>Related experiments</h4>
+      <ol></ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startTimeline } from "../lib/startTimeline";
+  startTimeline(document.querySelector<HTMLElement>("#timeline")!);
+</script>
+
+<style is:global>
+  .investigations {padding:2.25rem 0; border-bottom:1px solid var(--color-rule); --deep:#102e35; --accent:#ffcc84}
+  .investigations header {display:flex; justify-content:space-between; gap:1rem; align-items:center; margin-bottom:1.4rem}
+  .investigations h2 {font:normal clamp(1.8rem,3.3vw,2.35rem)/1.08 var(--font-serif); letter-spacing:-.025em}
+  .investigations header p {font-size:.91rem; max-width:53ch; color:var(--color-muted)}
+  .investigations .map {background:var(--deep);color:#faf8ec; border-radius:6px; padding:0 1.35rem}
+  .investigations .key, .investigations .cursor {display:flex;align-items:center;flex-wrap:wrap;gap:0 1.35rem; font-size:.84rem}
+  .investigations .key {padding:.6rem 0;border-bottom:1px solid #ffffff29}
+  .investigations .key > span {margin-right:auto; font-weight:600}
+  .investigations .map button:focus-visible {outline:2px solid white; outline-offset:1px;box-shadow:none}
+  .investigations .labels-toggle {display:flex;align-items:center;gap:.45rem;cursor:pointer}
+  .investigations .labels-toggle input {accent-color:var(--accent)}
+  .investigations .key button {display:flex; gap: .45rem; align-items:center;min-height:2.2rem}
+  .investigations .key button[aria-pressed=true],.investigations .key button:hover {text-decoration:underline;text-underline-offset:.32rem}
+  .investigations .cursor {justify-content:space-between;padding:.22rem 0; border-top:1px solid #ffffff29}
+  .investigations .cursor button {min-height:2.5rem; min-width:2.5rem; color:#e6f7f2}
+  .investigations .cursor button:hover {color:var(--accent)}
+  .investigations .cursor button:disabled {opacity:.36}
+  .investigations .cursor [data-current] {color:var(--accent); font-weight:600}
+  .investigations .viewport {display:grid;grid-template-columns:6.25rem minmax(0,1fr)}
+  .investigations .labels,.investigations .graph {height:var(--height);position:relative;margin:2.65rem 0 .65rem}
+  .investigations .labels span {position:absolute;top:var(--y);transform:translateY(-50%);font-size:.82rem;color:#d0e4df}
+  .investigations .pan {overflow-x:auto;scrollbar-color:#63858a var(--deep);scrollbar-width:thin; padding:0 1.1rem}
+  .investigations .graph {min-width:var(--width)}
+  .investigations .day {position:absolute;left:var(--x);top:-1.85rem;transform:translateX(-50%);font-size:.76rem;white-space:nowrap;color:#b4cbc8;font-variant-numeric:tabular-nums}
+  .investigations .day::before {content:"";position:absolute;left:50%;top:1.75rem;height:var(--height);border-left:1px dashed #d8f9ef22}
+  .investigations .rail {position:absolute;left:0;right:0;top:var(--y);border-top:1px solid #d8f9ef14}
+  .investigations .graph svg {position:absolute;width:100%;height:100%;inset:0;overflow:visible;pointer-events:none}
+  .investigations .graph path {stroke:#8abcbf;stroke-opacity:.15;fill:none;stroke-width:1}
+  .investigations .graph path.cross {stroke-opacity:.055}
+  .investigations .graph path.lit {stroke:var(--accent);stroke-opacity:.9;stroke-width:1.75}
+  .investigations .point {position:absolute;left:var(--x);top:var(--y);width:20px;height:18px;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%}
+  .investigations .point::before {content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:var(--deep)}
+  .investigations .point:hover,.investigations .point[aria-pressed=true] {z-index:2}
+  .investigations .point.linked::before {outline:1px solid var(--accent)}
+  .investigations .point[aria-pressed=true]::before {outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 3px var(--deep),0 0 0 8px #ffcc8433}
+  .investigations .point:hover::before {outline:2px solid #fff;outline-offset:1px}
+  .investigations .point.dim {opacity:.12}
+  .investigations .point.dim:hover {opacity:1}
+  .investigations .mark {display:block;position:relative;width:10px;height:10px;background:#6be1cc;border-radius:50%}
+  .investigations .mark.negative {background:transparent;border-radius:0}
+  .investigations .mark.negative::before,.investigations .mark.negative::after {content:"";background:#ff9479;position:absolute;top:4px;left:-1px;width:12px;height:2.5px;transform:rotate(45deg);border-radius:1px}
+  .investigations .mark.negative::after {transform:rotate(-45deg)}
+  .investigations .mark.mixed {width:9px;height:9px;transform:rotate(45deg);background:#f7c269;border-radius:1px}
+  .investigations .mark.inconclusive {border:1.7px solid #c8c3ea;background:transparent}
+  .investigations .caption {position:absolute;z-index:4;pointer-events:none;width:min(230px, 70vw);padding:.8rem 1rem;background:#fffdf6;color:var(--color-ink);box-shadow:0 3px 18px #021d2955;border-radius:3px}
+  .investigations .caption span {display:block;font: .75rem/1.5 var(--font-sans);color:var(--color-clay);margin-bottom:.25rem}
+  .investigations .caption strong {font:normal 1.1rem/1.18 var(--font-serif)}
+  .investigations .trace {margin-top:1.5rem; display:grid; grid-template-columns:1fr .94fr;gap:2.4rem}
+  .investigations .stamp,.investigations h4 {font-size:.8rem;font-weight:600; line-height:1.5;color:var(--color-clay)}
+  .investigations h3 {margin:.5rem 0 .75rem;font:normal 1.65rem/1.08 var(--font-serif);letter-spacing:-.02em}
+  .investigations .selected p {font-size:.94rem}
+  .investigations .open {display:inline-block; margin-top:.65rem; font-size:.9rem}
+  .investigations .connections {border-left:1px solid var(--color-rule);padding-left:1.8rem}
+  .investigations .connections ol {margin-top:.45rem}
+  .investigations .connections button {display:grid;grid-template-columns:3.3rem 1fr;gap:.6rem;align-items:baseline;text-align:left;font-size:.87rem;line-height:1.3;padding:.45rem 0;color:var(--color-link);width:100%}
+  .investigations .connections button:hover {text-decoration:underline}
+  .investigations .connections time {color:var(--color-muted);font-size:.77rem;font-variant-numeric:tabular-nums}
+  .investigations .cursor {flex-wrap:nowrap}
+  .investigations .cursor a {text-decoration:none; text-align:center; padding:.65rem 0}
+  .investigations .cursor a:hover {text-decoration:underline}
+  .investigations .annotation {position:absolute;max-width:10.5rem;line-height:1.18;padding:.25rem .4rem;border-radius:2px; font-size:.79rem;background:#173a41;color:#f2e8ce;text-align:left}
+  .investigations .annotation:hover {text-decoration:underline}
+  .investigations .annotation.focus {color:#09272d;background:#ffddaa;font:normal 1.08rem/1.13 var(--font-serif); padding:.45rem .55rem;max-width:12rem}
+  .investigations .annotation::before {pointer-events:none;position:absolute;content:"";top:var(--lead-y);left:var(--lead-x);width:var(--lead-length);height:1px;background:linear-gradient(to right,transparent 11px,#ffdb9d 11px);transform-origin:left;transform:rotate(var(--lead-angle))}
+  .investigations .thread {display:none}
+  @media(max-width:955px){
+    .investigations .trace {display:block}
+    .investigations .labels-toggle,.investigations .viewport,.investigations .connections,.investigations .cursor [data-current] {display:none}
+    .investigations .thread {display:block;margin:0.8rem 0 0.8rem .9rem;position:relative}
+    .investigations .thread li {padding-left:1.4rem;position:relative}
+    .investigations .thread li::before {position:absolute;left:0;top:0;bottom:0;content:"";border-left:1px solid #87aba8}
+    .investigations .thread li:first-child::before {top:50%}
+    .investigations .thread li:last-child::before {bottom:50%}
+    .investigations .thread button {text-align:left;display:block;line-height:1.25;padding:.6rem 0;width:100%;font-size:.93rem}
+    .investigations .thread button:disabled {color:var(--accent);font:normal 1.42rem/1.12 var(--font-serif);padding:.85rem 0;opacity:1}
+    .investigations .thread button:enabled:hover {text-decoration:underline}
+    .investigations .thread time {display:block;color:#b6d0cf;font:normal .77rem/1.4 var(--font-sans);margin-bottom:.16rem}
+    .investigations .thread .mark {position:absolute;top:calc(50% - 5px);left:-4.5px;box-shadow:0 0 0 5px var(--deep)}
+    .investigations .thread .negative,.investigations .thread .inconclusive{background:var(--deep)}
+    .investigations .thread button:disabled .mark {outline:1.5px solid var(--accent); outline-offset:5px}
+    .investigations .cursor {flex-wrap:nowrap}
+    .investigations .cursor button {min-width:5rem}
+    .investigations .cursor button span {display:inline}
+    .investigations .selected h3 {display:none}
+  }
+  @media(max-width:760px){
+    .investigations header,.investigations .trace {display:block}
+    .investigations header p {margin-top:.75rem}
+    .investigations .map {padding:0 .85rem;margin:0 -.6rem}
+    .investigations .viewport {grid-template-columns:5.5rem minmax(0,1fr)}
+    .investigations .key {display:grid;grid-template-columns:1fr 1fr;gap:0 .5rem;font-size:.77rem}
+    .investigations .key > span {display:none}
+    .investigations .cursor {gap:.2rem}
+    .investigations .connections {border:0;border-top:1px solid var(--color-rule);margin-top:1.15rem;padding:1rem 0 0}
+  }
+</style>
