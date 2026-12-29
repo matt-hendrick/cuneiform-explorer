@@ -18,7 +18,8 @@ const face=()=>({
 function page(result,{photo=true}={}){
   const win=new Window(),{document}=win;
   for(const name of ['window','document','localStorage','PointerEvent','MouseEvent','SVGElement','SVGCircleElement'])globalThis[name]=name==='window'?win:win[name];
-  // happy-dom does no layout: the mark under a tap is the tapped element.
+  // happy-dom does no layout: the mark under a tap is the tapped element, and the stage never resizes.
+  win.ResizeObserver??=class{observe(){}disconnect(){}};
   document.elementsFromPoint=()=>[];
   document.body.innerHTML='<section class="input" data-photo>'+photoToolsHtml(['dots','paths','confidence'],false)+
     '<div class="stage"></div><p id="caption"></p></section><ol id="result"></ol><div id="legend"></div>';
@@ -135,6 +136,11 @@ test('focusing or choosing a sign lights its mark and line trace, and the revers
   // The toolbar's next line selects it.
   fig.querySelector('[data-next]').click();
   assert.deepEqual(link.selected(),{line:3,sign:null});
+  // Zooming to a line keeps a sign chosen on it.
+  list.querySelector('.sign[data-line="1"][data-i="2"]').click();
+  fig.querySelector('[data-strip]').click();
+  assert.deepEqual(link.selected(),{line:1,sign:2});
+  fig.querySelector('[data-next]').click();
   assert.equal(caption.textContent,'Line 3 · 1 sign');
   assert.deepEqual(lit(svg).sort(),['circle:3:0','polyline:3:']);
 });

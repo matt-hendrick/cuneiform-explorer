@@ -158,7 +158,7 @@ export function mountPhoto(view,{fig,photo}){
   applyLayers(fig);
   // Pinning the panel on phones resizes the stage without a window resize.
   let size=null;
-  const resized=new (doc.defaultView.ResizeObserver??class{observe(){}disconnect(){}})(()=>{
+  const resized=new doc.defaultView.ResizeObserver(()=>{
     const next=stage.offsetWidth+'x'+stage.offsetHeight;
     if(size!==null&&next!==size)pv.refit();
     size=next;
@@ -222,7 +222,8 @@ export function linkReading(view,{list,photo,caption}){
     nav.at(rows.indexOf(target.line));
   }
   const nav=photo&&rows.length?lineNavigation(photo.fig,rows.length,(index,source)=>{
-    const target={line:rows[index],sign:null};
+    // As on the tablet page, zooming to the line keeps a chosen sign.
+    const target=source==='zoom'&&selected?.line===rows[index]?selected:{line:rows[index],sign:null};
     selected=target;
     light(target);
     follow(target,source==='zoom');
