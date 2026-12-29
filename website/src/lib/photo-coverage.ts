@@ -3,6 +3,11 @@
 // (src/pages/withheld/[reason]/[...page].astro). The guide describes both from here.
 import type { TabletRow } from "./release/types";
 
+/** Only the reader's explicit photo review distinguishes a mixed plate from other skipped views. */
+export function mixedPanel(atf?: string): string | undefined {
+  return atf?.match(/^# (obverse|reverse): not read \(this panel shows a different tablet\)$/m)?.[1];
+}
+
 type SurfaceState = NonNullable<TabletRow["surface_coverage"]>["surfaces"][number]["state"];
 
 /** The Photo coverage label of each surface state, in the order the guide lists them. */

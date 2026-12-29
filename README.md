@@ -1,6 +1,6 @@
 # Cuneiform Explorer
 
-Explorer brings together **44,722 OCR readings** from nine periods and **160,739 text records** from CDLI, eBL and ORACC. A tablet can occur in both groups. [Sign search](https://cuneiformexplorer.org/) covers the 43,991 readings and 159,948 text records with at least one indexed pair of signs.
+Explorer brings together **44,696 OCR readings** from nine periods and **160,739 text records** from CDLI, eBL and ORACC. A tablet can occur in both groups. [Sign search](https://cuneiformexplorer.org/) covers the 43,966 readings and 159,948 text records with at least one indexed pair of signs.
 
 ## Compare two readings
 

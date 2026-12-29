@@ -164,7 +164,7 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
       <h2 id="h-sources">Sources and credits</h2>
       <p>{Object.entries(info.edited.texts).map(([s,n]) => count(n) + " " + sourceLabel(s)).join(", ")} texts before grouping by tablet.</p>
       {!!site.release.oracc?.size && <p><a href="https://oracc.museum.upenn.edu/">ORACC</a> editions cover {count(site.release.oracc.size)} tablets. See each tablet for project credits.</p>}
-      {(site.release.bdtns.size > 0 || site.release.editedBdtns.size > 0) && <p><a href="https://bdtns.cesga.es/">BDTNS</a> links cover {count(site.release.bdtns.size)} photo readings and {count(site.release.editedBdtns.size)} source records. BDTNS is not indexed separately.</p>}
+      {(site.release.bdtns.size > 0 || site.release.editedBdtns.size > 0) && <p><a href="https://bdtns.cesga.es/">BDTNS</a> links cover {count(site.release.bdtns.size)} tablet records and {count(site.release.editedBdtns.size)} source records. BDTNS is not indexed separately.</p>}
       <details>
         <summary>Source dates, periods and places</summary>
         <TableScroll label="Source snapshot table">

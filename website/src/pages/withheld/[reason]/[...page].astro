@@ -1,4 +1,6 @@
 ---
+import { projectName } from "../../../lib/release/edition";
+import { bdtnsUrl } from "../../../lib/search/catalogue-link";
 import ReviewCues from "../../../components/ReviewCues.astro";
 import PhotoPanel from "../../../components/PhotoPanel.astro";
 import type { GetStaticPaths } from "astro";
@@ -23,6 +25,18 @@ const { text, list } = Astro.props as { text: string; list: ListPage };
 const of = list.pages > 1 ? `, page ${list.page + 1} of ${list.pages}` : "";
 const wrongObject = list.rows[0]?.withheld === "wrong_object";
 
+function references(t: TabletRow) {
+  const editions = [
+    ...(site.release.external?.get(t.id) ?? []),
+    ...(site.release.oracc?.get(t.edition ?? "") ?? []).map(e => ({
+      label: projectName(e.project) + " " + e.id, url: e.url,
+    })),
+  ];
+  const bdtns = site.release.bdtns.get(t.id);
+  const catalogue = bdtns && !editions.some(e => e.url === bdtnsUrl(bdtns)) ? bdtns : null;
+  return { editions, catalogue };
+}
+
 function recordLink(t: TabletRow) {
   if (!wrongObject && (t.photo_page_url || t.photo_url)) return photoLink(t.photo_page_url, t.photo_url ?? "");
   const pid = /^P(\d{6})$/.exec(t.id)?.[1];
@@ -38,7 +52,7 @@ function recordLink(t: TabletRow) {
   <ListPager list={list} />
   <ul class="divide-y divide-rule">
     {list.rows.map((t) => {
-      const editions = site.release.external?.get(t.id) ?? [];
+      const { editions, catalogue } = references(t);
       const source = recordLink(t);
       const inspect = inspectable(t);
       const label = [shown(t.designation), shown(t.museum_no) ? `Museum no. ${t.museum_no!}` : null, t.provenience?.replace(/\s*\(mod\. [^)]*\)/, "")].filter(Boolean).join(" \u00b7 ");
@@ -51,6 +65,9 @@ function recordLink(t: TabletRow) {
           </div>
           {editions.length > 0 && (
             <p class="mt-1 text-sm">External edition{editions.length > 1 ? "s" : ""} · {editions.map((e, i) => <>{i > 0 && ", "}<a href={e.url}>{e.label}</a></>)}</p>
+          )}
+          {catalogue && (
+            <p class="mt-1 text-sm"><a href={bdtnsUrl(catalogue)}>BDTNS {catalogue}</a> · Catalogue record</p>
           )}
           <ReviewCues row={t} />
           {inspect && (

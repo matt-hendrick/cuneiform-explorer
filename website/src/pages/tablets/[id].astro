@@ -8,6 +8,7 @@ import { isEnvelope } from "../../lib/envelope";
 import TabletText from "../../components/TabletText.astro";
 import ConfidenceLegend from "../../components/ConfidenceLegend.astro";
 import ReviewCues from "../../components/ReviewCues.astro";
+import { mixedPanel } from "../../lib/photo-coverage";
 import PhotoPanel from "../../components/PhotoPanel.astro";
 import TabletFacts from "../../components/TabletFacts.astro";
 import SimilarTexts from "../../components/SimilarTexts.astro";
@@ -30,6 +31,7 @@ interface Props {
   tablet: Tablet;
 }
 const { tablet } = Astro.props;
+const excludedPanel = mixedPanel(tablet.edition?.atf);
 const { row, period, lines } = tablet;
 // A single tablet shortcut could direct an envelope line to the wrong object.
 const externalPhoto = row.photo_display !== "inline" && row.photo_url && !lines.some(l => isEnvelope(l.surface))
@@ -126,6 +128,9 @@ const facts = period.facts;
 
     <aside class="photo" aria-label="Photo">
       <div class="lg:sticky lg:top-4"><ReviewCues row={row} lines={lines} /><PhotoPanel row={row} lines={lines}>
+        {excludedPanel && (
+          <p class="mb-2 text-sm"><strong>Mixed photograph.</strong> The {excludedPanel} view shows a different tablet and is excluded from this reading.</p>
+        )}
         <button type="button" class="mb-2 text-sm underline lg:hidden" data-return-line hidden>Return to selected line</button>
       </PhotoPanel></div>
     </aside>
