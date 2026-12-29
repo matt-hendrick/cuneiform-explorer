@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Window} from 'happy-dom';
-import {confidenceClass,linkReading,markAt,readingView,renderReading,revealBelowPhoto} from '../result-view.js';
+import {confidenceClass,lineRegions,linkReading,mountPhoto,overlayLines,readingView,renderReading,revealBelowPhoto} from '../result-view.js';
+import {photoToolsHtml} from '../photo-panel.js';
 
 // The face result as the worker returns it, with geometry in the pixels of the displayed photo.
 const face=()=>({
@@ -13,15 +14,28 @@ const face=()=>({
   bounds:[[30,20,200,60],null,[40,180,120,220]]
 });
 
-function page(result){
-  const {document}=new Window();
-  document.body.innerHTML='<ol id="result"></ol><div id="legend"></div><p id="caption"></p>';
-  const list=document.getElementById('result'),legend=document.getElementById('legend'),caption=document.getElementById('caption');
+// The shared photo panel (photo-panel.js) uses the page's globals, as in a browser.
+function page(result,{photo=true}={}){
+  const win=new Window(),{document}=win;
+  for(const name of ['window','document','localStorage','PointerEvent','MouseEvent','SVGElement','SVGCircleElement'])globalThis[name]=name==='window'?win:win[name];
+  // happy-dom does no layout: the mark under a tap is the tapped element.
+  document.elementsFromPoint=()=>[];
+  document.body.innerHTML='<section class="input" data-photo>'+photoToolsHtml(['dots','paths','confidence'],false)+
+    '<div class="stage"></div><p id="caption"></p></section><ol id="result"></ol><div id="legend"></div>';
+  const fig=document.querySelector('.input'),list=document.getElementById('result'),legend=document.getElementById('legend'),caption=document.getElementById('caption');
   const view=readingView(result);
-  const svg=renderReading(view,{list,legend});
-  if(svg)document.body.append(svg);
-  const link=linkReading(view,{list,svg,caption});
-  return {document,list,legend,caption,svg,view,link};
+  renderReading(view,{list,legend});
+  let shown=null;
+  if(photo&&view.located){
+    // The photograph at twice the size of the image the worker read.
+    const img=document.createElement('img');
+    Object.defineProperty(img,'naturalWidth',{value:800});
+    Object.defineProperty(img,'naturalHeight',{value:600});
+    shown=mountPhoto(view,{fig,photo:img});
+  }
+  const svg=shown?.svg??null;
+  const link=linkReading(view,{list,photo:shown,caption});
+  return {document,win,fig,list,legend,caption,svg,view,link,shown};
 }
 const lit=root=>[...root.querySelectorAll('.lit')].map(e=>e.tagName.toLowerCase()+':'+(e.dataset.line??'')+':'+(e.dataset.i??''));
 
@@ -45,7 +59,7 @@ test('the view keeps line text and order and drops geometry it cannot place',()=
 });
 
 test('lines, signs and legend counts are rendered with screen-reader labels',()=>{
-  const {list,legend,svg}=page(face());
+  const {list,legend}=page(face(),{photo:false});
   assert.deepEqual([...list.children].map(li=>li.textContent),['A x DU','—','KA']);
   const chips=list.querySelectorAll('.sign');
   assert.equal(chips.length,4);
@@ -56,40 +70,73 @@ test('lines, signs and legend counts are rendered with screen-reader labels',()=
   assert.doesNotMatch(legend.textContent,/accura|calibrat/i);
   assert.deepEqual([...legend.querySelectorAll('li')].map(li=>li.getAttribute('aria-label')),
     ['95% or more: 1 sign','90–95%: 1 sign','80–90%: 1 sign','under 80%: 1 sign']);
-  assert.equal(svg.getAttribute('viewBox'),'0 0 400 300');
-  assert.equal(svg.getAttribute('aria-hidden'),'true');
-  assert.equal(svg.querySelectorAll('.mark').length,3);
-  assert.equal(svg.querySelectorAll('.band').length,2);
 });
 
-test('focusing or choosing a sign lights its mark and line region, and the reverse',()=>{
-  const {document,list,svg,caption,link}=page(face());
+test('the adapter gives the shared panel located signs with their text indices and a region per located line',()=>{
+  const v=readingView(face());
+  assert.deepEqual(overlayLines(v),[
+    {line:1,xs:[50,100],ys:[40,42],ps:[.97,.5],signs:[0,1]},
+    {line:3,xs:[60],ys:[200],ps:[.92],signs:[0]}
+  ]);
+  const regions=lineRegions(v,[800,600],[2,2]);
+  assert.deepEqual([...regions.keys()],[1,3]);
+  // Around the line's signs, in photo pixels, with padding.
+  assert.equal(regions.get(1).x,150);
+  assert.ok(regions.get(1).width>100);
+  // A line whose signs have no location falls back to its region.
+  const r=face();
+  r.points[0]=[null,null,null];
+  assert.deepEqual(lineRegions(readingView(r),[800,600],[2,2]).get(1),{x:230,y:80,width:340,height:80});
+});
+
+test('the photo is the shared panel: controls, marks in photo pixels, confidence fills and traces',()=>{
+  const {fig,svg,shown}=page(face());
+  assert.equal(svg.getAttribute('viewBox'),'0 0 800 600');
+  assert.equal(svg.getAttribute('aria-hidden'),'true');
+  const dots=[...svg.querySelectorAll('.dot')];
+  assert.deepEqual(dots.map(d=>[d.dataset.line,d.dataset.i,d.getAttribute('cx'),d.getAttribute('fill')]),
+    [['1','0','100','var(--conf-c4)'],['1','1','200','var(--conf-c1)'],['3','0','120','var(--conf-c3)']]);
+  assert.equal(dots[1].querySelector('title').textContent,'x · 50%');
+  assert.equal(svg.querySelectorAll('.path').length,2);
+  assert.equal(fig.querySelector('[data-tools]').hidden,false);
+  assert.equal(fig.querySelector('[data-layers]').disabled,false);
+  assert.equal(fig.querySelector('[data-lines]').hidden,false);
+  assert.equal(fig.querySelector('[data-strip]').textContent,'Zoom to line');
+  assert.equal(shown.stage.ariaLabel,'Tablet photo. Use arrow keys to pan when zoomed.');
+});
+
+test('focusing or choosing a sign lights its mark and line trace, and the reverse',()=>{
+  const {win,fig,list,svg,caption,link}=page(face());
   const chip=list.querySelector('.sign[data-line="1"][data-i="1"]');
   chip.focus();
-  assert.deepEqual(lit(svg).sort(),['g:1:1','rect:1:']);
+  assert.deepEqual(lit(svg).sort(),['circle:1:1','polyline:1:']);
   assert.ok(svg.classList.contains('focused'));
   assert.equal(caption.textContent,'Line 1 · sign 2 of 3 · x · confidence under 80%');
+  // The line toolbar follows the selection.
+  assert.equal(fig.querySelector('[data-prev]').disabled,true);
+  assert.equal(fig.querySelector('[data-next]').disabled,false);
   chip.click();
   assert.equal(chip.getAttribute('aria-pressed'),'true');
   assert.equal(chip.tabIndex,0);
   assert.deepEqual(link.selected(),{line:1,sign:1});
-  // A tap on the photograph near a mark selects that sign in the list.
-  svg.getBoundingClientRect=()=>({left:0,top:0,width:200,height:150});
-  svg.dispatchEvent(new document.defaultView.MouseEvent('click',{clientX:30,clientY:100,bubbles:true}));
+  // A tap on a mark selects that sign in the list.
+  svg.querySelector('.dot[data-line="3"]').dispatchEvent(new win.MouseEvent('click',{bubbles:true}));
   assert.deepEqual(link.selected(),{line:3,sign:0});
   assert.deepEqual(lit(list),['button:3:0']);
   assert.equal(list.querySelector('.sign[data-line="3"]').tabIndex,0);
-  // Inside a line region but away from marks: the whole line.
-  svg.dispatchEvent(new document.defaultView.MouseEvent('click',{clientX:90,clientY:15,bubbles:true}));
+  assert.equal(fig.querySelector('[data-next]').disabled,true);
+  // A tap on a line trace: the whole line.
+  svg.querySelector('.path[data-line="1"]').dispatchEvent(new win.MouseEvent('click',{bubbles:true}));
   assert.deepEqual(link.selected(),{line:1,sign:null});
   assert.ok(list.querySelector('li[data-line="1"]').classList.contains('lit'));
   assert.equal(list.querySelector('li[data-line="1"]').getAttribute('aria-current'),'true');
   assert.equal(list.querySelectorAll('[aria-pressed="true"]').length,0);
-  assert.equal(svg.querySelectorAll('.mark.lit').length,2);
-  // Away from every mark and region: nothing.
-  svg.dispatchEvent(new document.defaultView.MouseEvent('click',{clientX:190,clientY:140,bubbles:true}));
-  assert.equal(link.selected(),null);
-  assert.deepEqual(lit(svg),[]);
+  assert.equal(svg.querySelectorAll('.dot.lit').length,2);
+  // The toolbar's next line selects it.
+  fig.querySelector('[data-next]').click();
+  assert.deepEqual(link.selected(),{line:3,sign:null});
+  assert.equal(caption.textContent,'Line 3 · 1 sign');
+  assert.deepEqual(lit(svg).sort(),['circle:3:0','polyline:3:']);
 });
 
 test('arrow keys move between signs and lines, skipping empty lines',()=>{
@@ -106,20 +153,35 @@ test('arrow keys move between signs and lines, skipping empty lines',()=>{
 });
 
 test('photo taps and keyboard focus reveal the chosen sign below a wrapping caption',()=>{
-  const {document,list,svg,caption}=page(face()),win=document.defaultView;
-  const panel=document.createElement('section');
-  panel.className='input';
-  panel.style.position='sticky';
-  document.body.append(panel);
-  panel.append(caption);
-  panel.getBoundingClientRect=()=>({bottom:caption.textContent.startsWith('Line 3')?310:285});
-  svg.getBoundingClientRect=()=>({left:0,top:0,width:200,height:150});
+  const {win,fig,list,svg,caption}=page(face());
+  fig.style.position='sticky';
+  fig.getBoundingClientRect=()=>({bottom:caption.textContent.startsWith('Line 3')?310:285});
   const moves=[];
   win.scrollBy=({top})=>moves.push(top);
   for(const b of list.querySelectorAll('.sign'))b.getBoundingClientRect=()=>({top:280,bottom:310});
-  svg.dispatchEvent(new win.MouseEvent('click',{clientX:30,clientY:100,bubbles:true}));
+  svg.querySelector('.dot[data-line="3"]').dispatchEvent(new win.MouseEvent('click',{bubbles:true}));
   list.querySelector('.sign').focus();
   assert.deepEqual(moves,[-38,-13]);
+});
+
+test('a tapped sign is revealed within the pinch-zoomed visual viewport, not the layout viewport',()=>{
+  const {win,fig,list,caption}=page(face());
+  fig.style.position='sticky';
+  fig.getBoundingClientRect=()=>({bottom:250});
+  const moves=[];
+  win.scrollBy=({top})=>moves.push(top);
+  // Zoomed in: 400 px of the 844 px layout viewport are visible, starting 300 px down.
+  Object.defineProperty(win,'visualViewport',{configurable:true,value:{offsetTop:300,height:400}});
+  Object.defineProperty(win,'innerHeight',{configurable:true,value:844});
+  const chip=list.querySelector('.sign[data-line="3"]');
+  // Inside the layout viewport but below the visible part: a tap (no focus, as on iOS Safari) scrolls it into view.
+  chip.getBoundingClientRect=()=>({top:760,bottom:790});
+  chip.click();
+  assert.deepEqual(moves,[98]);
+  // Behind the photo's top edge when the visual viewport starts below the pinned panel.
+  chip.getBoundingClientRect=()=>({top:280,bottom:310});
+  chip.click();
+  assert.deepEqual(moves,[98,-28]);
 });
 
 test('the sticky photo leaves room for focused controls and the word above a sign',()=>{
@@ -158,30 +220,15 @@ test('scrolling beneath a stationary pointer keeps keyboard focus highlighted',(
   assert.deepEqual(lit(list),['button:1:0']);
 });
 
-test('overlapping context strips track the nearest reading, including clipped first rows',()=>{
-  const photo=face();
-  photo.bounds=[[0,0,400,240],null,[0,60,400,300]];
-  const v=readingView(photo);
-  assert.deepEqual(markAt(v,220,70,10),{line:1,sign:null});
-  assert.deepEqual(markAt(v,220,148,10),{line:3,sign:null});
-  assert.deepEqual(markAt(v,220,205,10),{line:3,sign:null});
-});
-
-test('markAt prefers the nearest sign within reach over a line region',()=>{
-  const v=readingView(face());
-  assert.deepEqual(markAt(v,52,41,10),{line:1,sign:0});
-  assert.deepEqual(markAt(v,150,30,10),{line:1,sign:null});
-  assert.equal(markAt(v,390,290,10),null);
-});
-
 test('without locations the reading is a linked list with no photo marks',()=>{
   for(const strip of [r=>{delete r.width;delete r.height;delete r.points;delete r.bounds},
     r=>{r.points=r.points.map(l=>l.map(()=>null));r.bounds=r.bounds.map(()=>null)}]){
     const r=face();
     strip(r);
-    const {list,svg,caption,view}=page(r);
+    const {fig,list,svg,caption,view}=page(r);
     assert.equal(view.located,false);
     assert.equal(svg,null);
+    assert.equal(fig.querySelector('[data-tools]').hidden,true);
     assert.equal(caption.textContent,'');
     assert.deepEqual([...list.children].map(li=>li.textContent),['A x DU','—','KA']);
     list.querySelector('.sign').focus();

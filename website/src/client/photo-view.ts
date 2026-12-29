@@ -1,5 +1,6 @@
 // Pan the original photograph and overlay together. A strip uses photo coordinates
 // throughout, including for rotated faces and lines running over several rows.
+// Shared by the tablet page and the browser Reader: no release or page-specific concerns here.
 export interface Region {
   x: number;
   y: number;
@@ -27,6 +28,9 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
   let face: Region | undefined;
   let scale = 1;
   let inStrip = false;
+  // The tablet page keeps its view for the page's life; the Reader replaces it with each reading.
+  const listeners = new AbortController();
+  const { signal } = listeners;
 
   function center() {
     return {
@@ -79,11 +83,12 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
     face = box;
     render(Math.min(stage.clientWidth / box.width, stage.clientHeight / box.height) * 0.96, box);
   }
-  window.addEventListener("resize", () => {
+  function refit() {
     if (face) fitFace(face);
     else if (inStrip) focusLine();
     else full();
-  });
+  }
+  window.addEventListener("resize", refit, { signal });
   full();
 
   // Touch and keyboard panning are native. Capture a mouse only after movement
@@ -106,7 +111,28 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
     };
     window.addEventListener("pointercancel", stop);
     window.addEventListener("pointerup", stop);
-  });
+  }, { signal });
+
+  // Keep a manual zoom, but bring a selection that lies outside the visible part of the photo into view by the
+  // shortest pan: a single lit sign, else the line's region (its center when the region is larger than the view).
+  function reveal(line: Region) {
+    if (!stage.hasAttribute("data-zoom")) return;
+    const dots = plane.querySelectorAll<SVGCircleElement>(".dot.lit");
+    const dot = dots.length === 1 ? dots[0]! : null;
+    const box = dot ? { x: dot.cx.baseVal.value, y: dot.cy.baseVal.value, width: 0, height: 0 } : line;
+    const shift = (center: number, size: number, scroll: number, view: number) => {
+      const margin = Math.min(24, view / 4);
+      const half = size * scale <= view - 2 * margin ? size * scale / 2 : 0;
+      const start = center * scale - half - scroll, end = center * scale + half - scroll;
+      return start < margin ? start - margin : end > view - margin ? end - view + margin : 0;
+    };
+    const dx = shift(box.x, box.width, stage.scrollLeft, stage.clientWidth);
+    const dy = shift(box.y, box.height, stage.scrollTop, stage.clientHeight);
+    if (!dx && !dy) return;
+    face = undefined;
+    stage.scrollLeft += dx;
+    stage.scrollTop += dy;
+  }
 
   return {
     plane,
@@ -118,6 +144,13 @@ export function photoView(fig: HTMLElement, img: HTMLImageElement) {
     select(line: Region, focus: boolean) {
       region = line;
       if (focus || inStrip) focusLine();
+      else reveal(line);
+    },
+    /** Fits the view to a stage whose size changed without a window resize (the Reader's pinned photo). */
+    refit,
+    /** Removes the window and stage listeners (the Reader, when its reading changes). */
+    dispose() {
+      listeners.abort();
     },
   };
 }

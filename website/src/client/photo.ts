@@ -1,14 +1,15 @@
-// The photo panel: loads the photo from its source when in view, checks it is the photo
-// the model read (src/lib/photo-check.ts), and draws the sign positions over it.
+// The tablet page's photo panel: loads the photo from its source when in view, checks it is the photo
+// the model read (src/lib/photo-check.ts), and draws the sign positions over it. Drawing, zoom, line navigation and
+// layer switches are the shared panel's (photo-overlay.ts, photo-view.ts, line-navigation.ts, photo-layers.ts), which
+// the browser Reader uses too; fetching and checking the release's positions is this page's own.
 import { checkMessage, type PhotoRecord } from "../lib/photo-check";
-import { confidenceClass } from "../lib/confidence";
 import { loadPhoto, sha256Hex } from "./load-photo";
 import { photoView, type Region } from "./photo-view";
-import { linkReading, markSigns, photoMark } from "./link-reading";
+import { linkReading } from "./link-reading";
+import { markSigns, photoMark } from "./photo-marks";
+import { drawOverlay } from "./photo-overlay";
+import { applyLayers, initLayers } from "./photo-layers";
 import { clear, light, onHover } from "./highlight";
-import { traceRuns, traceScale } from "../lib/trace";
-
-const SVG = "http://www.w3.org/2000/svg";
 
 interface Positions {
   tablet: string;
@@ -55,41 +56,10 @@ function record(fig: HTMLElement): PhotoRecord {
   };
 }
 
-function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
-  const e = document.createElementNS(SVG, name);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-  return e;
-}
-
 function overlay(pos: Positions, natural: [number, number], scale: readonly [number, number]): SVGSVGElement {
-  const [sx, sy] = scale;
-  const svg = el("svg", { class: "overlay", viewBox: `0 0 ${natural[0]} ${natural[1]}`, "aria-hidden": "true" });
-  for (const { surface, x, y, w, h } of pos.faces ?? []) {
-    if (!(w > 0 && h > 0 && x >= 0 && y >= 0 && (x + w) * sx <= natural[0] && (y + h) * sy <= natural[1])) continue;
-    svg.append(el("rect", { class: "face", x: x * sx, y: y * sy, width: w * sx, height: h * sy }));
-    if (surface !== "obverse" && surface !== "reverse") continue;
-    const label = el("text", { class: "face-name", x: x * sx, y: y * sy, dx: "0.45em", dy: "1.2em" });
-    label.textContent = surface === "obverse" ? "Obverse" : "Reverse";
-    svg.append(label);
-  }
-  const r = Math.max(natural[0], natural[1]) / 170;
-  const traceSize = traceScale(pos.lines.map(([, xs, ys]) => ({ xs, ys })));
-  for (const [line, xs, ys, ps] of pos.lines) {
-    for (const run of traceRuns(xs, ys, traceSize)) {
-      const pts = run.map((i) => `${xs[i]! * sx},${ys[i]! * sy}`).join(" ");
-      svg.append(el("polyline", { class: "path", points: pts, "data-line": line }));
-    }
-    xs.forEach((x, i) => {
-      const dot = el("circle", { class: "dot", cx: x * sx, cy: ys[i]! * sy, r, "data-line": line, "data-i": i,
-        fill: `var(--conf-${confidenceClass(ps[i]!).key})`, "data-confidence": Math.round(100 * ps[i]!) });
-      const title = el("title", {});
-      const sign = document.querySelector<HTMLElement>(`.line[data-line="${line}"] .sign[data-i="${i}"]`);
-      title.textContent = `${sign?.textContent ?? ""} · ${dot.dataset.confidence!}%`;
-      dot.append(title);
-      dot.style.pointerEvents = "all";
-      svg.append(dot);
-    });
-  }
+  const lines = pos.lines.map(([line, xs, ys, ps]) => ({ line, xs, ys, ps }));
+  const svg = drawOverlay(document, natural, scale, lines, pos.faces ?? [], (line, i) =>
+    document.querySelector<HTMLElement>(`.line[data-line="${line}"] .sign[data-i="${i}"]`)?.textContent ?? "");
   onHover(svg, photoMark, (mark) => {
     if (mark) light(Number(mark.dataset.line), markSigns(mark));
     else clear();
@@ -189,38 +159,6 @@ async function load(fig: HTMLElement): Promise<void> {
     status.textContent += " Photo positions could not be loaded.";
     console.error(error);
   }
-}
-
-/** The layer switches: each hides its layer of the overlay; their state is kept for the next page. */
-const LAYERS_KEY = "photo-layers";
-
-function hidden(): Set<string> {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "[]");
-    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function applyLayers(fig: HTMLElement): void {
-  const off = hidden();
-  fig.querySelectorAll<HTMLInputElement>("[data-layer]").forEach((box) => (box.checked = !off.has(box.dataset.layer!)));
-  const svg = fig.querySelector(".overlay");
-  for (const layer of ["dots", "paths", "confidence", "faces"]) svg?.classList.toggle(`no-${layer}`, off.has(layer));
-}
-
-function initLayers(fig: HTMLElement): void {
-  fig.querySelectorAll<HTMLInputElement>("[data-layer]").forEach((box) => {
-    box.addEventListener("change", () => {
-      const off = hidden();
-      if (box.checked) off.delete(box.dataset.layer!);
-      else off.add(box.dataset.layer!);
-      localStorage.setItem(LAYERS_KEY, JSON.stringify([...off]));
-      applyLayers(fig);
-    });
-  });
-  applyLayers(fig);
 }
 
 export function initPhoto(): void {
