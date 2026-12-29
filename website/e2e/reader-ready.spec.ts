@@ -43,14 +43,16 @@ test("a period selected during image decoding cannot start an empty reading", as
   await expect(page.locator('#photo')).toBeVisible();
   await run.click();
   await expect(run).toHaveText("Cancel");
-  const bar = page.getByRole("progressbar");
-  await expect(bar).toHaveAttribute("aria-valuetext", "12 of 300 MB");
+  const activity = page.locator("#activity");
+  await expect(activity).toBeVisible();
+  await expect(activity).toContainText("12 of 300 MB");
   await run.click();
   await expect(run).toHaveText("Read photo");
-  await expect(bar).toBeHidden();
+  await expect(activity).toBeHidden();
   await run.click();
-  await expect(page.locator("#status")).toContainText("Measuring signs");
-  await expect(bar).toBeHidden();
+  await expect(activity).toContainText("Measuring signs");
+  await expect(activity).toBeVisible();
+  await expect(page.locator("#amount")).toBeEmpty();
   await page.locator("#clear").click();
   await expect(run).toBeDisabled();
 });
@@ -82,9 +84,27 @@ test("a broken surface mistaken for two can still be read as one photograph", as
   await run.click();
   const original = page.getByRole("button", { name: "Original", exact: true });
   await original.click();
+  // Even with cached workers the sign controls must have a frame before words start.
+  await page.evaluate(() => {
+    const result = document.querySelector<HTMLElement>("#result")!;
+    let signsVisible = false;
+    function sample() {
+      if (result.querySelector(".sign")?.getClientRects().length) signsVisible = true;
+      else requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+    window.Worker = new Proxy(window.Worker, {
+      construct(target, args) {
+        if (String(args[0]).endsWith("/words.js")) result.dataset.signFrame = String(signsVisible);
+        return Reflect.construct(target, args) as Worker;
+      },
+    });
+  });
   await run.click();
   await expect(page.locator("#result .sign")).toHaveText("AN");
   await expect(page.getByRole("button", { name: "Cancel words" })).toBeVisible();
+  await expect(page.locator("#activity")).toContainText("Reading words");
+  await expect(page.locator("#result")).toHaveAttribute("data-sign-frame", "true");
   await page.getByRole("button", { name: "Surface 1" }).click();
   await expect(run).toBeVisible();
   await original.click();
