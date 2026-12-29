@@ -41,6 +41,7 @@ const marks=groups.map(g=>{
     </ol>
     <div class="reading" aria-live="polite">
 
+      <p data-selected-story hidden></p>
       {milestones.map(([id,,,description],i)=>(
         <p data-story={id} hidden={i!==0}>{description} <a href={"#"+id}>Read {id}</a></p>
       ))}

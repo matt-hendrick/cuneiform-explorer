@@ -1,3 +1,5 @@
+import type {Entry} from "./timeline";
+
 // Fit labels into the empty space around each branch without covering other findings.
 interface Box {x: number; y: number; w: number; h: number}
 type Mark = HTMLButtonElement;
@@ -38,7 +40,7 @@ function place(target: Mark, label: HTMLElement, graph: HTMLElement, avoid: Box[
   return true;
 }
 
-export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, peers: Mark[]) {
+export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, peers: ReadonlyMap<Mark,Entry>, select: (id: string) => void) {
   graph.querySelectorAll(".annotation").forEach(el => {el.remove();});
   if (!graph.offsetWidth || !graph.closest("section")!.querySelector<HTMLInputElement>(".labels-toggle input")!.checked) return;
   if (graph.closest("section")!.querySelector<HTMLElement>(".labels-toggle")!.offsetWidth === 0) return;
@@ -46,13 +48,14 @@ export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, p
     const half=Math.max(11,p.firstElementChild!.clientHeight/2+3);
     return {x:p.offsetLeft+p.offsetWidth/2-10,y:p.offsetTop+p.offsetHeight/2-half,w:20,h:2*half};
   });
-  const visible = peers.filter(p => !p.classList.contains("dim"));
+  const visible = [...peers.keys()];
   const milestones: Record<string, string> = {
     "L-0003": "Claude’s first guesses",
     "L-0037": "Whole faces",
     "L-0046": "Sign height",
     "F-0634": "Ten periods",
     "L-0022": "A trained line reader",
+    "F-0197": "Line endings",
     "F-0194": "Unfamiliar phrases",
     "F-0206": "One reader, five periods",
     "F-0294": "Locating signs",
@@ -61,7 +64,7 @@ export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, p
     "F-1372": "Photo swap",
   };
   const highlights = selected.dataset.ref === "L-0022"
-    ? points.filter(p => Object.hasOwn(milestones, p.dataset.ref ?? "") && p !== selected && !peers.includes(p) && !p.classList.contains("dim"))
+    ? points.filter(p => Object.hasOwn(milestones, p.dataset.ref ?? "") && p !== selected && !peers.has(p))
     : [];
   for (const p of [selected, ...visible, ...highlights]) {
     if (graph.querySelectorAll(".annotation").length >= 5) break;
@@ -69,12 +72,15 @@ export function drawLabels(graph: HTMLElement, points: Mark[], selected: Mark, p
     label.type = "button";
     label.tabIndex = -1;
     label.className = "annotation" + (p === selected ? " focus" : "");
+    const linked = peers.get(p);
+    const id = linked?.id ?? p.dataset.ref!;
+    const title = linked?.title ?? p.dataset.title!;
     label.onclick = () => {
       if (p === selected) graph.closest("section")!.querySelector<HTMLAnchorElement>(".results a")!.click();
-      else p.click();
+      else select(id);
     };
-    label.textContent = milestones[p.dataset.ref!] ?? p.dataset.title!;
-    label.setAttribute("aria-label", p.dataset.title!);
+    label.textContent = milestones[id] ?? title;
+    label.setAttribute("aria-label", title);
     graph.append(label);
     if (!place(p,label,graph,avoid)) label.remove();
   }

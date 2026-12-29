@@ -26,7 +26,7 @@ export function startTimeline(root:HTMLElement) {
   const entries=new Map(data.flatMap(group=>group.items.map(f=>[f.id,f] as const)));
   const positions=new Map(data.flatMap((group,i)=>group.items.map(f=>[f.id,i] as const)));
   let current=0;
-  let near:number[]=[];
+  const near=new Map<HTMLButtonElement,Entry>();
   const graph=root.querySelector<HTMLElement>(".lattice")!;
   const before=root.querySelector<HTMLButtonElement>("[data-prev]")!;
   const after=root.querySelector<HTMLButtonElement>("[data-next]")!;
@@ -53,8 +53,8 @@ export function startTimeline(root:HTMLElement) {
     for(const [i,row] of threads.entries()){
       for(const j of row)if(i!==current && j!==current && (i<j || !threads[j]!.includes(i)))trace(cells[i]!,cells[j]!,true);
     }
-    for(const i of near)trace(source,cells[i]!);
-    drawLabels(graph,cells,source,near.map(j=>cells[j]!));
+    for(const point of near.keys())trace(source,point);
+    drawLabels(graph,cells,source,near,id=>{select(positions.get(id)!,id);});
   }
   root.querySelector<HTMLInputElement>(".labels-toggle input")!.onchange=connect;
   before.onclick=()=>{select(current-1);};
@@ -70,29 +70,47 @@ export function startTimeline(root:HTMLElement) {
     point.dataset.ref=first.id;
     point.dataset.title=first.title;
   }
-  function highlight(turn:string){
+  function highlight(first:Entry,turn?:string){
     for(const b of turns)b.setAttribute("aria-pressed",String(b.dataset.jump===turn));
     for(const story of root.querySelectorAll<HTMLElement>("[data-story]"))story.hidden=story.dataset.story!==turn;
+    const selected=root.querySelector<HTMLElement>("[data-selected-story]")!;
+    selected.hidden=!!turn;
+    selected.replaceChildren();
+    if(!turn){
+      const link=document.createElement("a");
+      link.href=first.href;
+      link.textContent="Read "+first.id;
+      selected.append(first.title+" ",link);
+    }
+  }
+  function branchLinks(first:Entry){
+    const refs=new Set(first.related);
+    for(const entry of entries.values()) if(entry.related.includes(first.id)) refs.add(entry.id);
+    const related=[...refs].filter(key=>entries.has(key)&&key!==first.id);
+    // One mark per day and topic. Attach its first related finding to the line;
+    // every related finding remains accessible in the list underneath.
+    near.clear();
+    for(const key of related){
+      const point=cells[positions.get(key)!]!;
+      if(point!==cells[current] && !near.has(point)) near.set(point,entries.get(key)!);
+    }
+    return related;
   }
   function select(i:number,id?:string){
-    const group=data[i]!;
     current=i;
-    const items=group.items.slice();
-    const turn=Array.from(turns).find(b=>positions.get(b.dataset.jump!)===i)?.dataset.jump;
-    const primary=id ?? turn;
+    const items=data[i]!.items.slice();
+    const primary=id ?? Array.from(turns).find(b=>positions.get(b.dataset.jump!)===i)?.dataset.jump;
     items.sort((a,b)=>rank(b,primary)-rank(a,primary));
-    describe(i,items[0]!,turn);
-    if(turn) highlight(turn);
-    const focus=items.slice(0,1);
-    const targets=new Set(focus.map(f=>f.id));
-    const refs=new Set(focus.flatMap(f=>f.related));
-    for(const entry of entries.values()) if(entry.related.some(key=>targets.has(key))) refs.add(entry.id);
-    const related=[...refs].filter(key=>entries.has(key)&&!targets.has(key));
-    near=[...new Set(related.map(key=>positions.get(key)!))].filter(j=>j!==i);
+    const first=items[0]!;
+    const turn=Array.from(turns).find(b=>b.dataset.jump===first.id)?.dataset.jump;
+    describe(i,first,turn);
+    highlight(first,turn);
+    const related=branchLinks(first);
     for(const [j,b] of cells.entries()){
       b.setAttribute("aria-pressed",String(j===i));
-      b.classList.toggle("near",near.includes(j));
+      b.classList.toggle("near",near.has(b));
       b.tabIndex=j===i?0:-1;
+      b.title=b.getAttribute("aria-label")!+" · "+(near.get(b)?.title ?? b.dataset.title!);
     }
     showLinks(items,related,turn);
     const point=cells[i]!;
@@ -126,7 +144,7 @@ export function startTimeline(root:HTMLElement) {
     b.onclick=event=>{
       const symbol=event.target instanceof HTMLElement ? event.target.dataset.symbol : undefined;
       const chosen=data[i]!.items.find(f=>(f.outcome ?? "archive")===symbol);
-      select(i,chosen?.id);
+      select(i,chosen?.id ?? near.get(b)?.id);
     };
     b.onkeydown=e=>{
       const step:Record<string,number>={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1};
