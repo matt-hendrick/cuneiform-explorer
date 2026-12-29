@@ -221,7 +221,7 @@ test("number search links indexed editions to their sources", async ({ page }) =
   }
 });
 
-test("a single indexed sign compares witnesses and loads only checked photo details on request", async ({ page }) => {
+test("a single indexed sign shows checked photos for visible tablets", async ({ page }) => {
   let requests = 0;
   await page.route(photoUrl, (r) => {
     return r.fulfill(photo(++requests === 1 ? 1000 : 400));
@@ -235,16 +235,13 @@ test("a single indexed sign compares witnesses and loads only checked photo deta
   await expect(cards).toHaveCount(2);
   await expect(cards.first().locator("mark")).toHaveCount(2);
   await expect(cards.first()).toContainText("Word · mu");
+  await cards.first().locator("summary").click();
   await expect(cards.first()).toContainText("Below line threshold");
   await expect(cards.first().locator("figure a").last()).toHaveAttribute("href", /^\/tablets\/P100001\/\?hit=2-2\..+#line-2$/);
-  await expect(cards.last()).toContainText("No distinct calibrated position");
-  expect(requests).toBe(0);
-  const load = page.getByRole("button", { name: "Load photo" });
-  await load.click();
   await expect(cards.locator("canvas")).toHaveCount(1);
+  expect(requests).toBe(1);
   await noViolations(page);
   await page.reload();
-  await load.click();
   await expect(cards.first()).toContainText("Photo changed");
   await expect(cards.locator("canvas")).toHaveCount(0);
   await page.route("**/data/concordance/*.json", (r) => r.fulfill({ json: [] }));
@@ -375,4 +372,17 @@ test("a copied passage reopens in a fresh browser and refuses a changed release"
   } finally {
     await fresh.close();
   }
+});
+
+test("a whole tablet citation credits the reading and detects a different version", async ({ page }) => {
+  await page.goto("/tablets/P100001/");
+  const text = await page.locator("[data-citation]").innerText();
+  expect(text).toContain("Automated reading by the reading model, version 2026-11-22. Photograph via CDLI, Test photographer");
+  const cite = new URL(text.split(" ").at(-1)!);
+  expect(cite.searchParams.get("source")).toMatch(/^[0-9a-f]{64}$/);
+  await page.goto(cite.pathname + cite.search);
+  await expect(page.locator("[data-version-warning]")).toBeHidden();
+  cite.searchParams.set("source", "different");
+  await page.goto(cite.pathname + cite.search);
+  await expect(page.locator("[data-version-warning]")).toBeVisible();
 });

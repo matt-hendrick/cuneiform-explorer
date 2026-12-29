@@ -2,10 +2,15 @@
 import { readFileSync } from "node:fs";
 import Layout from "../../layouts/Layout.astro";
 import ResearchNav from "../../components/ResearchNav.astro";
-import type { Archive } from "../../lib/archive";
+import { outcomes, unifyArchive, type Archive } from "../../lib/archive";
+import type { Notebook } from "../../lib/notebook";
 
-const data: Archive = JSON.parse(readFileSync("../notebook/archive.json", "utf8"));
-if (data.version !== 1 || !data.findings.length) throw new Error("Incomplete research archive");
+const archive: Archive = JSON.parse(readFileSync("../notebook/archive.json", "utf8"));
+const book: Notebook = JSON.parse(readFileSync("../notebook/index.json", "utf8"));
+const topics: Record<string,string> = JSON.parse(readFileSync("../notebook/topics.json", "utf8"));
+const methods = new Set(Object.keys(import.meta.glob("../../../../notebook/experiments/*.md"))
+  .map(path => path.split("/").pop()!.slice(0, -3)));
+const data = unifyArchive(archive, book, topics, methods);
 const ids = [...data.findings, ...data.studies].map(r => r.id);
 ---
 <Layout title="Research archive" description="Search the findings and evidence behind Cuneiform Reader. Follow a study across experiments, corrections and decisions.">
@@ -16,6 +21,17 @@ const ids = [...data.findings, ...data.studies].map(r => r.id);
         <input type="search" autocomplete="off" placeholder="Search by topic or ID" />
       </label>
       <button id="reset" type="button">Clear</button>
+    </div>
+    <div class="filters">
+      <select aria-label="Topic" name="topic">
+        <option value="">All topics</option>
+        {[...new Set(Object.values(topics))].sort().map(t => <option>{t}</option>)}
+      </select>
+      <select aria-label="Outcome" name="outcome">
+        <option value="">All outcomes</option>
+        {Object.entries(outcomes).map(([key, name]) => <option value={key}>{name}</option>)}
+      </select>
+      <label><input type="checkbox" name="methods" /> With detailed methods</label>
     </div>
     <div id="scope"></div>
     <div class="summary">
@@ -44,7 +60,11 @@ const ids = [...data.findings, ...data.studies].map(r => r.id);
   #archive {font-variant-numeric:tabular-nums;--small:.84rem}
   #archive :is(.tools,.summary,#paging,.eyebrow,#scope) {display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
   #archive .tools label {flex:1;min-width:0}
-  #archive input {width:100%;border:1px solid var(--color-rule);border-radius:.25rem;padding:.7rem .85rem}
+  #archive .filters {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;margin-top:.7rem;font-size:.9rem}
+  #archive .filters select {min-width:0;max-width:100%;font-size:1rem;background:white;border:1px solid var(--color-rule);border-radius:.25rem;padding:.42rem}
+  #archive .filters label {display:flex;gap:.45rem;align-items:center;cursor:pointer;padding:.4rem 0}
+  #archive .filters input {accent-color:var(--color-link)}
+  #archive .tools input {width:100%;border:1px solid var(--color-rule);border-radius:.25rem;padding:.7rem .85rem}
   #archive button {color:var(--color-link)}
   #archive #reset {font-size:.92rem;min-height:2.7rem;padding:0 .4rem}
   #archive #scope:not(:empty) {font-size:.94rem;margin-top:.85rem}
@@ -91,7 +111,9 @@ const ids = [...data.findings, ...data.studies].map(r => r.id);
     #archive .spread:not(.opened) article,#archive .spread.opened #results {display:none}
     #archive .return {display:block;margin:0 0 1rem;font-size:.94rem}
     #archive article {padding-left:0}
-    #archive input {padding:.7rem;font-size:1rem}
+    #archive .filters {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.35rem}
+    #archive .filters label {grid-column:1/-1}
+    #archive .tools input {padding:.7rem;font-size:1rem}
     #archive #list a {padding-inline:.1rem}
     #archive #list [aria-current=true] {background:none;box-shadow:none}
     #archive .title {display:block}

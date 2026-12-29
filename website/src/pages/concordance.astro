@@ -10,7 +10,7 @@ const { directory } = await getConcordance();
 <Layout title="Sign concordance" description="Compare occurrences of one sign in automated readings across tablets." wide>
   <p class="mt-8 text-sm"><a href="/search/">Search</a> / Signs</p>
   <h1 class="mt-1">Sign concordance</h1>
-  <p class="mt-2 max-w-3xl">Compare a sign across tablets read here. Each match shows the sign in its line and the word it belongs to, where available.</p>
+  <p class="mt-2 max-w-3xl">Compare one sign across tablets, with its surrounding signs and word reading.</p>
   <form class="my-5 flex flex-wrap items-end gap-2 text-sm" role="search" data-directory={directory} data-release={release} data-source={source}>
     <label class="font-semibold">Sign name
       <input type="text" class="mono mt-1 block w-48 border border-muted px-2 py-1.5 font-normal" name="sign" required list="sign-options" spellcheck="false" autocomplete="off" />
@@ -19,13 +19,12 @@ const { directory } = await getConcordance();
     <button type="submit" class="border border-ink bg-ink px-4 py-1.5 text-white">Compare</button>
   </form>
   <p class="text-sm text-muted" data-suggestions></p>
-  <p class="max-w-3xl text-sm text-muted">Open a line to inspect the reading on its tablet page. Use the source link to check the photograph.
-    <span hidden data-detail-help>Where <strong>Load photo</strong> appears, it shows the area around a calibrated position after an image check. A size match alone cannot confirm photo identity.</span></p>
+  <p hidden class="max-w-3xl text-sm text-muted" data-detail-help>Each photo centres on the estimated sign position. Open the line to check it on the full tablet.</p>
   <div class="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-ink pb-2">
     <h2 aria-live="polite" data-status>Loading sign names…</h2>
     <nav aria-label="Concordance pages" class="flex gap-4 text-sm" data-pages></nav>
   </div>
-  <div class="grid gap-x-6 md:grid-cols-2 xl:grid-cols-3" data-witnesses></div>
+  <div class="grid gap-x-6 md:grid-cols-2 lg:grid-cols-3" data-witnesses></div>
 </Layout>
 
 <style is:global>
@@ -41,6 +40,19 @@ const { directory } = await getConcordance();
     padding-left: 0.75rem;
   }
   [data-witnesses] mark { background: var(--conf-c4-tint); color: var(--color-ink); }
+  [data-witnesses] summary {cursor:pointer;color:var(--color-link);padding:.65rem 0}
+  [data-witnesses] .crop {position:relative;aspect-ratio:2;background:var(--color-shade);margin-block:.65rem}
+  [data-witnesses] .crop:has(canvas)::before,
+  [data-witnesses] .crop:has(canvas)::after {
+    content:"";
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    border-inline:6px solid transparent;
+    border-top:8px solid white;
+    filter:drop-shadow(0 1px 1px #28211a);
+  }
+  [data-witnesses] .crop:has(canvas)::after {bottom:0;transform:translateX(-50%) rotate(180deg)}
   [data-witnesses] canvas {
     display: block;
     width: 100%;

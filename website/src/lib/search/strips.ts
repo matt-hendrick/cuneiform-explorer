@@ -1,3 +1,4 @@
+import { displayPoints } from "../release/display-points";
 import { detail, type Witness } from "../concordance";
 import { lineBounds } from "../line-bounds";
 import type { DraftLine } from "./data";
@@ -24,9 +25,9 @@ export function matchingStrips(witness: Witness, id: string, result: Result, dra
       throw new Error("Search line mismatch");
     }
     const size = witness.photo.read;
-    const points = line.points;
+    const points = displayPoints(line);
     const region = points && [...selected].every((i) => detail(line, i, size))
-      ? lineBounds(points[0].map((x, i) => [x, points[1][i]!]), size)
+      ? lineBounds(points.x.map((x, i) => [x, points.y[i]!]), size)
       : line.area;
     return { line, selected, region };
   });

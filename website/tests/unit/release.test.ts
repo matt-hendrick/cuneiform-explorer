@@ -199,13 +199,15 @@ describe("readRelease", () => {
     expect(() => incomplete.rank([ranked[0]!.draft], 1)).toThrow("Missing indexed line");
   });
 
-  test("a photo citation identifies the reader group even when the catalogue and edition differ from it", async () => {
+  test("the citation names the reader without implying the model setting dates a tablet", async () => {
     const release = await readRelease(await fresh((p) => {
       signOnlySecond(p);
       p.tables["tablets.parquet"][1]!.catalogue_period = "Ur III";
     }));
     const tablet = buildSite(release).tablets.get("P100002")!;
-    expect(readingSource(witness(tablet))).toContain("Old Assyrian reader group. Automated reading by");
+    const source = readingSource({...witness(tablet), model: "Cuneiform Reader-1.0"});
+    expect(source).toMatch(/^Automated reading by Cuneiform Reader 1\.0\. Photograph via /);
+    expect(source).not.toContain("reader group");
     expect(catalogRows(release).filter((r) => r.id === tablet.row.id)).toMatchObject([
       { period: "Old Assyrian", url: "https://cdli.invalid/P100002" },
       { period: "Ur III", url: "https://cdli.invalid/P100002" },

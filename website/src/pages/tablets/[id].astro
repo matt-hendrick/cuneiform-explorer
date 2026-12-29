@@ -13,7 +13,8 @@ import PhotoPanel from "../../components/PhotoPanel.astro";
 import TabletFacts from "../../components/TabletFacts.astro";
 import SimilarTexts from "../../components/SimilarTexts.astro";
 import { passageIdentity } from "../../lib/release/passage";
-import { passagePath } from "../../lib/passage-link";
+import { witness } from "../../lib/concordance";
+import { passagePath, readingSource } from "../../lib/passage-link";
 import { getSite, type Tablet } from "../../lib/release/model";
 import { scoredOf } from "../../lib/release/types";
 import { citationMeta, citationText, coins, serializeJsonLd, tabletJsonLd, type Citation } from "../../lib/seo";
@@ -58,10 +59,15 @@ const place = row.provenience?.replace(/\s*\(mod\. [^)]*\)/, "") ?? null;
 const title = `${row.id} · ${name}`;
 const url = new URL(Astro.url.pathname, Astro.site).href;
 const sourceUrl = row.cdli_url ?? row.ebl_url ?? row.photo_page_url;
+const identity = passageIdentity(info);
+const cited = new URL(url);
+cited.searchParams.set("release", identity.release);
+cited.searchParams.set("source", identity.source);
+const designation = name === row.id ? row.id : `${row.id} (${name})`;
 const citation: Citation = {
-  title: `${row.id} (${name}): reading of the signs`,
+  title: `${designation}: automated reading of the signs`,
   date: info.built,
-  url,
+  url: cited.href,
   release: info.release,
   identifiers: [row.id, ...(museumNo ? [museumNo] : [])],
   sourceUrl,
@@ -87,10 +93,13 @@ const facts = period.facts;
     <header class="head">
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 class="wrap-anywhere">{name}</h1>
+        <p hidden data-version-warning role="alert" class="mt-2 border-l-2 border-clay pl-3">
+          This link cites a different version. The reading shown here is from {identity.release}.
+        </p>
         {row.id !== name && <span class="mono text-muted">{row.id}</span>}
       </div>
       <p class="mt-1 text-sm text-muted">
-        {row.catalogue_period ?? `Reader group: ${period.period}`}
+        {row.catalogue_period ?? `Reader setting: ${period.period}`}
         {place && <> · <a href={`/proveniences/${slugify(row.provenience!)}/`}>{place}</a></>}
         {row.genre && <> · {row.genre}</>}
       </p>
@@ -116,7 +125,7 @@ const facts = period.facts;
           <div><dt>Number</dt><dd class="mono">{row.id}</dd></div>
           {museumNo && <div><dt>Museum no.</dt><dd>{museumNo}</dd></div>}
           {row.catalogue_period && <div><dt>Catalogue period</dt><dd>{row.catalogue_period}</dd></div>}
-          {row.catalogue_period !== period.period && <div><dt>Reader group</dt><dd>{period.period}</dd></div>}
+          {row.catalogue_period !== period.period && <div><dt>Reader setting</dt><dd>{period.period}</dd></div>}
           {date && <div><dt>Dates referenced in catalogue</dt><dd>{date}</dd></div>}
           {row.provenience && <div><dt>Provenience</dt><dd><a href={`/proveniences/${slugify(row.provenience)}/`}>{row.provenience}</a></dd></div>}
           {row.genre && <div><dt>Genre</dt><dd>{row.genre}{row.object_type && `, ${row.object_type}`}</dd></div>}
@@ -215,7 +224,7 @@ const facts = period.facts;
       <section aria-labelledby="cite-h">
         <h2 id="cite-h" class="border-b border-ink pb-1.5">Cite</h2>
         <p class="mt-2 text-sm"><a href="/guide/citing/">What to cite and where provenance is recorded</a></p>
-        <p class="mt-2" data-citation>{citationText(citation)}</p>
+        <p class="mt-2" data-citation>{citationText({...citation, title: `${designation}. ${readingSource(witness(tablet))}`})}</p>
         <button type="button" class="mt-2 border border-muted px-2 py-0.5 text-sm" data-copy-citation>Copy</button>
         <span class="Z3988" title={coins(citation)}></span>
       </section>
@@ -312,6 +321,13 @@ const facts = period.facts;
   import { initTabletView } from "../../client/tablet-view";
   import { initPhoto } from "../../client/photo";
   import { initCopy } from "../../client/copy";
+  const params = new URLSearchParams(location.search);
+  if (params.has("release") || params.has("source")) {
+    const current = new URL(document.querySelector<HTMLMetaElement>('meta[name="citation_public_url"]')!.content);
+    const warning = document.querySelector<HTMLElement>("[data-version-warning]")!;
+    warning.hidden = ["release","source"].every(key =>
+      params.getAll(key).length === 1 && params.get(key) === current.searchParams.get(key));
+  }
   initTabletView();
   initPhoto();
   initCopy();

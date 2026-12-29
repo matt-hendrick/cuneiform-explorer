@@ -21,7 +21,7 @@ const html = (await study.compiledContent())
 ---
 <Layout title={title} description={"Methods, controls and measurements for " + id + " in the Cuneiform Reader research notebook."}>
   <ResearchNav />
-  <a class="text-sm" href={"/research/#" + id}>← Finding {id}</a>
+  <a class="text-sm" href={"/research/archive/#" + id}>← Finding {id}</a>
   <article class="my-6" set:html={html} />
 </Layout>
 <style>

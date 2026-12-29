@@ -3,23 +3,23 @@ import GuidePage from "../../components/GuidePage.astro";
 import TableScroll from "../../components/TableScroll.astro";
 import { getSite } from "../../lib/release/model";
 import { citationText } from "../../lib/seo";
-import { readerGroup, referenceCitation } from "../../lib/passage-link";
+import { referenceCitation } from "../../lib/passage-link";
 
 const { release } = await getSite();
 const info = release.info;
 // The tablet page's and the passage's own citation formats, filled with a placeholder tablet and this release.
 const tablet = citationText({
-  title: "P123456 (Designation): reading of the signs",
+  title: "P123456 (Designation). Automated reading by [model and version]. Photograph via [source, credit, photo page]",
   release: info.release,
   date: info.built,
-  url: new URL("/tablets/P123456/", Astro.site).href,
+  url: "[versioned tablet URL]",
   identifiers: ["P123456"],
   sourceUrl: null,
 });
 const passage = referenceCitation(
   "P123456",
   "obverse 3–obverse 5",
-  `${readerGroup("[Period]")}. Automated reading by [model, version YYYY-MM-DD]. Photo source · [source, credit, photo page]`,
+  "Automated reading by [model and version]. Photograph via [source, credit, photo page]",
   info.release,
   info.built,
   "[passage URL]",
@@ -56,7 +56,7 @@ const parts = (s: string) => s.split("`").map((t, i) => ({ t, code: i % 2 === 1 
 <GuidePage title="Citing a reading" description="What to cite for a machine reading on Cuneiform Explorer, and where the provenance of each reading is recorded.">
   <h1>Citing a reading</h1>
   <p>
-    Keep the release ID with every citation. The same tablet URL may show a different reading after an update.
+    Keep the release ID with every citation. A copied tablet citation warns you if the site now serves a different version.
   </p>
 
   <h2 id="what">What to cite</h2>

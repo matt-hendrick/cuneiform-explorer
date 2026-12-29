@@ -75,12 +75,13 @@ export function startTimeline(root:HTMLElement) {
     for(const story of root.querySelectorAll<HTMLElement>("[data-story]"))story.hidden=story.dataset.story!==turn;
     const selected=root.querySelector<HTMLElement>("[data-selected-story]")!;
     selected.hidden=!!turn;
-    selected.replaceChildren();
     if(!turn){
+      const heading=document.createElement("h3");
+      heading.textContent=first.title;
       const link=document.createElement("a");
+      selected.replaceChildren(heading,link);
       link.href=first.href;
-      link.textContent="Read "+first.id;
-      selected.append(first.title+" ",link);
+      link.textContent=first.topic+" · "+first.id+" →";
     }
   }
   function branchLinks(first:Entry){

@@ -1421,7 +1421,7 @@ We kept the final weights. The ten comparisons came from a single training seed.
 
 A longer joint run could retain Ur III accuracy while learning four other periods.
 
-After 24 epochs the five-period reader W gained 3.7 points in sign F1 on 199 Ur III validation tablets, with a paired interval of 2.5 to 4.9 points. Old Babylonian gained 6.4 points against its earlier best.
+After 24 epochs the five-period reader W gained 3.7 points in sign F1 on 199 Ur III validation tablets (paired interval 2.5 to 4.9) and 6.4 points on 226 Old Babylonian validation tablets. On 75 Old Babylonian test letters, sign F1 rose from 66.3% to 72.2%.
 
 Joint training became a practical alternative to maintaining a different reader for each period.
 
@@ -2129,7 +2129,7 @@ A line count was still useful for sizing the image. The reader could now place l
 
 A model trained on cropped lines could suggest signs for Claude to check against the photograph.
 
-On the original 20 Ur III tablets, the first trained reader with Claude’s line counts scored 21.1% sign F1. More training examples brought a second reader to 30.9%. Asking Claude to check that reader’s proposals gave 30.0%.
+On 20 Ur III tablets Claude scored 20.2% sign F1, or 15.9% when scored against the other tablets’ texts. Using Claude’s line counts, the first trained reader scored 21.1% and a second trained on more examples reached 30.9%. Claude’s review of the second reader’s proposals yielded 30.0%.
 
 The stronger line reader recovered more signs. The next experiments focused on visual recognition.
 

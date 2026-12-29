@@ -10,8 +10,8 @@ test("the early Claude comparison links to its measurements on a narrow display"
   await expect(comparison).toContainText("4.72%");
   await expect(comparison).toContainText("20.07%");
   await comparison.getByRole("link", {name: "Claude"}).click();
-  await expect(page.locator("#L-0003")).toHaveAttribute("open", "");
-  await page.locator("#L-0003").getByText("Methods and measurements", {exact:true}).click();
+  await expect(page.locator("#archive article .eyebrow")).toContainText("L-0003");
+  await page.locator("#archive article").getByText("Methods and measurements", {exact:true}).click();
   await expect(page.locator("article")).toContainText("889");
 });
 
@@ -36,7 +36,7 @@ test("turning points lead to evidence and fit on a phone", async ({page})=>{
     await button.click();
     const id=await button.getAttribute("data-jump");
     await expect(chart.locator("[data-story]:visible")).toHaveAttribute("data-story",id!);
-    await expect(chart.locator(".results a").first()).toHaveAttribute("href","#"+id!);
+    await expect(chart.locator(".results a").first()).toHaveAttribute("href","/research/archive/#"+id!);
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
@@ -48,11 +48,11 @@ test("a highlighted branch opens the related finding within its day", async ({ p
   const source = chart.locator('[data-cell][aria-label^="30 Nov"][aria-label*="Sign recognition"]');
   await source.focus();
   await page.keyboard.press("Enter");
-  await expect(chart.locator(".results a").first()).toHaveAttribute("href", "#F-0153");
+  await expect(chart.locator(".results a").first()).toHaveAttribute("href", "/research/archive/#F-0153");
   const title = "The last two signs of a line were particularly vulnerable";
   const label = chart.getByRole("button", {name:title, exact:true});
   await expect(label).toBeVisible();
   await label.click();
-  await expect(chart.locator(".results a").first()).toHaveAttribute("href", "#F-0197");
-  await expect(chart.locator(".reading a:visible")).toHaveAttribute("href", "#F-0197");
+  await expect(chart.locator(".results a").first()).toHaveAttribute("href", "/research/archive/#F-0197");
+  await expect(chart.locator(".reading a:visible")).toHaveAttribute("href", "/research/archive/#F-0197");
 });

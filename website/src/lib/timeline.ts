@@ -24,7 +24,7 @@ export function timeline(archive: Archive, selected: Finding[], topics: Record<s
   }
   for (const f of selected) {
     const previous = records.get(f.id);
-    records.set(f.id, {id:f.id,date:previous?.date ?? f.date,title:f.title,topic:topics[f.id]!,href:"#"+f.id,
+    records.set(f.id, {id:f.id,date:previous?.date ?? f.date,title:f.title,topic:topics[f.id]!,href:"/research/archive/#"+f.id,
       outcome:f.outcome,summary:f.result,related:[...new Set([...(previous?.related ?? []), ...f.related])]});
   }
   const byCell = new Map<string,Group>();

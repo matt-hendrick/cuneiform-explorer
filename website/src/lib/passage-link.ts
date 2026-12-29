@@ -68,11 +68,12 @@ export function sources(witness: Witness, lines = witness.lines) {
 }
 
 export function readerGroup(period: string) {
-  return `${period} reader group`;
+  return `Reader set to ${period}`;
 }
 
 export function readingSource(witness: Witness, lines = witness.lines) {
-  return `${readerGroup(witness.period)}. Automated reading by ${witness.model}. Photo source · ${sources(witness, lines)}`;
+  const model = witness.model.replace(/^Cuneiform Reader-/, "Cuneiform Reader ");
+  return `Automated reading by ${model}. Photograph via ${sources(witness, lines)}`;
 }
 
 export function referenceCitation(id: string, span: string, source: string, release: string, date: string, url: string) {
