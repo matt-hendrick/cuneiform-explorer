@@ -67,6 +67,6 @@ node scripts/transfer-r2.mjs check-diff ../../stage-b ../../stage-a
 
 New assets go first, obsolete managed pages last. Unchanged files and earlier immutable downloads stay in place. If interrupted, repeat the same commands. To restore the previous full stage, reverse the arguments to both commands. Keep the routing rule unchanged.
 
-For edits confined to existing Research pages, use `npm run patch:research -- ../../stage-a ../../stage-b` instead of the full build. For the homepage and Guide, use `npm run patch:guide -- ../../stage-a ../../stage-b` with the same corpus and downloads. Run the same comparison and transfer commands. Keep the full stage and its patches together. Repository-only documentation changes need no deployment.
+For edits confined to existing Research pages, use `npm run patch:research -- ../../stage-a ../../stage-b` instead of the full build. For the homepage and Guide, use `npm run patch:guide -- ../../stage-a ../../stage-b` with the same corpus, downloads and browser Reader directory. Run the same comparison and transfer commands. Keep the full stage and its patches together. Repository-only documentation changes need no deployment.
 
 To roll back a full update to a partial stage, append `--base ../../stage-a` to the comparison and transfer commands. Use the full stage from which the patch inherited its unchanged files.
