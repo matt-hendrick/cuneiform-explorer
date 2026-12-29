@@ -14,6 +14,7 @@ export interface WordSuggestion {
 }
 
 export type WordResponse =
-  | {event: 'loading' | 'running'}
+  | {event: 'loading' | 'running' | 'checking'}
+  | {event: 'bytes'; loaded: number; total: number}
   | {event: 'error'; message: string}
   | {event: 'done'; result: {words: (WordSuggestion[] | null)[]}}; // null = unsupported line

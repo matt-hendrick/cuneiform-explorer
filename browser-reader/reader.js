@@ -3,19 +3,6 @@ importScripts('cv-static.js','preprocess.js','ort.wasm.min.js');
 ort.env.wasm.numThreads=1;
 ort.env.wasm.proxy=false;
 // stage.cjs embeds the selected periods and hashes from the verified archive.
-const resources=Object.fromEntries([
-  ...Object.entries(release.shared).map(([name,r])=>[name,r.sha256]),
-  ...Object.values(release.periods).map(r=>[r.file,r.sha256])
-]);
-async function bytes(file){
-  if(!Object.hasOwn(resources,file))throw Error('Unknown model.');
-  const response=await fetch(file,{cache:'force-cache',credentials:'omit',mode:'same-origin',redirect:'error'});
-  if(!response.ok)throw Error('The Reader files are unavailable. Try again when online.');
-  const buffer=await response.arrayBuffer();
-  const checksum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),v=>v.toString(16).padStart(2,'0')).join('');
-  if(checksum!==resources[file])throw Error('The downloaded Reader file does not match this version. Reload and try again.');
-  return new Uint8Array(buffer);
-}
 function linesOfSigns(out,h,w){
   const scores=out.scores.data,boxes=out.pred_boxes.data;
   const ranked=[];
@@ -134,11 +121,12 @@ function positions(reading,pixels,width,height,period,pitch,detections){
   });
   return {width,height,points,bounds};
 }
-async function readSigns(cells,period){
+async function readSigns(cells,period,bytes){
   importScripts('decoder.js');
   const vocab=SignDecoder.buildItos(JSON.parse(new TextDecoder().decode(await bytes('vocab.json'))));
   const {file,settings}=release.periods[period];
   const lm=SignDecoder.loadSignLM(await bytes(file));
+  postMessage({event:'decoding'});
   return SignDecoder.decodeFace(cells.data,cells.dims,vocab,lm,settings);
 }
 async function predict(key,photo,n,period,report=()=>{},pitch,detections){
@@ -150,7 +138,14 @@ async function predict(key,photo,n,period,report=()=>{},pitch,detections){
   const height=img.rows,width=img.cols;
   try{pixels=key==='det'?detPixels(img):facePixels(img,n)}finally{img.delete()}
   report('loading');
-  const session=await ort.InferenceSession.create(await bytes(key+'.onnx'),{executionProviders:['wasm'],enableCpuMemArena:false,enableMemPattern:false});
+  const models=Object.entries(release.shared).map(([file,ref])=>({file,...ref}));
+  models.push(release.periods[period]);
+  // Separate workers run in sequence. Face reading starts after the detector.
+  const load=modelLoader(models,key==='face'?release.shared['det.onnx'].bytes:0);
+  const bytes=file=>load(models.find(ref=>ref.file===file));
+  const network=await bytes(key+'.onnx');
+  report('preparing');
+  const session=await ort.InferenceSession.create(network,{executionProviders:['wasm'],enableCpuMemArena:false,enableMemPattern:false});
   try{
     report('running');
     const feed=new ort.Tensor('float32',pixels.x,pixels.dims);
@@ -158,8 +153,8 @@ async function predict(key,photo,n,period,report=()=>{},pitch,detections){
     const result=await session.run({[session.inputNames[0]]:feed});
     const ms=performance.now()-before;
     try{
-      if(key==='face')report('decoding');
-      const data=key==='det'?linesOfSigns(result,height,width):await readSigns(result.cells,period);
+      if(key==='face')report('language');
+      const data=key==='det'?linesOfSigns(result,height,width):await readSigns(result.cells,period,bytes);
       if(key==='face')Object.assign(data,positions(data,pixels,width,height,period,pitch,detections));
       return {...data,ms,total:performance.now()-started,a:pixels.a};
     }finally{for(const value of Object.values(result))value.dispose()}

@@ -1,22 +1,6 @@
 /** Optional local word suggestions. A dedicated worker starts only after the face worker exits.
  * The build prefixes this file with a verified wordRelease manifest. No photograph is passed in.
  */
-async function asset(ref) {
-  const response = await fetch(ref.file, {cache:'force-cache', credentials:'omit', mode:'same-origin', redirect:'error'});
-  if (!response.ok) throw Error('Word model unavailable.');
-  const body = await response.arrayBuffer();
-  if (body.byteLength !== ref.bytes) throw Error('Incomplete word model.');
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-  if (Array.from(hash, b => b.toString(16).padStart(2, '0')).join('') !== ref.sha256) {
-    throw Error('Word model checksum failed.');
-  }
-  return body;
-}
-
-async function jsonAsset(ref) {
-  return JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await asset(ref)));
-}
-
 // Sorted pairs of (base-N context, label and end codes). Each key fits exactly in a JS integer.
 function lookup(table, key) {
   let lo = 0, hi = table.length / 2;
@@ -125,6 +109,8 @@ async function suggest(period, lines) {
   if (!Object.hasOwn(wordRelease.periods,period)) throw Error('Unsupported word model.');
   const record = wordRelease.periods[period];
   postMessage({event:'loading'});
+  const asset=modelLoader([wordRelease.vocab,record.table,record.network].filter(Boolean));
+  const jsonAsset=async ref=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await asset(ref)));
   const [{tokens},model] = await Promise.all([jsonAsset(wordRelease.vocab),jsonAsset(record.table)]);
   let session;
   if (record.network) {

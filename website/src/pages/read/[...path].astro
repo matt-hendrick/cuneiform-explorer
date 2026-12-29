@@ -11,7 +11,7 @@ const base = "/downloads/" + app.version + "/";
 const content = /<main>([\s\S]+)<\/main>/.exec(app.read("index.html").toString())?.[1];
 if (!content) throw new Error("Missing browser Reader interface");
 ---
-<Layout title="Read a tablet photograph" description="Read signs from a tablet photograph on your own device. Your photograph stays in your browser." wide>
+<Layout title="Read a tablet photograph" description="Read signs from a tablet photograph on your own device. Your photograph and reading stay in your browser." wide>
   <link rel="stylesheet" href={base + "reader.css"} />
   <div class="my-9">
     <Fragment set:html={content} />

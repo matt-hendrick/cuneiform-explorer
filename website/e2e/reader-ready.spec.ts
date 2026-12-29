@@ -16,9 +16,16 @@ test("a period selected during image decoding cannot start an empty reading", as
       await decode();
     };
   });
-  // The first click only has to start the layout worker. Avoid model and runtime downloads.
+  // Simulate loading and retry without fetching the models.
   await page.route("**/surfaces.js", (route) =>
-    route.fulfill({ contentType: "text/javascript", body: "self.onmessage = () => {};" }));
+    route.fulfill({ contentType: "text/javascript", body: "onmessage = () => postMessage({event:'done', result:[]});" }));
+  let attempts = 0;
+  await page.route("**/reader.js", route => route.fulfill({
+    contentType: "text/javascript",
+    body: ++attempts === 1
+      ? "onmessage = () => postMessage({event:'bytes', loaded:12000000, total:300000000});"
+      : "onmessage = () => postMessage({event:'running'});",
+  }));
   const png = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 48;
@@ -36,8 +43,14 @@ test("a period selected during image decoding cannot start an empty reading", as
   await expect(page.locator('#photo')).toBeVisible();
   await run.click();
   await expect(run).toHaveText("Cancel");
+  const bar = page.getByRole("progressbar");
+  await expect(bar).toHaveAttribute("aria-valuetext", "12 of 300 MB");
   await run.click();
   await expect(run).toHaveText("Read signs");
+  await expect(bar).toBeHidden();
+  await run.click();
+  await expect(page.locator("#status")).toContainText("Measuring signs");
+  await expect(bar).toBeHidden();
   await page.locator("#clear").click();
   await expect(run).toBeDisabled();
 });
