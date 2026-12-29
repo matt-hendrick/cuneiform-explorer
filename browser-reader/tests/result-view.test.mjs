@@ -7,7 +7,7 @@ import {photoToolsHtml} from '../photo-panel.js';
 // The face result as the worker returns it, with geometry in the pixels of the displayed photo.
 const face=()=>({
   lines:[['A','<unk>','DU'],[],['KA']],
-  confidence:[[.97,.5,.85],[],[.92]],
+  signP:[[.97,.5,.85],[],[.92]],
   cell:1,gridWidth:4,score:-1,
   width:400,height:300,
   points:[[[50,40],[100,42],null],[],[[60,200]]],
@@ -47,7 +47,7 @@ test('confidence classes are the viewer legend thresholds',()=>{
 test('the view keeps line text and order and drops geometry it cannot place',()=>{
   const r=face();
   r.points[2]=[[60,200],[1,1]];      // wrong length: no location for this line's signs
-  r.confidence[0]=[.97,2,.85];       // out of range: confidence unavailable for that sign
+  r.signP[0]=[.97,2,.85];       // out of range: confidence unavailable for that sign
   r.bounds[0]=[30,20,900,60];        // clipped to the photograph
   const v=readingView(r);
   // The copied text: one line each, unidentified signs as x, an empty line as a dash.
@@ -260,7 +260,8 @@ test('without locations the reading is a linked list with no photo marks',()=>{
 
 test('without confidence there are no colours and no legend',()=>{
   const r=face();
-  delete r.confidence;
+  r.confidence=r.signP; // Raw posteriors alone must never colour a sign.
+  delete r.signP;
   const {list,legend}=page(r);
   assert.equal(legend.hidden,true);
   assert.equal(list.querySelectorAll('.unscored').length,4);

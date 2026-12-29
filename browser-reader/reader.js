@@ -2,7 +2,6 @@
 importScripts('cv-static.js','preprocess.js','ort.wasm.min.js');
 ort.env.wasm.numThreads=1;
 ort.env.wasm.proxy=false;
-// stage.cjs embeds the selected periods and hashes from the verified archive.
 function linesOfSigns(out,h,w){
   const scores=out.scores.data,boxes=out.pred_boxes.data;
   const ranked=[];
@@ -121,13 +120,33 @@ function positions(reading,pixels,width,height,period,pitch,detections){
   });
   return {width,height,points,bounds};
 }
+// Match round(score, 3) on the stored binary float. toFixed handles near
+// ties without first multiplying and rounding. Exact half-thousandths
+// representable in binary are odd sixteenths: round those to even.
+function roundedScore(score){
+  if(Number.isInteger(score*16)&&score*1000%2===.5)return Math.floor(score*1000)/1000;
+  return Number(score.toFixed(3));
+}
+function signProbabilities(raw,calibration){
+  if(!calibration||!raw)return;
+  const {edges,p}=calibration;
+  return raw.map(line=>line.map(score=>{
+    if(!Number.isFinite(score)||score<0||score>1)return null;
+    const rounded=roundedScore(score);
+    const i=edges.findIndex(edge=>edge>=rounded);
+    return i<0?p.at(-1):p[i];
+  }));
+}
 async function readSigns(cells,period,bytes){
   importScripts('decoder.js');
   const vocab=SignDecoder.buildItos(JSON.parse(new TextDecoder().decode(await bytes('vocab.json'))));
   const {file,settings}=release.periods[period];
   const lm=SignDecoder.loadSignLM(await bytes(file));
   postMessage({event:'decoding'});
-  return SignDecoder.decodeFace(cells.data,cells.dims,vocab,lm,settings);
+  const reading=SignDecoder.decodeFace(cells.data,cells.dims,vocab,lm,settings);
+  // Keep frame posteriors intact for diagnostics. Only signP can be displayed.
+  reading.signP=signProbabilities(reading.confidence,release.periods[period].calibration);
+  return reading;
 }
 async function predict(key,photo,n,period,report=()=>{},pitch,detections){
   if(!Object.hasOwn(release.periods,period))throw Error('Unknown period.');
