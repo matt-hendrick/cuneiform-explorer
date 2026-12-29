@@ -17,7 +17,7 @@ const face=()=>({
 // The shared photo panel (photo-panel.js) uses the page's globals, as in a browser.
 function page(result,{photo=true}={}){
   const win=new Window(),{document}=win;
-  for(const name of ['window','document','localStorage','PointerEvent','MouseEvent','SVGElement','SVGCircleElement'])globalThis[name]=name==='window'?win:win[name];
+  for(const name of ['window','document','localStorage','Element','PointerEvent','MouseEvent','SVGElement','SVGCircleElement'])globalThis[name]=name==='window'?win:win[name];
   // happy-dom does no layout: the mark under a tap is the tapped element, and the stage never resizes.
   win.ResizeObserver??=class{observe(){}disconnect(){}};
   document.elementsFromPoint=()=>[];
