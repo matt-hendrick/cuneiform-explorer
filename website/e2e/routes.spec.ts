@@ -40,3 +40,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("home and Reader pages offer the browser Reader only when it is built", async ({ page }) => {
+  const built = (await page.request.get("/read/")).ok();
+  for (const path of ["/", "/reader/"]) {
+    await page.goto(path);
+    await expect(page.locator('main a[href="/read/"]')).toHaveCount(built ? 1 : 0);
+  }
+});
