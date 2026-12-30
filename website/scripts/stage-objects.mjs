@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { gzip } from "node:zlib";
+import { promisify } from "node:util";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { linkChecker } from "./check-links.mjs";
 import { objectOf } from "./r2.mjs";
+
+const compress = promisify(gzip);
 
 // Bound outstanding reads even when the corpus contains hundreds of thousands of files.
 async function parallel(items, visit) {
@@ -17,7 +21,7 @@ async function parallel(items, visit) {
   await Promise.all(Array.from({ length: Math.min(8, items.length) }, worker));
 }
 
-export async function stageObjects(root, id, assets) {
+export async function stageObjects(root, id, assets, { retained, compact = false } = {}) {
   const files = [];
   let dirs = [""];
   while (dirs.length) {
@@ -32,7 +36,7 @@ export async function stageObjects(root, id, assets) {
     });
   }
   files.sort();
-  const links = linkChecker(root, undefined, new Set(files));
+  const links = linkChecker(root, retained, new Set(files), compact);
   const objects = new Array(files.length);
   await parallel(files, async (file, i) => {
     const path = join(root, file);
@@ -48,7 +52,13 @@ export async function stageObjects(root, id, assets) {
       const data = await readFile(path);
       bytes = data.length;
       hash.update(data);
-      if (file.endsWith(".html")) links.check(path, data.toString("utf8"));
+      if (file.endsWith(".html")) {
+        links.check(path, data.toString("utf8"));
+        if (compact && !file.startsWith("downloads/") && data.length >= 512) {
+          const body = await compress(data);
+          if (body.length < bytes) await writeFile(path, body);
+        }
+      }
     }
     const { key, contentType, cacheControl } = objectOf(id, file, assets);
     objects[i] = { file, key, bytes, sha256: hash.digest("hex"), contentType, cacheControl };

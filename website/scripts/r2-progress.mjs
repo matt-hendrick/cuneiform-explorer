@@ -16,26 +16,32 @@ function unchanged(mode, stamp, item) {
 
 // Only resume completed work against the same inputs and destination. Object listings
 // revalidate the saved stamps without issuing a separate request per completed file.
-export async function progress(mode, rows, store, identity, folder = join(homedir(), ".cuneiform-r2")) {
+export async function progress(mode, rows, store, identity, folder = join(homedir(), ".cuneiform-r2"), listNew = false) {
   const hash = createHash("sha256").update(JSON.stringify([1, mode, store.destination, identity]));
   for (const row of rows) hash.update(JSON.stringify(row));
   const path = join(folder, hash.digest("hex") + ".json");
   const saved = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : [];
   const stamps = new Map(), indices = new Map(rows.map((r, i) => [r.key, i]));
-  const total = rows.reduce((n, row) => n + row.bytes, 0);
+  let phase = mode, totalFiles = rows.length, totalBytes = rows.reduce((n, row) => n + row.bytes, 0);
+  const has = row => stamps.has(indices.get(row.key));
   let count = 0, bytes = 0, storedBytes = 0, dirty = false;
+  // Preflight can complete without a remote object. Only verified results get a resume stamp.
+  function advance(row, remote) {
+    count++;
+    bytes += row.bytes;
+    storedBytes += remote?.size ?? 0;
+  }
   function mark(row, stamp) {
     const index = indices.get(row.key);
     assert(index !== undefined);
     if (stamps.has(index)) return;
     stamps.set(index, { etag: stamp.etag, size: stamp.size, modified: stamp.modified });
-    count++;
-    bytes += row.bytes;
-    storedBytes += stamp.size;
+    advance(row, stamp);
     dirty = true;
   }
   const existing = new Set();
-  if (saved.length || mode === "upload") {
+  const listed = listNew || saved.length > 0 || mode === "upload";
+  if (listed) {
     const prior = new Map(saved);
     console.log(mode, "Checking bucket inventory");
     for await (const item of store.list()) {
@@ -63,9 +69,9 @@ export async function progress(mode, rows, store, identity, folder = join(homedi
     const completed = count - lastCount;
     const rate = completed / seconds;
     // A lone model archive can take longer than thousands of small pages.
-    const remaining = rows.length - count;
+    const remaining = totalFiles - count;
     const estimate = completed >= 20 ? Math.ceil(remaining / rate) : null;
-    return { phase: mode, files: count, totalFiles: rows.length, bytes, storedBytes, totalBytes: total, resumed,
+    return { phase, files: count, totalFiles, bytes, storedBytes, totalBytes, resumed,
       filesPerSecond: +rate.toFixed(2), bytesPerSecond: Math.round((bytes - lastBytes) / seconds),
       retries: store.retries, etaSeconds: remaining ? estimate : 0 };
   }
@@ -74,12 +80,29 @@ export async function progress(mode, rows, store, identity, folder = join(homedi
     console.log(snapshot(now));
     last = now; lastCount = count; lastBytes = bytes;
   }
+  function startPhase(name, ...groups) {
+    if (phase !== mode) report();
+    phase = name;
+    count = bytes = storedBytes = lastCount = lastBytes = totalFiles = totalBytes = 0;
+    for (const group of groups) {
+      for (const item of group) {
+        const row = item.row ?? item;
+        if (has(row)) continue;
+        totalFiles++;
+        totalBytes += row.bytes;
+      }
+    }
+    last = Date.now();
+    console.log({ phase, totalFiles, totalBytes, resumed });
+  }
   console.log({ mode, resumed, existing: existing.size, concurrency: store.limit });
   const timer = setInterval(report, 30000);
   return {
-    existing,
+    existing, listed,
     snapshot: () => snapshot(Date.now()),
-    has: row => stamps.has(indices.get(row.key)),
+    has,
+    advance,
+    startPhase,
     mark,
     save,
     finish(success) {

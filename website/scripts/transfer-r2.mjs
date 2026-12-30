@@ -1,4 +1,5 @@
 // Operate on trusted, read-only stage:r2 directories. Plan and diff are offline.
+import { decodeHtml, isGzip } from "./stage-html.mjs";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { concurrency, progress } from "./r2-progress.mjs";
 import assert from "node:assert/strict";
@@ -47,7 +48,7 @@ export async function plan(directory, retained = []) {
     }
     assert(seen.has("index.html"), "Missing home page");
     if (index === retained.length) {
-      const home = await readFile(join(directory, "site", "index.html"), "utf8");
+      const home = decodeHtml(await readFile(join(directory, "site", "index.html"))).toString("utf8");
       const origin = home.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
       return { id, assets, downloads, origin, objects, reused, patch: patch || false };
     }
@@ -55,9 +56,10 @@ export async function plan(directory, retained = []) {
 }
 
 async function localBytes(directory, row) {
-  const bytes = await readFile(join(directory, "site", row.file));
+  const stored = await readFile(join(directory, "site", row.file));
+  const bytes = page(row) ? decodeHtml(stored) : stored;
   assert(bytes.length === row.bytes && digest(bytes) === row.sha256, "Changed file " + row.file);
-  return bytes;
+  return stored;
 }
 
 // The manifest hashes the decoded site files. Downloads and index archives
@@ -120,8 +122,9 @@ async function batch(items, visit, store) {
 
 async function put(directory, row, store, condition) {
   const bytes = await localBytes(directory, row);
-  const gzip = page(row) && bytes.length >= 512;
-  const Body = gzip ? gzipSync(bytes) : bytes;
+  const compressed = page(row) && isGzip(bytes);
+  const gzip = compressed || (page(row) && bytes.length >= 512);
+  const Body = gzip && !compressed ? gzipSync(bytes) : bytes;
   const response = await store.put({ Key: row.key, Body, ContentType: row.contentType,
     ...(gzip ? { ContentEncoding: "gzip" } : {}), CacheControl: row.cacheControl, ...condition });
   return { etag: response?.ETag, size: Body.length };
@@ -159,16 +162,28 @@ export async function transfer(directory, stage, store, upload) {
 const mutable = row => row.cacheControl === "no-store";
 export const guidePage = file => file === "index.html" || file.startsWith("guide/");
 
+// A single existing page needs just its own route and the generated JS and CSS.
+export const pageFile = name => name === "index" ? "index.html" : name + "/index.html";
+export const singlePage = file => file === "index.html" || /^[a-z0-9-]+\/index\.html$/.test(file);
+
 function checkScope(before, after, changes, remaining) {
   if (!after.patch) return;
   assert.equal(before.assets, after.assets, "Sparse update changed asset ID");
   assert.equal(before.downloads, after.downloads, "Sparse update changed download ID");
+  if (after.patch === "pages") {
+    for (const row of [...changes.map(c => c.row), ...remaining.values()]) {
+      assert(mutable(row) || row.file.startsWith("_astro/"), "Page build changed release data " + row.file);
+    }
+    return;
+  }
   const scopes = new Set([before.patch, after.patch]);
   const pages = changes.filter(c => c.old).map(c => c.row.file);
   // A sparse target can only change one section. Full stages may supersede patches.
   const research = scopes.has(true) && pages.every(file => file.startsWith("research/"));
   const guide = scopes.has("guide") && pages.every(guidePage);
-  assert(research || guide, "Changed pages outside scoped patch or mixed patches");
+  const single = [...scopes].some(s => typeof s === "string" && s.startsWith("page:") &&
+    pages.every(file => singlePage(file) && file === pageFile(s.slice(5))));
+  assert(single || research || guide, "Changed pages outside scoped patch or mixed patches");
   const added = changes.filter(c => !c.old).map(c => c.row);
   for (const row of [...added, ...remaining.values()]) {
     assert(row.file.startsWith("_astro/"), "Sparse update changed release data " + row.file);
@@ -177,7 +192,12 @@ function checkScope(before, after, changes, remaining) {
 
 // A sparse stage carries these files plus a complete manifest. To restore it
 // over a later full release, verify its inherited rows against the original.
-const carried = file => guidePage(file) || file.startsWith("research/") || file.startsWith("_astro/");
+const carried = file => singlePage(file) || guidePage(file) || file.startsWith("research/") || file.startsWith("_astro/");
+
+function suppliedByPatch(target, row, old) {
+  const supplied = target.patch === "pages" || (old && carried(row.file));
+  return (mutable(row) && supplied) || (!old && row.file.startsWith("_astro/"));
+}
 
 async function checkBase(base, target) {
   const original = await plan(base);
@@ -188,10 +208,12 @@ async function checkBase(base, target) {
     const old = remaining.get(row.key);
     remaining.delete(row.key);
     if (old && same(old, row)) continue;
-    assert(old ? mutable(row) && carried(row.file) : row.file.startsWith("_astro/"),
+    assert(suppliedByPatch(target, row, old),
       "Patch does not inherit original stage " + row.key);
   }
-  assert.equal(remaining.size, 0, "Patch dropped original stage files");
+  for (const row of remaining.values()) {
+    assert(target.patch === "pages" && (mutable(row) || row.file.startsWith("_astro/")), "Patch dropped original stage files");
+  }
 }
 
 export async function difference(directory, previous, base) {
@@ -212,11 +234,11 @@ export async function difference(directory, previous, base) {
   if (base) await checkBase(base, after);
   else checkScope(before, after, changes, remaining);
   const removed = [...remaining.values()].filter(mutable);
-  return { id, origin, directory, base, changes, removed,
+  return { id, origin, directory, base, pages: after.patch === "pages", changes, removed,
     retained: remaining.size - removed.length };
 }
 
-const source = (delta, row) => delta.base && !carried(row.file) ? delta.base : delta.directory;
+const source = (delta, row) => delta.base && !delta.pages && !carried(row.file) ? delta.base : delta.directory;
 
 function previousTag(row, remote) {
   assert(remote && same(remote, row), "Expected previous page " + row.key);
@@ -228,14 +250,21 @@ async function absent(store, row) {
   assert(!await remoteFingerprint(store, row), "Obsolete page still present " + row.key);
 }
 
+function listedAbsent(progress, key) {
+  return progress?.listed && !progress.existing.has(key);
+}
+
 export async function applyDifference(delta, store) {
   const assets = [], additions = [], updates = [], obsolete = [];
+  store.progress?.startPhase("preflight", delta.changes, delta.removed);
   // Compare the remote copy with the two manifests. Resuming a completed
   // write needs neither the old payload nor another read of the new one.
   await batch(delta.changes, async change => {
     if (store.progress?.has(change.row)) return;
     const { row, old } = change;
-    const remote = await remoteFingerprint(store, row);
+    // A newly listed absence needs no separate GET. The write still requires If-None-Match.
+    const absentInList = !old && listedAbsent(store.progress, row.key);
+    const remote = absentInList ? null : await remoteFingerprint(store, row);
     if (remote && same(remote, row)) { store.progress?.mark(row, remote); return; }
     // Reject damaged pages before publishing any part of the update. Immutable
     // assets are checked once by put() and must all succeed before pages switch.
@@ -246,22 +275,28 @@ export async function applyDifference(delta, store) {
       assert(!remote, (mutable(row) ? "Unexpected page " : "Immutable key conflict ") + row.key);
       (mutable(row) ? additions : assets).push(row);
     }
+    store.progress?.advance(row, remote);
   }, store);
   await batch(delta.removed, async row => {
     assert(mutable(row), "Cannot remove an immutable key");
     const remote = await remoteFingerprint(store, row);
     if (remote) obsolete.push({ row, etag: previousTag(row, remote) });
+    store.progress?.advance(row, remote);
   }, store);
+  store.progress?.startPhase("write and verify", assets, additions, updates);
   const add = row => write(source(delta, row), row, store, { IfNoneMatch: "*" });
   await batch(assets, add, store);
   await batch(additions, add, store);
   await batch(updates, ({ row, etag }) => write(source(delta, row), row, store, { IfMatch: etag }), store);
   // Only retire old routes after successful readback. Recheck the old bytes,
   // headers and tag immediately before a single conditional delete.
+  if (obsolete.length) store.progress?.startPhase("remove and verify", obsolete);
   await batch(obsolete, async ({ row, etag }) => {
-    assert.equal(previousTag(row, await remoteFingerprint(store, row)), etag, "Page changed " + row.key);
+    const remote = await remoteFingerprint(store, row);
+    assert.equal(previousTag(row, remote), etag, "Page changed " + row.key);
     await store.delete({ Key: row.key, IfMatch: etag });
     await absent(store, row);
+    store.progress?.advance(row, remote);
   }, store);
   return { verified: delta.changes.length + delta.removed.length,
     written: assets.length + additions.length + updates.length, removed: obsolete.length };
@@ -337,7 +372,9 @@ async function main(args) {
   const pause = () => { store.paused = true; console.log("Pausing after active requests finish"); };
   process.once("SIGINT", pause);
   const identity = [stage.origin, stage.id, stage.removed, stage.changes?.map(c => c.old)];
-  const state = store.progress = await progress(mode, objects, store, identity);
+  // For bulk additions a listing replaces thousands of individual probes for missing keys.
+  const listNew = mode === "apply" && stage.changes.filter(c => !c.old).length >= 1000;
+  const state = store.progress = await progress(mode, objects, store, identity, undefined, listNew);
   const checkpoint = setInterval(() => {
     try { state.save(); }
     catch (error) { console.error(error.message); pause(); }

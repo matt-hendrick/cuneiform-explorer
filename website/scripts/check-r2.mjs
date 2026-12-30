@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { decodeHtml } from "./stage-html.mjs";
 import { rewriteKey } from "./r2.mjs";
 
 const origin = "https://example.invalid";
@@ -34,6 +35,9 @@ async function serve(route) {
   requests.push(key);
   const object = objects.get(key);
   if (!object) return route.fulfill({ status: 404 });
+  if (key.endsWith(".html")) {
+    return route.fulfill({ body: decodeHtml(readFileSync(object.path)), contentType: object.contentType });
+  }
   return route.fulfill({ path: object.path, contentType: object.contentType });
 }
 

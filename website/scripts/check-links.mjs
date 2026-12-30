@@ -49,7 +49,7 @@ function resolves(root, page, ids, url, other, retained, exists) {
 }
 
 /** Share target lookups across pages, whether supplied by Astro or the staging pass. */
-export function linkChecker(root, retained, inventory) {
+export function linkChecker(root, retained, inventory, compact = false) {
   const broken = [];
   const targets = new Map();
   const exists = (path) => {
@@ -66,6 +66,8 @@ export function linkChecker(root, retained, inventory) {
     const html = markup(text);
     const page = "/" + relative(root, file).replaceAll("\\", "/").replace(/index\.html$/, "");
     const ids = idsOf(html);
+    // A later page may link here while the plain HTML is being replaced by gzip.
+    if (compact) pageIds.set(file, ids);
     for (const match of html.matchAll(ATTR)) {
       const urls = match[1] !== undefined ? [match[1]] : match[2].split(",").map((s) => s.trim().split(/\s+/)[0]);
       for (const raw of urls) {

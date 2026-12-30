@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { concurrency, progress } from "./r2-progress.mjs";
-import { transfer } from "./transfer-r2.mjs";
+import { applyDifference, transfer } from "./transfer-r2.mjs";
 
 test("bounded workers and recoverable pause, including changed remote after a checkpoint", async t => {
   assert.equal(concurrency("96"), 96);
@@ -75,4 +75,50 @@ test("progress counts encoded sizes independently of logical bytes", async t => 
   assert.equal(sample.bytes, 20000);
   assert.equal(sample.storedBytes, 3000);
   assert(sample.etaSeconds > 0);
+});
+
+test("apply reports checks before writes, excluding resumed and already-current files from writes", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "phases-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await mkdir(join(directory, "site"));
+  const body = Buffer.from("test"), time = new Date(10000);
+  const rows = Array.from({ length: 24 }, (_, i) => ({
+    file: String(i), key: String(i), bytes: body.length, sha256: createHash("sha256").update(body).digest("hex"),
+  }));
+  const retired = { ...rows[0], key: "old.html", cacheControl: "no-store" };
+  const stamp = { etag: '"a"', size: body.length, modified: time.getTime() };
+  const current = { Body: [body], ETag: stamp.etag, LastModified: time };
+  const data = new Map([[rows[1].key, current], [retired.key, { ...current, CacheControl: "no-store" }]]);
+  const seen = new Map();
+  const store = {
+    destination: "offline", limit: 1,
+    async *list() {
+      yield { Key: rows[0].key, ETag: stamp.etag, LastModified: time, Size: stamp.size };
+      yield { Key: rows[1].key, ETag: stamp.etag, LastModified: time, Size: stamp.size };
+    },
+    get(key) {
+      assert.notEqual(key, rows[0].key);
+      const sample = store.progress.snapshot();
+      if (sample.phase === "preflight") assert(data.has(key), "unnecessary missing-key GET");
+      seen.set(sample.phase, sample);
+      return data.get(key);
+    },
+    put({ Key, Body }) { data.set(Key, { ...current, Body: [Body] }); },
+    delete({ Key }) { data.delete(Key); },
+  };
+  const open = () => progress("apply", rows, store, ["same"], directory);
+  const first = await open();
+  first.mark(rows[0], stamp);
+  first.finish(false);
+  store.progress = await open();
+  t.after(() => store.progress.finish(true));
+  for (const row of rows.slice(2)) await writeFile(join(directory, "site", row.file), body);
+  const delta = { directory, changes: rows.map(row => ({ row })), removed: [retired] };
+  assert.equal((await applyDifference(delta, store)).written, 22);
+  const checks = seen.get("preflight"), writes = seen.get("write and verify");
+  assert.deepEqual([checks.resumed, checks.files, checks.totalFiles, checks.bytes, checks.storedBytes], [1, 23, 24, 92, 4]);
+  assert.deepEqual([writes.files, writes.totalFiles, writes.bytes, writes.totalBytes], [21, 22, 84, 88]);
+  assert(checks.etaSeconds > 0 && writes.etaSeconds > 0);
+  const last = store.progress.snapshot();
+  assert.deepEqual([last.phase, last.files, last.totalFiles, last.etaSeconds], ["remove and verify", 1, 1, 0]);
 });

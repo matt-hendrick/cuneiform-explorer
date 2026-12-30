@@ -1,95 +1,18 @@
+import { staleAssets } from "./stale-assets.mjs";
+import "./stage-scan.test.mjs";
+import "./stage-html.test.mjs";
 import "./r2-progress.test.mjs";
 import { test } from "node:test";
+import { patchPages } from "./patch-pages.mjs";
 import { patchResearch } from "./patch-research.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { objectOf } from "./r2.mjs";
 import { spawnSync } from "node:child_process";
 import { plan, transfer, difference, applyDifference, checkDifference } from "./transfer-r2.mjs";
-
-import { linkChecker } from "./check-links.mjs";
-import { stageObjects } from "./stage-objects.mjs";
-
-test("query links into the current tablet use its in-memory line IDs", () => {
-  const root = join(tmpdir(), "memory-only");
-  const links = linkChecker(root, undefined, new Set(["tablets/P1/index.html"]));
-  links.check(join(root, "tablets/P1/index.html"), '<p id="line-3"></p><a href="/tablets/P1/?hit=x#line-3">line</a><a href="?hit=x#line-4">missing</a>');
-  assert.deepEqual(links.broken, ["/tablets/P1/: ?hit=x#line-4"]);
-});
-
-test("one stage scan preserves the manifest and checks files and fragments", async t => {
-  const root = await mkdtemp(join(tmpdir(), "stage-scan-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const files = {
-    "guide/index.html": '<a href="/">Home</a><h2 id="read">Read</h2>',
-    "index.html": '<a href="/guide/#read">Guide</a><a href="/downloads/1/model.zip">Model</a>',
-    "downloads/1/model.zip": Buffer.alloc(300000, 123),
-  };
-  for (const [file, body] of Object.entries(files)) {
-    await mkdir(join(root, file, ".."), { recursive: true });
-    await writeFile(join(root, file), body);
-  }
-  const expected = Object.keys(files).sort().map(file => ({
-    file, key: file, bytes: Buffer.byteLength(files[file]),
-    sha256: createHash("sha256").update(files[file]).digest("hex"),
-    ...objectOf("v1", file),
-  }));
-  assert.equal(JSON.stringify(await stageObjects(root, "v1", "v1")), JSON.stringify(expected));
-  await writeFile(join(root, "index.html"), '<a href="/guide/#gone">Gone</a><img src="/missing.svg">');
-  await assert.rejects(stageObjects(root, "v1", "v1"), /guide\/#gone[\s\S]*missing\.svg/);
-});
-
-test("resume without overwriting or serving gzipped indexes as decoded bytes", async t => {
-  const root = await mkdtemp(join(tmpdir(), "stage-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  async function stage(id, text) {
-    const dir = join(root, id);
-    const objects = [];
-    for (const [file, body] of [["index.html", id], ["downloads/v1/SHA256SUMS", text],
-      ["assets/" + id + "/data/1.bin.gz", "index"]]) {
-      const path = join(dir, "site", file);
-      await mkdir(join(path, ".."), { recursive: true });
-      await writeFile(path, body);
-      objects.push({ file, ...objectOf(id, file), bytes: body.length,
-        sha256: createHash("sha256").update(body).digest("hex") });
-    }
-    await writeFile(join(dir, "manifest.json"), JSON.stringify({ id, objects }));
-    return dir;
-  }
-  const previous = await stage("a", "same");
-  const dir = await stage("b", "same");
-  const next = await plan(dir, [previous]);
-  assert.equal(next.reused, 1);
-  await assert.rejects(plan(await stage("c", "changed"), [dir]), /Immutable key conflict/);
-  const data = new Map();
-  let interrupt = true;
-  const store = {
-    get: key => data.get(key),
-    put({ Key, IfNoneMatch, Body, ...headers }) {
-      assert.equal(IfNoneMatch, "*");
-      if (data.has(Key)) throw Object.assign(Error("Already present"), { $metadata: { httpStatusCode: 412 } });
-      if (interrupt && Key.endsWith(".gz")) throw Error("offline");
-      data.set(Key, { ...headers, Body: [Body] });
-    },
-  };
-  await assert.rejects(transfer(dir, next, store, false), /Missing remote/);
-  assert.equal(data.size, 0);
-  await assert.rejects(transfer(dir, next, store, true), /offline/);
-  assert(!data.has("index.html")); // No pages until all assets are ready.
-  interrupt = false;
-  assert.deepEqual(await transfer(dir, next, store, true), { processed: 3, written: 2 });
-  assert.deepEqual(await transfer(dir, next, store, false), { verified: 3, written: 0 });
-  const index = data.get("assets/b/data/1.bin.gz");
-  assert.equal(index.ContentType, "application/gzip");
-  index.ContentEncoding = "gzip";
-  await assert.rejects(transfer(dir, next, store, true), /headers differ/);
-  delete index.ContentEncoding;
-  index.Body = [Buffer.from("stale")];
-  await assert.rejects(transfer(dir, next, store, true), /bytes differ/);
-});
 
 const oldPage = "research/index.html";
 const asset = "_astro/new.css";
@@ -417,4 +340,67 @@ test("HTML gzip preserves decoded hashes through initial upload, changes and rol
   await transfer(previous, await plan(previous), store, false);
   delete data.get(oldPage).ContentEncoding;
   await assert.rejects(transfer(previous, await plan(previous), store, false), /bytes differ/);
+});
+
+test("presentation updates reuse immutable files, verify inputs and restore removed pages", async t => {
+  const release = JSON.stringify({ release: "v1" });
+  const home = base["index.html"] + '<a href="/assets/a/tablets/P1.atf">Text</a>' + "Hello ".repeat(200);
+  const files = { "index.html": base["index.html"], "old/index.html": "retire",
+    "assets/a/tablets/P1.atf": "signs", "downloads/v1.a/release.json": release };
+  const { previous, store, data, events } = await fixture(t, files);
+  const next = previous + "-pages";
+  t.after(() => rm(next, { recursive:true, force:true }));
+  const inputs = { CUNEIFORM_RELEASE: previous };
+  const build = async ({outDir, origin, assets, downloads}) => {
+    assert.equal(origin,"https://example.org/");
+    assert.equal(assets, "a");
+    assert.equal(downloads, "a");
+    await mkdir(join(outDir,"added"), { recursive:true });
+    await writeFile(join(outDir,"index.html"),home);
+    await writeFile(join(outDir,"added/index.html"),"new");
+  };
+  await writeFile(join(previous,"release.json"), release + " ");
+  await assert.rejects(patchPages(previous, next, build, inputs), /Wrong release/);
+  await writeFile(join(previous,"release.json"), release);
+  await patchPages(previous, next, build, inputs, true);
+  assert.equal((await readFile(join(next,"site/index.html")))[0], 0x1f);
+  await assert.rejects(readFile(join(next,"site/assets/a/tablets/P1.atf")), {code:"ENOENT"});
+  const delta = await difference(next, previous);
+  assert.equal(delta.changes.length,2);
+  assert.equal(delta.removed.length,1);
+  await applyDifference(delta, store);
+  await checkDifference(delta, store);
+  assert.deepEqual(data.get("index.html").Body[0], await readFile(join(next,"site/index.html")));
+  assert(!events.some(event => event.includes("assets/") || event.includes("downloads/")));
+  await applyDifference(await difference(previous, next), store);
+  assert(data.has("old/index.html") && !data.has("added/index.html"));
+});
+
+test("a single page update preserves cited anchors and changes only that page", async t => {
+  const release = JSON.stringify({release:"v1"});
+  const {previous} = await fixture(t, {
+    "index.html":base["index.html"], "reader/index.html":'<p id="cpu">old</p>',
+    "downloads/v1/release.json":release,
+  });
+  await writeFile(join(previous,"release.json"),release);
+  const build = (name, html) => patchResearch(previous,join(previous,"..",name), async ({outDir}) => {
+    await mkdir(join(outDir,"reader"),{recursive:true});
+    await writeFile(join(outDir,"reader/index.html"),html);
+  },{CUNEIFORM_RELEASE:previous},"reader");
+  await assert.rejects(build("bad","missing"),/Removed anchor/);
+  await build("good",'<p id="cpu">new</p>');
+  const next = join(previous,"..","good");
+  for (const delta of [await difference(next,previous),await difference(previous,next)]) {
+    assert.deepEqual(delta.changes.map(c => c.row.file),["reader/index.html"]);
+  }
+});
+
+test("offline cleanup excludes downloads, pages and retained assets", async t => {
+  const {previous,stage} = await fixture(t,{...base,[asset]:"keep","_astro/live.css":"live"});
+  const live = await stage({"index.html":base["index.html"],"_astro/live.css":"live"});
+  const rollback = await stage({"index.html":base["index.html"],[asset]:"keep"});
+  const report = await staleAssets(previous,[live,rollback]);
+  assert.deepEqual(report.files.map(f => f.key),["_astro/old.css"]);
+  assert.equal(report.bytes,6);
+  await assert.rejects(staleAssets(previous,[live]),/ROLLBACK/);
 });

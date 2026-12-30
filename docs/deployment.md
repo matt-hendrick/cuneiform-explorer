@@ -61,22 +61,28 @@ Connect the verified bucket to the domain. Test `/`, `/read/`, a tablet, a searc
 
 ## Update an existing site
 
-Only one operator should update the bucket at a time. Keep the last verified stage. For a full build, including changes to routes or shared layouts, use a new local directory and keep unchanged asset and download IDs.
+Use the last verified stage as A and a new directory as B. Choose the smallest build that covers **all** your changes. Documentation outside the site needs no build.
+
+| What changed | Run from `website/` |
+| --- | --- |
+| One existing top-level page, such as `reader`, `read` or `search` | `npm run patch:page -- reader ../../stage-a ../../stage-b` |
+| Homepage and Guide | `npm run patch:guide -- ../../stage-a ../../stage-b` |
+| Research section | `npm run patch:research -- ../../stage-a ../../stage-b` |
+| Shared layout, styling or page routes | `npm run patch:pages -- ../../stage-a ../../stage-b` |
+| Corpus, search data, downloads, browser Reader bundle or their generators | `npm run stage:r2 -- build-b ../../stage-b data-b models-b` |
+
+Patches inherit the previous data and download URLs. Keep the original input directories configured. A single page can produce new CSS or JavaScript. Use `patch:pages` when other pages need those changes too. For a full build, change only the IDs of assets or downloads that changed.
+
+Append `--compact` to `stage:r2` or `patch:pages` to store HTML as gzip for deployment. The uploader reuses it and verifies the decoded content. Omit the flag for a plain static preview. A patch contains only part of the site. Keep it with its full build and intervening patches.
+
+Run the offline comparison first. Review additions and removals before applying. Use one operator at a time. Changes become public as they are written.
 
 ```sh
-npm run stage:r2 -- build-b ../../stage-b data-a models-a
 node scripts/transfer-r2.mjs diff ../../stage-b ../../stage-a
-```
-
-Review the offline comparison, especially removals. The first argument is the desired stage, the second is the live baseline. Changes become public as they are written.
-
-```sh
 node scripts/transfer-r2.mjs apply ../../stage-b ../../stage-a
 node scripts/transfer-r2.mjs check-diff ../../stage-b ../../stage-a
 ```
 
-New assets go first, obsolete managed pages last. Unchanged files and earlier immutable downloads stay in place. If interrupted, repeat the same commands. To restore the previous full stage, reverse the arguments to both commands. Keep the routing rule unchanged.
+`apply` verifies writes before removing obsolete pages. `check-diff` independently reads the changes again. To resume, repeat the interrupted command. To roll back, reverse the stage arguments one update at a time. When restoring a partial stage over a full build, append `--base PATH` with the original full stage that supplies its unchanged files.
 
-For edits confined to existing Research pages, use `npm run patch:research -- ../../stage-a ../../stage-b` instead of the full build. For the homepage and Guide, use `npm run patch:guide -- ../../stage-a ../../stage-b` with the same corpus, downloads and browser Reader directory. Run the same comparison and transfer commands. Keep the full stage and its patches together. Repository-only documentation changes need no deployment.
-
-To roll back a full update to a partial stage, append `--base ../../stage-a` to the comparison and transfer commands. Use the full stage from which the patch inherited its unchanged files.
+After verifying an update, run `node scripts/stale-assets.mjs OLD LIVE ROLLBACK [OTHER_RETAINED...]` with stage directories to list unused assets from OLD. This offline report excludes downloads and deletes nothing. Keep published scientific downloads. Retire older assets only after verification, allowing for cached pages and open tabs. Exclude everything referenced by the live and rollback manifests. Never clear a whole prefix.

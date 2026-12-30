@@ -21,7 +21,7 @@ test("never write a scoped build over an existing stage", async () => {
     const outDir = join(previous, "site");
     await mkdir(join(outDir, "research"), { recursive: true });
     await writeFile(join(outDir, "research/index.html"), page);
-    await expect(buildResearch({ previous, origin, outDir, assetPrefix: "/assets/old" })).rejects.toThrow(/empty/);
+    await expect(buildResearch({ previous, origin, outDir, assetPrefix: "/assets/old", assets: "old", downloads: "models" })).rejects.toThrow(/empty/);
   } finally {
     await rm(previous, { recursive: true, force: true });
   }

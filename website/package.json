@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "patch:page": "node scripts/patch-research.mjs --page",
+    "patch:pages": "node scripts/patch-pages.mjs",
     "patch:guide": "node scripts/patch-research.mjs --guide",
     "patch:research": "node scripts/patch-research.mjs",
     "stage:r2": "node scripts/stage-r2.mjs",
