@@ -259,7 +259,8 @@ function step(key,photo,n,pitch,detections){
         reject(Object.assign(Error(text),{area:r.area}));
       }else resolve(r.result);
     };
-    w.postMessage(key==='words'?{lines:current.reading.lines,period:period.value}:{key,photo,n,pitch,detections,period:period.value});
+    const autoSize=key==='face'&&current.automatic?current.crop.slice(2):undefined;
+    w.postMessage(key==='words'?{lines:current.reading.lines,period:period.value}:{key,photo,n,pitch,detections,period:period.value,autoSize});
   });
 }
 run.onclick=async()=>{
@@ -278,7 +279,7 @@ run.onclick=async()=>{
       current.locate=false;
       if(faces.length){
         choices.splice(1,0,...faces.map((f,i)=>({
-          name:'Surface '+(i+1),crop:f.crop,photo:f.photo,url:URL.createObjectURL(f.photo)
+          name:'Surface '+(i+1),automatic:true,crop:f.crop,photo:f.photo,url:URL.createObjectURL(f.photo)
         })));
         refreshViews();
         reset();

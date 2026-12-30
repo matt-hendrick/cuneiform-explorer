@@ -23,12 +23,15 @@ function linesOfSigns(out,h,w){
   if(!Number.isFinite(n))throw Error('Cannot estimate sign height for this image.');
   return {n,count:heights.length,pitch:median,detections};
 }
+function usableDetections(detections,pitch){
+  return Number.isFinite(pitch)&&pitch>0&&detections?.length>=3&&
+    detections.every(([x,y,s])=>Number.isFinite(x)&&Number.isFinite(y)&&s>=.3&&s<=1);
+}
 // Fit each line to nearby detected signs without changing the transcription.
 // Scores use distances in median sign heights. Penalize large shifts and
 // abrupt changes between rows, preserving their order and minimum separation.
 function alignRows(points,detections,pitch,height){
-  if(!detections||detections.length<3||!Number.isFinite(pitch)||pitch<=0||
-     detections.some(([x,y,s])=>!Number.isFinite(x)||!Number.isFinite(y)||!(s>=.3&&s<=1)))return;
+  if(!usableDetections(detections,pitch))return;
   const rows=points.filter(row=>row.length&&row.every(Boolean));
   const centers=rows.map(row=>{
     const ys=row.map(p=>p[1]).sort((a,b)=>a-b);
@@ -86,7 +89,15 @@ const offsets={
   ob:[0.6021183033765716,-1.9154574628744019],
   ur3:[0.5650074171157147,-1.5827047497506026]
 };
-function positions(reading,pixels,width,height,period,pitch,detections){
+// Vertical display correction in detector heights at 0.25, 0.75, ... 2.75
+// heights above an automatic surface's bottom. Keep the old x calibration.
+const bottomPeriods=new Set(['na','ur3']);
+function verticalOffset(distance){
+  const knots=[.9085,1.4615,1.8265,2.0735,2.2415,2.2915];
+  const t=Math.max(0,Math.min(5,2*distance-.5)),i=Math.min(4,Math.floor(t));
+  return -(knots[i]+(t-i)*(knots[i+1]-knots[i]));
+}
+function positions(reading,pixels,width,height,period,pitch,detections,autoSize){
   const {a,scaledWidth,scaledHeight}=pixels;
   const {gridWidth,cell}=reading;
   const offset=offsets[period];
@@ -97,17 +108,28 @@ function positions(reading,pixels,width,height,period,pitch,detections){
     const v=tenth(raw);
     return tenth(v+Math.max(-v/2,Math.min(delta,(limit-v)/2)));
   }
-  function point(t){
+  function point(t,adjust){
     if(!offset||!Number.isFinite(pitch)||pitch<=0||pitch>height||!Number.isInteger(t)||t<0||
        t>=gridWidth*Math.floor(scaledHeight/16))return null;
     // Center of the 4 x 16 sample cell. Undo resize then rotate around the image center.
     const u=(t%gridWidth+.5)*4*width/scaledWidth-width/2;
     const v=(Math.floor(t/gridWidth)+.5)*16*height/scaledHeight-height/2;
     const x=shift(width/2+cos*u-sin*v,offset[0]*pitch,width);
-    const y=shift(height/2+sin*u+cos*v,offset[1]*pitch,height);
+    const raw=tenth(height/2+sin*u+cos*v);
+    const dy=adjust?verticalOffset((height-raw)/pitch):offset[1];
+    const y=shift(raw,dy*pitch,height);
     return x>=0&&x<width&&y>=0&&y<height?[x,y]:null;
   }
-  const points=cell.map(row=>row.map(point));
+  // Manual crops and unsplit originals have no known surface boundary.
+  // Keep the entire existing projection if any emission is unlocated.
+  const project=adjust=>cell.map(row=>row.map(t=>point(t,adjust)));
+  const complete=rows=>rows.every(row=>row.every(Boolean));
+  let points=project(false);
+  if(autoSize?.[0]===width&&autoSize[1]===height&&bottomPeriods.has(period)&&
+     usableDetections(detections,pitch)&&complete(points)){
+    const updated=project(true);
+    if(complete(updated))points=updated;
+  }
   alignRows(points,detections,pitch,height);
   // Context for navigation spans the surface. These strips can include adjacent rows.
   const bounds=points.map(row=>{
@@ -148,7 +170,7 @@ async function readSigns(cells,period,bytes){
   reading.signP=signProbabilities(reading.confidence,release.periods[period].calibration);
   return reading;
 }
-async function predict(key,photo,n,period,report=()=>{},pitch,detections){
+async function predict(key,photo,n,period,report=()=>{},pitch,detections,autoSize){
   if(!Object.hasOwn(release.periods,period))throw Error('Unknown period.');
   self.cv=await self.cv;
   const started=performance.now();
@@ -174,12 +196,12 @@ async function predict(key,photo,n,period,report=()=>{},pitch,detections){
     try{
       if(key==='face')report('language');
       const data=key==='det'?linesOfSigns(result,height,width):await readSigns(result.cells,period,bytes);
-      if(key==='face')Object.assign(data,positions(data,pixels,width,height,period,pitch,detections));
+      if(key==='face')Object.assign(data,positions(data,pixels,width,height,period,pitch,detections,autoSize));
       return {...data,ms,total:performance.now()-started,a:pixels.a};
     }finally{for(const value of Object.values(result))value.dispose()}
   }finally{await session.release()}
 }
-onmessage=async({data:{key,photo,n,period,pitch,detections}})=>{
-  try{postMessage({event:'done',result:await predict(key,photo,n,period,event=>postMessage({event}),pitch,detections)})}
+onmessage=async({data:{key,photo,n,period,pitch,detections,autoSize}})=>{
+  try{postMessage({event:'done',result:await predict(key,photo,n,period,event=>postMessage({event}),pitch,detections,autoSize)})}
   catch(e){postMessage({event:'error',message:e.message||'Unable to read this surface.',area:e.area})}
 };

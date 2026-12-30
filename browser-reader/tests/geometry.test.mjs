@@ -75,3 +75,41 @@ test('oversized regions suggest a tighter crop before allocating OpenCV buffers'
   assert.throws(() => scope.facePixels({cols:700, rows:1933}, 27), /Adjust crop/);
   assert.throws(() => scope.facePixels({cols:100, rows:1933}, 36), /Adjust crop/);
 });
+
+test('only complete automatic surfaces with matching dimensions use the bottom correction',()=>{
+  const inputs={gridWidth:40,cell:[[4*40+32],[],[9*40+32]],lines:[['A'],[],['B']],score:-12};
+  const original=structuredClone(inputs);
+  const pixels={scaledWidth:160,scaledHeight:160,a:0};
+  const boxes=[[4,88,.7],[4,108,.8],[4,148,.9]];
+  const view=(period,size,dets=boxes,reading=inputs)=>
+    structuredClone(worker.positions(reading,pixels,160,160,period,20,dets,size));
+  for(const period of ['ur3','na']){
+    const full=[160,160],now=view(period),next=view(period,full);
+    // Cell centers y=72 and 152. The first hits the edge limiter and the
+    // last lies 0.4 heights from the bottom, between the first two knots.
+    assert.equal(next.points[0][0][1],36);
+    assert.equal(next.points[2][0][1],130.5);
+    assert.notEqual(next.points[2][0][1],now.points[2][0][1]);
+    assert.deepEqual(next.points.flat().map(p=>p[0]),now.points.flat().map(p=>p[0]));
+    assert.equal(next.bounds[1],null);
+    assert.deepEqual(next.bounds[2],[0,100,160,160]);
+    assert.deepEqual(view(period,[160,159]),now);
+    for(const bad of [[],boxes.slice(0,2),[...boxes,[8,NaN,.8]]])
+      assert.deepEqual(view(period,full,bad),view(period,undefined,bad));
+    const gap={...inputs,cell:[[null],...inputs.cell]};
+    assert.deepEqual(view(period,full,boxes,gap),view(period,undefined,boxes,gap));
+  }
+  for(const period of ['oa','ob','oakk','nb','mb','ach','lb'])
+    assert.deepEqual(view(period,[160,160]),view(period));
+  assert.deepEqual(inputs,original);
+});
+
+test('the vertical correction interpolates continuously and clamps beyond its anchors',()=>{
+  const expected=[.9085,1.4615,1.8265,2.0735,2.2415,2.2915];
+  for(const [i,value]of expected.entries()){
+    assert.ok(Math.abs(worker.verticalOffset(.25+i/2)+value)<1e-10);
+    if(i)assert.ok(Math.abs(worker.verticalOffset(i/2)+(expected[i-1]+value)/2)<1e-10);
+  }
+  assert.equal(worker.verticalOffset(0),-.9085);
+  assert.equal(worker.verticalOffset(7),-2.2915);
+});
