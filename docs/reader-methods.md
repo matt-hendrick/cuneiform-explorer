@@ -2,7 +2,7 @@
 
 Reader 1.0 reads ten periods with one sign model. You can run the released weights, inspect the training code and check the benchmark results. Repeating training requires additional data.
 
-[Read a photograph](https://cuneiformexplorer.org/reader/) · [Compare results](https://cuneiformexplorer.org/benchmark/) · [Assemble the source](../research/README.md)
+[Try browser OCR](https://cuneiformexplorer.org/read/) · [Download the Reader](https://cuneiformexplorer.org/reader/) · [Compare results](https://cuneiformexplorer.org/benchmark/) · [Assemble the source](../research/README.md)
 
 Code paths below start in the assembled directory. Model filenames such as `arch.json`, `vocab.json` and `gate.json` may have a hash prefix in the ONNX archive.
 
@@ -28,14 +28,14 @@ Main entry points:
 | Job definition (settings, expected step counts) | `jobs/specs/i717_train.py` |
 | Read-time decoding | `src/cuneiform/face_read.py`, `src/cuneiform/reader/decode.py` |
 | Word models | `src/cuneiform/word_model_train.py`, `src/cuneiform/reading.py`, `src/cuneiform/word_layer.py` |
-| Reading photos with the release | `scripts/release/READER.md` (the same text as `README.md` in the reader source ZIP) |
+| Reading photos with the release | [Desktop Reader instructions](../reader/README.md) |
 
 ## 2. What you can and cannot reproduce
 
 ### What you can check
 
-- **Reading with the released weights.** The reader source ZIP and the ONNX model ZIP run Reader 1.0 on a CPU. A CDLI catalogue lookup can supply an object type that affects the reading. For a repeatable comparison, use the same photo files and `--local-only` to skip catalogue requests. Every installed file is checked against its SHA-256 (`scripts/release/READER.md`).
-- **Scoring.** `scripts/release/SCORING.md` explains how to score one reading against your own transcription. The [benchmark kit](../benchmark/EVALUATE.md) scores your predictions and compares them with Reader 1.0’s recorded counts on the same objects. The full set covers 2,629 objects.
+- **Reading with the released weights.** The reader source ZIP and the ONNX model ZIP run Reader 1.0 on a CPU. A CDLI catalogue lookup can supply an object type that affects the reading. For a repeatable comparison, use the same photo files and `--local-only` to skip catalogue requests. Every installed file is checked against its SHA-256 ([the desktop Reader guide](../reader/README.md)).
+- **Scoring.** [The scoring guide](../reader/SCORING.md) explains how to score one reading against your own transcription. The [benchmark kit](../benchmark/EVALUATE.md) scores your predictions and compares them with Reader 1.0’s recorded counts on the same objects. The full set covers 2,629 objects.
 - **The per-epoch period quotas.** `joint_draw.quotas` takes only the period counts written into `src/cuneiform/reader/joint_draw.py`. It needs no data and gives the exact number of training faces drawn from each period in each epoch (Section 6.2).
 - **The architecture and the starting trunk.** The ConvNeXt-S ImageNet-22k checkpoint is public. Its URL and SHA-256 are pinned in `src/cuneiform/reader/convnext_trunk.py`. The model's `arch.json` (`{"encoder": "cnxt", "encoder_size": "s"}`) and `vocab.json` are in the ONNX model ZIP.
 - **ONNX parity.** The model ZIP's `gate.json` records the tolerances and the measured maximum differences between the ONNX exports and PyTorch.
@@ -65,7 +65,7 @@ The job set `GOLD_PARSE=v7`, `OMP_NUM_THREADS=1` and `MKL_NUM_THREADS=1` (`jobs/
 
 **Research environment.** Follow the [Python 3.12 setup and CPU tests](../research/README.md#assemble-and-test). Training needs a CUDA GPU and the CUDA 12.8 build of PyTorch, which the `research` dependency group selects (`[tool.uv.sources]` in `pyproject.toml`).
 
-**Released reader environment.** The reader runs on onnxruntime on a CPU with Python 3.12 (`uv sync --locked --python 3.12 --no-default-groups --group portable`). One CPU read used about 6.3 GiB of memory (`scripts/release/READER.md`).
+**Released reader environment.** The reader runs on onnxruntime on a CPU with Python 3.12 (`uv sync --locked --python 3.12 --no-default-groups --group portable`). One CPU read used about 6.3 GiB of memory ([the desktop Reader guide](../reader/README.md)).
 
 ## 4. Inputs and data preparation
 
@@ -304,7 +304,7 @@ Released word models. Kind, text counts (including any held-out texts) and parse
 
 ## 11. Expected results and tolerances
 
-**Earlier evaluation.** Use the [2,629-tablet benchmark](../benchmark/README.md) for cross-model comparisons. On the separate sign evaluation (1,417 tablets with references, all lines) Reader 1.0 scored as follows. The 95% intervals come from resampling tablets (`scripts/release/READER.md`).
+**Earlier evaluation.** Use the [2,629-tablet benchmark](../benchmark/README.md) for cross-model comparisons. On the separate sign evaluation (1,417 tablets with references, all lines) Reader 1.0 scored as follows. The 95% intervals come from resampling tablets ([the desktop Reader guide](../reader/README.md)).
 
 | Period | Tablets | Sign F1 (95% interval) | Exact / eligible lines | Unpaired reference lines |
 |---|---:|---:|---:|---:|
@@ -321,7 +321,7 @@ Released word models. Kind, text counts (including any held-out texts) and parse
 
 **Tolerances.**
 
-- **Reading with the released files.** On the same engine and device, with the same photo file and catalogue answer, expect the same draft. This is how the pipeline is designed; it has not been measured as a tolerance. ONNX and PyTorch agree within the gate tolerances in Section 9. CPU and GPU reads can still differ on quantities and omit different lines (`scripts/release/READER.md`), and arithmetic precision alone can change a sign.
+- **Reading with the released files.** On the same engine and device, with the same photo file and catalogue answer, expect the same draft. This is how the pipeline is designed; it has not been measured as a tolerance. ONNX and PyTorch agree within the gate tolerances in Section 9. CPU and GPU reads can still differ on quantities and omit different lines ([the desktop Reader guide](../reader/README.md)), and arithmetic precision alone can change a sign.
 - **Retraining with the same recipe on a comparable corpus.** No measured tolerance exists, because only one seed was trained. As a sanity check, compare the per-epoch diagnostic trajectory (Section 7.1) and the exact per-epoch period draws (Section 6.2). On a different hold-out, absolute SER will differ.
 - **Training health.** Epoch-1 diagnostic SER is near 1.0 while the model is still mostly emitting blanks. It fell to 0.545 by epoch 2 in the recorded run. A run whose blank share is under 0.8 at epoch 1 has collapsed and stops.
 
@@ -353,5 +353,5 @@ The snapshot's shared Python sources match the Reader 1.0 source download (`READ
 
 **Reading**
 
-- Follow `scripts/release/READER.md`. If verification fails, extract a clean copy of the verified ZIP into a new folder.
+- Follow [the desktop Reader guide](../reader/README.md). If verification fails, extract a clean copy of the verified ZIP into a new folder.
 - Use `--home` consistently if you keep several releases. Expect several minutes for a photo that needs the second, higher-resolution detection pass.

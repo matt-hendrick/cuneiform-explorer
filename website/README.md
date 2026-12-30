@@ -1,6 +1,6 @@
 # Run the Explorer website
 
-To search real texts, [open Explorer](https://cuneiformexplorer.org/) or [try a passage comparison](../README.md#compare-two-readings). No installation is required.
+To search real texts, [open Explorer](https://cuneiformexplorer.org/) or [try a passage comparison](../README.md#compare-two-readings). To [read a photograph](https://cuneiformexplorer.org/read/), you only need a browser.
 
 ## Run locally
 
@@ -25,6 +25,6 @@ npm run dev
 
 Open [localhost:4321](http://localhost:4321). The first request can take several minutes while Explorer checks and indexes the corpus. Confirm the release ID and periods on **Release**. Restart the server after changing releases. Viewing source photographs requires internet access.
 
-To include the optional [browser Reader](../browser-reader/README.md), build it first and set `CUNEIFORM_BROWSER_DIR` in `website/.env` to the absolute path of its `dist` folder.
+To include the [browser Reader](../browser-reader/README.md) locally, build its nine-period bundle and set `CUNEIFORM_BROWSER_DIR` in `website/.env` to the absolute path of `browser-reader/dist`. Restart the server and open [/read/](http://localhost:4321/read/).
 
 For a static preview, run `npm run build` and then `npm run preview`. Set `SITE_URL` before building because it appears in citations and canonical links. See [deployment](../docs/deployment.md) to include Reader downloads or stage the site for R2.

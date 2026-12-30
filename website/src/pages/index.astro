@@ -99,7 +99,8 @@ const search = (q: string) => `/search/?${new URLSearchParams({ mode: "signs", q
     </ul>
     <div class="mt-5 flex flex-wrap gap-x-6 text-sm">
       <a class="py-3" href="/release/#h-edited">What’s searchable?</a>
-      {download && <a class="py-3" href="/reader/">{inBrowser ? "Download the Reader for multiple photos" : "Download the Reader for your own photos"}</a>}
+      {download && <a class="py-3" href="/reader/">{inBrowser ? "Download the desktop Reader" : "Download the Reader for your own photos"}</a>}
+      <a class="py-3" href="https://github.com/matt-hendrick/cuneiform-explorer">Source code on GitHub</a>
     </div>
   </section>
 </Layout>
