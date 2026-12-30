@@ -11,6 +11,16 @@ import {
 export const CLASSES=CONFIDENCE_CLASSES;
 export {confidenceClass};
 
+// A sign score cannot measure whether a word boundary or reading is correct.
+export function labelWord(token,signs,indices){
+  const scores=indices.map(i=>signs[i]?.p);
+  token.title=scores.length&&scores.every(Number.isFinite)
+    ?'Lowest sign confidence '+Math.round(100*Math.min(...scores))+'%'
+    :'Sign confidence unavailable';
+  token.setAttribute('role','group');
+  token.setAttribute('aria-label',token.textContent+', '+token.title);
+}
+
 export const signText=token=>token==='<unk>'?'x':token;
 export const lineText=tokens=>tokens.map(signText).join(' ')||'—';
 

@@ -8,7 +8,10 @@ onmessage=async({data:{photo}})=>{
       const faces=selectFaces(im);
       // A single upright photograph is already a reading input. Keep its original bytes.
       if(faces.length>1){
-        for(const {box,name} of faces)result.push({name,box,photo:await cropJPEG(im,box)});
+        for(const {box,name} of faces){
+          const r=clipBox(im,box);
+          result.push({name,box,crop:[r.x,r.y,r.width,r.height],photo:await cropJPEG(im,box)});
+        }
       }
       postMessage({event:'done',result});
     }finally{im.delete()}

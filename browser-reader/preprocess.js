@@ -73,10 +73,10 @@ function angle(gray){
   }finally{small.delete()}
 }
 function facePixels(rgba,n){
-  const gray=new cv.Mat(),scaled=new cv.Mat(),eq=new cv.CLAHE(2.5,new cv.Size(8,8));
   const rows=rgba.rows,cols=rgba.cols,s=64*n/rows;
   const h=Math.max(16,Math.floor(rows*s)),w=Math.max(16,Math.floor(cols*s));
-  if(w*h>1e6||n>35) throw Error('This photograph is too large for the browser reader. Choose a smaller region.');
+  if(w*h>1e6||n>35) throw Error('This photograph contains too much detail for one pass. Choose Adjust crop and frame a few complete lines.');
+  const gray=new cv.Mat(),scaled=new cv.Mat(),eq=new cv.CLAHE(2.5,new cv.Size(8,8));
   try{
     cv.cvtColor(rgba,gray,cv.COLOR_RGBA2GRAY);
     const a=angle(gray),rot=rotate(gray,a);

@@ -4,7 +4,7 @@
 
 ## Read and check a surface
 
-1. Choose a still JPEG, PNG or WebP photograph up to 16 megapixels and 32 MB. Use an upright view. If the Reader splits a single surface in two, choose **Original** or try a closer crop.
+1. Choose a still JPEG, PNG or WebP photograph up to 16 megapixels and 32 MB. Use an upright view. Use **Adjust crop** to read a missed area. Drag the corners around the writing, choose **Use crop**, then **Read photo**. The original and its readings remain available. A new crop replaces the previous custom crop.
 2. Select the period and choose **Read photo**. If two faces appear, select the surface you want to read.
 3. Check the signs against the photograph as words appear. Select a sign to locate it when positions are available. The colours estimate how often similar sign predictions were correct. They say nothing about placement, which can be off by a line or more.
 4. Check names and quantities before copying. An ellipsis marks a gap in the words. **Copy signs** and **Copy words** copy the two readings separately.

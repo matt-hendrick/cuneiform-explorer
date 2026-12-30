@@ -68,3 +68,10 @@ test('incomplete or nonfinite detections cannot move a marker',()=>{
     assert.deepEqual(points,[[[10,13]]]);
   }
 });
+
+test('oversized regions suggest a tighter crop before allocating OpenCV buffers', () => {
+  const scope = {};
+  runInNewContext(readFileSync(new URL('../preprocess.js', import.meta.url), 'utf8'), scope);
+  assert.throws(() => scope.facePixels({cols:700, rows:1933}, 27), /Adjust crop/);
+  assert.throws(() => scope.facePixels({cols:100, rows:1933}, 36), /Adjust crop/);
+});

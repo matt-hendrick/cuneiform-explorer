@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Window} from 'happy-dom';
-import {confidenceClass,lineRegions,linkReading,mountPhoto,overlayLines,readingView,renderReading,revealBelowPhoto} from '../result-view.js';
+import {confidenceClass,labelWord,lineRegions,linkReading,mountPhoto,overlayLines,readingView,renderReading,revealBelowPhoto} from '../result-view.js';
 import {photoToolsHtml} from '../photo-panel.js';
 
 // The face result as the worker returns it, with geometry in the pixels of the displayed photo.
@@ -282,4 +282,15 @@ test('a pinned photo beside the reading leaves the entire column available',()=>
   chip.getBoundingClientRect=()=>({left:530,top:730,bottom:760});
   revealBelowPhoto(chip,caption);
   assert.deepEqual(moves,[48]);
+});
+
+test('word labels report the weakest supporting sign without changing copied text', () => {
+  const token = new Window().document.createElement('span');
+  token.textContent = 'gin2';
+  const signs = readingView({lines:[['5(DISZ)','DUN3@G']], signP:[[.5039,.4672]]}).lines[0].signs;
+  labelWord(token, signs, [0,1]);
+  assert.equal(token.getAttribute('aria-label'), 'gin2, Lowest sign confidence 47%');
+  assert.equal(token.textContent, 'gin2');
+  labelWord(token, signs, [0,2]);
+  assert.equal(token.title, 'Sign confidence unavailable');
 });

@@ -1,5 +1,6 @@
+import {editCrop} from './crop.js';
 import {checkImage} from './image-check.js';
-import {linkReading,mountPhoto,readingView,renderReading,revealBelowPhoto} from './result-view.js';
+import {labelWord,linkReading,mountPhoto,readingView,renderReading,revealBelowPhoto} from './result-view.js';
 import {initLayers,photoToolsHtml} from './photo-panel.js';
 const app=document.getElementById('browser-reader');
 const $=id=>app.querySelector('#'+id);
@@ -39,7 +40,34 @@ new ResizeObserver(()=>{
   app.style.setProperty('--reader-sticky',(panel.offsetHeight-head)+'px');
 }).observe(panel);
 const caption=$('selection'), legend=$('legend'), where=$('where');
-const views=$('surfaces');
+const views=$('surfaces'),adjust=$('adjust');
+function refreshViews(){
+  views.replaceChildren();
+  for(const item of choices){
+    const b=document.createElement('button');
+    b.type='button';
+    b.textContent=item.name;
+    b.onclick=()=>select(item);
+    views.append(b);
+  }
+  views.hidden=choices.length<2;
+}
+adjust.onclick=async()=>{
+  const original=choices[0];
+  if(!original||pending&&!current.reading)return;
+  const edited=await editCrop(app,original,current.crop);
+  if(!edited||choices[0]!==original)return;
+  if(pending)reset();
+  const previous=choices.find(item=>item.custom);
+  const item={name:'My crop',custom:true,crop:edited.crop,photo:edited.photo,url:URL.createObjectURL(edited.photo)};
+  choices=choices.filter(item=>!item.custom);
+  choices.push(item);
+  refreshViews();
+  select(item);
+  if(previous)URL.revokeObjectURL(previous.url);
+  notify('Your crop is ready. Choose Read photo to read this area.');
+  (period.value?run:period).focus();
+};
 const suggest=$('suggest'),wordStatus=$('word-status'),copyWords=$('copy-words');
 for(const control of [$('copy'),period,suggest,copyWords]){
   control.onfocus=()=>revealBelowPhoto(control,caption);
@@ -57,6 +85,7 @@ function updateReadButton(){
 }
 function reset(keepActivity=false){
   pending=undefined;
+  adjust.disabled=false;
   worker?.terminate();
   worker=undefined;
   run.textContent='Read photo';
@@ -70,6 +99,7 @@ function reset(keepActivity=false){
 }
 function clear(){
   pick.value='';
+  adjust.hidden=true;
   current=undefined;
   reset();
   if(url)URL.revokeObjectURL(url);
@@ -109,7 +139,7 @@ function select(item){
   $('intro').hidden=read;
   run.hidden=read;
   $('copy').hidden=result.hidden=!read;
-  notify(read?'Check each line against the photograph.':choices.length>1?'Choose a surface, or Original if the photograph shows just one.':'');
+  notify(read?'Check the reading against the photograph, especially numbers and units.':choices.length>1?'Choose a surface, or Original if the photograph shows just one.':'');
 }
 // The reading beside its photograph. The view module is the only reader of the worker's result.
 let view;
@@ -186,7 +216,9 @@ pick.onchange=async()=>{
     stage.hidden=$('clear').hidden=false;
     $('empty').hidden=true;
     reset();
-    select({name:'Original',photo:file,url:src});
+    choices=[{name:'Original',photo:file,url:src,locate:true}];
+    adjust.hidden=false;
+    select(choices[0]);
     (period.value?run:period).focus();
   }catch(err){
     if(file!==pick.files[0])return;
@@ -232,25 +264,19 @@ run.onclick=async()=>{
   if(!file)return;
   const id=Symbol();
   pending=id;run.textContent='Cancel';
-  period.disabled=true;
+  period.disabled=adjust.disabled=true;
   for(const b of views.children)b.disabled=true;
   notify('');
   try{
-    if(!choices.length){
+    if(current.locate){
       const faces=await step('layout',file);
       if(id!==pending)return;
-      choices=[current,...faces.map((f,i)=>({
-        name:'Surface '+(i+1),photo:f.photo,url:URL.createObjectURL(f.photo)
-      }))];
+      current.locate=false;
       if(faces.length){
-        for(const item of choices){
-          const button=document.createElement('button');
-          button.type='button';
-          button.textContent=item.name;
-          button.onclick=()=>select(item);
-          views.append(button);
-        }
-        views.hidden=false;
+        choices.splice(1,0,...faces.map((f,i)=>({
+          name:'Surface '+(i+1),crop:f.crop,photo:f.photo,url:URL.createObjectURL(f.photo)
+        })));
+        refreshViews();
         reset();
         select(choices[1]);
         views.children[1].focus();
@@ -294,6 +320,7 @@ function displayWords(reading){
       const uncertain=word.withheld||word.indices.some(j=>/^N\(/i.test(signs[j])||signs[j]==='<unk>');
       if(uncertain)gaps=true;
       token.textContent=uncertain?'…':word.text;
+      if(!uncertain)labelWord(token,view.lines[i].signs,word.indices);
       token.dataset.slots=word.indices.join(' ');
       if(active!==undefined&&word.indices.includes(Number(active)))token.classList.add('lit');
       if(text.childElementCount)text.append(' ');

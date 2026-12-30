@@ -19,7 +19,10 @@
     <section class="workbench" aria-label="Photograph and transcription">
       <section class="input" data-photo>
         <div class="bar"><h2>Photograph</h2>
-          <button id="clear" type="button" hidden>Clear</button>
+          <div class="photo-actions">
+            <button id="adjust" type="button" aria-haspopup="dialog" hidden>Adjust crop</button>
+            <button id="clear" type="button" hidden>Clear</button>
+          </div>
         </div>
         <div id="surfaces" role="group" aria-label="Photograph views" hidden></div>
         <div id="photo-tools"></div>
