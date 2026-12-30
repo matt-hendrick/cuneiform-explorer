@@ -73,6 +73,40 @@ export async function withSecond(wanted: boolean, hits: Map<number, Hit[]>, note
   if (joint && unit) notes.push(jointNote(joint, unit));
 }
 
+// One OCR loop can create dozens of overlapping matches for a repeated sign or word.
+// Count distinct passages for ranking only. Preserve every hit for display and export.
+function separatePassages(hits: Hit[]) {
+  if (hits.length < 2) return hits.length;
+  let line = -1, end = 0, count = 0;
+  for (const hit of [...hits].sort((a, b) => a.line - b.line || a.start - b.start)) {
+    if (hit.line !== line || hit.start >= end) count++;
+    end = Math.max(hit.line === line ? end : 0, hit.start + hit.length);
+    line = hit.line;
+  }
+  return count;
+}
+
+function repeatedSequence(seqs: Sequence[], hits: Map<number, Hit[]>) {
+  if (!seqs.length) {
+    const words = hits.values().next().value?.[0]?.words;
+    return words && words.length > 1 && words.every(w => w === words[0]);
+  }
+  const terms = seqs[0]!.terms;
+  const first = terms[0];
+  return seqs.length === 1 && terms.length > 1 && first?.kind === "sign" &&
+    terms.every(t => t.kind === "sign" && t.name === first.name);
+}
+
+export function rankingCounts(first: Map<number, number> | undefined, hits: Map<number, Hit[]> | null,
+  seqs: Sequence[], isDraft: (tid: number) => boolean) {
+  if (!hits || !repeatedSequence(seqs, hits)) return first;
+  const counts = new Map(first);
+  for (const [tid, matches] of hits) {
+    if (isDraft(tid)) counts.set(tid, separatePassages(matches));
+  }
+  return counts;
+}
+
 /** The result order: drafts first, then texts by the hits the first spelling found (FIRST, per tid; every hit when
  * undefined), so the second spelling never moves a text the first found; texts only it found rank among themselves
  * by their hits; then catalogue order. */

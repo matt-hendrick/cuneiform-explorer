@@ -1,3 +1,4 @@
+import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tempDir } from "../temp-dir";
 import { join } from "node:path";
@@ -234,4 +235,21 @@ describe("the second spelling of sign names", () => {
     await run(alt, { text: "* mu usz", texts: "editions" });
     expect(alt.fetched.filter((f) => f.startsWith("e"))).toEqual([]);
   });
+});
+
+test("repeated sign and word queries rank distinct passages first without hiding overlapping hits", async () => {
+  const places = [0, 1, 2, 3].map(pos => ({ tid: 0, line: 0, pos }));
+  places.push({ tid: 1, line: 0, pos: 0 }, { tid: 1, line: 0, pos: 2 });
+  const pairs = parseShard(encodeShard(2, "00", { "MU MU": places }), "pairs");
+  const loops: Source = {
+    ...plain.source,
+    shard: () => Promise.resolve(pairs),
+    words: () => Promise.resolve({ mu: [0, 1, 2, 3, 4].map((i): [number, number, number, number, number] =>
+      [0, 0, i, i, 1]).concat([[1, 0, 0, 0, 1], [1, 0, 1, 1, 1], [1, 1, 0, 0, 1], [1, 1, 1, 1, 1]]) }),
+  };
+  for (const mode of ["signs", "words"] as const) {
+    const out = await search(req({ mode, text: "mu mu", texts: "drafts" }), plain.keys, loops);
+    if (!out.ok) throw new Error(out.error);
+    expect(out.results.map(r => [r.tid, r.hits.length])).toEqual([[1, 2], [0, 4]]);
+  }
 });

@@ -20,20 +20,28 @@ const maxExample = 8;
 
 // Sample adjacent triples across the reading rather than truncating to the first lines.
 function sample(lines: Lines) {
+  const loops = new Set<string>();
   const unique = new Set<string>();
   for (const line of lines) {
+    let previous = "";
     for (const [, gram] of gramsOf(line, 3)) {
-      if (!gram.split(" ").some(token => !token || token === "<unk>" || token === "x")) unique.add(gram);
+      // Adjacent identical triples imply at least four consecutive copies of one sign.
+      if (gram === previous) loops.add(gram);
+      previous = gram;
+      if (gram.split(" ").some(token => !token || token === "<unk>" || token === "x")) continue;
+      unique.add(gram);
     }
   }
+  // Keep the sample anchors fixed before discounting unreliable keys.
   const all = [...unique];
-  if (all.length <= limit) return { total: all.length, selected: unique };
+  const usable = new Set(all.filter(gram => !loops.has(gram)));
+  if (all.length <= limit) return { total: usable.size, selected: usable };
   const selected = new Set<string>();
   for (let i = 0; i < limit / 3; i++) {
     const start = Math.round(i * (all.length - 3) / (limit / 3 - 1));
-    for (const gram of all.slice(start, start + 3)) selected.add(gram);
+    for (const gram of all.slice(start, start + 3)) if (usable.has(gram)) selected.add(gram);
   }
-  return { total: all.length, selected };
+  return { total: usable.size, selected };
 }
 
 // Record the actual line of each example, including later uses of repeated phrases.

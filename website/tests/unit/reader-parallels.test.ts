@@ -78,3 +78,23 @@ test("only hashed shard keys are requested, once each, with bounded sampling on 
   expect(new Set(calls).size).toBe(calls.length);
   expect(calls.every(key => /^[a-f0-9]{2}$/.test(key))).toBe(true);
 });
+
+test("repetitions alone cannot change the suggested passage or outrank a mixed sequence", async () => {
+  const { source } = fixture({
+    "AN NU BA": [at(0, 1, 0)],
+    "NU BA TI": [at(0, 1, 1)],
+    "DISZ DISZ DISZ": Array.from({ length: 6 }, (_, i) => at(0, 9, i)),
+  });
+  const line = ["AN", "NU", "BA", "TI"];
+  const original = await readerParallels([line], source);
+  expect(original.matches[0]?.example).toBe("AN NU BA TI");
+  expect(await readerParallels([line, Array<string>(8).fill("DISZ")], source)).toEqual(original);
+});
+
+test("isolated triples count, but a longer run does not shift the sample of a long reading", async () => {
+  const { source } = fixture({});
+  const triple = ["U", "U", "U"];
+  const signs = Array.from({ length: 100 }, (_, i) => "SIGN" + String(i));
+  expect(await readerParallels([triple, triple, signs], source)).toMatchObject({ total: 99, checked: 36 });
+  expect(await readerParallels([triple, [...triple, "U"], signs], source)).toMatchObject({ total: 98, checked: 35 });
+});

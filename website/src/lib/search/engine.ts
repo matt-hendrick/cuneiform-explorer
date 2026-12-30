@@ -18,7 +18,7 @@ import {
 } from "./data";
 import { repeatLabels } from "../repeat-labels";
 import { shardOf, type Shard } from "../release/shards";
-import { hitKey, hitsOf, joinSame, placeKey, ranked, secondCovers, withSecond, type Place, type SecondPass } from "./second";
+import { hitKey, hitsOf, joinSame, placeKey, ranked, rankingCounts, secondCovers, withSecond, type Place, type SecondPass } from "./second";
 
 export interface Source {
   shard(n: 2 | 3, hh: string): Promise<Shard>;
@@ -373,7 +373,7 @@ function addCeilingNotes(notes: string[], capped: ReadonlyMap<string, number>) {
 const pctUp = (p: number) => `${Math.ceil(p * 1000) / 10}%`;
 
 /** Runs REQ. KEYS resolves sign names. Results: the tablets read here first, then edited texts; within each, most
- * hits first, then catalogue order. */
+ * hits first (separate passages for repeated OCR tokens), then catalogue order. */
 export async function search(req: Request, keys: SignKeys, source: Source, signOnly?: ReadonlySet<string>,
   ceilings?: ReadonlyMap<string, number>): Promise<Outcome> {
   const cat = await source.catalog();
@@ -416,7 +416,7 @@ export async function search(req: Request, keys: SignKeys, source: Source, signO
       const eblRefs = references?.get(tid);
       return { row, tid, hits: hits?.get(tid) ?? [], ...(eblRefs?.length ? { eblRefs } : {}) };
     })
-    .sort(ranked(cat, firstCount));
+    .sort(ranked(cat, rankingCounts(firstCount, hits, plan.sequences, isDraft)));
   return { ok: true, results, notes, sources, excludedByFloor: excluded.size > 0 || capped.size > 0 };
 }
 
