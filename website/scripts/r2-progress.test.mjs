@@ -34,6 +34,8 @@ test("bounded workers and recoverable pause, including changed remote after a ch
     return get(key);
   };
   await assert.rejects(transfer(previous, stage, store, false), /Paused/);
+  assert.equal(store.progress.snapshot().etaSeconds, null);
+  assert.equal(store.progress.snapshot().storedBytes, 2);
   store.progress.finish(false);
   store.paused = false;
   store.get = get;
@@ -54,8 +56,23 @@ test("bounded workers and recoverable pause, including changed remote after a ch
   await transfer(previous, stage, store, false);
   assert(!events.includes("get index.html"));
   assert(events.includes("get " + oldPage));
+  assert.equal(store.progress.snapshot().storedBytes, 3);
+  assert.equal(store.progress.snapshot().etaSeconds, 0);
   store.progress.finish(true);
   const fresh = await open();
   assert(!fresh.has(stage.objects[0]));
   fresh.finish(true);
+});
+
+test("progress counts encoded sizes independently of logical bytes", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "compressed-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const rows = Array.from({ length: 21 }, (_, i) => ({ key: String(i), bytes: 1000 }));
+  const state = await progress("verify", rows, { destination: "site" }, [], dir);
+  t.after(() => state.finish(true));
+  for (const row of rows.slice(0, 20)) state.mark(row, { size: 150 });
+  const sample = state.snapshot();
+  assert.equal(sample.bytes, 20000);
+  assert.equal(sample.storedBytes, 3000);
+  assert(sample.etaSeconds > 0);
 });
