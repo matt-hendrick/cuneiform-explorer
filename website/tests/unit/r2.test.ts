@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tempDir } from "../temp-dir";
 import { dirname, join, relative, sep } from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import { objectOf, pinBuild, rewriteKey } from "../../scripts/r2.mjs";
@@ -50,7 +50,7 @@ test("one rewrite appends index.html to directories and leaves files unchanged",
 /** A built site in a new folder with FILES (paths under it), pinned for build ID as the build hook pins it; returns
  * the staged objects' keys. */
 function staged(id: string, files: string[]): Set<string> {
-  const root = mkdtempSync(join(tmpdir(), "r2-"));
+  const root = tempDir("r2-");
   for (const f of files) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
     writeFileSync(join(root, f), "");
@@ -94,7 +94,7 @@ test("a build of a release without the second spelling stages and fetches only t
 });
 
 test("both spellings decode staged bytes and pair checks still hash the original", async () => {
-  const root = mkdtempSync(join(tmpdir(), "r2-"));
+  const root = tempDir("r2-");
   const postings = [{ tid: 7, line: 2, pos: 3 }];
   const raw = encodeShard(2, "0a", { "MU SA": postings });
   for (const dir of ["signgrams", "signgrams-alt"]) {

@@ -1,5 +1,5 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tempDir } from "../temp-dir";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { readRelease, type Release } from "../../src/lib/release/read";
@@ -15,7 +15,7 @@ import { secondCovers } from "../../src/lib/search/second";
 import { altInfoProblem, sameLinesProblem } from "../../src/lib/release/alt";
 import { altSpelling, makeRelease } from "../fixture";
 
-const fresh = () => mkdtempSync(join(tmpdir(), "release-"));
+const fresh = () => tempDir("release-");
 
 /** A search source over release R that records every fetch, by kind and file. */
 async function sourceOf(r: Release) {

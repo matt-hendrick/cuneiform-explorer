@@ -1,6 +1,4 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { tempDir } from "../temp-dir";
 import { beforeAll, expect, test } from "vitest";
 import { readRelease } from "../../src/lib/release/read";
 import { buildCatalog, buildDraftChunks, buildEditedChunks, buildIdShards, buildNameChunks, buildPairChecks, catalogRows, signNames } from "../../src/lib/search/build";
@@ -14,7 +12,7 @@ let source: Source;
 let keys: SignKeys;
 
 beforeAll(async () => {
-  const r = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "release-"))));
+  const r = await readRelease(await makeRelease(tempDir("release-")));
   const [drafts, edited] = [buildDraftChunks(r), buildEditedChunks(r)];
   const rows = catalogRows(r);
   const catalog = writeCatalog(buildCatalog(rows, buildIdShards(rows), r.info));

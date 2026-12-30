@@ -1,5 +1,5 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
+import { tempDir } from "../temp-dir";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { noticesText, packageOf, packagesOfOutput } from "../../scripts/notices.mjs";
@@ -11,7 +11,7 @@ import { makeRelease } from "../fixture";
 const NOTICE_TEXT = "# Sources, credits and terms\n\nA test notice.\n";
 
 test("a release that lists NOTICE.md offers it for download and links it; one without it does neither", async () => {
-  const withNotice = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "notice-")), (p) => { p.extra = { "NOTICE.md": NOTICE_TEXT }; }));
+  const withNotice = await readRelease(await makeRelease(tempDir("notice-"), (p) => { p.extra = { "NOTICE.md": NOTICE_TEXT }; }));
   expect(downloadsOf(withNotice.info)).toContain("NOTICE.md");
   expect(downloadsOf(withNotice.info)).not.toContain("NOTICES.json");
   expect(noticeHref(withNotice.info)).toBe(`/downloads/${withNotice.info.release}/NOTICE.md`);
@@ -25,13 +25,13 @@ test("a release that lists NOTICE.md offers it for download and links it; one wi
   expect(new TextDecoder().decode(withNotice.files.get("NOTICE.md"))).toBe(NOTICE_TEXT);
   expect(downloadType("NOTICE.md")).toBe("text/markdown; charset=utf-8");
 
-  const without = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "no-notice-"))));
+  const without = await readRelease(await makeRelease(tempDir("no-notice-")));
   expect(downloadsOf(without.info)).not.toContain("NOTICE.md");
   expect(noticeHref(without.info)).toBeNull();
 });
 
 test("search accepts corrected notices but rejects a different tablet catalogue", async () => {
-  const folder = mkdtempSync(join(tmpdir(), "search-notice-"));
+  const folder = tempDir("search-notice-");
   const release = await readRelease(await makeRelease(folder, p => {
     p.extra = { "NOTICE.md": NOTICE_TEXT, "NOTICES.json": "{}" };
   }));
@@ -48,7 +48,7 @@ test("search accepts corrected notices but rejects a different tablet catalogue"
 test("machine-readable notices use the exact release bytes and require a matching digest", async () => {
   const file = "NOTICES.json";
   const json = JSON.stringify({ format: "cuneiform-notices-1" }) + "\n";
-  const dir = await makeRelease(mkdtempSync(join(tmpdir(), "notices-")), (p) => {
+  const dir = await makeRelease(tempDir("notices-"), (p) => {
     p.extra = { "NOTICE.md": NOTICE_TEXT, [file]: json };
   });
   const release = await readRelease(dir);

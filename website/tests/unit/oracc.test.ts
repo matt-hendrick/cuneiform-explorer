@@ -1,6 +1,4 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { tempDir } from "../temp-dir";
 import { beforeAll, describe, expect, test } from "vitest";
 import { oraccEditions } from "../../src/lib/release/oracc";
 import { editionStatus, indexedEdition } from "../../src/lib/release/edition";
@@ -18,7 +16,7 @@ let release: Release;
 let source: Source;
 
 beforeAll(async () => {
-  const r = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "release-"))));
+  const r = await readRelease(await makeRelease(tempDir("release-")));
   release = r;
   const [drafts, edited, words] = [buildDraftChunks(r), buildEditedChunks(r), await buildWordShards(r)];
   const rows = catalogRows(r);

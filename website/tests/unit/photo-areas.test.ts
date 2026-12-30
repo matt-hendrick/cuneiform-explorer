@@ -1,6 +1,4 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { tempDir } from "../temp-dir";
 import { expect, test } from "vitest";
 import { downloadsOf } from "../../src/lib/downloads";
 import { AREAS, ESTIMATES, estimatedPoints, photoAreas } from "../../src/lib/release/photo-areas";
@@ -8,7 +6,7 @@ import { readRelease } from "../../src/lib/release/read";
 import { makeRelease } from "../fixture";
 
 test("photo areas require a unique line on the correct face of the same release", async () => {
-  const release = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "areas-"))));
+  const release = await readRelease(await makeRelease(tempDir("areas-")));
   expect(photoAreas(release)).toBeUndefined();
   const files = release.info.files;
   const line = release.tables["lines.parquet"].find(l => l.tid === 0 && l.line === 1)!;

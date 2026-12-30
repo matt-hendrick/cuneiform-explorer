@@ -1,5 +1,5 @@
-import { mkdtempSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { tempDir } from "../temp-dir";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { releaseChanged } from "../../scripts/dev-release.mjs";
@@ -17,7 +17,7 @@ import { SignKeys } from "../../src/lib/search/query";
 import { schemaDifference } from "../../src/lib/release/validate";
 import { legacyMeasures, makeRelease, signOnlySecond, withAdvisories, type Parts } from "../fixture";
 
-const fresh = (edit?: (p: Parts) => void) => makeRelease(mkdtempSync(join(tmpdir(), "release-")), edit);
+const fresh = (edit?: (p: Parts) => void) => makeRelease(tempDir("release-"), edit);
 
 test("long runs stay on the matching draft line and refine a surface warning once", () => {
   const line = (n: number, signs: string[]) => ({
@@ -91,7 +91,7 @@ test("the original format 12 schema still loads", async () => {
 });
 
 test("development notices a switched folder, a same-ID rebuild and a missing manifest", () => {
-  const dir = mkdtempSync(join(tmpdir(), "dev-release-"));
+  const dir = tempDir("dev-release-");
   const path = join(dir, "release.json");
   const manifest = (hash: string) => JSON.stringify({ release: "t0", files: { lines: { sha256: hash } } });
   writeFileSync(path, manifest("aaa"));
@@ -351,7 +351,7 @@ describe("readRelease", () => {
   });
 
   test("stops when release.json is missing", async () => {
-    await expect(readRelease(mkdtempSync(join(tmpdir(), "empty-")))).rejects.toThrow(/schema\.json is missing/);
+    await expect(readRelease(tempDir("empty-"))).rejects.toThrow(/schema\.json is missing/);
   });
 });
 

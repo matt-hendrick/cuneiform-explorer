@@ -1,6 +1,4 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { tempDir } from "../temp-dir";
 import { expect, test } from "vitest";
 import { readRelease } from "../../src/lib/release/read";
 import { searchOptions, signOnlyPeriods } from "../../src/lib/search/build";
@@ -9,7 +7,7 @@ import { describe as describeSearch, scopeConflict, wordScope } from "../../src/
 import { makeRelease, signOnlySecond } from "../fixture";
 
 test("word scope distinguishes a sign-only period from a word index with no hits", async () => {
-  const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "words-")), signOnlySecond));
+  const { info } = await readRelease(await makeRelease(tempDir("words-"), signOnlySecond));
   const only = signOnlyPeriods(info);
   const words: Request = { scope: "line", floor: 0, texts: "all", edited: "any", facts: {}, mode: "words", text: "sze", facets: { period: "Old Assyrian" } };
   for (const floor of [0, 0.5]) {

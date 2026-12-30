@@ -1,5 +1,5 @@
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
+import { tempDir } from "../temp-dir";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { DECODER_STUDY, exactOfEligible, f1Pair, pair } from "../../src/lib/guide";
@@ -11,7 +11,7 @@ import {
 import { legacyMeasures, makeRelease, measure, measure9, NO_SCRIPTS, signOnlySecond, TEST_LINES, type Parts } from "../fixture";
 
 const mixed = async (edit: (p: Parts) => void = () => {}) =>
-  (await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "scorecard-")), (p) => { signOnlySecond(p); edit(p); }))).info;
+  (await readRelease(await makeRelease(tempDir("scorecard-"), (p) => { signOnlySecond(p); edit(p); }))).info;
 
 const VAL_LINES = "Counted on the validation reading's scorecard.";
 const NO_DECODING = "The scored readings record no decoding settings.";

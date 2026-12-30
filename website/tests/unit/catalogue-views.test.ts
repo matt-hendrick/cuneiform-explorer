@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
+import { tempDir } from "../temp-dir";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { downloadsOf } from "../../src/lib/downloads";
@@ -8,7 +8,7 @@ import { CATALOGUE_VIEWS as file, catalogueViews } from "../../src/lib/release/c
 import { readRelease } from "../../src/lib/release/read";
 import { makeRelease } from "../fixture";
 
-const fresh = () => mkdtempSync(join(tmpdir(), "views-"));
+const fresh = () => tempDir("views-");
 const data = '[["P100001",["RTI","drawing"]],["P100002",["model"]]]';
 const entry = { bytes: data.length, sha256: createHash("sha256").update(data).digest("hex"), rows: 2 };
 

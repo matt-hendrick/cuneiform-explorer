@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
+import { tempDir } from "../temp-dir";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { BENCHMARK, readerDownloadRoot, readerDownloads, readerResponse, RESULTS, SUMS } from "../../src/lib/reader-downloads";
@@ -14,7 +14,7 @@ const periods = { ob: { model: "Cuneiform Reader-1.0" } };
 const names = ["reader.zip", "cuneiform-release-1.0.zip", "cuneiform-release-1.0-torch.zip"];
 
 function fixture(files: string[]) {
-  const dir = mkdtempSync(join(tmpdir(), "reader-"));
+  const dir = tempDir("reader-");
   const lines = files.map((name) => {
     writeFileSync(join(dir, name), name);
     return createHash("sha256").update(name).digest("hex") + "  " + name;

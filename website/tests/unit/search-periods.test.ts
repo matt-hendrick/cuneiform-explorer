@@ -1,9 +1,7 @@
 import { encodeShard, parseShard } from "../../src/lib/release/shards";
 import { withheldIndex, withheldNotices } from "../../src/lib/search/withheld";
 import { LIST_PAGE } from "../../src/lib/paging";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { tempDir } from "../temp-dir";
 import { beforeAll, expect, test } from "vitest";
 import { readRelease, type Release } from "../../src/lib/release/read";
 import { buildCatalog, buildIdShards, buildNameChunks, catalogRows, confidenceCeilings, facetOptions, recordOnlyPeriods, signOnlyPeriods } from "../../src/lib/search/build";
@@ -18,7 +16,7 @@ import { makeRelease } from "../fixture";
 let release: Release;
 const keys = new SignKeys([]);
 beforeAll(async () => {
-  release = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "release-"))));
+  release = await readRelease(await makeRelease(tempDir("release-")));
 });
 
 const req = (over: Partial<Request>): Request => ({

@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { tempDir } from "../temp-dir";
 import { expect, test } from "vitest";
 import { downloadsOf } from "../../src/lib/downloads";
 import { BDTNS, BDTNS_EDITED, bdtnsLinks, editedBdtnsLinks } from "../../src/lib/release/bdtns";
@@ -11,7 +9,7 @@ import { readRelease } from "../../src/lib/release/read";
 import { makeRelease } from "../fixture";
 
 test("BDTNS catalogue links preserve leading zeroes and leave the edition index alone", async () => {
-  const dir = () => mkdtempSync(join(tmpdir(), "bdtns-"));
+  const dir = () => tempDir("bdtns-");
   const base = await readRelease(await makeRelease(dir()));
   expect(base.bdtns.size).toBe(0);
   expect(base.editedBdtns.size).toBe(0);
@@ -36,7 +34,7 @@ test("BDTNS catalogue links preserve leading zeroes and leave the edition index 
 test("edited catalogue links require an exact edition group and preserve its indexed source", async () => {
   const data = '[{"id":"P200001","bdtns":"015742"}]';
   const entry = { bytes: data.length, sha256: createHash("sha256").update(data).digest("hex"), rows: 1 };
-  const release = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "bdtns-")), p => {
+  const release = await readRelease(await makeRelease(tempDir("bdtns-"), p => {
     p.tables["edited.parquet"].find(e => e.tid === 4)!.edition = "cdli:P200001";
     p.extra = { [BDTNS_EDITED]: data };
     p.info.files[BDTNS_EDITED] = entry;

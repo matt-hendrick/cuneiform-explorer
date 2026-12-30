@@ -1,5 +1,5 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tempDir } from "../temp-dir";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { findBrokenLinks } from "../../scripts/check-links.mjs";
@@ -12,7 +12,7 @@ import { makeRelease, signOnlySecond } from "../fixture";
 const SRC = join(import.meta.dirname, "../../src");
 
 test("links survive even when the record has no searchable pair and the photo has no words", async () => {
-  const release = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "scope-")), signOnlySecond));
+  const release = await readRelease(await makeRelease(tempDir("scope-"), signOnlySecond));
   expect(searchCoverage(release)).toEqual({ records: 3, withSigns: 3, withPairs: 3, drafts: 2, draftPairs: 2, draftWords: 1 });
   release.shards[2]!.clear();
   expect(searchCoverage(release)).toMatchObject({ records: 3, withSigns: 3, withPairs: 0, draftPairs: 0, draftWords: 1 });
@@ -23,7 +23,7 @@ function files(dir: string): string[] {
 }
 
 test("the guide's period summary and coverage come from release.json", async () => {
-  const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")), signOnlySecond));
+  const { info } = await readRelease(await makeRelease(tempDir("guide-"), signOnlySecond));
   expect(periodSummary(info).map(({ key, words, calibrated, test }) => [key, words, calibrated, test ? scoredOf(test) : undefined]))
     .toEqual([["ur3", true, true, scoredOf(info.periods.ur3!.measured.test!)], ["oa", false, false, undefined]]);
   const { rows, total } = coverageRows(info);
@@ -37,7 +37,7 @@ test("the guide's period summary and coverage come from release.json", async () 
 });
 
 test("the guide points to Photo coverage and inspectable withheld photos only when the release has them", async () => {
-  const site = buildSite(await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")))));
+  const site = buildSite(await readRelease(await makeRelease(tempDir("guide-"))));
   expect(photoGuide(site)).toEqual({
     coverageExample: "P100001",
     inspectLists: [{ href: "/withheld/no-lines/", text: site.release.info.withheld_reasons.no_lines, tablets: 1 }],
@@ -53,7 +53,7 @@ test("the guide points to Photo coverage and inspectable withheld photos only wh
 });
 
 test("evidence is keyed by period code: absent periods drop out, unknown or moved codes stop the build", async () => {
-  const { info } = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "guide-")), signOnlySecond));
+  const { info } = await readRelease(await makeRelease(tempDir("guide-"), signOnlySecond));
   info.periods.oa!.period = "Old Assyrian (renamed)";
   expect(evidenceRows(info, [{ code: "oa" }, { code: "ach" }])).toEqual([{ code: "oa", period: "Old Assyrian (renamed)" }]);
   expect(() => evidenceRows(info, [{ code: "oass" }])).toThrow(/unknown period codes: oass/);
@@ -62,7 +62,7 @@ test("evidence is keyed by period code: absent periods drop out, unknown or move
 });
 
 test("the link check follows fragments to other pages", () => {
-  const dist = mkdtempSync(join(tmpdir(), "dist-"));
+  const dist = tempDir("dist-");
   mkdirSync(join(dist, "guide"));
   writeFileSync(join(dist, "guide/index.html"), '<h2 id="sign-only"></h2>');
   writeFileSync(join(dist, "index.html"), '<a href="/guide/#sign-only"></a><a href="/guide/#gone"></a>');
@@ -70,7 +70,7 @@ test("the link check follows fragments to other pages", () => {
 });
 
 test("the benchmark viewer checks script files but ignores markup inside JavaScript strings", () => {
-  const dist = mkdtempSync(join(tmpdir(), "report-"));
+  const dist = tempDir("report-");
   writeFileSync(join(dist, "results.html"), `<script>const tag = '<a href="' + source[0] + '">';</script>
     <script src="/missing.js"></script><a href="/missing/">Example</a>`);
   expect(findBrokenLinks(dist)).toEqual(["/results.html: /missing.js", "/results.html: /missing/"]);

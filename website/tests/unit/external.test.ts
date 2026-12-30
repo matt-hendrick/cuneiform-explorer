@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { tempDir } from "../temp-dir";
 import { expect, test } from "vitest";
 import { downloadsOf } from "../../src/lib/downloads";
 import { EXTERNAL, externalEditions } from "../../src/lib/release/external";
@@ -20,7 +18,7 @@ test("a misidentified photo leaves its catalogue editions available only through
   const data = JSON.stringify(links);
   const entry = { bytes: data.length, sha256: createHash("sha256").update(data).digest("hex"), rows: links.length };
   const reason = "The photograph shows a different tablet.";
-  const release = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "wrong-photo-")), p => {
+  const release = await readRelease(await makeRelease(tempDir("wrong-photo-"), p => {
     p.tables["tablets.parquet"][2]!.withheld = "wrong_object";
     p.info.periods.ur3!.coverage.withheld = { wrong_object: 1 };
     p.info.withheld_reasons = { wrong_object: reason };
@@ -41,7 +39,7 @@ test("a misidentified photo leaves its catalogue editions available only through
 });
 
 test("external editions identify sources without changing which records are searchable", async () => {
-  const dir = () => mkdtempSync(join(tmpdir(), "source-links-"));
+  const dir = () => tempDir("source-links-");
   const base = await readRelease(await makeRelease(dir()));
   const id = "P100001";
   const oracc = { id, source: "ORACC", url: "https://oracc.museum.upenn.edu/dcclt/nineveh/P100001/html" };
