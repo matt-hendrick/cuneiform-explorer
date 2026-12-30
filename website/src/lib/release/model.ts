@@ -137,7 +137,7 @@ export function buildSite(release: Release): Site {
   for (const f of t["facts.parquet"]) factsByTid.set(f.tid, [...(factsByTid.get(f.tid) ?? []), f]);
   const editedByTid = new Map(t["edited.parquet"].map((e) => [e.tid, e]));
   const editionByTid = new Map(t["editions.parquet"].map((e) => [e.tid, e]));
-  const search = { keys: new SignKeys(signNames(release)), manifest: release.manifestSha256 };
+  const search = { keys: new SignKeys(signNames(release)), manifest: release.searchSha256 };
   const pool = new GramPool(release.shards[3]!.values(), new Set(editedByTid.keys()), t["edited_lines.parquet"]);
 
   const drafted = t["tablets.parquet"].filter((r) => r.status === "drafted");

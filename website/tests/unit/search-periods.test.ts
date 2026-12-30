@@ -171,13 +171,13 @@ test("withheld ID notices link to the sorted page and do not match partial IDs",
   const edited = { ...t, id: "P200002", edited: true, cdli_url: "https://cdli.invalid/P200002" };
   const others = Array.from({ length: LIST_PAGE - 1 }, (_, i) => ({ ...t, id: `P${110000 + i}` }));
   const file = withheldIndex({ release, withheld: [edited, ...others, t] });
-  const notices = (text: string) => withheldNotices(file, release.manifestSha256, text);
+  const notices = (text: string) => withheldNotices(file, release.searchSha256, text);
   expect(notices(t.id)).toEqual([{ id: t.id, href: "/withheld/no-lines/#P100003", reason: release.info.withheld_reasons.no_lines }]);
   expect(notices("p 200002")).toMatchObject([{ id: edited.id, href: "/withheld/no-lines/2/#P200002" }]);
   expect(notices("20000")).toEqual([]);
   expect(notices("P010000")).toEqual([]);
   const short = withheldIndex({ release, withheld: [{ ...t, id: "P000001" }] });
-  expect(withheldNotices(short, release.manifestSha256, "p 000001")).toMatchObject([{ id: "P000001" }]);
+  expect(withheldNotices(short, release.searchSha256, "p 000001")).toMatchObject([{ id: "P000001" }]);
   expect(() => withheldNotices(file, "stale", t.id)).toThrow(/differs/);
 });
 
@@ -204,7 +204,7 @@ test("official links use exact source references, including joined editions and 
   const t = tablets.find((row) => row.status === "withheld")!;
   const file = withheldIndex({ release: r, withheld: [{ ...t, id: "P000001", photo_page_url: base + "BM.1" }] });
   for (const text of ["https://cdli.earth/artifacts/1", base + "BM.1"]) {
-    expect(withheldNotices(file, r.manifestSha256, text)).toMatchObject([{ id: "P000001" }]);
+    expect(withheldNotices(file, r.searchSha256, text)).toMatchObject([{ id: "P000001" }]);
   }
 });
 

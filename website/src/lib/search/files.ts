@@ -13,7 +13,7 @@ async function make() {
   const rows = catalogRows(release);
   const ids = buildIdShards(rows);
   const catalog = buildCatalog(rows, ids, release.info);
-  catalog.idManifest = idManifest(release.manifestSha256);
+  catalog.idManifest = idManifest(release.searchSha256);
   return {
     catalog,
     writeIds: idWriter(catalog.idShards, catalog.idManifest),

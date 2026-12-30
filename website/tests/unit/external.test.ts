@@ -32,7 +32,7 @@ test("a misidentified photo leaves its catalogue editions available only through
   expect(inspectable(tablet)).toBe(false);
   expect(site.tablets.has(id)).toBe(false);
   expect(catalogRows(release).some(row => row.id === id)).toBe(false);
-  const notices = withheldNotices(withheldIndex(site), release.manifestSha256, id);
+  const notices = withheldNotices(withheldIndex(site), release.searchSha256, id);
   expect(notices).toMatchObject([{ id, href: "/withheld/wrong-object/#P100003", reason }]);
   expect(notices[0]!.editions?.map(e => e.url)).toEqual(links.map(e => e.url));
   for (const other of [{ ...tablet, withheld: "no_lines" }, { ...tablet, edited: true }]) {

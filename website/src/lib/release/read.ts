@@ -57,6 +57,8 @@ export interface Release {
   /** Exact input bytes, including the manifest used to validate the other files. */
   files: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
   manifestSha256: string;
+  /** Compatibility key for search files, independent of notice corrections and build time. */
+  searchSha256: string;
   info: ReleaseInfo;
   tables: Tables;
   /** Shard bytes by n, then by shard name ("00" to "ff"). */
@@ -103,6 +105,15 @@ async function readTable(path: string, bytes: Uint8Array<ArrayBuffer>): Promise<
 
 function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+/** The two notice files are verified like every other file, but never used to build search data. */
+export function searchDigest(info: ReleaseInfo): string {
+  const searchFiles = { ...info.files };
+  delete searchFiles["NOTICE.md"];
+  delete searchFiles["NOTICES.json"];
+  return createHash("sha256")
+    .update(JSON.stringify({ ...info, built: undefined, files: searchFiles })).digest("hex");
 }
 
 function expectedFiles(info: ReleaseInfo): string[] {
@@ -262,7 +273,7 @@ export async function readRelease(dir: string): Promise<Release> {
   const checked = tables as unknown as Tables;
   const views = info.files[CATALOGUE_VIEWS];
   const release: Release = {
-    files: bytes, manifestSha256: sha256(manifest.bytes), info, tables: checked, shardBytes, shards, ...(alt ? { alt } : {}),
+    files: bytes, manifestSha256: sha256(manifest.bytes), searchSha256: searchDigest(info), info, tables: checked, shardBytes, shards, ...(alt ? { alt } : {}),
     ...catalogueLinks(info, bytes, checked),
     catalogueViews: views ? catalogueViews(bytes.get(CATALOGUE_VIEWS)!, views, checked["tablets.parquet"]) : new Map(),
   };

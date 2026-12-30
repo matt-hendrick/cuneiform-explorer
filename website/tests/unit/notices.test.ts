@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { noticesText, packageOf, packagesOfOutput } from "../../scripts/notices.mjs";
 import { downloadsOf, downloadType, noticeHref } from "../../src/lib/downloads";
-import { readRelease } from "../../src/lib/release/read";
+import { readRelease, searchDigest } from "../../src/lib/release/read";
+import { withheldIndex, withheldNotices } from "../../src/lib/search/withheld";
 import { makeRelease } from "../fixture";
 
 const NOTICE_TEXT = "# Sources, credits and terms\n\nA test notice.\n";
@@ -27,6 +28,21 @@ test("a release that lists NOTICE.md offers it for download and links it; one wi
   const without = await readRelease(await makeRelease(mkdtempSync(join(tmpdir(), "no-notice-"))));
   expect(downloadsOf(without.info)).not.toContain("NOTICE.md");
   expect(noticeHref(without.info)).toBeNull();
+});
+
+test("search accepts corrected notices but rejects a different tablet catalogue", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "search-notice-"));
+  const release = await readRelease(await makeRelease(folder, p => {
+    p.extra = { "NOTICE.md": NOTICE_TEXT, "NOTICES.json": "{}" };
+  }));
+  const index = withheldIndex({ release, withheld: [] });
+  const revised = structuredClone(release.info);
+  revised.built = "2026-12-03T10:00:00";
+  delete revised.files["NOTICE.md"];
+  delete revised.files["NOTICES.json"];
+  expect(searchDigest(revised)).toBe(release.searchSha256);
+  revised.files["tablets.parquet"]!.sha256 = "f".repeat(64);
+  expect(() => withheldNotices(index, searchDigest(revised), "P100003")).toThrow(/differs/);
 });
 
 test("machine-readable notices use the exact release bytes and require a matching digest", async () => {

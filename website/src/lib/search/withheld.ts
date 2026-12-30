@@ -29,7 +29,7 @@ export function withheldIndex(site: Pick<Site, "withheld" | "release">) {
     const links = site.release.external?.get(t.id);
     if (links?.length) editions[t.id] = links;
   }
-  return { manifest: site.release.manifestSha256, pages, fragments, ...(Object.keys(editions).length && { editions }) };
+  return { manifest: site.release.searchSha256, pages, fragments, ...(Object.keys(editions).length && { editions }) };
 }
 
 export type WithheldIndex = ReturnType<typeof withheldIndex>;

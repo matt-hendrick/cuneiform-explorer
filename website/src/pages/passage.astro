@@ -7,14 +7,14 @@ import { passageIdentity } from "../lib/release/passage";
 import { searchFiles } from "../lib/search/files";
 
 const { lookup, tabletsById } = await getConcordance();
-const { info, manifestSha256 } = (await getSite()).release;
+const { info, searchSha256 } = (await getSite()).release;
 const { alt } = await searchFiles();
 const { release, source } = passageIdentity(info);
 ---
 
 <Layout title="Passage" description="Read and cite a line or range of lines from a released tablet reading.">
 
-  <div data-passage data-manifest={manifestSha256} data-alt={alt} data-lookup={lookup} data-ids={tabletsById} data-release={release} data-source={source}
+  <div data-passage data-manifest={searchSha256} data-alt={alt} data-lookup={lookup} data-ids={tabletsById} data-release={release} data-source={source}
     data-built={info.built} data-site={Astro.site!.origin}>
     <h1 class="mt-6 wrap-anywhere" data-tablet>Passage</h1>
     <p class="mt-2 wrap-anywhere" role="status" data-message>Checking passage…</p>

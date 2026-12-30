@@ -17,7 +17,7 @@ These commands build and check the site locally. Review `manifest.json` and serv
 
 Set `CUNEIFORM_READER_DIR` before building to include `reader.zip`, `cuneiform-release-1.0.zip`, `cuneiform-release-1.0-torch.zip` and the publisher’s `SHA256SUMS` (lowercase SHA-256, two spaces and filename). To include the benchmark, add `benchmark-v1-public.zip` and `results.html` with checksums. The report must match `../benchmark/results.html`. Use only reviewed HTML.
 
-Corpus files and Reader packages share `/downloads/<release>.<download-id>/`. Use a new download ID when either changes. If `release.json` changes, also use a new search asset ID because the index records its checksum. A notice correction can keep the same corpus version. For the browser Reader, follow the [bundle instructions](../browser-reader/README.md) and set `CUNEIFORM_BROWSER_DIR` to the built directory.
+Corpus files and Reader packages share `/downloads/<release>.<download-id>/`. Use a new download ID when either changes. Use a new search asset ID when the corpus data changes. Once the search index uses the separate search checksum, edits confined to `NOTICE.md`, `NOTICES.json` and the build timestamp can keep the search asset ID and corpus version. For the browser Reader, follow the [bundle instructions](../browser-reader/README.md) and set `CUNEIFORM_BROWSER_DIR` to the built directory.
 
 ## Transfer and verify
 

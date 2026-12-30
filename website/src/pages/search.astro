@@ -161,7 +161,7 @@ const facetLabel: Record<string, string> = { period: "Period", provenience: "Pro
       <button data-fix-scope hidden type="button" class="mt-1 underline text-link"></button>
       <ul data-notes class="mt-1 text-sm"></ul>
       <div class="flex flex-wrap items-baseline gap-x-4">
-        <details hidden class="my-2 text-sm" data-export data-manifest={site.release.manifestSha256} data-alt={files.alt} data-release={identity.release} data-source={identity.source} data-site={Astro.site!.origin}>
+        <details hidden class="my-2 text-sm" data-export data-manifest={site.release.searchSha256} data-alt={files.alt} data-release={identity.release} data-source={identity.source} data-site={Astro.site!.origin}>
           <summary class="cursor-pointer text-link">Download results · <span data-total></span></summary>
           <p class="mt-2 max-w-2xl text-muted">All pages, in search order. One row per match or one per text for catalogue searches.
             Positions start at one in each line. They count signs in photo readings and include gaps in editions.

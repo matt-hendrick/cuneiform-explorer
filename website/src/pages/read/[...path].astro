@@ -18,7 +18,7 @@ if (!content) throw new Error("Missing browser Reader interface");
   <div class="my-9">
     <Fragment set:html={content} />
   </div>
-  <ReaderParallels manifest={(await getSite()).release.manifestSha256} />
+  <ReaderParallels manifest={(await getSite()).release.searchSha256} />
   <p class="text-sm"><a href="/reader/">Download Cuneiform Reader</a> for edge strips, a second pass on sparse readings and ATF export.</p>
   <script is:inline type="module" src={base + "page.js"}></script>
 </Layout>
