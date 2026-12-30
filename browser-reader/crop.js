@@ -1,4 +1,4 @@
-// Absolute integer edges in the oriented original. Right and bottom are exclusive.
+// Integer edges within the displayed photo. Right and bottom are exclusive.
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,Math.round(v)));
 const minimum=32;
 export function moveBox([l,t,r,b],edge,dx,dy,w,h){
@@ -13,16 +13,18 @@ export function moveBox([l,t,r,b],edge,dx,dy,w,h){
   if(edge.includes('s'))b=clamp(b+dy,t+minimum,h);
   return [l,t,r,b];
 }
-export function editCrop(app,original,crop){
+// Stored crops are always in original coordinates. A surface is a preview only.
+export function editCrop(app,original,crop,surface){
+  const [ox,oy]=surface?.crop??[0,0];
   const dialog=document.createElement('dialog');
   dialog.className='crop-editor';
   dialog.setAttribute('aria-labelledby','crop-title');
   dialog.innerHTML=`
     <header><h2 id="crop-title">Adjust crop</h2><output></output></header>
-    <p id="crop-tip">Drag the corners to frame one surface. Drag inside to move.<span> Arrow keys move the focused box or corner. Hold Shift for larger steps.</span></p>
+    <p id="crop-tip">${surface?'Drag inside to move the box. Drag corners to include complete lines.':'Drag the corners to frame one surface. Drag inside to move.'}<span> Arrow keys move the focused box or corner. Hold Shift for larger steps.</span></p>
     <div class="crop-mat">
       <div class="crop-source">
-        <img alt="Original photograph" draggable="false">
+        <img alt="${surface?'Selected surface':'Original photograph'}" draggable="false">
         <div class="crop-frame" tabindex="0" role="group" aria-label="Move crop" aria-describedby="crop-tip" data-edge="move">
           <button data-edge="nw" aria-label="Top left corner"></button>
           <button data-edge="ne" aria-label="Top right corner"></button>
@@ -31,7 +33,7 @@ export function editCrop(app,original,crop){
         </div>
       </div>
     </div>
-    <details><summary>Precise coordinates</summary><div class="crop-fields">
+    <details><summary>${surface?'Surface':'Precise'} coordinates</summary><div class="crop-fields">
       ${['Left','Top','Right','Bottom'].map(name=>'<label>'+name+'<input type="number" step="1" inputmode="numeric"></label>').join('')}
     </div></details>
     <p role="alert"></p>
@@ -106,19 +108,20 @@ export function editCrop(app,original,crop){
     inputs.forEach(el=>{el.disabled=true});
     let bitmap;
     try{
-      if(width===w&&height===h){
+      if(!surface&&width===w&&height===h){
         answer={crop:[0,0,w,h],photo:original.photo};
         dialog.close();
         return;
       }
       bitmap=await createImageBitmap(original.photo,{colorSpaceConversion:'none'});
       if(!dialog.open)return;
-      if(bitmap.width!==w||bitmap.height!==h)throw Error('Unexpected orientation');
+      if(surface?ox+w>bitmap.width||oy+h>bitmap.height:bitmap.width!==w||bitmap.height!==h)throw Error('Unexpected orientation');
+      const x=ox+l,y=oy+t;
       const canvas=new OffscreenCanvas(width,height);
-      canvas.getContext('2d').drawImage(bitmap,l,t,width,height,0,0,width,height);
+      canvas.getContext('2d').drawImage(bitmap,x,y,width,height,0,0,width,height);
       const photo=await canvas.convertToBlob({type:'image/jpeg',quality:.95});
       if(!dialog.open)return;
-      answer={crop:[l,t,width,height],photo};
+      answer={crop:[x,y,width,height],photo};
       dialog.close();
     }catch{
       busy=false;
@@ -132,15 +135,19 @@ export function editCrop(app,original,crop){
   inputs.forEach(el=>{el.disabled=true});
   im.onload=()=>{
     w=im.naturalWidth;h=im.naturalHeight;
+    if(surface&&(w!==surface.crop[2]||h!==surface.crop[3])){
+      error.textContent='Surface dimensions changed. Cancel and choose Original.';
+      return;
+    }
     const [x,y,width,height]=crop??[0,0,w,h];
-    initial=[x,y,x+width,y+height];
+    initial=[x-ox,y-oy,x-ox+width,y-oy+height];
     inputs.forEach((el,i)=>{el.min=0;el.max=i%2?h:w;el.disabled=false});
     get('[data-reset]').disabled=false;
     reset();
     frame.focus({preventScroll:true});
   };
-  im.onerror=()=>{error.textContent='Could not display the original photograph.'};
-  im.src=original.url;
+  im.onerror=()=>{error.textContent='Could not display the photograph.'};
+  im.src=(surface??original).url;
   return new Promise(resolve=>{
     dialog.onclose=()=>{dialog.remove();resolve(answer)};
     dialog.showModal();

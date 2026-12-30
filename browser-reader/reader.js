@@ -155,7 +155,7 @@ async function predict(key,photo,n,period,report=()=>{},pitch,detections){
   const img=await loadImage(photo);
   let pixels;
   const height=img.rows,width=img.cols;
-  try{pixels=key==='det'?detPixels(img):facePixels(img,n)}finally{img.delete()}
+  try{pixels=key==='det'?detPixels(img):facePixels(img,n,pitch)}finally{img.delete()}
   report('loading');
   const models=Object.entries(release.shared).map(([file,ref])=>({file,...ref}));
   models.push(release.periods[period]);
@@ -181,5 +181,5 @@ async function predict(key,photo,n,period,report=()=>{},pitch,detections){
 }
 onmessage=async({data:{key,photo,n,period,pitch,detections}})=>{
   try{postMessage({event:'done',result:await predict(key,photo,n,period,event=>postMessage({event}),pitch,detections)})}
-  catch(e){postMessage({event:'error',message:e.message||'Unable to read this surface.'})}
+  catch(e){postMessage({event:'error',message:e.message||'Unable to read this surface.',area:e.area})}
 };

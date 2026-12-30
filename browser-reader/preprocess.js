@@ -72,10 +72,31 @@ function angle(gray){
     return angle;
   }finally{small.delete()}
 }
-function facePixels(rgba,n){
-  const rows=rgba.rows,cols=rgba.cols,s=64*n/rows;
+function faceSize(cols,rows,n){
+  const s=64*n/rows;
   const h=Math.max(16,Math.floor(rows*s)),w=Math.max(16,Math.floor(cols*s));
-  if(w*h>1e6||n>35) throw Error('This photograph contains too much detail for one pass. Choose Adjust crop and frame a few complete lines.');
+  return {w,h,fits:w*h<=1e6&&n<=35};
+}
+// Start with complete width, allowing an extra estimated row. For very wide
+// surfaces try a square. Re-detection on the edited crop is still required.
+function smallerArea(cols,rows,n,pitch){
+  if(!Number.isFinite(pitch)||pitch<=0)return;
+  for(const full of [true,false]){
+    for(let k=Math.min(34,n-1);k>0;k--){
+      const height=Math.round(k*pitch),width=full?cols:Math.min(cols,height);
+      if(height>=rows||Math.min(width,height)<32||Math.max(width,height)>6*Math.min(width,height))continue;
+      if(faceSize(width,height,Math.round(height/pitch)+1).fits)return {cols,rows,width,height};
+    }
+  }
+}
+function facePixels(rgba,n,pitch){
+  const {rows,cols}=rgba;
+  const {w,h,fits}=faceSize(cols,rows,n);
+  if(!fits){
+    const error=Error('This photograph contains too much detail for one pass. Choose Adjust crop and frame a few complete lines.');
+    error.area=smallerArea(cols,rows,n,pitch);
+    throw error;
+  }
   const gray=new cv.Mat(),scaled=new cv.Mat(),eq=new cv.CLAHE(2.5,new cv.Size(8,8));
   try{
     cv.cvtColor(rgba,gray,cv.COLOR_RGBA2GRAY);

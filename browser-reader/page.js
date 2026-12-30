@@ -41,6 +41,7 @@ new ResizeObserver(()=>{
 }).observe(panel);
 const caption=$('selection'), legend=$('legend'), where=$('where');
 const views=$('surfaces'),adjust=$('adjust');
+const cropAdvice='This surface is too large for one pass. Choose Adjust crop to start with a smaller area.';
 function refreshViews(){
   views.replaceChildren();
   for(const item of choices){
@@ -55,12 +56,14 @@ function refreshViews(){
 adjust.onclick=async()=>{
   const original=choices[0];
   if(!original||pending&&!current.reading)return;
-  const edited=await editCrop(app,original,current.crop);
+  const surface=current.suggestion?current:current.surface;
+  const edited=await editCrop(app,original,current.suggestion??current.crop,surface);
   if(!edited||choices[0]!==original)return;
   if(pending)reset();
-  const previous=choices.find(item=>item.custom);
-  const item={name:'My crop',custom:true,crop:edited.crop,photo:edited.photo,url:URL.createObjectURL(edited.photo)};
-  choices=choices.filter(item=>!item.custom);
+  const name=current.suggestion?current.name+' crop':current.custom?current.name:'My crop';
+  const previous=choices.find(item=>item.name===name);
+  const item={name,surface,custom:true,crop:edited.crop,photo:edited.photo,url:URL.createObjectURL(edited.photo)};
+  choices=choices.filter(item=>item!==previous);
   choices.push(item);
   refreshViews();
   select(item);
@@ -139,6 +142,7 @@ function select(item){
   $('intro').hidden=read;
   run.hidden=read;
   $('copy').hidden=result.hidden=!read;
+  if(item.suggestion)return notify(cropAdvice,true);
   notify(read?'Check the reading against the photograph, especially numbers and units.':choices.length>1?'Choose a surface, or Original if the photograph shows just one.':'');
 }
 // The reading beside its photograph. The view module is the only reader of the worker's result.
@@ -252,7 +256,7 @@ function step(key,photo,n,pitch,detections){
       w.terminate();
       if(r.event==='error'){
         const text=/^(The Reader files|The downloaded Reader|Choose |Too few signs|Cannot estimate|This photograph)/.test(r.message)?r.message:'The browser could not read this image. Try a smaller crop or use the downloadable Reader.';
-        reject(Error(text));
+        reject(Object.assign(Error(text),{area:r.area}));
       }else resolve(r.result);
     };
     w.postMessage(key==='words'?{lines:current.reading.lines,period:period.value}:{key,photo,n,pitch,detections,period:period.value});
@@ -288,13 +292,25 @@ run.onclick=async()=>{
     const reading=await step('face',file,n,pitch,detections);
     if(id!==pending)return;
     if(!reading.lines.some(line=>line.length))throw Error('No signs were recognized. Try another crop.');
+    current.suggestion=undefined;
     current.reading=reading;
     reset(true);
     select(current);
     $('copy').focus();
     void findWords(reading,true);
     requestAnimationFrame(showFirstLine);
-  }catch(e){if(id===pending)notify(e.message,true)}
+  }catch(e){
+    if(id!==pending)return;
+    if(e.area&&current.crop&&!current.custom){
+      const [x,y,w,h]=current.crop;
+      if(w===e.area.cols&&h===e.area.rows){
+        current.suggestion=[x,y,e.area.width,e.area.height];
+        notify(cropAdvice,true);
+        return;
+      }
+    }
+    notify(e.message,true);
+  }
   finally{if(id===pending)reset()}
 };
 $('copy').onclick=async()=>{
