@@ -212,20 +212,11 @@ export async function difference(directory, previous, base) {
   if (base) await checkBase(base, after);
   else checkScope(before, after, changes, remaining);
   const removed = [...remaining.values()].filter(mutable);
-  return { id, origin, directory, previous, base, sparsePrevious: before.patch, changes, removed,
+  return { id, origin, directory, base, changes, removed,
     retained: remaining.size - removed.length };
 }
 
 const source = (delta, row) => delta.base && !carried(row.file) ? delta.base : delta.directory;
-
-async function checkPrevious(delta, row) {
-  if (!delta.sparsePrevious || carried(row.file)) await localBytes(delta.previous, row);
-}
-
-async function checkPair(delta, { row, old }) {
-  await localBytes(source(delta, row), row);
-  if (old) await checkPrevious(delta, old);
-}
 
 function previousTag(row, remote) {
   assert(remote && same(remote, row), "Expected previous page " + row.key);
@@ -239,14 +230,16 @@ async function absent(store, row) {
 
 export async function applyDifference(delta, store) {
   const assets = [], additions = [], updates = [], obsolete = [];
-  // Read every candidate before writing anything. Already-current objects allow
-  // resuming or reversing a partially completed update without a separate journal.
+  // Compare the remote copy with the two manifests. Resuming a completed
+  // write needs neither the old payload nor another read of the new one.
   await batch(delta.changes, async change => {
     if (store.progress?.has(change.row)) return;
-    await checkPair(delta, change);
     const { row, old } = change;
     const remote = await remoteFingerprint(store, row);
     if (remote && same(remote, row)) { store.progress?.mark(row, remote); return; }
+    // Reject damaged pages before publishing any part of the update. Immutable
+    // assets are checked once by put() and must all succeed before pages switch.
+    if (mutable(row)) await localBytes(source(delta, row), row);
     if (old) {
       updates.push({ row, etag: previousTag(old, remote) });
     } else {
@@ -256,7 +249,6 @@ export async function applyDifference(delta, store) {
   }, store);
   await batch(delta.removed, async row => {
     assert(mutable(row), "Cannot remove an immutable key");
-    await checkPrevious(delta, row);
     const remote = await remoteFingerprint(store, row);
     if (remote) obsolete.push({ row, etag: previousTag(row, remote) });
   }, store);
@@ -331,10 +323,6 @@ function argumentsFor([mode, directory, ...retained]) {
 async function main(args) {
   const { mode, directory, retained, patch } = argumentsFor(args);
   const stage = patch ? await difference(directory, retained[0], retained[2]) : await plan(directory, retained);
-  if (mode === "diff") {
-    await batch(stage.changes, change => checkPair(stage, change));
-    await batch(stage.removed, row => checkPrevious(stage, row));
-  }
   assert(mode !== "upload" || !stage.patch, "Sparse stages require apply NEXT PREVIOUS");
   const objects = patch ? stage.changes.map(c => c.row) : stage.objects;
   console.log({ id: stage.id, origin: stage.origin, keys: objects.length,

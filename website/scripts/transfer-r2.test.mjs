@@ -183,13 +183,22 @@ test("preflight rejects stale, missing or unguarded pages and conflicting assets
   data.set(asset, data.get("_astro/old.css"));
   await assert.rejects(applyDifference(delta, store), /Immutable/);
   data.delete(asset);
-  await writeFile(join(next, "site/research/index.html"), "damaged");
+  await writeFile(join(next, "site/research/index.html"), "bad"); // Same length as the intended page.
   const diff = spawnSync(process.execPath, [join(import.meta.dirname, "transfer-r2.mjs"), "diff", next, previous],
     {encoding:"utf8", env:{}});
-  assert.notEqual(diff.status, 0);
-  assert.match(diff.stderr, /Changed file/);
+  assert.equal(diff.status, 0, diff.stderr); // Diff compares manifests. Apply checks files before writing.
   await assert.rejects(applyDifference(delta, store), /Changed file/);
   assert(!events.some(e => e.startsWith("put ")));
+
+  await writeFile(join(next, "site", oldPage), updated[oldPage]);
+  await writeFile(join(next, "site", asset), "stale");
+  await assert.rejects(applyDifference(delta, store), /Changed file/);
+  assert(!events.some(e => e.startsWith("put ")));
+  await writeFile(join(next, "site", asset), updated[asset]);
+  await rm(join(previous, "site", oldPage)); // Previous bytes come from the remote, not the local archive.
+  assert.equal((await applyDifference(delta, store)).written, 2);
+  await rm(join(next, "site", oldPage));
+  assert.equal((await applyDifference(delta, store)).written, 0); // Verified remote already current.
 });
 
 test("conditional write catches a race after staging assets and can resume", async t => {
