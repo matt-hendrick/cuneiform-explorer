@@ -11,6 +11,12 @@
 
 The browser reads one surface at a time across nine periods. Use the [desktop Reader](../reader/) for ATF export, edge strips, alternate column layouts or high-resolution retries.
 
+## Find similar texts on Explorer
+
+Choose **Find similar texts** to compare the current surface with editions and photo readings. Select a line number to return to the shared signs on your photograph. Open a record to check the other text. A shared formula can occur on unrelated tablets.
+
+The counts show how many distinct three-sign sequences match out of those checked. Longer and rarer matches carry more weight. For long readings the Reader samples up to 36 sequences. The comparison runs locally and downloads index files selected by the signs. Skip this optional step if those requests could reveal sensitive information.
+
 ## Build
 
 Use Node.js 24.16 or later in the 24.x series, uv and Python 3.12. Download the [Reader 1.0 ONNX models](https://cuneiformexplorer.org/reader/) and save `cuneiform-release-1.0.zip` in the repository root. From `browser-reader/`, run

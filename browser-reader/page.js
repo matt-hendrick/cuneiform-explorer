@@ -90,7 +90,7 @@ $('clear').onclick=clear;
 period.onchange=()=>{
   if(pending)reset();
   updateReadButton();
-  if(!current)return;
+  if(!current)return emitLines();
   for(const item of choices)item.reading=undefined;
   select(current);
 };
@@ -123,7 +123,13 @@ function showFirstLine(){
     if(!caption.hidden)revealBelowPhoto($('copy'),caption);
   }
 }
+// Local consumers get a copy of the original signs, never the photograph or word suggestions.
+function emitLines(reading){
+  const lines=reading?.lines.map(line=>line.slice())??[];
+  app.dispatchEvent(new CustomEvent('reader:lines',{bubbles:true,detail:{lines}}));
+}
 function showReading(reading){
+  emitLines(reading);
   suggest.parentElement.hidden=!reading;
   suggest.textContent=reading?.words?'Hide words':'Retry words';
   copyWords.hidden=!reading?.words;
@@ -161,9 +167,10 @@ function showReading(reading){
 }
 pick.onchange=async()=>{
   const file=pick.files[0];
+  if(pending)reset();
   current=undefined;
   updateReadButton();
-  if(!file)return;
+  if(!file)return emitLines();
   showReading(undefined);
   let src;
   try{

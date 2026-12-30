@@ -1,0 +1,45 @@
+---
+interface Props { manifest: string }
+---
+<section id="parallels" data-manifest={Astro.props.manifest} hidden aria-label="Similar texts">
+  <button type="button" id="find-parallels" aria-expanded="false" aria-controls="parallel-results">
+    Find similar texts
+  </button>
+  <p class="hint">Compare with editions and photo readings. This downloads index files selected by the signs in your reading.</p>
+  <div id="parallel-results" hidden>
+    <p role="status"></p>
+    <ul></ul>
+  </div>
+  <template>
+    <li>
+      <div class="record">
+        <a href="/search/"><strong></strong> <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+        <span class="meta"></span><span class="count"></span>
+      </div>
+      <div class="evidence"><button type="button" class="line"></button><span class="phrase"></span></div>
+    </li>
+  </template>
+</section>
+
+<script>
+  import { initParallels } from "../client/reader-parallels";
+  initParallels();
+</script>
+
+<style>
+  #parallels { border-top: 1px solid var(--rule); margin-top: 1.5rem; padding-top: .65rem; }
+  #parallels #find-parallels { display: flex; align-items: center; gap: .6rem; font-weight: 650; }
+  #parallels #find-parallels::before { content: ""; width: .5rem; height: .5rem; margin: 0 .2rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+  #parallels #find-parallels[aria-expanded=true]::before { transform: rotate(45deg); }
+  #parallels .hint, #parallels [role=status], .meta, .line { color: var(--muted); font-size: .875rem; }
+  #parallels:has([aria-expanded=true]) .hint { display: none; }
+  #parallels ul { margin: .7rem 0 0; padding: 0; list-style: none; }
+  #parallels li { padding: .8rem 0; border-top: 1px solid var(--rule); border-bottom: 0; }
+  .record, .evidence { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem; }
+  .count { margin-left: auto; color: var(--clay); font-weight: 600; font-size: .875rem; }
+  #parallels, #find-parallels { scroll-margin-top: calc(var(--reader-sticky, 0px) + 1rem); }
+  #parallels .line { color: var(--link); font-size: .875rem; min-height: 2rem; }
+  .record a { color: var(--link); overflow-wrap: anywhere; }
+  .evidence { margin-top: .35rem; }
+  .phrase { font: .9rem/1.65 ui-monospace, monospace; background: var(--shade); padding: .1rem .4rem; overflow-wrap: anywhere; }
+</style>

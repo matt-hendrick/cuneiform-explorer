@@ -88,6 +88,13 @@ test("a broken surface mistaken for two can still be read as one photograph", as
   // Even with cached workers the sign controls must have a frame before words start.
   await page.evaluate(() => {
     const result = document.querySelector<HTMLElement>("#result")!;
+    document.addEventListener("reader:lines", event => {
+      if (event.target !== document.querySelector("#browser-reader")) return;
+      const { detail } = event as CustomEvent<{ lines: string[][] }>;
+      result.dataset.snapshot = JSON.stringify(detail);
+      // An observer cannot alter the displayed signs or the reading retained for this surface.
+      detail.lines[0]?.push("DU");
+    });
     let signsVisible = false;
     function sample() {
       if (result.querySelector(".sign")?.getClientRects().length) signsVisible = true;
@@ -107,8 +114,46 @@ test("a broken surface mistaken for two can still be read as one photograph", as
   await expect(page.locator("#activity")).toContainText("Reading words");
   await expect(page.locator("#result .sign")).toBeInViewport();
   await expect(page.locator("#result")).toHaveAttribute("data-sign-frame", "true");
+  const snapshot = (lines: string[][]) =>
+    expect(page.locator("#result")).toHaveAttribute("data-snapshot", JSON.stringify({ lines }));
+  await snapshot([["AN"]]);
   await page.getByRole("button", { name: "Surface 1" }).click();
+  await snapshot([]);
   await expect(run).toBeVisible();
   await original.click();
   await expect(page.locator("#result .sign")).toHaveText("AN");
+  await snapshot([["AN"]]);
+  await page.locator("#period").selectOption("ur3");
+  await snapshot([]);
+  await run.click();
+  await snapshot([["AN"]]);
+  await page.locator("#clear").click();
+  await snapshot([]);
+});
+
+test("similar texts are opt-in and tied to the active reading", async ({ page }) => {
+  test.skip(!existsSync("dist/read/index.html"), "No browser Reader in this build");
+  const requests: string[] = [];
+  page.on("request", r => { if (r.url().includes("/data/")) requests.push(r.url()); });
+  await page.goto("/read/");
+  const panel = page.locator("#parallels");
+  await expect(page.locator("#browser-reader #parallels")).toHaveCount(1);
+  const show = (lines: string[][]) => page.locator("#browser-reader").evaluate((node, lines) => {
+    node.dispatchEvent(new CustomEvent("reader:lines", { detail: { lines } }));
+  }, lines);
+  await show([["MU", "USZ", "SA", "DU"]]);
+  const toggle = panel.locator("button");
+  await expect(toggle).toHaveText("Find similar texts");
+  expect(requests).toEqual([]);
+  await page.route("**/data/signgrams/**", route => route.abort(), { times: 1 });
+  await toggle.click();
+  await expect(toggle).toHaveText("Retry search for similar texts");
+  await toggle.click();
+  await expect(panel.locator(".phrase").first()).toContainText("MU USZ SA");
+  expect(requests.every(url => !url.includes("USZ"))).toBe(true);
+  await show([["MU", "USZ"]]);
+  await expect(panel).toBeHidden();
+  await expect(panel.locator("li")).toHaveCount(0);
+  await show([]);
+  await expect(panel).toBeHidden();
 });
