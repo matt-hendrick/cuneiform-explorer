@@ -17,8 +17,11 @@ async function guideInputs(inventory, downloads, inputs) {
   assert(release, "Set CUNEIFORM_RELEASE to the original release directory");
   const bytes = await readFile(join(release,"release.json"));
   const {release: name} = JSON.parse(bytes.toString("utf8"));
-  assert.equal(hash(bytes), inventory.get("downloads/" + name + "/release.json")?.sha256, "Wrong release for this stage");
-  const sums = inventory.get("downloads/" + name + "." + downloads + "/SHA256SUMS");
+  const prefix = "downloads/" + name + "." + downloads + "/";
+  // Earlier stages versioned only the Reader downloads.
+  const manifest = inventory.get(prefix + "release.json") ?? inventory.get("downloads/" + name + "/release.json");
+  assert.equal(hash(bytes), manifest?.sha256, "Wrong release for this stage");
+  const sums = inventory.get(prefix + "SHA256SUMS");
   assert(sums || ![...inventory.keys()].some(file => file.endsWith("/SHA256SUMS")), "Wrong download ID");
   assert.equal(Boolean(reader), Boolean(sums), "CUNEIFORM_READER_DIR must match the staged Reader downloads");
   if (sums) assert.equal(hash(await readFile(join(reader,"SHA256SUMS"))), sums.sha256, "Wrong Reader downloads");

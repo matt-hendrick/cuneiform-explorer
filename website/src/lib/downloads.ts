@@ -1,4 +1,5 @@
 // The release files the site serves for download, as they are in the release folder.
+import { readerDownloadRoot } from "./reader-downloads";
 import { TABLE_FILES, type ReleaseInfo } from "./release/types";
 import { AREAS, ESTIMATES } from "./release/photo-areas";
 import { EXTERNAL } from "./release/external";
@@ -19,7 +20,7 @@ export const downloadsOf = (info: ReleaseInfo): string[] => [
 ];
 
 /** The notice's address in the downloads, or null when the release lists none. */
-export const noticeHref = (info: ReleaseInfo): string | null => (NOTICE in info.files ? `/downloads/${info.release}/${NOTICE}` : null);
+export const noticeHref = (info: ReleaseInfo): string | null => (NOTICE in info.files ? readerDownloadRoot(info.release) + NOTICE : null);
 
 /** The Content-Type a download is served with. */
 export const downloadType = (file: string): string =>

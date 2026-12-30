@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { noticesText, packageOf, packagesOfOutput } from "../../scripts/notices.mjs";
 import { downloadsOf, downloadType, noticeHref } from "../../src/lib/downloads";
 import { readRelease } from "../../src/lib/release/read";
@@ -14,6 +14,13 @@ test("a release that lists NOTICE.md offers it for download and links it; one wi
   expect(downloadsOf(withNotice.info)).toContain("NOTICE.md");
   expect(downloadsOf(withNotice.info)).not.toContain("NOTICES.json");
   expect(noticeHref(withNotice.info)).toBe(`/downloads/${withNotice.info.release}/NOTICE.md`);
+  try {
+    vi.stubEnv("EXPLORER_R2_BUILD", "assets");
+    vi.stubEnv("EXPLORER_DOWNLOAD_ID", "1");
+    expect(noticeHref(withNotice.info)).toBe(`/downloads/${withNotice.info.release}.1/NOTICE.md`);
+  } finally {
+    vi.unstubAllEnvs();
+  }
   expect(new TextDecoder().decode(withNotice.files.get("NOTICE.md"))).toBe(NOTICE_TEXT);
   expect(downloadType("NOTICE.md")).toBe("text/markdown; charset=utf-8");
 

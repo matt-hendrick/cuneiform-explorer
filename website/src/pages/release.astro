@@ -21,7 +21,6 @@ const withheld = Object.entries(info.withheld_reasons)
 const notice = noticeHref(info);
 const reader = readerDownloads(info.periods);
 const root = readerDownloadRoot(info.release);
-const path = "/downloads/" + info.release + "/";
 const files = downloadsOf(info);
 const primary = new Map([
   ["tablets.parquet", "Catalogue and photo references"],
@@ -112,20 +111,20 @@ const other = files.filter(file => !primary.has(file) && !["release.json","schem
     <section id="downloads" aria-labelledby="h-downloads">
       <h2 id="h-downloads">Download data</h2>
       <p class="note">
-        <a href="#h-sources">Sources and terms</a> · <a href={path+"schema.json"}>Data schema</a> · <a href={path+"release.json"}>Manifest and SHA-256 checksums</a>
+        <a href="#h-sources">Sources and terms</a> · <a href={root + "schema.json"}>Data schema</a> · <a href={root + "release.json"}>Manifest and SHA-256 checksums</a>
       </p>
       <TableScroll label="Release files">
         <table class="data files w-full min-w-[32rem]">
           <thead><tr><th scope="col">File</th><th scope="col">Contents</th><th scope="col" class="r">Rows</th><th scope="col" class="r">Size</th></tr></thead>
           <tbody>{[...primary].map(([file,label]) => {
             const f = info.files[file]!;
-            return <tr><th scope="row"><a download href={path+file}>{file}</a></th><td>{label}</td><td class="r num">{f.rows == null ? "—" : count(f.rows)}</td><td class="r num">{bytes(f.bytes)}</td></tr>;
+            return <tr><th scope="row"><a download href={root + file}>{file}</a></th><td>{label}</td><td class="r num">{f.rows == null ? "—" : count(f.rows)}</td><td class="r num">{bytes(f.bytes)}</td></tr>;
           })}</tbody>
         </table>
       </TableScroll>
       <details>
         <summary>Additional tables and indexes</summary>
-        <ul>{other.map(file => <li><a download href={path+file}>{file}</a> · {bytes(info.files[file]!.bytes)}</li>)}</ul>
+        <ul>{other.map(file => <li><a download href={root + file}>{file}</a> · {bytes(info.files[file]!.bytes)}</li>)}</ul>
         <p class="note">Manifest SHA-256 <code>{site.release.manifestSha256}</code></p>
       </details>
       {reader && <details id="reader">

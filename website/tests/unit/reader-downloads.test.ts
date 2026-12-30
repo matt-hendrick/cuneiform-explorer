@@ -85,7 +85,7 @@ test("only explicitly configured compatible releases offer the reader", () => {
   }
 });
 
-test("only the reader bundle gets fresh immutable URLs for each staged build", async () => {
+test("Reader and corpus downloads share the same immutable URLs across a stage", async () => {
   const files = [...names, BENCHMARK, RESULTS];
   const { dir, lines } = fixture(files);
   writeFileSync(join(dir, SUMS), lines.join("\n"));
@@ -103,18 +103,19 @@ test("only the reader bundle gets fresh immutable URLs for each staged build", a
       expect(paths.filter(p => bundle.includes(p.file))).toHaveLength(bundle.length);
       const corpus = paths.filter(p => !bundle.includes(p.file));
       expect(corpus.map(p => p.file)).toEqual(expect.arrayContaining(["release.json", "NOTICE.md"]));
-      expect(corpus.every(p => p.release === "v1")).toBe(true);
+      expect(corpus.every(p => p.release === expected)).toBe(true);
     }
   } finally {
     vi.unstubAllEnvs();
   }
 });
 
-test("reader bundles have their own version across page updates", () => {
+test("corpus and Reader downloads share an independent version across page updates", async () => {
   vi.stubEnv("EXPLORER_R2_BUILD", "catalogue");
   try {
     vi.stubEnv("EXPLORER_DOWNLOAD_ID", "bundle-b");
     expect(readerDownloadRoot("v1")).toBe("/downloads/v1.bundle-b/");
+    expect(await getStaticPaths()).toContainEqual({ params: { release: "v1.bundle-b", file: "release.json" } });
     vi.stubEnv("EXPLORER_DOWNLOAD_ID", "../unsafe");
     expect(() => readerDownloadRoot("v1")).toThrow("Invalid download ID");
   } finally {

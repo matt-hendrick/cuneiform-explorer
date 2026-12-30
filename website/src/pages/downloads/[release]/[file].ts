@@ -11,10 +11,10 @@ import { readerDownloadId, readerDownloads, readerResponse, RESULTS, SUMS } from
 export const getStaticPaths = (async () => {
   const site = await getSite();
   const { info } = site.release;
-  const paths = downloadsOf(info).map((file) => ({ params: { release: info.release, file } }));
+  const release = readerDownloadId(info.release);
+  const paths = downloadsOf(info).map((file) => ({ params: { release, file } }));
   const reader = readerDownloads(info.periods);
   if (reader) {
-    const release = readerDownloadId(info.release);
     const files = [SUMS, ...reader.zips.map((z) => z.file)];
     if (reader.resultsHash) files.push(RESULTS);
     for (const file of files) paths.push({ params: { release, file } });
