@@ -1,5 +1,6 @@
 import { projectAt, projectName } from "../release/edition";
 import { isEnvelope } from "../envelope";
+import { repeatLabels } from "../repeat-labels";
 import { lineKey, occurrenceKey } from "../occurrence";
 import { passagePath, type PassageIdentity } from "../passage-link";
 import { reading, signName } from "../translit";
@@ -65,10 +66,25 @@ function metadata(r: Result, names: Names, cat: Catalog, query: ExportQuery, env
   ];
 }
 
-function secondNoted(fields: Field[], hit: Hit): Field[] {
-  if (!hit.second) return fields;
+// Only revisit tablets with a cue. The longest run on a side can belong to a different hit.
+function lineRepeats(r: Result, lines: Lines) {
+  if (!lines.repeats.has(r.tid)) return;
+  const flagged = lines.repeatSurfaces.get(r.tid);
+  const labels = new Map<number, string>();
+  for (const line of new Set(r.hits.map((h) => h.line))) {
+    const d = lines.drafts.get(`${r.tid}:${line}`);
+    if (!d) throw new Error(`Missing line at ${r.tid}:${line}`);
+    const [label] = repeatLabels([d], flagged?.includes(d.surface) ? [d.surface] : []);
+    if (label) labels.set(line, label);
+  }
+  return labels;
+}
+
+function hitNotes(fields: Field[], hit: Hit, repeat?: string): Field[] {
+  if (!hit.second && !repeat) return fields;
   const out = [...fields];
-  out[NOTES] = `${String(out[NOTES] ?? "")}${SECOND_ROW}`.trim();
+  const cue = repeat ? ` Check the repeated reading against the photo (${repeat}).` : "";
+  out[NOTES] = `${String(out[NOTES] ?? "")}${hit.second ? SECOND_ROW : ""}${cue}`.trim();
   return out;
 }
 
@@ -123,13 +139,14 @@ export async function exportResults(results: Result[], cat: Catalog, source: Sou
         const r = results[i]!;
         const name = names.get(r.tid)!;
         const common = metadata(r, name, cat, query);
+        const repeats = lineRepeats(r, lines);
         const fields = (hit: Hit) => {
           if (cat.kind[r.row] === KIND.oracc) return metadata(r, name, cat, query, false, hit.line);
           return isEnvelope(lines.drafts.get(`${r.tid}:${hit.line}`)?.surface ?? "") ? metadata(r, name, cat, query, true) : common;
         };
         rows[i] = r.hits.length ? r.hits.map((hit) =>
           record([
-            ...secondNoted(fields(hit), hit),
+            ...hitNotes(fields(hit), hit, repeats?.get(hit.line)),
             ...occurrence(hit, r.tid, name.id, lines, query),
           ], format)).join("")
           : record([...common, ...Array<Field>(columns.length - common.length).fill(null)], format);

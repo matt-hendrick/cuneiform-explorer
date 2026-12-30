@@ -449,15 +449,14 @@ export async function resultNames(results: Result[], source: Source): Promise<Ma
 
 export function matchedRepeats(tablet: DraftChunk[string], wanted: Set<number>) {
   const lines = tablet.lines.filter((d) => wanted.has(d.line));
-  const flagged = tablet.repeatSurfaces?.filter((surface) => lines.some((d) => d.surface === surface));
-  return repeatLabels(lines, flagged ?? []);
+  return repeatLabels(lines, tablet.repeatSurfaces?.filter((surface) => lines.some((d) => d.surface === surface)) ?? []);
 }
 
 /** The draft and edited lines that RESULTS' hits stand on, for showing a page of results. */
 export async function hitLines(results: Result[], cat: Catalog, source: Source) {
   const load = new Loader(source);
   const drafts = new Map<string, DraftLine>();
-  const repeats = new Map<number, string[]>();
+  const repeats = new Map<number, string[]>(), repeatSurfaces = new Map<number, string[] | undefined>();
   const edited = new Map<string, EditedLine>();
   const wantedDrafts = new Set<number>(), wantedEditions = new Set<number>();
   for (const r of results) {
@@ -475,6 +474,7 @@ export async function hitLines(results: Result[], cat: Catalog, source: Source) 
       const tablet = (await load.drafts(draftChunkOf(r.tid)))[r.tid];
       if (!tablet) throw new Error(`Missing draft ${r.tid}`);
       for (const d of tablet.lines) if (wanted.has(d.line)) drafts.set(`${r.tid}:${d.line}`, d);
+      repeatSurfaces.set(r.tid, tablet.repeatSurfaces);
       const matched = matchedRepeats(tablet, wanted);
       if (matched.length) repeats.set(r.tid, matched);
     } else {
@@ -484,5 +484,5 @@ export async function hitLines(results: Result[], cat: Catalog, source: Source) 
       }
     }
   }
-  return { drafts, edited, repeats };
+  return { drafts, edited, repeats, repeatSurfaces };
 }
