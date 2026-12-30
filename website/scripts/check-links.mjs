@@ -45,11 +45,12 @@ function resolves(root, page, ids, url, other, retained, exists) {
   return other(join(root, decodeURIComponent(resolved.pathname), "index.html")).has(decodeURIComponent(resolved.hash.slice(1)));
 }
 
-/** "page: link" for every link of the built site in ROOT that does not resolve. */
-export function findBrokenLinks(root, retained, scope = "") {
+/** Share target lookups across pages, whether supplied by Astro or the staging pass. */
+export function linkChecker(root, retained, inventory) {
   const broken = [];
   const targets = new Map();
   const exists = (path) => {
+    if (inventory) return inventory.has(decodeURIComponent(path).slice(1) + (path.endsWith("/") ? "index.html" : ""));
     if (!targets.has(path)) targets.set(path, targetExists(root, path));
     return targets.get(path);
   };
@@ -58,8 +59,8 @@ export function findBrokenLinks(root, retained, scope = "") {
     if (!pageIds.has(file)) pageIds.set(file, idsOf(markup(readFileSync(file, "utf8"))));
     return pageIds.get(file);
   };
-  for (const file of htmlFiles(join(root, scope))) {
-    const html = markup(readFileSync(file, "utf8"));
+  function check(file, text) {
+    const html = markup(text);
     const page = "/" + relative(root, file).replaceAll("\\", "/").replace(/index\.html$/, "");
     const ids = idsOf(html);
     for (const match of html.matchAll(ATTR)) {
@@ -71,6 +72,12 @@ export function findBrokenLinks(root, retained, scope = "") {
       }
     }
   }
+  return { check, broken };
+}
+
+export function findBrokenLinks(root, retained, scope = "") {
+  const { check, broken } = linkChecker(root, retained);
+  for (const file of htmlFiles(join(root, scope))) check(file, readFileSync(file, "utf8"));
   return broken;
 }
 

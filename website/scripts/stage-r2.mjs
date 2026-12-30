@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, renameSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { stageObjects } from "./stage-objects.mjs";
+import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { assetPrefix, objectOf } from "./r2.mjs";
+import { assetPrefix } from "./r2.mjs";
 
 const [, , id, output, assets = id, downloads = id] = process.argv;
 if (!id || !output || process.argv.length > 6) throw new Error("Usage: npm run stage:r2 -- STAGE_ID NEW_DIRECTORY [ASSET_ID [DOWNLOAD_ID]]");
@@ -18,21 +18,6 @@ const work = mkdtempSync(".astro/r2-");
 execFileSync(process.execPath, ["--run", "build", "--", "--outDir", work], { stdio: "inherit" });
 renameSync(work, root);
 
-function describe(file) {
-  const bytes = readFileSync(join(root, file));
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
-  const { key, contentType, cacheControl } = objectOf(id, file, assets);
-  return { file, key, bytes: bytes.length, sha256, contentType, cacheControl };
-}
-
-function* files(path = "") {
-  for (const entry of readdirSync(join(root, path), { withFileTypes: true })) {
-    const file = path + entry.name;
-    if (entry.isDirectory()) yield* files(file + "/");
-    else yield file;
-  }
-}
-
-const objects = [...files()].sort().map(describe);
+const objects = await stageObjects(root, id, assets);
 writeFileSync(join(output, "manifest.json"), JSON.stringify({ id, assets, downloads, objects }, null, 2) + "\n");
 console.log(objects.length, "objects,", objects.reduce((sum, o) => sum + o.bytes, 0), "bytes");

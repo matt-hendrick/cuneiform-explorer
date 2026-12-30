@@ -36,7 +36,8 @@ export default defineConfig({
   trailingSlash: "always",
   build: { format: "directory" },
   devToolbar: { enabled: false },
-  integrations: [sitemap(), pinFiles(prefix), notices(), linkCheck(), devRelease(release, mode)],
+  // The R2 stage checks links as it hashes pages, after Astro releases the corpus.
+  integrations: [sitemap(), pinFiles(prefix), notices(), prefix ? [] : linkCheck(), devRelease(release, mode)],
   vite: {
     plugins: [tailwindcss()],
     // Nested checkouts can produce thousands of build events and restart the parent preview.

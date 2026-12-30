@@ -10,6 +10,30 @@ import { objectOf } from "./r2.mjs";
 import { spawnSync } from "node:child_process";
 import { plan, transfer, difference, applyDifference, checkDifference } from "./transfer-r2.mjs";
 
+import { stageObjects } from "./stage-objects.mjs";
+
+test("one stage scan preserves the manifest and checks files and fragments", async t => {
+  const root = await mkdtemp(join(tmpdir(), "stage-scan-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const files = {
+    "guide/index.html": '<a href="/">Home</a><h2 id="read">Read</h2>',
+    "index.html": '<a href="/guide/#read">Guide</a><a href="/downloads/1/model.zip">Model</a>',
+    "downloads/1/model.zip": Buffer.alloc(300000, 123),
+  };
+  for (const [file, body] of Object.entries(files)) {
+    await mkdir(join(root, file, ".."), { recursive: true });
+    await writeFile(join(root, file), body);
+  }
+  const expected = Object.keys(files).sort().map(file => ({
+    file, key: file, bytes: Buffer.byteLength(files[file]),
+    sha256: createHash("sha256").update(files[file]).digest("hex"),
+    ...objectOf("v1", file),
+  }));
+  assert.equal(JSON.stringify(await stageObjects(root, "v1", "v1")), JSON.stringify(expected));
+  await writeFile(join(root, "index.html"), '<a href="/guide/#gone">Gone</a><img src="/missing.svg">');
+  await assert.rejects(stageObjects(root, "v1", "v1"), /guide\/#gone[\s\S]*missing\.svg/);
+});
+
 test("resume without overwriting or serving gzipped indexes as decoded bytes", async t => {
   const root = await mkdtemp(join(tmpdir(), "stage-"));
   t.after(() => rm(root, { recursive: true, force: true }));
