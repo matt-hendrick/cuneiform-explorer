@@ -10,7 +10,15 @@ import { objectOf } from "./r2.mjs";
 import { spawnSync } from "node:child_process";
 import { plan, transfer, difference, applyDifference, checkDifference } from "./transfer-r2.mjs";
 
+import { linkChecker } from "./check-links.mjs";
 import { stageObjects } from "./stage-objects.mjs";
+
+test("query links into the current tablet use its in-memory line IDs", () => {
+  const root = join(tmpdir(), "memory-only");
+  const links = linkChecker(root, undefined, new Set(["tablets/P1/index.html"]));
+  links.check(join(root, "tablets/P1/index.html"), '<p id="line-3"></p><a href="/tablets/P1/?hit=x#line-3">line</a><a href="?hit=x#line-4">missing</a>');
+  assert.deepEqual(links.broken, ["/tablets/P1/: ?hit=x#line-4"]);
+});
 
 test("one stage scan preserves the manifest and checks files and fragments", async t => {
   const root = await mkdtemp(join(tmpdir(), "stage-scan-"));

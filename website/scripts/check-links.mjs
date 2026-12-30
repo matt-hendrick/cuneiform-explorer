@@ -42,7 +42,10 @@ function resolves(root, page, ids, url, other, retained, exists) {
     return retained?.has(file.endsWith("/") || !file ? file + "index.html" : file) ?? false;
   }
   if (resolved.hash.length <= 1 || !resolved.pathname.endsWith("/")) return true;
-  return other(join(root, decodeURIComponent(resolved.pathname), "index.html")).has(decodeURIComponent(resolved.hash.slice(1)));
+  // Tablet links with a hit query often point back to a line on the current page.
+  const fragment = decodeURIComponent(resolved.hash.slice(1));
+  if (resolved.pathname === page) return ids.has(fragment);
+  return other(join(root, decodeURIComponent(resolved.pathname), "index.html")).has(fragment);
 }
 
 /** Share target lookups across pages, whether supplied by Astro or the staging pass. */
