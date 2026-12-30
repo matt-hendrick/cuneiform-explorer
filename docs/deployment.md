@@ -29,7 +29,17 @@ node scripts/transfer-r2.mjs upload ../../stage-a
 node scripts/transfer-r2.mjs verify ../../stage-a
 ```
 
-Upload creates missing objects and checks existing ones. A conflict stops the transfer. Retry interrupted uploads with the same stage. Verification reads every object. The manifest preserves content types and cache headers, including gzip indexes served as `application/gzip` without `Content-Encoding`.
+Keep the first deployment private through both passes. Upload checks the bucket inventory, compares existing objects and uses create-only writes for missing ones. A conflict stops the transfer. The upload count includes accepted writes. Run `verify` separately for a full readback of the headers and SHA-256 of each decoded file before connecting the domain.
+
+The release manifest measures original bytes. The uploader sends HTML pages of at least 512 bytes as `text/html` with `Content-Encoding: gzip`. Older plain pages remain readable. Downloads and search indexes retain their original bytes, including `application/gzip` indexes without a content encoding. Use this uploader for subsequent updates and rollbacks. Check the live response headers and a decoded page after connecting the custom domain.
+
+### Pause and resume
+
+Press Ctrl+C once to let active requests finish. After the process exits, repeat the interrupted command with the same stage and destination. After an abrupt exit, the most recent requests may be repeated. Only one operator should run a transfer at a time.
+
+Checkpoints under `~/.cuneiform-r2/` are saved every 15 seconds, scoped to the destination, operation and planned files, and cleared after success. The bucket token must allow listing. A resumed command lists remote objects and rechecks missing or changed entries. Verification also compares the last modification time. To force a fresh check, move the checkpoint directory aside while no transfer is running. Keep the stages unchanged through verification.
+
+Progress reports every 30 seconds include completed files, original bytes, recent throughput, retries and an estimated time for the current pass. The estimate can change sharply across file sizes. Set `R2_CONCURRENCY` to a value from 1 to 96 to limit parallel requests. Defaults are 96 for initial upload and 64 for other operations. Files at least 2 MiB transfer individually within each batch.
 
 ## Route requests
 

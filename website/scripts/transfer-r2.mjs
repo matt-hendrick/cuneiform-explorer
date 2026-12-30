@@ -1,4 +1,6 @@
 // Operate on trusted, read-only stage:r2 directories. Plan and diff are offline.
+import { gzipSync, gunzipSync } from "node:zlib";
+import { concurrency, progress } from "./r2-progress.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -58,18 +60,29 @@ async function localBytes(directory, row) {
   return bytes;
 }
 
+// The manifest hashes the decoded site files. Downloads and index archives
+// are byte-exact. Only HTML pages can use transport compression.
+const page = row => row.key.endsWith(".html") && row.cacheControl === "no-store";
 async function remoteFingerprint(store, row) {
   const result = await store.get(row.key);
   if (!result) return null;
   const hash = createHash("sha256");
-  let count = 0;
+  let size = 0, count = 0;
+  const compressed = result.ContentEncoding === "gzip" && page(row);
+  const chunks = [];
   for await (const chunk of result.Body) {
-    count += chunk.length;
-    hash.update(chunk);
+    size += chunk.length;
+    if (compressed) chunks.push(chunk);
+    else hash.update(chunk);
   }
   assert(result.ContentType === row.contentType && result.CacheControl === row.cacheControl &&
-    !result.ContentEncoding, "Remote headers differ " + row.key);
-  return { bytes: count, sha256: hash.digest("hex"), etag: result.ETag };
+    (!result.ContentEncoding || compressed), "Remote headers differ " + row.key);
+  if (compressed) {
+    const decoded = gunzipSync(Buffer.concat(chunks));
+    hash.update(decoded);
+    count = decoded.length;
+  } else count = size;
+  return { bytes: count, sha256: hash.digest("hex"), etag: result.ETag, size, modified: result.LastModified?.getTime() };
 }
 
 const same = (a, b) => a.bytes === b.bytes && a.sha256 === b.sha256;
@@ -78,46 +91,69 @@ async function checkRemote(store, row) {
   const remote = await remoteFingerprint(store, row);
   if (!remote) return false;
   assert(same(remote, row), "Remote bytes differ " + row.key);
+  store.progress?.mark(row, remote);
   return true;
 }
 
-async function batch(items, visit) {
-  let cursor = 0, failure;
-  async function worker() {
-    while (!failure && cursor < items.length) {
-      try {
-        await visit(items[cursor++]);
-      } catch (error) {
-        failure ??= error;
+async function batch(items, visit, store) {
+  let failure;
+  const limit = store?.limit ?? 8;
+  async function run(rows, width) {
+    let cursor = 0;
+    async function worker() {
+      while (!failure && !store?.paused && cursor < rows.length) {
+        try {
+          await visit(rows[cursor++]);
+        } catch (error) {
+          failure ??= error;
+        }
       }
     }
+    await Promise.all(Array.from({ length: Math.min(rows.length, width) }, worker));
   }
-  await Promise.all(Array.from({ length: 8 }, worker));
+  const large = item => (item.row?.bytes ?? item.bytes) >= 2 * 1024 * 1024;
+  await run(items.filter(item => !large(item)), limit);
+  await run(items.filter(large), 1);
   if (failure) throw failure;
+  if (store?.paused) throw Error("Paused. Repeat the same command to resume.");
+}
+
+async function put(directory, row, store, condition) {
+  const bytes = await localBytes(directory, row);
+  const gzip = page(row) && bytes.length >= 512;
+  const Body = gzip ? gzipSync(bytes) : bytes;
+  const response = await store.put({ Key: row.key, Body, ContentType: row.contentType,
+    ...(gzip ? { ContentEncoding: "gzip" } : {}), CacheControl: row.cacheControl, ...condition });
+  return { etag: response?.ETag, size: Body.length };
 }
 
 async function write(directory, row, store, condition) {
-  const bytes = await localBytes(directory, row);
-  await store.put({ Key: row.key, Body: bytes, ContentType: row.contentType,
-    CacheControl: row.cacheControl, ...condition });
+  await put(directory, row, store, condition);
   assert(await checkRemote(store, row), "Upload missing " + row.key);
 }
 
 export async function transfer(directory, stage, store, upload) {
-  let written = 0, verified = 0;
+  let written = 0;
   const visit = async row => {
-    if (!await checkRemote(store, row)) {
-      assert(upload, "Missing remote key " + row.key);
-      await write(directory, row, store, { IfNoneMatch: "*" });
-      written++;
+    if (store.progress?.has(row)) return;
+    if (!upload) {
+      assert(await checkRemote(store, row), "Missing remote key " + row.key);
+      return;
     }
-    if (++verified % 10000 === 0) console.log({ verified, written });
+    if (store.progress?.existing.has(row.key) && await checkRemote(store, row)) return;
+    try {
+      const stamp = await put(directory, row, store, { IfNoneMatch: "*" });
+      store.progress?.mark(row, stamp);
+      written++;
+    } catch (e) {
+      if (e.$metadata?.httpStatusCode !== 412 || !await checkRemote(store, row)) throw e;
+    }
   };
   if (upload) {
-    await batch(stage.objects.filter(row => !mutable(row)), visit);
-    await batch(stage.objects.filter(mutable), visit);
-  } else await batch(stage.objects, visit);
-  return { verified, written };
+    await batch(stage.objects.filter(row => !mutable(row)), visit, store);
+    await batch(stage.objects.filter(mutable), visit, store);
+  } else await batch(stage.objects, visit, store);
+  return upload ? { processed: stage.objects.length, written } : { verified: stage.objects.length, written };
 }
 
 const mutable = row => row.cacheControl === "no-store";
@@ -206,63 +242,82 @@ export async function applyDifference(delta, store) {
   // Read every candidate before writing anything. Already-current objects allow
   // resuming or reversing a partially completed update without a separate journal.
   await batch(delta.changes, async change => {
+    if (store.progress?.has(change.row)) return;
     await checkPair(delta, change);
     const { row, old } = change;
     const remote = await remoteFingerprint(store, row);
-    if (remote && same(remote, row)) return;
+    if (remote && same(remote, row)) { store.progress?.mark(row, remote); return; }
     if (old) {
       updates.push({ row, etag: previousTag(old, remote) });
     } else {
       assert(!remote, (mutable(row) ? "Unexpected page " : "Immutable key conflict ") + row.key);
       (mutable(row) ? additions : assets).push(row);
     }
-  });
+  }, store);
   await batch(delta.removed, async row => {
     assert(mutable(row), "Cannot remove an immutable key");
     await checkPrevious(delta, row);
     const remote = await remoteFingerprint(store, row);
     if (remote) obsolete.push({ row, etag: previousTag(row, remote) });
-  });
+  }, store);
   const add = row => write(source(delta, row), row, store, { IfNoneMatch: "*" });
-  await batch(assets, add);
-  await batch(additions, add);
-  await batch(updates, ({ row, etag }) => write(source(delta, row), row, store, { IfMatch: etag }));
+  await batch(assets, add, store);
+  await batch(additions, add, store);
+  await batch(updates, ({ row, etag }) => write(source(delta, row), row, store, { IfMatch: etag }), store);
   // Only retire old routes after successful readback. Recheck the old bytes,
   // headers and tag immediately before a single conditional delete.
   await batch(obsolete, async ({ row, etag }) => {
     assert.equal(previousTag(row, await remoteFingerprint(store, row)), etag, "Page changed " + row.key);
     await store.delete({ Key: row.key, IfMatch: etag });
     await absent(store, row);
-  });
+  }, store);
   return { verified: delta.changes.length + delta.removed.length,
     written: assets.length + additions.length + updates.length, removed: obsolete.length };
 }
 
 export async function checkDifference(delta, store) {
   await transfer(delta.directory, { objects: delta.changes.map(c => c.row) }, store, false);
-  await batch(delta.removed, row => absent(store, row));
+  await batch(delta.removed, row => absent(store, row), store);
   return { verified: delta.changes.length + delta.removed.length };
 }
 
-async function bucket() {
+async function bucket(mode) {
   const { R2_ACCOUNT_ID: account, R2_BUCKET: Bucket, R2_ACCESS_KEY_ID: accessKeyId,
     R2_SECRET_ACCESS_KEY: secretAccessKey } = process.env;
   assert(/^[a-f0-9]{32}$/.test(account) && Bucket && accessKeyId && secretAccessKey, "Missing R2 settings");
-  const { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = await import("@aws-sdk/client-s3");
+  const limit = concurrency(process.env.R2_CONCURRENCY ?? (mode === "upload" ? "96" : "64"));
+  const { S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = await import("@aws-sdk/client-s3");
   const client = new S3Client({ region: "auto", forcePathStyle: true, maxAttempts: 4,
+    requestHandler: { httpsAgent: { maxSockets: limit } },
     endpoint: "https://" + account + ".r2.cloudflarestorage.com",
     credentials: { accessKeyId, secretAccessKey }, requestChecksumCalculation: "WHEN_REQUIRED" });
+  let retries = 0;
+  async function send(command) {
+    const result = await client.send(command);
+    retries += result.$metadata.attempts - 1;
+    return result;
+  }
   return {
+    limit, destination: [account, Bucket],
+    get retries() { return retries; },
+    async *list() {
+      let token;
+      do {
+        const page = await send(new ListObjectsV2Command({ Bucket, ContinuationToken: token }));
+        yield* page.Contents ?? [];
+        token = page.NextContinuationToken;
+      } while (token && !this.paused);
+    },
     async get(Key) {
       try {
-        return await client.send(new GetObjectCommand({ Bucket, Key }));
+        return await send(new GetObjectCommand({ Bucket, Key }));
       } catch (e) {
         if (e.name === "NoSuchKey" && e.$metadata?.httpStatusCode === 404) return null;
         throw e;
       }
     },
-    put: input => client.send(new PutObjectCommand({ ...input, Bucket })),
-    delete: input => client.send(new DeleteObjectCommand({ ...input, Bucket })),
+    put: input => send(new PutObjectCommand({ ...input, Bucket })),
+    delete: input => send(new DeleteObjectCommand({ ...input, Bucket })),
   };
 }
 
@@ -290,10 +345,26 @@ async function main(args) {
   if (mode === "plan" || mode === "diff") return;
   assert(stage.origin && new URL(stage.origin).protocol === "https:" &&
     stage.origin === process.env.SITE_URL?.replace(/\/$/, "") + "/", "Expected public HTTPS origin");
-  const store = await bucket();
-  if (mode === "apply") console.log(await applyDifference(stage, store));
-  else if (mode === "check-diff") console.log(await checkDifference(stage, store));
-  else console.log(await transfer(directory, stage, store, mode === "upload"));
+  const store = await bucket(mode);
+  const pause = () => { store.paused = true; console.log("Pausing after active requests finish"); };
+  process.once("SIGINT", pause);
+  const identity = [stage.origin, stage.id, stage.removed, stage.changes?.map(c => c.old)];
+  const state = store.progress = await progress(mode, objects, store, identity);
+  const checkpoint = setInterval(() => {
+    try { state.save(); }
+    catch (error) { console.error(error.message); pause(); }
+  }, 15000);
+  let success = false;
+  try {
+    if (mode === "apply") console.log(await applyDifference(stage, store));
+    else if (mode === "check-diff") console.log(await checkDifference(stage, store));
+    else console.log(await transfer(directory, stage, store, mode === "upload"));
+    success = true;
+  } finally {
+    clearInterval(checkpoint);
+    process.off("SIGINT", pause);
+    state.finish(success);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));

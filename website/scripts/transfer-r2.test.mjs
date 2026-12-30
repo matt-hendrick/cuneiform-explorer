@@ -1,3 +1,4 @@
+import "./r2-progress.test.mjs";
 import { test } from "node:test";
 import { patchResearch } from "./patch-research.mjs";
 import assert from "node:assert/strict";
@@ -37,7 +38,7 @@ test("resume without overwriting or serving gzipped indexes as decoded bytes", a
     get: key => data.get(key),
     put({ Key, IfNoneMatch, Body, ...headers }) {
       assert.equal(IfNoneMatch, "*");
-      assert(!data.has(Key));
+      if (data.has(Key)) throw Object.assign(Error("Already present"), { $metadata: { httpStatusCode: 412 } });
       if (interrupt && Key.endsWith(".gz")) throw Error("offline");
       data.set(Key, { ...headers, Body: [Body] });
     },
@@ -47,7 +48,7 @@ test("resume without overwriting or serving gzipped indexes as decoded bytes", a
   await assert.rejects(transfer(dir, next, store, true), /offline/);
   assert(!data.has("index.html")); // No pages until all assets are ready.
   interrupt = false;
-  assert.deepEqual(await transfer(dir, next, store, true), { verified: 3, written: 2 });
+  assert.deepEqual(await transfer(dir, next, store, true), { processed: 3, written: 2 });
   assert.deepEqual(await transfer(dir, next, store, false), { verified: 3, written: 0 });
   const index = data.get("assets/b/data/1.bin.gz");
   assert.equal(index.ContentType, "application/gzip");
@@ -360,4 +361,19 @@ test("a full stage supersedes a sparse one and its original supplies missing rol
   assert.equal(data.get(extra).Body[0].toString(),"before");
   assert.equal(data.get(oldPage).Body[0].toString(),"patch");
   assert(!data.has("other/index.html"));
+});
+
+test("HTML gzip preserves decoded hashes through initial upload, changes and rollback", async t => {
+  const files = { ...base, [oldPage]: "clay".repeat(1024) };
+  const { previous, stage, store, data } = await fixture(t, files);
+  assert.equal(data.get(oldPage).ContentEncoding, "gzip");
+  assert.equal(data.get(oldPage).ContentType, "text/html; charset=utf-8");
+  assert(data.get(oldPage).Body[0].length < 512);
+  await transfer(previous, await plan(previous), store, false);
+  const next = await stage({ ...files, [oldPage]: "other".repeat(1024) });
+  await applyDifference(await difference(next, previous), store);
+  await applyDifference(await difference(previous, next), store);
+  await transfer(previous, await plan(previous), store, false);
+  delete data.get(oldPage).ContentEncoding;
+  await assert.rejects(transfer(previous, await plan(previous), store, false), /bytes differ/);
 });
