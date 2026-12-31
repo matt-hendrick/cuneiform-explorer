@@ -8,10 +8,12 @@ test("an edited example links to its exact three signs in the reading", async ({
   const row = summary.locator("..").getByRole("listitem").first();
   await expect(row).toContainText("this tablet’s edition");
   await expect(row.locator("[data-shared-signs]")).toHaveText("LU ŠE GUR");
-  await expect(row).toContainText("1 text shares this sequence.");
   await row.locator("summary").click();
-  await expect(row.locator("mark")).toHaveText(["LU ŠE GUR", "LU ŠE GUR"]);
+  // The longest match comes first, then another matching line, each beside its edition line.
+  await expect(row.locator("mark")).toHaveText(["LU ŠE GUR", "LU ŠE GUR", "MU UŠ SA", "MU UŠ SA"]);
   await expect(row.getByRole("link", { name: "Edition obverse 2" })).toHaveAttribute("href", "https://cdli.invalid/P100002");
+  await expect(row.getByRole("link", { name: "Edition obverse 1" })).toHaveAttribute("href", "https://cdli.invalid/P100002");
+  await expect(row.getByRole("link", { name: "Photo reading obverse 1" })).toHaveAttribute("href", /^\/tablets\/P100002\/.*#line-0$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await expect(row.getByRole("link", { name: "P100002" })).toHaveAttribute("href", "https://cdli.invalid/P100002");
   await row.getByRole("link", { name: "Photo reading obverse 2" }).click();
