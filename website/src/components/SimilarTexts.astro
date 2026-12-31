@@ -1,7 +1,7 @@
 ---
 import type { Similar } from "../lib/release/model";
 import type { Release } from "../lib/release/read";
-import { indexedEdition, sourceLabel, projectName } from "../lib/release/edition";
+import { projectAt, indexedEdition, sourceLabel, projectName } from "../lib/release/edition";
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
 import { exampleLocation } from "../lib/release/similar";
 import type { PassageIdentity } from "../lib/passage-link";
@@ -29,8 +29,7 @@ const tiesPath = similar[0]?.tiesPath;
       <details class="mt-1 text-sm text-muted">
         <summary class="cursor-pointer text-link">How matches are ranked</summary>
         <p>Each distinct shared sequence of three signs counts once. Rarer sequences carry more weight.
-          Select Compare to see the photo reading beside the shared signs from the edition.
-          The count beside it covers all indexed texts with that sequence.</p>
+          Compare shows the longest match on one line first, then up to two other matching lines.</p>
       </details>
       {topCount > 1 && (
         <p class="mt-2 text-sm">
@@ -43,10 +42,15 @@ const tiesPath = similar[0]?.tiesPath;
         {similar.map((s) => {
           const projects = oracc?.get(s.edited.edition);
           const { id, source, url } = indexedEdition(s.edited, projects, s.indexed.line);
-          const project = projects?.find(p => p.url === url);
-          const { draft, indexed } = s;
-          const hit = occurrenceKey(identity, tablet, lineKey(draft.signs), { line: draft.line, start: s.start, length: 3 });
-          const example = draft.signs.slice(s.start, s.start + 3).map(signName).join(" ");
+          const project = projects?.length === 1 ? projects[0] : undefined;
+          const passages = [s, ...s.others].map(p => {
+            const { draft, indexed, start, length } = p;
+            const hit = occurrenceKey(identity, tablet, lineKey(draft.signs), { line: draft.line, start, length });
+            const target = indexedEdition(s.edited, projects, indexed.line);
+            const edition = projects && projects.length > 1 ? projectAt(projects, indexed.line) : undefined;
+            return { draft, indexed, start, length, hit, target, edition,
+              example: draft.signs.slice(start, start + length).map(signName).join(" ") };
+          });
           const label = [s.edited.designation ?? s.edited.museum_no, s.edited.period ?? "Period unknown", s.edited.provenience].filter(Boolean).join(" · ");
           return (
             <li class="py-2 break-words">
@@ -58,26 +62,26 @@ const tiesPath = similar[0]?.tiesPath;
               <details class="mt-1">
                 <summary class="cursor-pointer py-1 text-link">
                   <span class="underline">Compare</span>{" "}
-                  <span class="font-mono text-base wrap-anywhere" data-shared-signs>{example}</span>
+                  <span class="font-mono text-base wrap-anywhere" data-shared-signs>{passages[0]!.example}</span>
                   <span class="sr-only"> with {id}</span>
                 </summary>
-                <div class="grid gap-3 bg-shade p-2 sm:grid-cols-2">
-                  <div class="min-w-0">
-                    <a href={tabletPath(tablet, draft.line, hit)}>Photo reading {exampleLocation(draft)}</a>
-                    <p class="mt-1 font-mono text-base wrap-anywhere">
-                      {draft.signs.slice(0, s.start).map(signName).join(" ")}{" "}
-                      <mark>{example}</mark>{" "}
-                      {draft.signs.slice(s.start + 3).map(signName).join(" ")}
-                    </p>
+                {passages.map(({ draft, indexed, start, length, hit, target, edition, example }) => (
+                  <div class="grid gap-3 border-t border-rule bg-shade p-2 sm:grid-cols-2">
+                    <div class="min-w-0">
+                      <a href={tabletPath(tablet, draft.line, hit)}>Photo reading {exampleLocation(draft)}</a>
+                      <p class="mt-1 font-mono text-base wrap-anywhere">
+                        {draft.signs.slice(0, start).map(signName).join(" ")}{" "}
+                        <mark>{example}</mark>{" "}
+                        {draft.signs.slice(start + length).map(signName).join(" ")}
+                      </p>
+                    </div>
+                    <div class="min-w-0">
+                      <a href={target.url}>{edition ? projectName(edition.project) : "Edition"} {exampleLocation(indexed)}</a>
+                      <p class="mt-1 font-mono text-base wrap-anywhere"><mark>{example}</mark></p>
+                    </div>
                   </div>
-                  <div class="min-w-0">
-                    <a href={url}>Edition {exampleLocation(indexed)}</a>
-                    <p class="mt-1 font-mono text-base wrap-anywhere"><mark>{example}</mark></p>
-                    <p class="mt-1 text-muted">Open the edition for the full line.</p>
-                  </div>
-                </div>
+                ))}
               </details>
-              <p class="text-muted">{count(s.frequency)}&nbsp;{s.frequency === 1 ? "text shares" : "texts share"} this sequence.</p>
             </li>
           );
         })}

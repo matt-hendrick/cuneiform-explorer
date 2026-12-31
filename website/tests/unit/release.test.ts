@@ -176,7 +176,7 @@ describe("readRelease", () => {
     expect(split.tiesPath).toBeUndefined();
   });
 
-  test("one locator per text uses the rarest triple, preserving line boundaries and first occurrences", () => {
+  test("equal lengths prefer the rarest triple, preserving line boundaries and first occurrences", () => {
     const shard = parseShard(encodeShard(3, "00", {
       "A B C": [{ tid: 1, line: 0, pos: 0 }, { tid: 2, line: 0, pos: 0 }],
       "B C D": [{ tid: 1, line: 0, pos: 1 }],
@@ -197,6 +197,23 @@ describe("readRelease", () => {
     expect(exampleLocation({ surface: "reverse", column: "2", label: "0" })).toBe("reverse col. 2 line 0");
     const incomplete = new GramPool([shard], new Set([1, 2]), [line(1, 0)]);
     expect(() => incomplete.rank([ranked[0]!.draft], 1)).toThrow("Missing indexed line");
+  });
+
+  test("lead with the longest passage even when its first triple occurred earlier", () => {
+    const line = (line: number) => ({ tid: 2, line, surface: "reverse", column: "0", label: "", n_signs: 8 });
+    const hit = (tid: number, line: number, pos: number) => ({ tid, line, pos });
+    const shard = parseShard(encodeShard(3, "00", {
+      "A B C": [hit(1, 0, 2), hit(2, 0, 1), hit(2, 1, 3), hit(3, 0, 1)],
+      "B C D": [hit(2, 1, 4), hit(3, 1, 2)],
+      "C D E": [hit(2, 1, 5), hit(3, 1, 7)],
+      "X Y Z": [hit(2, 2, 0)],
+    }), "triples");
+    const pool = new GramPool([shard], new Set([1, 2, 3, 4]), [line(0), line(1), line(2)]);
+    expect(shard.postings("A B C", 2)).toEqual([hit(2, 0, 1), hit(2, 1, 3)]);
+    const [best] = pool.rank(["X Y Z", "A B C", "Q A B C D E"].map((s, i) =>
+      ({ ...line(i), signs: s.split(" ") })), 1);
+    expect(best).toMatchObject({ tid: 2, shared: 4, draft: { line: 2 }, start: 1, length: 5,
+      indexed: { line: 1 }, others: [{ length: 3, draft: { line: 0 } }, { length: 3, draft: { line: 1 } }] });
   });
 
   test("the citation names the reader without implying the model setting dates a tablet", async () => {

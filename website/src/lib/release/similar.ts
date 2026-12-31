@@ -17,7 +17,7 @@ export function exampleLocation(row: Pick<Reading, "surface" | "column" | "label
   return lineReference({ surface: row.surface, column, label: label ? (column === "0" ? label : `line ${label}`) : "unlabelled line" });
 }
 
-export interface Candidate {
+export interface Candidate extends Passage {
   tid: number;
   score: number;
   shared: number;
@@ -25,31 +25,37 @@ export interface Candidate {
   topCount: number;
   // Only on the first result, when Search can return exactly the full set of leaders.
   tiesPath?: string;
-  // One example of the rarest shared triple, first in reading order on ties.
+  others: Passage[];
+}
+
+interface Passage {
+  length: number;
   draft: Reading;
   start: number;
   indexed: EditedLineRow;
-  frequency: number;
+  frequency: number; // Edition count for the rarest triple within this passage.
 }
 
 export class GramPool {
   private readonly texts = new Map<string, number[]>();
-  private readonly shards: Shard[];
+  private readonly shardByGram = new Map<string, Shard>();
   private readonly lines = new Map<number, EditedLineRow[]>();
   readonly n: number;
 
   constructor(shards: Iterable<Shard>, edited: ReadonlySet<number>, lines: EditedLineRow[]) {
-    this.shards = [...shards];
     for (const line of lines) {
       const rows = this.lines.get(line.tid) ?? [];
       rows[line.line] = line;
       this.lines.set(line.tid, rows);
     }
-    for (const shard of this.shards) {
+    for (const shard of shards) {
       for (const gram of Object.keys(shard.head.grams)) {
         const tids = new Set<number>();
         for (const p of shard.postings(gram)) if (edited.has(p.tid)) tids.add(p.tid);
-        if (tids.size) this.texts.set(gram, [...tids]);
+        if (tids.size) {
+          this.texts.set(gram, [...tids]);
+          this.shardByGram.set(gram, shard);
+        }
       }
     }
     this.n = edited.size;
@@ -79,12 +85,55 @@ export class GramPool {
     return matches.size === leaders.length && leaders.every(({ tid }) => matches.has(tid)) ? path : undefined;
   }
 
+  // Chain adjacent triples only when they advance one position on both lines.
+  private passages(tid: number, lines: Reading[]) {
+    const matches: Passage[] = [];
+    for (const draft of lines) {
+      let previous = new Map<number, Passage>();
+      for (const [start, gram] of gramsOf(draft.signs, 3)) {
+        const current = new Map<number, Passage>();
+        for (const hit of this.shardByGram.get(gram)?.postings(gram, tid) ?? []) {
+          if (hit.tid !== tid) continue;
+          const indexed = this.lines.get(tid)?.[hit.line];
+          if (!indexed) throw new ReleaseError(`Missing indexed line at ${tid}:${hit.line}`);
+          const key = hit.line * 65536 + hit.pos; // line and position are uint16
+          const prior = hit.pos ? previous.get(key - 1) : undefined;
+          const frequency = this.texts.get(gram)!.length;
+          if (prior) {
+            prior.length++;
+            prior.frequency = Math.min(prior.frequency, frequency);
+            current.set(key, prior);
+          } else {
+            const passage = { draft, start, indexed, length: 3, frequency };
+            current.set(key, passage);
+            matches.push(passage);
+          }
+        }
+        previous = current;
+      }
+    }
+    return this.distinctLines(tid, matches);
+  }
+
+  private distinctLines(tid: number, matches: Passage[]) {
+    matches.sort((a, b) => b.length - a.length || a.frequency - b.frequency);
+    const distinct: Passage[] = [];
+    for (const m of matches) {
+      if (distinct.some(p => p.draft === m.draft || p.indexed === m.indexed)) continue;
+      distinct.push(m);
+      if (distinct.length === 3) break;
+    }
+    const [first, ...others] = distinct;
+    if (!first) throw new ReleaseError(`Missing shared signs for text ${tid}`);
+    return { ...first, others };
+  }
+
   /** Rank by distinct triples, counting each once per text even on repeated lines. */
   rank(lines: Reading[], k: number, search?: TieSearch): Candidate[] {
-    const query = new Map<string, { draft: Reading; start: number }>();
+    const query = new Set<string>();
     for (const draft of lines) {
-      for (const [start, gram] of gramsOf(draft.signs, 3)) {
-        if (!query.has(gram) && this.texts.has(gram)) query.set(gram, { draft, start });
+      for (const [, gram] of gramsOf(draft.signs, 3)) {
+        if (this.texts.has(gram)) query.add(gram);
       }
     }
     const scores = new Map<number, Pick<Candidate, "tid" | "score" | "shared">>();
@@ -109,12 +158,7 @@ export class GramPool {
     const tiesPath = search && topCount > k ? this.tiesPath(byRarity, ranked.slice(0, topCount), search) : undefined;
     return ranked.slice(0, k)
       .map((c, i) => {
-        const gram = byRarity.find((g) => this.texts.get(g)!.includes(c.tid))!;
-        const shard = this.shards.find((s) => s.head.grams[gram])!;
-        const { line } = shard.postings(gram).find((p) => p.tid === c.tid)!;
-        const indexed = this.lines.get(c.tid)?.[line];
-        if (!indexed) throw new ReleaseError(`Missing indexed line at ${c.tid}:${line}`);
-        return { ...c, topCount, ...query.get(gram)!, indexed, frequency: this.texts.get(gram)!.length,
+        return { ...c, topCount, ...this.passages(c.tid, lines),
           ...(i === 0 && tiesPath ? { tiesPath } : {}) };
       });
   }

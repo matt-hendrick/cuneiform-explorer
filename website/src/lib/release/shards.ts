@@ -15,7 +15,7 @@ export interface Posting {
 export interface Shard {
   head: ShardHead;
   /** The postings of GRAM (none when the shard does not hold it). */
-  postings(gram: string): Posting[];
+  postings(gram: string, tid?: number): Posting[];
 }
 
 export class ShardError extends Error {}
@@ -61,13 +61,26 @@ export function parseShard(bytes: Uint8Array, where: string): Shard {
   }
   return {
     head,
-    postings(gram: string): Posting[] {
+    postings(gram: string, tid?: number): Posting[] {
       const span = head.grams[gram];
       if (!span) return [];
-      const out: Posting[] = new Array<Posting>(span[1]);
-      for (let i = 0; i < span[1]; i++) {
-        const at = base + (span[0] + i) * POSTING_BYTES;
-        out[i] = { tid: view.getUint32(at, true), line: view.getUint16(at + 4, true), pos: view.getUint16(at + 6, true) };
+      // A passage preview needs only one text, even for very frequent sequences.
+      let first = span[0];
+      const end = first + span[1];
+      if (tid !== undefined) {
+        let hi = end;
+        while (first < hi) {
+          const mid = Math.floor((first + hi) / 2);
+          if (view.getUint32(base + mid * POSTING_BYTES, true) < tid) first = mid + 1;
+          else hi = mid;
+        }
+      }
+      const out: Posting[] = [];
+      for (let i = first; i < end; i++) {
+        const at = base + i * POSTING_BYTES;
+        const id = view.getUint32(at, true);
+        if (tid !== undefined && id !== tid) break;
+        out.push({ tid: id, line: view.getUint16(at + 4, true), pos: view.getUint16(at + 6, true) });
       }
       return out;
     },
