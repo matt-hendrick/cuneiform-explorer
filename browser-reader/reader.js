@@ -170,7 +170,7 @@ async function readSigns(cells,period,bytes){
   reading.signP=signProbabilities(reading.confidence,release.periods[period].calibration);
   return reading;
 }
-async function predict(key,photo,n,period,report=()=>{},pitch,detections,autoSize){
+async function predict(key,photo,n,period,report=()=>{},pitch,detections,autoSize,reused=false){
   if(!Object.hasOwn(release.periods,period))throw Error('Unknown period.');
   self.cv=await self.cv;
   const started=performance.now();
@@ -182,7 +182,9 @@ async function predict(key,photo,n,period,report=()=>{},pitch,detections,autoSiz
   const models=Object.entries(release.shared).map(([file,ref])=>({file,...ref}));
   models.push(release.periods[period]);
   // Separate workers run in sequence. Face reading starts after the detector.
-  const load=modelLoader(models,key==='face'?release.shared['det.onnx'].bytes:0);
+  const load=reused
+    ?modelLoader(models.filter(ref=>ref.file!=='det.onnx'))
+    :modelLoader(models,key==='face'?release.shared['det.onnx'].bytes:0);
   const bytes=file=>load(models.find(ref=>ref.file===file));
   const network=await bytes(key+'.onnx');
   report('preparing');
@@ -201,7 +203,7 @@ async function predict(key,photo,n,period,report=()=>{},pitch,detections,autoSiz
     }finally{for(const value of Object.values(result))value.dispose()}
   }finally{await session.release()}
 }
-onmessage=async({data:{key,photo,n,period,pitch,detections,autoSize}})=>{
-  try{postMessage({event:'done',result:await predict(key,photo,n,period,event=>postMessage({event}),pitch,detections,autoSize)})}
+onmessage=async({data:{key,photo,n,period,pitch,detections,autoSize,reused}})=>{
+  try{postMessage({event:'done',result:await predict(key,photo,n,period,event=>postMessage({event}),pitch,detections,autoSize,reused)})}
   catch(e){postMessage({event:'error',message:e.message||'Unable to read this surface.',area:e.area})}
 };

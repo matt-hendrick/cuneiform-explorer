@@ -61,12 +61,16 @@ test("a broken surface mistaken for two can still be read as one photograph", as
   test.skip(!existsSync("dist/read/index.html"), "No browser Reader in this build");
   await page.route("**/surfaces.js", route => route.fulfill({
     contentType: "text/javascript",
-    body: "onmessage = ({data}) => postMessage({event:'done', result:[{photo:data.photo},{photo:data.photo}]});",
+    body: "onmessage = ({data}) => postMessage({event:'done', result:[{photo:data.photo,crop:[0,0,48,24]},{photo:data.photo,crop:[0,24,48,24]}]});",
   }));
-  await page.route("**/reader.js", route => route.fulfill({
-    contentType: "text/javascript",
-    body: "onmessage = ({data}) => postMessage({event:'done', result:data.key==='det'?{n:4,pitch:15}:{lines:[[data.photo.name==='fragment.png'?'AN':'KA']]}});",
-  }));
+  let readerWorkers = 0;
+  await page.route("**/reader.js", route => {
+    readerWorkers++;
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: "onmessage = ({data}) => postMessage({event:'done', result:data.key==='det'?{n:4,pitch:15}:{lines:[[data.photo.name==='fragment.png'?'AN':'KA']]}});",
+    });
+  });
   await page.goto("/read/");
   const png = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
@@ -127,6 +131,11 @@ test("a broken surface mistaken for two can still be read as one photograph", as
   await snapshot([]);
   await run.click();
   await snapshot([["AN"]]);
+  expect(readerWorkers).toBe(3); // One detector and two period-specific reads.
+  await page.getByRole("button", { name: "Surface 1" }).click();
+  await run.click();
+  await snapshot([["AN"]]);
+  expect(readerWorkers).toBe(5); // A different surface needs its own detector.
   await page.locator("#clear").click();
   await snapshot([]);
 });

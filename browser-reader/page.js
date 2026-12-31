@@ -230,7 +230,7 @@ pick.onchange=async()=>{
     notify(err instanceof DOMException?'Cannot open this image. Try a JPEG, PNG or WebP.':err.message,true);
   }
 };
-function step(key,photo,n,pitch,detections){
+function step(key,photo,n,pitch,detections,reused=false){
   return new Promise((resolve,reject)=>{
     const w=new Worker(new URL(key==='words'?'./words.js':key==='layout'?'./surfaces.js':'./reader.js',import.meta.url));
     worker=w;
@@ -260,7 +260,7 @@ function step(key,photo,n,pitch,detections){
       }else resolve(r.result);
     };
     const autoSize=key==='face'&&current.automatic?current.crop.slice(2):undefined;
-    w.postMessage(key==='words'?{lines:current.reading.lines,period:period.value}:{key,photo,n,pitch,detections,period:period.value,autoSize});
+    w.postMessage(key==='words'?{lines:current.reading.lines,period:period.value}:{key,photo,n,pitch,detections,period:period.value,autoSize,reused});
   });
 }
 run.onclick=async()=>{
@@ -288,9 +288,15 @@ run.onclick=async()=>{
         return;
       }
     }
-    const {n,pitch,detections}=await step('det',file);
-    if(id!==pending)return;
-    const reading=await step('face',file,n,pitch,detections);
+    // Sign geometry depends only on this surface. Each new crop has its own view.
+    const reused=!!current.geometry;
+    if(!reused){
+      const geometry=await step('det',file);
+      if(id!==pending)return;
+      current.geometry=geometry;
+    }
+    const {n,pitch,detections}=current.geometry;
+    const reading=await step('face',file,n,pitch,detections,reused);
     if(id!==pending)return;
     if(!reading.lines.some(line=>line.length))throw Error('No signs were recognized. Try another crop.');
     current.suggestion=undefined;
