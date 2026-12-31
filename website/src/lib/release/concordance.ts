@@ -39,7 +39,8 @@ export function concordanceFiles(tablets: Iterable<Tablet>, overlayCredit?: stri
   }
   const pairs = new Map<string, Match[]>();
   const index = new Map<string, Ranked[]>();
-  const editions: Record<string, [string, string, number, string][]> = {};
+  // Per tablet: id, ATF digest, line count, photo source and tid, which finds its photo reading among the witnesses.
+  const editions: Record<string, [string, string, number, string, number][]> = {};
   const references: CollectionIndex = [];
   const ids: [string, number][] = [];
   const chunks: Record<number, Record<number, string>> = {};
@@ -49,7 +50,7 @@ export function concordanceFiles(tablets: Iterable<Tablet>, overlayCredit?: stri
     if (tablet.edition) {
       const { atf, lines } = tablet.edition;
       const prefix = createHash("sha256").update(record.id).digest("hex").slice(0, 2);
-      (editions[prefix] ??= []).push([record.id, createHash("sha256").update(atf).digest("hex"), lines, sources(record)]);
+      (editions[prefix] ??= []).push([record.id, createHash("sha256").update(atf).digest("hex"), lines, sources(record), tablet.row.tid]);
     }
     // A single local index lets a reader check an entire private file without
     // sending the selected identifiers to the server, even as asset requests.

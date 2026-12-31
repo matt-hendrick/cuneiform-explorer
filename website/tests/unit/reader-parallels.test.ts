@@ -48,6 +48,9 @@ test("distinct sequences, precise input example and one result per linked tablet
     { id: "P234567", period: "Late Babylonian", source: "ORACC", href: "https://example.org/two",
       shared: 2, line: 3, example: "C D E F" },
   ]);
+  // The tablet being edited: neither its photo reading nor an edition carrying its number is a parallel.
+  const self = await readerParallels(lines, source, new Set(["P123456"]));
+  expect(self.matches.map(m => m.id)).toEqual(["P234567"]);
 });
 
 test("unrelated occurrences, separate ORACC editions and generic phrases cannot pool evidence", async () => {

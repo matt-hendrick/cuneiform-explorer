@@ -132,8 +132,9 @@ function destination(cat: Catalog, row: number, names: Names, target: number) {
   return { id: names.id, period, source, href };
 }
 
-/** Match only primary sign spellings, in the browser. No sign strings are sent to a search endpoint. */
-export async function readerParallels(lines: Lines, source: Source) {
+/** Match only primary sign spellings, in the browser. No sign strings are sent to a search endpoint. EXCLUDE: the
+ * identifiers of the object being read, so neither its own reading nor an edition of it is offered as a parallel. */
+export async function readerParallels(lines: Lines, source: Source, exclude: ReadonlySet<string> = new Set()) {
   const { total, selected } = sample(lines);
   const matches: ReaderParallel[] = [];
   const result = { total, checked: selected.size, matches };
@@ -163,7 +164,7 @@ export async function readerParallels(lines: Lines, source: Source) {
   for (const [i, hit] of shortlist.entries()) {
     const name = names.get(hit.tid)!;
     const key = name.photoReadingId ?? name.cdliId ?? name.id;
-    if (seen.has(key)) continue;
+    if (seen.has(key) || [name.id, name.photoReadingId, name.cdliId].some(id => id && exclude.has(id))) continue;
     seen.add(key);
     const link = destination(cat, rows[i]!.row, name, hit.target);
     matches.push({ ...link, shared: hit.shared, example: hit.example, line: hit.line });

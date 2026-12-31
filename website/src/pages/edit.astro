@@ -3,8 +3,8 @@ import Layout from "../layouts/Layout.astro";
 import { getConcordance } from "../lib/release/concordance";
 import { getSite } from "../lib/release/model";
 
-const { editions } = await getConcordance();
-const { info } = (await getSite()).release;
+const { editions, lookup } = await getConcordance();
+const { info, searchSha256 } = (await getSite()).release;
 ---
 
 <Layout title="Edit in browser" description="Edit the transcription in this tab and download it with a record of your changes.">
@@ -31,6 +31,20 @@ const { info } = (await getSite()).release;
         <span role="status" data-summary></span>
       </div>
       <div data-readings></div>
+      <section data-parallels data-lookup={lookup} data-manifest={searchSha256} class="mt-5 border-t border-rule pt-3" aria-labelledby="parallels-heading">
+        <h2 id="parallels-heading" class="font-semibold">Similar texts</h2>
+        <p class="mt-1 max-w-3xl text-muted">Search editions and photo readings with your revised lines. The search runs in this tab and sends no text. It downloads index files chosen by sign sequences, and the records of matching texts. Restored signs in <code>[ ]</code> and <code>x</code> are not matched.</p>
+        <button type="button" class="mt-2">Find similar texts</button>
+        <p role="status" class="mt-2"></p>
+        <ul class="mt-1"></ul>
+        <template>
+          <li class="border-t border-rule py-2">
+            <a href="/search/" target="_blank" rel="noopener noreferrer" class="text-link"><strong></strong><span class="sr-only"> (opens in a new tab)</span></a>
+            <span class="meta text-muted"></span> <span class="count text-muted"></span>
+            <div class="mt-1"><span class="where text-muted"></span> <span class="phrase mono"></span> <span class="revised font-semibold">Only in your revision</span></div>
+          </li>
+        </template>
+      </section>
       <details class="mt-5">
         <summary class="cursor-pointer text-link">Original ATF with headers</summary>
         <pre class="mono mt-2 whitespace-pre-wrap wrap-anywhere" data-raw></pre>

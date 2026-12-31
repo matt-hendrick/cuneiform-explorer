@@ -3,6 +3,7 @@ import { parseEdition, readingProblem, reviseEdition, type Edition, type Edition
 import { asset } from "./concordance-asset";
 import { sha256Hex } from "./load-photo";
 import { element, link } from "./photo-controls";
+import { initRevisedParallels } from "./revised-parallels";
 
 function download(name: string, text: string, type: string) {
   const file = new Blob([text], { type: `${type};charset=utf-8` });
@@ -54,7 +55,7 @@ function rowEditor(line: Reading, onEdit: (value: string, invalid: boolean) => v
   return row;
 }
 
-function setupEditor(root: HTMLElement, edition: Edition, source: EditionSource) {
+function setupEditor(root: HTMLElement, edition: Edition, source: EditionSource, onChange: () => void) {
   const rows = root.querySelector<HTMLElement>("[data-readings]")!;
   const summary = root.querySelector<HTMLElement>("[data-summary]")!;
   const save = root.querySelector<HTMLButtonElement>("[data-save]")!;
@@ -68,6 +69,7 @@ function setupEditor(root: HTMLElement, edition: Edition, source: EditionSource)
     const changed = count ? `${count} changed` : "Unchanged";
     summary.textContent = problems.size ? `${changed} · ${problems.size} to fix` : changed;
     dirty = count > 0;
+    onChange();
   }
   const readings = new Map(edition.readings.map((line) => [line.row, line]));
   edition.rows.forEach((raw, i) => {
@@ -97,6 +99,7 @@ function setupEditor(root: HTMLElement, edition: Edition, source: EditionSource)
   window.addEventListener("beforeunload", (event) => {
     if (dirty) event.preventDefault();
   });
+  return { edits, problems };
 }
 
 export async function findEdition(directory: string, tablet: string) {
@@ -106,7 +109,7 @@ export async function findEdition(directory: string, tablet: string) {
   const prefix = (await sha256Hex(new TextEncoder().encode(tablet).buffer)).slice(0, 2);
   const digest = (await asset<Record<string, string>>(directory))[prefix];
   if (!digest) throw new Error(missing);
-  const rows = await asset<[string, string, number, string][]>(digest);
+  const rows = await asset<[string, string, number, string, number][]>(digest);
   const entry = rows.find(([id]) => id === tablet);
   if (!entry) throw new Error(missing);
   return entry;
@@ -118,7 +121,7 @@ export async function initEditor() {
   try {
     const { release, editions, site } = root.dataset;
     const tablet = new URLSearchParams(location.search).get("tablet") ?? "";
-    const [, sha256, count, photo] = await findEdition(editions!, tablet);
+    const [, sha256, count, photo, tid] = await findEdition(editions!, tablet);
     const path = assetPath(`/tablets/${tablet}.atf`);
     const res = await fetch(path);
     if (!res.ok) throw new Error(`Original ATF unavailable (HTTP ${res.status}).`);
@@ -136,7 +139,9 @@ export async function initEditor() {
     original.download = "";
     root.querySelector("[data-edition-links]")!.replaceChildren(check, original);
     root.querySelector<HTMLElement>("[data-raw]")!.textContent = text;
-    setupEditor(root, edition, source);
+    let changed = () => {};
+    const state = setupEditor(root, edition, source, () => { changed(); });
+    changed = initRevisedParallels(root, { tablet, tid, edition, ...state });
     root.querySelector<HTMLElement>("[data-editor]")!.hidden = false;
     status.textContent = "";
   } catch (error) {
