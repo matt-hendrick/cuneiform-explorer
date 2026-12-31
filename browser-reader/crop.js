@@ -44,7 +44,7 @@ export function editCrop(app,original,crop,surface){
   const get=s=>dialog.querySelector(s);
   const im=get('img'),frame=get('.crop-frame'),apply=get('[data-apply]'),error=get('[role=alert]');
   const inputs=[...dialog.querySelectorAll('input')];
-  let box,initial,w,h,drag,busy=false,answer;
+  let box,initial,w,h,drag,busy=true,answer;
   function insidePhoto(){
     const [l,t,r,b]=box;
     return box.every(Number.isInteger)&&l>=0&&t>=0&&r<=w&&b<=h&&r-l>=minimum&&b-t>=minimum;
@@ -143,6 +143,7 @@ export function editCrop(app,original,crop,surface){
     initial=[x-ox,y-oy,x-ox+width,y-oy+height];
     inputs.forEach((el,i)=>{el.min=0;el.max=i%2?h:w;el.disabled=false});
     get('[data-reset]').disabled=false;
+    busy=false;
     reset();
     frame.focus({preventScroll:true});
   };
