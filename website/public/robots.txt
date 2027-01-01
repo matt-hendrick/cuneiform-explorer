@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /edit/?
+Disallow: /compare/?
+Disallow: /collection/?
+
+Sitemap: https://cuneiformexplorer.org/sitemap-index.xml

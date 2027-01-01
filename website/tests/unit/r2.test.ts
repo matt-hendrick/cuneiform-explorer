@@ -34,7 +34,7 @@ test("one rewrite appends index.html to directories and leaves files unchanged",
   expect(rewriteKey("b2", "/read/")).toBe("read/index.html");
   expect(rewriteKey("b2", "/read")).toBe("read");
   expect(objectOf("b2", "read/index.html").key).toBe("read/index.html");
-  for (const f of ["favicon.svg", "THIRD-PARTY-NOTICES.txt", "404.html", "sitemap-index.xml", "sitemap-0.xml"]) {
+  for (const f of ["favicon.svg", "robots.txt", "THIRD-PARTY-NOTICES.txt", "404.html", "sitemap-index.xml", "sitemap-0.xml"]) {
     expect(rewriteKey("b1", "/" + f)).toBe(f);
     expect(rewriteKey("b1", "/" + f)).toBe(objectOf("b1", f).key);
   }

@@ -17,7 +17,7 @@ export const TYPES = new Map(Object.entries({
   ".zip": "application/zip", ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
 }));
 // Keep URLs stable across deployments. Only versioned assets are immutable.
-const PAGE_FILES = ["favicon.svg", "THIRD-PARTY-NOTICES.txt"];
+const PAGE_FILES = ["favicon.svg", "robots.txt", "THIRD-PARTY-NOTICES.txt"];
 
 export function objectOf(id, file, assets = id) {
   const prefix = assetPrefix(assets);
