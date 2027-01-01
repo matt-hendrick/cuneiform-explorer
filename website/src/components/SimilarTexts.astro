@@ -3,7 +3,7 @@ import type { Similar } from "../lib/release/model";
 import type { Release } from "../lib/release/read";
 import { projectAt, indexedEdition, sourceLabel, projectName } from "../lib/release/edition";
 import { lineKey, occurrenceKey, tabletPath } from "../lib/occurrence";
-import { exampleLocation } from "../lib/release/similar";
+import { exampleLocation, type Passage } from "../lib/release/similar";
 import type { PassageIdentity } from "../lib/passage-link";
 import { signName } from "../lib/translit";
 import { count } from "../lib/format";
@@ -16,6 +16,27 @@ interface Props {
   identity: PassageIdentity;
 }
 const { oracc, similar, ownEdition, tablet, identity } = Astro.props;
+// Bound the extra excerpt, but link to the full matched span.
+function excerpt({ draft, start, length }: Passage) {
+  let text = "", n = 0;
+  for (const sign of draft.signs.slice(start, start + Math.min(12, length))) {
+    const next = signName(sign);
+    if (text.length + next.length + (n ? 1 : 0) > 96) break;
+    text += (n ? " " : "") + next;
+    n++;
+  }
+  return { text, more: length - n };
+}
+
+function groupInfo(block: Similar["adjacent"]) {
+  if (!block) return {};
+  const repetition = block.repeated ? "A sign sequence repeats on neighboring lines in this group." : "";
+  if (block.order) return { order: block.order.join(" → "), repetition };
+  const { first, total, rows } = block;
+  const window = total > rows.length ? `Showing pairs ${first + 1}–${first + rows.length} of ${total}.` : "";
+  return { window, total, rows, repetition };
+}
+
 const topCount = similar[0]?.topCount ?? 0;
 const tiesPath = similar[0]?.tiesPath;
 ---
@@ -43,14 +64,17 @@ const tiesPath = similar[0]?.tiesPath;
           const projects = oracc?.get(s.edited.edition);
           const { id, source, url } = indexedEdition(s.edited, projects, s.indexed.line);
           const project = projects?.length === 1 ? projects[0] : undefined;
-          const passages = [s, ...s.others].map(p => {
+          const locate = (p: Passage) => {
             const { draft, indexed, start, length } = p;
             const hit = occurrenceKey(identity, tablet, lineKey(draft.signs), { line: draft.line, start, length });
             const target = indexedEdition(s.edited, projects, indexed.line);
             const edition = projects && projects.length > 1 ? projectAt(projects, indexed.line) : undefined;
-            return { draft, indexed, start, length, hit, target, edition,
-              example: draft.signs.slice(start, start + length).map(signName).join(" ") };
-          });
+            return { draft, indexed, start, length, hit, target, edition };
+          };
+          const passages = [s, ...s.others].map(p => ({
+            ...locate(p), example: p.draft.signs.slice(p.start, p.start + p.length).map(signName).join(" "),
+          }));
+          const group = groupInfo(s.adjacent);
           const label = [s.edited.designation ?? s.edited.museum_no, s.edited.period ?? "Period unknown", s.edited.provenience].filter(Boolean).join(" · ");
           return (
             <li class="py-2 break-words">
@@ -80,7 +104,28 @@ const tiesPath = similar[0]?.tiesPath;
                       <p class="mt-1 font-mono text-base wrap-anywhere"><mark>{example}</mark></p>
                     </div>
                   </div>
-                ))}
+                ))}{group.order && (
+                  <p class="mt-1 text-muted">In reading order, see examples {group.order} above. {group.repetition}</p>
+                )}{group.rows && (
+                  <details class="mt-2">
+                    <summary class="cursor-pointer text-link">Shared signs on {group.total} consecutive lines</summary>
+                    <p class="text-muted">
+                      {group.window} {group.repetition} Check line order and quantities against the photograph and edition.
+                    </p>
+                    {group.rows.map(p => {
+                      const { draft, indexed, hit, target, edition } = locate(p);
+                      const { text, more } = excerpt(p);
+                      return (
+                        <p class="mt-1">
+                          <a href={tabletPath(tablet, draft.line, hit)}>Photo reading {exampleLocation(draft)}</a>
+                          {" · "}<a href={target.url}>{edition ? projectName(edition.project) : "Edition"} {exampleLocation(indexed)}</a>
+                          {" "}<mark class="font-mono">{text}</mark>
+                          {more > 0 && ` … ${more} more ${more === 1 ? "sign" : "signs"}`}
+                        </p>
+                      );
+                    })}
+                  </details>
+                )}
               </details>
             </li>
           );

@@ -1,6 +1,8 @@
 // "Similar edited texts": the edited texts of the release ranked against a draft by the sign 3-grams they share,
 // each shared gram weighted by its idf over the edited texts, log(N / df). A score cannot say whether the draft has
 // an edition at all, so the site shows candidates, never a match.
+import { adjacentPassages } from "./adjacent";
+import type { ProjectLink } from "./edition";
 import { lineReference } from "../passage-link";
 import { parseSignQuery, type SignKeys } from "../search/query";
 import { signName } from "../translit";
@@ -26,9 +28,10 @@ export interface Candidate extends Passage {
   // Only on the first result, when Search can return exactly the full set of leaders.
   tiesPath?: string;
   others: Passage[];
+  adjacent?: NonNullable<ReturnType<typeof adjacentPassages>>;
 }
 
-interface Passage {
+export interface Passage {
   length: number;
   draft: Reading;
   start: number;
@@ -40,9 +43,12 @@ export class GramPool {
   private readonly texts = new Map<string, number[]>();
   private readonly shardByGram = new Map<string, Shard>();
   private readonly lines = new Map<number, EditedLineRow[]>();
+  private readonly projects: (tid: number) => ProjectLink[] | undefined;
   readonly n: number;
 
-  constructor(shards: Iterable<Shard>, edited: ReadonlySet<number>, lines: EditedLineRow[]) {
+  constructor(shards: Iterable<Shard>, edited: ReadonlySet<number>, lines: EditedLineRow[],
+    projects: (tid: number) => ProjectLink[] | undefined = () => undefined) {
+    this.projects = projects;
     for (const line of lines) {
       const rows = this.lines.get(line.tid) ?? [];
       rows[line.line] = line;
@@ -125,7 +131,8 @@ export class GramPool {
     }
     const [first, ...others] = distinct;
     if (!first) throw new ReleaseError(`Missing shared signs for text ${tid}`);
-    return { ...first, others };
+    const adjacent = adjacentPassages(matches, distinct, this.projects(tid));
+    return { ...first, others, ...(adjacent ? { adjacent } : {}) };
   }
 
   /** Rank by distinct triples, counting each once per text even on repeated lines. */
