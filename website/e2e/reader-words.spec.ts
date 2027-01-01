@@ -44,6 +44,7 @@ test("word suggestions preserve gaps, sign links and separate copies after a ret
   await page.locator("#run").click();
   const suggest = page.locator("#suggest");
   const split = page.locator("#result").getByText("PA-DU", { exact: true });
+  await expect(page.locator("#word-status")).toContainText("Could not suggest words");
   await expect(suggest).toHaveText("Retry words");
   await expect(period).toBeEnabled();
   await expect(page.locator("#copy-words")).toBeHidden();
